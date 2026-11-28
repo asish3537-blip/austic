@@ -40,7 +40,6 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   private final Map<String, Typeface> fonts = new HashMap<>();
   private EditText latitudeInput, longitudeInput;
   private LocationListener gpsListener;
-  private JSONObject selectedKitchen, selectedMeal;
   private String photoOrder, photoStage;
 
   interface Task {
@@ -523,9 +522,10 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   private void menu(JSONObject k) { menu(k, 0); }
 
   private void menu(JSONObject k, int preference) {
-    page("Menu");
+    page("One-time meals");
     label(k.optString("name"), 26, true);
     label(k.optString("cuisine"), 15, false);
+    button("Meal subscriptions", () -> subscriptionMenu(k));
     Spinner filter = choice("Meal preference", new String[] {t("All meals"), t("Vegetarian"), t("Non-vegetarian")});
     filter.setSelection(preference);
     filter.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
@@ -592,147 +592,160 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     new AlertDialog.Builder(this).setTitle(t("Ingredients & allergens")).setMessage(t("Ingredients")+"\n"+ingredients+"\n\n"+t("Allergens")+"\n"+allergens+"\n\n"+t("Portion size varies by kitchen. Ask about portions and food allergies before ordering.")).setPositiveButton(t("OK"),null).show();
   }
 
-  private void meal(JSONObject k, JSONObject m) {
-    selectedKitchen = k;
-    selectedMeal = m;
-    page("Choose your meal");
-    label(m.optString("name"), 24, true);
+  private void subscriptionMenu(JSONObject kitchen) {
+    page("Meal subscriptions");
+    label(kitchen.optString("name"), 26, true);
+    label("Choose at least 3 different days to continue.", 15, false);
+    button("One-time meals", () -> menu(kitchen));
+    if (!practiceMode && !kitchen.optBoolean("canDeliver", true)) {
+      button("Check delivery address", () -> address());
+      return;
+    }
+
+    JSONArray meals = kitchen.optJSONArray("meals");
+    Set<String> shown = new HashSet<>();
+    for (int i = 0; meals != null && i < meals.length(); i++) {
+      JSONObject meal = meals.optJSONObject(i);
+      if (meal == null || meal.optBoolean("oneTimeOnly") || meal.optInt("servings") < 1) continue;
+      String key = meal.optString("id") + ":" + meal.optString("mealPeriod");
+      if ((!practiceMode && subscriptionDates(kitchen, meal, 1).size() < 3) || !shown.add(key)) continue;
+      divider();
+      label(meal.optString("name"), 21, true);
+      label(t(meal.optString("mealPeriod", "LUNCH")) + " · " + money(meal.optDouble("price")), 16, false);
+      label("Price per serving · Delivery shown at checkout", 13, false);
+      button("Choose this meal", () -> meal(kitchen, meal, true, null, null));
+    }
+    if (shown.isEmpty()) label("No subscription dates are available at this kitchen.", 16, false);
+  }
+
+  private List<JSONObject> subscriptionDates(JSONObject kitchen, JSONObject meal, int quantity) {
+    Map<String, JSONObject> byDate = new TreeMap<>();
+    JSONArray options = kitchen.optJSONArray("meals");
+    String mealId = meal.optString("id");
+    for (int i = 0; options != null && i < options.length(); i++) {
+      JSONObject option = options.optJSONObject(i);
+      if (option == null || option.optBoolean("oneTimeOnly") || option.optInt("servings") < quantity
+          || mealId.isEmpty() || !mealId.equals(option.optString("id"))
+          || !meal.optString("mealPeriod").equals(option.optString("mealPeriod"))) continue;
+      String date = option.optString("serviceDate");
+      if (!date.isEmpty() && !option.optString("menuId").isEmpty() && !byDate.containsKey(date)) byDate.put(date, option);
+    }
+    return new ArrayList<>(byDate.values());
+  }
+
+  private void meal(JSONObject kitchen, JSONObject meal) {
+    meal(kitchen, meal, false, null, null);
+  }
+
+  private void meal(JSONObject kitchen, JSONObject meal, boolean subscription, JSONObject previous, JSONObject order) {
+    meal(kitchen, meal, subscription, previous, order, 1, 3);
+  }
+
+  private void meal(JSONObject kitchen, JSONObject meal, boolean subscription, JSONObject previous, JSONObject order,
+      int initialServings, int initialDays) {
+    page(subscription ? "Build your subscription" : "Choose your meal");
+    label(meal.optString("name"), 24, true);
     if (!practiceMode && user == null) {
       label("Sign in to order from a real kitchen.", 16, false);
       button("Sign in", () -> signIn());
       return;
     }
-    int available = Math.min(8, m.optInt("servings"));
+    int available = Math.min(subscription && !practiceMode ? 6 : 8, meal.optInt("servings"));
     if (available < 1) { label("Sold out", 16, true); return; }
+    if (subscription && !practiceMode) {
+      while (available > 0 && subscriptionDates(kitchen, meal, available).size() < 3) available--;
+      if (available == 0) {
+        label("No subscription dates are available at this kitchen.", 16, false);
+        button("Back to subscriptions", () -> subscriptionMenu(kitchen));
+        return;
+      }
+    }
+
     String[] portions = new String[available];
     for (int i = 0; i < available; i++) portions[i] = String.valueOf(i + 1);
-    Spinner quantity = choice("Servings", portions);
-    Spinner days =
-        choice(
-            "Meal days",
-            m.optBoolean("oneTimeOnly")
-                ? new String[] {"1"}
-                : new String[] {"1", "3", "4", "5", "6", "7"});
-    label(t("First serving date") + ": " + m.optString("serviceDate"), 15, false);
-    label(
-        "A one-day meal needs no subscription. Meal plans use the kitchen's available dates.",
-        14,
-        false);
-    button(
-        "Review order",
-        () -> {
-          int q = Integer.parseInt(quantity.getSelectedItem().toString()),
-              n = Integer.parseInt(days.getSelectedItem().toString());
-          if (practiceMode) {
-            new AlertDialog.Builder(this)
-                .setTitle(t("Practice order"))
-                .setMessage(
-                    m.optString("name")
-                        + "\n"
-                        + q
-                        + " × "
-                        + n
-                        + " "
-                        + t("days")
-                        + "\n"
-                        + t("Illustrative total")
-                        + ": "
-                        + money(m.optDouble("price") * q * n)
-                        + "\n\n"
-                        + t("No payment or food delivery. Saved on this device only."))
-                .setNegativeButton(t("Cancel"), null)
-                .setPositiveButton(
-                    t("Place practice order"),
-                    (dialog, w) -> {
-                      try {
-                        practice.order(k, m, q, n, m.optString("serviceDate"));
-                        orders();
-                      } catch (Exception e) {
-                        error(e);
-                      }
-                    })
-                .show();
-            return;
+    Spinner quantity = choice(subscription ? "Servings per day" : "Servings", portions);
+    quantity.setSelection(Math.min(available, initialServings) - 1);
+    int availableDays = practiceMode ? 7 : subscription ? Math.min(7, subscriptionDates(kitchen, meal, 1).size()) : 1;
+    String[] dayOptions = new String[subscription ? availableDays - 2 : 0];
+    for (int i = 0; i < dayOptions.length; i++) dayOptions[i] = String.valueOf(i + 3);
+    Spinner days = subscription ? choice("Meal days", dayOptions) : null;
+    if (days != null) {
+      days.setSelection(Math.min(availableDays, initialDays) - 3);
+      label("The plan uses the next available dates for this meal. Review the dates before confirming.", 14, false);
+    }
+    else label(meal.optString("serviceDate") + " · " + meal.optString("deliveryTime") + " IST", 15, false);
+    if (previous != null) button("Choose another delivery date", () -> repeatOrder(order));
+
+    button(subscription ? "Review subscription" : "Review order", () -> {
+      int servings = Integer.parseInt(quantity.getSelectedItem().toString());
+      int count = days == null ? 1 : Integer.parseInt(days.getSelectedItem().toString());
+      if (practiceMode) {
+        new AlertDialog.Builder(this)
+            .setTitle(t("Practice order"))
+            .setMessage(meal.optString("name") + "\n" + servings + " × " + count + " " + t("days")
+                + "\n" + t("Illustrative total") + ": " + money(meal.optDouble("price") * servings * count)
+                + "\n\n" + t("No payment or food delivery. Saved on this device only."))
+            .setNegativeButton(t("Cancel"), null)
+            .setPositiveButton(t("Place practice order"), (dialog, which) -> {
+              try {
+                practice.order(kitchen, meal, servings, count, meal.optString("serviceDate"));
+                orders();
+              } catch (Exception error) { error(error); }
+            }).show();
+        return;
+      }
+
+      List<JSONObject> slots = subscription ? subscriptionDates(kitchen, meal, servings) : Collections.singletonList(meal);
+      if (slots.size() < count) {
+        info("This kitchen has too few published days for that plan.");
+        return;
+      }
+      List<JSONObject> chosen = slots.subList(0, count);
+      JSONArray ids = new JSONArray();
+      for (JSONObject slot : chosen) ids.put(slot.optString("menuId"));
+      request(() -> {
+        if (previous != null || subscription) {
+          JSONObject delivery = api.get("/api/marketplace/delivery-availability?menuId=" + Uri.encode(ids.getString(0)));
+          if (!delivery.optBoolean("available")) {
+            throw new NativeApi.Failure(409, delivery.optString("message", "Delivery is not confirmed yet. Check again or choose another menu time or kitchen."));
           }
-          JSONArray ids = new JSONArray();
-          if (n == 1) ids.put(m.optString("menuId"));
-          else {
-            JSONArray candidates = k.optJSONArray("meals");
-            Set<String> chosenDays = new HashSet<>();
-            for (int i = 0;
-                candidates != null && i < candidates.length() && ids.length() < n;
-                i++) {
-              JSONObject a = candidates.optJSONObject(i);
-              if (a != null
-                  && !a.optBoolean("oneTimeOnly")
-                  && a.optString("name").equals(m.optString("name"))
-                  && a.optString("mealPeriod").equals(m.optString("mealPeriod"))
-                  && !chosenDays.contains(a.optString("serviceDate"))
-                  && a.optString("serviceDate").compareTo(m.optString("serviceDate")) >= 0) {
-                ids.put(a.optString("menuId"));
-                chosenDays.add(a.optString("serviceDate"));
-              }
-            }
-            if (ids.length() != n) {
-              info("This kitchen has too few published days for that plan.");
-              return;
-            }
-          }
-          request(
-              () -> api.post("/api/checkout/quote", j("menuIds", ids, "quantity", q)),
-              quote -> confirmMeal(ids, q, quote));
-        });
+        }
+        return api.post("/api/checkout/quote", j("menuIds", ids, "quantity", servings));
+      }, quote -> confirmMeal(ids, servings, quote, chosen, kitchen, meal, previous, order));
+    });
   }
 
-  private void confirmMeal(JSONArray ids, int quantity, JSONObject quote) {
-    page("Checkout");
-    label(selectedMeal.optString("name"), 23, true);
+  private void confirmMeal(JSONArray ids, int quantity, JSONObject quote, List<JSONObject> chosen,
+      JSONObject kitchen, JSONObject meal, JSONObject previous, JSONObject order) {
+    boolean subscription = ids.length() > 1;
+    page(subscription ? "Review your subscription" : "Review your one-time order");
+    label(meal.optString("name"), 23, true);
+    label(t("{count} servings").replace("{count}", String.valueOf(quantity)), 15, false);
+    for (JSONObject slot : chosen) {
+      label(slot.optString("serviceDate") + " · " + slot.optString("deliveryTime") + " IST", 15, false);
+    }
+    if (previous != null) showRepeatPrice(previous, order.optString("currency", "INR"), quote.optDouble("subtotal") / quantity);
     label(t("Food") + ": " + money(quote.optDouble("subtotal")), 17, false);
     label(t("Delivery") + ": " + money(quote.optDouble("deliveryFee")), 17, false);
     label(t("Discount") + ": " + money(quote.optDouble("discount")), 17, false);
     label(t("Total") + ": " + money(quote.optDouble("total")), 22, true);
     label(t("Wallet applied") + ": " + money(quote.optDouble("walletApplied")), 15, false);
     label(t("Balance due") + ": " + money(quote.optDouble("amountDue")), 19, true);
-    button(
-        "Place order",
-        () ->
-            request(
-                () ->
-                    ids.length() == 1
-                        ? api.post(
-                            "/api/marketplace/orders",
-                            j(
-                                "menuId",
-                                ids.getString(0),
-                                "quantity",
-                                quantity,
-                                "quoteId",
-                                quote.getString("quoteId")))
-                        : api.post(
-                            "/api/customer/subscriptions",
-                            j(
-                                "menuIds",
-                                ids,
-                                "quantity",
-                                quantity,
-                                "quoteId",
-                                quote.getString("quoteId"))),
-                d -> {
-                  String id = d.optString("orderId");
-                  if (id.isEmpty() && d.optJSONArray("orders") != null)
-                    id = d.getJSONArray("orders").getJSONObject(0).getString("id");
-                  final String payable = id;
-                  page("Order placed");
-                  label(d.optString("message"), 16, false);
-                  if (ids.length() > 1)
-                    label(
-                        "Your plan has one order per meal day. Complete any payments from Orders.",
-                        15,
-                        false);
-                  button("View orders", () -> orders());
-                  if (ids.length() == 1 && d.optDouble("amountDue") > 0 && !payable.isEmpty())
-                    button("Pay securely", () -> pay(payable));
-                }));
+    button(subscription ? "Reserve selected meal days" : "Place order", () -> request(
+        () -> subscription
+            ? api.post("/api/customer/subscriptions", j("menuIds", ids, "quantity", quantity, "quoteId", quote.getString("quoteId")))
+            : api.post("/api/marketplace/orders", j("menuId", ids.getString(0), "quantity", quantity, "quoteId", quote.getString("quoteId"))),
+        result -> {
+          String id = result.optString("orderId");
+          page("Order placed");
+          label(result.optString("message"), 16, false);
+          if (subscription) label("Your plan has one order per meal day. Complete any payments from Orders.", 15, false);
+          button("View orders", () -> orders());
+          if (!subscription && result.optDouble("amountDue") > 0 && !id.isEmpty()) button("Pay securely", () -> pay(id));
+        }));
+    button(subscription ? "Edit meal days" : "Edit servings",
+        () -> meal(kitchen, meal, subscription, previous, order, quantity, ids.length()));
+    if (previous != null) button("Choose another delivery date", () -> repeatOrder(order));
   }
 
   private void signIn() {
@@ -1103,7 +1116,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       label(o.optString("status").replace('_', ' '), 16, true);
       label(money(o.optDouble("total")), 18, true);
       button("Track order", () -> track(o));
-      button("Order again", () -> repeatOrder(o));
+      button(o.optBoolean("productsOnly") ? "Browse current products" : "Order again", () -> repeatOrder(o));
       button("Get help with this order", () -> orderHelp(o));
       if (!practiceMode
           && o.optString("paymentStatus").equals("PENDING")
@@ -1147,27 +1160,79 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   private void orderHelp(JSONObject order) {
     String reference=order.optString("orderNumber");
     if(reference.isEmpty())reference="TEST-"+order.optString("id").substring(0,Math.min(8,order.optString("id").length())).toUpperCase(Locale.ROOT);
-    final String message=OrderChoices.supportMessage(reference);
-    new AlertDialog.Builder(this).setTitle(t("Get help with this order")).setMessage(reference+"\n\n"+t("Your order number is included. Add your question before sending."))
+    final String cleanReference = OrderChoices.supportReference(reference);
+    final String subject = t("Help with order {order}").replace("{order}", cleanReference);
+    final String message = t("Hi Paustik, I need help with order {order}. Please help me with:").replace("{order}", cleanReference) + " ";
+    new AlertDialog.Builder(this).setTitle(t("Get help with this order")).setMessage(cleanReference+"\n\n"+t("Your order number is included. Add your question before sending."))
       .setNegativeButton(t("Cancel"),null).setNeutralButton(t("Email support"),(dialog,which)->{
-        try {startActivity(new Intent(Intent.ACTION_SENDTO,Uri.parse("mailto:paustikdelivery@gmail.com?subject="+Uri.encode("Paustik order help")+"&body="+Uri.encode(message))));}catch(Exception unavailable){info("Email paustikdelivery@gmail.com for help.");}
+        try {startActivity(new Intent(Intent.ACTION_SENDTO,Uri.parse("mailto:paustikdelivery@gmail.com?subject="+Uri.encode(subject)+"&body="+Uri.encode(message))));}catch(Exception unavailable){info("Email paustikdelivery@gmail.com for help.");}
       }).setPositiveButton(t("Chat on WhatsApp"),(dialog,which)->{
         try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/918310219023?text="+Uri.encode(message))));}catch(Exception unavailable){info("Email paustikdelivery@gmail.com for help.");}
       }).show();
   }
 
-  private void showRepeatMenu(JSONArray kitchens,JSONObject previous) {
-    JSONObject kitchen=OrderChoices.repeatKitchen(kitchens,previous);
-    if(kitchen==null){
-      page("Order again");label("This kitchen has no available meal to repeat. Choose another kitchen or try later.",16,false);button("Find kitchens",()->home());return;
+  private void showRepeatMenu(JSONArray kitchens, JSONObject order) {
+    JSONObject originalKitchen = order.optJSONObject("kitchen");
+    JSONObject kitchen = originalKitchen != null && (practiceMode || !originalKitchen.optString("id").isEmpty())
+        ? OrderChoices.repeatKitchen(kitchens, originalKitchen) : null;
+    page("Order again");
+    if (kitchen == null) {
+      label("This kitchen has no available meal to repeat. Choose another kitchen or try later.", 16, false);
+      button("Find kitchens", () -> home());
+      return;
     }
-    menu(kitchen);
-    new AlertDialog.Builder(this).setTitle(t("Order again")).setMessage(t("Review current price, menu dates and availability before confirming. Your previous order will not be copied automatically.")).setPositiveButton(t("OK"),null).show();
+    if (practiceMode) { menu(kitchen); return; }
+
+    label("Choose a new delivery date and review the current price before placing your order.", 16, false);
+    JSONArray items = order.optJSONArray("repeatItems");
+    JSONArray meals = kitchen.optJSONArray("meals");
+    boolean canDeliver = kitchen.optBoolean("canDeliver", true);
+    if (!canDeliver) {
+      label("Delivery is not confirmed yet. Check again or choose another menu time or kitchen.", 15, false);
+      button("Check delivery address", () -> address());
+    }
+
+    if (items == null || items.length() == 0) {
+      label("We couldn’t find that order to repeat. You can browse the current menu below.", 15, false);
+    }
+    for (int i = 0; items != null && i < items.length(); i++) {
+      JSONObject previous = items.optJSONObject(i);
+      if (previous == null) continue;
+      boolean found = false;
+      for (int n = 0; meals != null && n < meals.length(); n++) {
+        JSONObject current = meals.optJSONObject(n);
+        if (!OrderChoices.availableAgain(current, previous.optString("mealId"))) continue;
+        found = true;
+        divider();
+        label(current.optString("name"), 21, true);
+        label(current.optString("serviceDate") + " · " + current.optString("deliveryTime"), 15, false);
+        label(money(current.optDouble("price")), 20, true);
+        showRepeatPrice(previous, order.optString("currency", "INR"), current.optDouble("price"));
+        if (canDeliver) button("Choose this meal", () -> meal(kitchen, current, false, previous, order));
+      }
+      if (!found) label(t("Unavailable to order again: {meals}").replace("{meals}", previous.optString("mealName")), 16, false);
+    }
+    button("Browse the full menu", () -> menu(kitchen));
+    button("Find kitchens", () -> home());
+  }
+
+  private void showRepeatPrice(JSONObject previous, String currency, double current) {
+    double old = previous.optDouble("unitPrice");
+    if (Double.isNaN(old)) return;
+    currency = currency.trim();
+    String prior = currency.equals("INR") ? money(old) : currency + " " + String.format(Locale.US, "%.2f", old);
+    String template = Math.round(old * 100) == Math.round(current * 100) && currency.equals("INR")
+        ? "Previous price per serving: {previous}" : "Price per serving changed from {previous} to {current}.";
+    label(t(template).replace("{previous}", prior).replace("{current}", money(current)), 15, false);
   }
 
   private void repeatOrder(JSONObject order) {
-    if(practiceMode){try{showRepeatMenu(practice.kitchens(),order.optJSONObject("kitchen")==null?new JSONObject():order.optJSONObject("kitchen"));}catch(Exception error){error(error);}return;}
-    request(()->api.get("/api/mobile/workspace"),result->showRepeatMenu(result.optJSONArray("kitchens"),order.optJSONObject("kitchen")==null?new JSONObject():order.optJSONObject("kitchen")));
+    if (order.optBoolean("productsOnly")) { products(); return; }
+    if (practiceMode) {
+      try { showRepeatMenu(practice.kitchens(), order); } catch (Exception error) { error(error); }
+      return;
+    }
+    request(() -> api.get("/api/mobile/workspace"), result -> showRepeatMenu(result.optJSONArray("kitchens"), order));
   }
 
   private void repeatTestOrder(JSONObject order) {

@@ -1,5 +1,6 @@
 import "server-only";
 import {prisma} from "@/lib/prisma";
+import { reorderItemSelect } from "@/lib/order-actions";
 const orderSelect = (customerId:string)=>({
         id: true,
         orderNumber: true,
@@ -11,7 +12,7 @@ const orderSelect = (customerId:string)=>({
         totalAmount: true, subtotal: true, deliveryFee: true, discountAmount: true, taxAmount: true,
         currency: true,
         kitchen: { select: { id:true, name: true } },
-        items: { select: { mealName: true, quantity: true } },
+        items: { select: reorderItemSelect },
         delivery: { select: { status: true } },
         ratings: { where: { authorId: customerId }, select: { mealScore: true, deliveryScore: true } },
       } as const);
@@ -43,3 +44,18 @@ export async function loadCustomerActivity(customerId: string, page: number, pro
   ]);
 }
 
+
+export async function loadRepeatOrder(customerId: string, kitchenId: string, orderId: string) {
+  const order = await prisma.order.findFirst({
+    where: { id: orderId, customerId, kitchenId, productRequest: { is: null } },
+    select: { currency: true, items: { select: reorderItemSelect } },
+  });
+  return order && {
+    currency: order.currency.trim(),
+    items: order.items.map(item => ({
+      mealId: item.mealId,
+      mealName: item.mealName,
+      unitPrice: Number(item.unitPrice),
+    })),
+  };
+}

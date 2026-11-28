@@ -25,18 +25,91 @@ import java.util.*;
 @Config(sdk=34,shadows={NativeFlowTest.TestCheckoutShadow.class})
 @LooperMode(LooperMode.Mode.PAUSED)
 public class NativeFlowTest {
-    @Test public void repeatOrderFetchesCurrentStockAndDoesNotPlaceAnOrder()throws Exception{
-        FixtureApi api=new FixtureApi(app){@Override JSONObject get(String path)throws Exception{
-            assertEquals("/api/mobile/workspace",path);
-            JSONObject meal=new JSONObject().put("name","Fresh menu").put("price",123).put("servings",2);
-            return new JSONObject().put("kitchens",new JSONArray().put(new JSONObject().put("id","fresh").put("name","Kitchen").put("meals",new JSONArray().put(meal))));
-        }};
-        inject("api",api);inject("user",new JSONObject().put("role","CUSTOMER"));
-        java.lang.reflect.Method method=KitchenActivity.class.getDeclaredMethod("repeatOrder",JSONObject.class);method.setAccessible(true);method.invoke(app,new JSONObject().put("quantity",8).put("kitchen",new JSONObject().put("id","fresh")));
-        idleUntil("action:Choose this meal");assertNull(api.lastPayload);
-        ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();click("action:Choose this meal");
-        assertEquals(2,((Spinner)view("choice:Servings")).getCount());assertNull(api.lastPayload);
+    @Test public void repeatOrderMatchesIdsAndReviewsCurrentQuoteBeforePlacing() throws Exception {
+        FixtureApi api = new FixtureApi(app) {
+            @Override JSONObject get(String path) throws Exception {
+                if (path.equals("/api/marketplace/delivery-availability?menuId=fresh-slot")) {
+                    return new JSONObject().put("available", true);
+                }
+                assertEquals("/api/mobile/workspace", path);
+                JSONObject match = currentMeal("original", "fresh-slot", "Renamed Dalma", 2, 1);
+                JSONObject substitute = currentMeal("different", "substitute", "Dalma", 8, 1);
+                JSONObject soldOut = currentMeal("original", "sold-out", "Sold out Dalma", 0, 2);
+                return new JSONObject().put("kitchens", new JSONArray().put(
+                    new JSONObject().put("id", "fresh").put("name", "Kitchen")
+                        .put("meals", new JSONArray().put(substitute).put(soldOut).put(match))));
+            }
+        };
+        openRepeat(api);
+        idleUntil("action:Choose this meal");
+        assertEquals(1, count(app.getWindow().getDecorView(), "action:Choose this meal"));
+        assertTrue(hasText(app.getWindow().getDecorView(), "Price per serving changed from ₹75.00 to ₹123.00."));
+        assertTrue(hasText(app.getWindow().getDecorView(), "Unavailable to order again: Rice"));
+        assertNull(api.lastPayload);
+        click("action:Choose this meal");
+        assertEquals(2, ((Spinner)view("choice:Servings")).getCount());
+        assertNull(find(app.getWindow().getDecorView(), "choice:Meal days"));
+        click("action:Review order");
+        idleUntil("action:Place order");
+        assertEquals("/api/checkout/quote", api.lastPath);
+        assertEquals("fresh-slot", api.lastPayload.getJSONArray("menuIds").getString(0));
+        assertEquals(1, api.lastPayload.getInt("quantity"));
+        assertTrue(hasText(app.getWindow().getDecorView(), "Price per serving changed from ₹75.00 to ₹99.00."));
+        click("action:Place order");
+        idleUntil("action:View orders");
+        assertEquals("/api/marketplace/orders", api.lastPath);
+        assertEquals("11111111-1111-4111-8111-111111111111", api.lastPayload.getString("quoteId"));
     }
+
+    @Test public void repeatOrderDoesNotQuoteWhenDeliveryIsUnavailable() throws Exception {
+        FixtureApi api = new FixtureApi(app) {
+            @Override JSONObject get(String path) throws Exception {
+                if (path.startsWith("/api/marketplace/delivery-availability")) {
+                    return new JSONObject().put("available", false).put("message", "No delivery available");
+                }
+                return new JSONObject().put("kitchens", new JSONArray().put(
+                    new JSONObject().put("id", "fresh").put("meals", new JSONArray()
+                        .put(currentMeal("original", "fresh-slot", "Dalma", 2, 1)))));
+            }
+        };
+        openRepeat(api);
+        idleUntil("action:Choose this meal");
+        click("action:Choose this meal");
+        click("action:Review order");
+        for (int i = 0; i < 100 && !hasText(app.getWindow().getDecorView(), "No delivery available"); i++) {
+            Thread.sleep(20);
+            ShadowLooper.idleMainLooper();
+        }
+        assertTrue(hasText(app.getWindow().getDecorView(), "No delivery available"));
+        assertNull(api.lastPayload);
+        assertNull(find(app.getWindow().getDecorView(), "action:Place order"));
+    }
+
+    private void openRepeat(FixtureApi api) throws Exception {
+        inject("api", api);
+        inject("user", new JSONObject().put("role", "CUSTOMER"));
+        java.lang.reflect.Method method = KitchenActivity.class.getDeclaredMethod("repeatOrder", JSONObject.class);
+        method.setAccessible(true);
+        method.invoke(app, new JSONObject().put("quantity", 8).put("kitchen", new JSONObject().put("id", "fresh"))
+            .put("repeatItems", new JSONArray()
+                .put(new JSONObject().put("mealId", "original").put("mealName", "Dalma").put("unitPrice", 75))
+                .put(new JSONObject().put("mealId", "rice").put("mealName", "Rice").put("unitPrice", 25))));
+    }
+
+    private static JSONObject currentMeal(String id, String slot, String name, int stock, int offset) throws Exception {
+        return new JSONObject().put("id", id).put("menuId", slot).put("name", name).put("price", 123)
+            .put("servings", stock).put("serviceDate", PracticeStore.date(offset)).put("deliveryTime", "12:30");
+    }
+
+    private boolean hasText(View view, String text) {
+        if (view instanceof android.widget.TextView && text.contentEquals(((android.widget.TextView)view).getText())) return true;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup)view;
+            for (int i = 0; i < group.getChildCount(); i++) if (hasText(group.getChildAt(i), text)) return true;
+        }
+        return false;
+    }
+
     @Test public void repeatMenuRequiresMatchingKitchenAndCurrentStock()throws Exception{
         JSONArray kitchens=new JSONArray().put(new JSONObject().put("id","new").put("name","Same name").put("meals",new JSONArray().put(new JSONObject().put("servings",2))));
         assertNull(OrderChoices.repeatKitchen(kitchens,new JSONObject().put("id","old").put("name","Same name")));
@@ -49,7 +122,13 @@ public class NativeFlowTest {
         assertNull(Shadows.shadowOf(app).getNextStartedActivity());
         ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_NEUTRAL).performClick();
         ShadowLooper.idleMainLooper();
-        android.content.Intent intent=Shadows.shadowOf(app).getNextStartedActivity();assertEquals(android.content.Intent.ACTION_SENDTO,intent.getAction());assertTrue(intent.getDataString().contains("PS-333"));
+        android.content.Intent intent=Shadows.shadowOf(app).getNextStartedActivity();assertEquals(android.content.Intent.ACTION_SENDTO,intent.getAction());assertTrue(intent.getDataString().contains("subject=Help%20with%20order%20PS-333"));
+        assertTrue(intent.getDataString().contains("body=Hi%20Paustik%2C%20I%20need%20help%20with%20order%20PS-333"));
+        method.invoke(app, new JSONObject().put("orderNumber", "PS-444"));
+        ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        android.content.Intent whatsapp = Shadows.shadowOf(app).getNextStartedActivity();
+        assertEquals("Hi Paustik, I need help with order PS-444. Please help me with: ", whatsapp.getData().getQueryParameter("text"));
     }
     @Test public void emptyMenuOffersKitchenDiscoveryWithoutMeaninglessFilterReset()throws Exception{
         java.lang.reflect.Method method=KitchenActivity.class.getDeclaredMethod("menu",JSONObject.class);method.setAccessible(true);method.invoke(app,new JSONObject().put("name","Paused kitchen").put("meals",new JSONArray()));
@@ -154,9 +233,37 @@ public class NativeFlowTest {
     private int count(View parent,String tag){int n=tag.equals(parent.getTag())?1:0;if(parent instanceof ViewGroup){ViewGroup group=(ViewGroup)parent;for(int i=0;i<group.getChildCount();i++)n+=count(group.getChildAt(i),tag);}return n;}
     @Test public void practiceListShowsFiveUntilMoreIsRequested(){click("action:Try a practice order");assertEquals(5,count(app.getWindow().getDecorView(),"action:View menu"));click("action:See all practice kitchens");assertEquals(10,count(app.getWindow().getDecorView(),"action:View menu"));}
     @Test public void offlinePracticeCompletesFullOrderJourney()throws Exception{click("action:Try a practice order");click("action:View menu");click("action:Choose this meal");click("action:Review order");AlertDialog dialog=ShadowAlertDialog.getLatestAlertDialog();assertNotNull(dialog);dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();ShadowLooper.idleMainLooper();assertEquals(1,new PracticeStore(app).orders().length());click("action:Track order");for(int i=0;i<6;i++)click("action:Simulate next stage");assertEquals("DELIVERED",new PracticeStore(app).orders().getJSONObject(0).getString("status"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
-    @Test public void mealPlanAndQuantityPersistOnDevice()throws Exception{click("action:Try a practice order");click("action:View menu");click("action:Choose this meal");((Spinner)view("choice:Servings")).setSelection(1);((Spinner)view("choice:Meal days")).setSelection(2);click("action:Review order");ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();ShadowLooper.idleMainLooper();JSONObject order=new PracticeStore(app).orders().getJSONObject(0);assertEquals(4,order.getInt("days"));assertEquals("NO_PAYMENT",order.getString("paymentStatus"));assertTrue(order.getJSONArray("items").getString(0).startsWith("2 ×"));}
+    @Test public void mealPlanAndQuantityPersistOnDevice()throws Exception{click("action:Try a practice order");click("action:View menu");click("action:Meal subscriptions");click("action:Choose this meal");((Spinner)view("choice:Servings per day")).setSelection(1);((Spinner)view("choice:Meal days")).setSelection(1);click("action:Review subscription");ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();ShadowLooper.idleMainLooper();JSONObject order=new PracticeStore(app).orders().getJSONObject(0);assertEquals(4,order.getInt("days"));assertEquals("NO_PAYMENT",order.getString("paymentStatus"));assertTrue(order.getJSONArray("items").getString(0).startsWith("2 ×"));}
     @Test public void signInAndSignupAreNativeForms(){click("action:Sign in");assertNotNull(view("field:Email address"));assertNotNull(view("field:Password"));click("action:Create your account");assertNotNull(view("field:Phone number"));assertNotNull(view("field:Delivery address"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
     @Test public void customerCheckoutUsesServerQuoteAndPreservesItsId()throws Exception{FixtureApi api=new FixtureApi(app);loginAs("CUSTOMER",api);idleUntil("action:View menu");click("action:View menu");click("action:Choose this meal");click("action:Review order");idleUntil("action:Place order");click("action:Place order");idleUntil("action:View orders");assertEquals("11111111-1111-4111-8111-111111111111",api.lastPayload.getString("quoteId"));assertEquals("22222222-2222-4222-8222-222222222222",api.lastPayload.getString("menuId"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
+    @Test public void nativeSubscriptionReviewsThreeDatesAndUsesSubscriptionEndpoint() throws Exception {
+        FixtureApi api = new FixtureApi(app) {
+            @Override JSONObject get(String path) throws Exception {
+                if (path.startsWith("/api/marketplace/delivery-availability")) return new JSONObject().put("available", true);
+                return super.get(path);
+            }
+        };
+        JSONObject kitchen = new JSONObject().put("name", "Kitchen").put("meals", new JSONArray()
+            .put(currentMeal("same", "slot-3", "Dalma", 2, 3))
+            .put(currentMeal("same", "slot-1", "Dalma", 2, 1))
+            .put(currentMeal("same", "slot-2", "Dalma", 2, 2)));
+        inject("api", api);
+        inject("user", new JSONObject().put("role", "CUSTOMER"));
+        java.lang.reflect.Method menu = KitchenActivity.class.getDeclaredMethod("menu", JSONObject.class);
+        menu.setAccessible(true);
+        menu.invoke(app, kitchen);
+        click("action:Meal subscriptions");
+        click("action:Choose this meal");
+        assertEquals(1, ((Spinner)view("choice:Meal days")).getCount());
+        click("action:Review subscription");
+        idleUntil("action:Reserve selected meal days");
+        assertTrue(hasText(app.getWindow().getDecorView(), PracticeStore.date(2) + " · 12:30 IST"));
+        assertEquals("[\"slot-1\",\"slot-2\",\"slot-3\"]", api.lastPayload.getJSONArray("menuIds").toString());
+        assertNull(find(app.getWindow().getDecorView(), "action:Place order"));
+        click("action:Reserve selected meal days");
+        idleUntil("action:View orders");
+        assertEquals("/api/customer/subscriptions", api.lastPath);
+    }
     @Test public void motherGetsNativePostingAndOrderActions()throws Exception{loginAs("MOTHER",new FixtureApi(app));idleUntil("action:Prepared meal photo");assertNotNull(view("action:Add a meal"));assertNotNull(view("action:One-day special"));click("action:Add a meal");assertNotNull(view("field:Meal name"));assertNotNull(view("action:Save meal"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
     @Test public void courierDeclineSendsTheOrderId()throws Exception{FixtureApi api=new FixtureApi(app);loginAs("DELIVERY_AGENT",api);idleUntil("action:Decline offer");click("action:Decline offer");idleUntil("action:Decline offer");for(int i=0;i<50&&api.lastPayload==null;i++){Thread.sleep(20);ShadowLooper.idleMainLooper();}assertEquals("33333333-3333-4333-8333-333333333333",api.lastPayload.getString("orderId"));assertEquals("/api/delivery/offers/decline",api.lastPath);}
     @Test public void offlineLibraryDoesNotContainFakeRatings()throws Exception{JSONArray kitchens=new PracticeStore(app).kitchens();assertEquals(10,kitchens.length());for(int i=0;i<kitchens.length();i++){JSONObject k=kitchens.getJSONObject(i);assertFalse(k.has("rating"));assertTrue(k.getString("name").contains("Practice"));}}
