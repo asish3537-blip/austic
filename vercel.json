@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "review/paustik-checkout-order-actions": false
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",
