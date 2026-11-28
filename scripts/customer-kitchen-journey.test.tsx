@@ -55,11 +55,12 @@ test("discovery starts with kitchens and keeps sample content separate", () => {
   assert.doesNotMatch(html, /Reserve .*meal days/);
 });
 
-test("kitchen menu shows each dish with subscription action and demo status", () => {
+test("one-time menu shows the dish without subscription checkout controls", () => {
   const meals = [{ id: "sample-dal", name: "Dalma comfort meal", category: "VEGETARIAN", tier: "BASE", components: ["Rice", "Dalma", "Greens"], price: 69, serviceDate: "2026-10-19", deliveryTime: "12:30", servings: 8 }];
   const html = renderToStaticMarkup(<KitchenMenu meals={meals} sample canOrder={false} />);
   assert.match(html, /Dalma comfort meal/);
-  assert.match(html, /Choose subscription/);
+  assert.match(html, /Order a Meal/);
+  assert.doesNotMatch(html, /Choose subscription|Reserve selected meal days/);
   assert.match(html, /Sample availability/);
   assert.doesNotMatch(html, /Order meal/);
 });
@@ -77,12 +78,28 @@ test("an available kitchen card opens its own menu without expanding dishes in d
 test("subscription preview is explicit and cannot submit a live reservation", () => {
   const html = renderToStaticMarkup(<AppRouterContext.Provider value={mockRouter}><WeeklyPlanPicker menus={menus} kitchenName="Sample kitchen" preview /></AppRouterContext.Provider>);
   assert.match(html, /Preview total only/);
-  assert.match(html, /disabled=""[^>]*>Sample subscription/);
-  assert.match(html, /Choose 3 more days/);
+  assert.match(html, /disabled=""[^>]*>Review subscription/);
+  assert.match(html, /Choose at least 3 different days to continue/);
+  assert.doesNotMatch(html, /Reserve selected meal days|Place order/);
 });
 
 test("real subscription prompts for a delivery pin before reserving", () => {
   const html = renderToStaticMarkup(<AppRouterContext.Provider value={mockRouter}><WeeklyPlanPicker menus={menus} kitchenName="Kitchen" canReserve={false} /></AppRouterContext.Provider>);
   assert.match(html, /Set your delivery pin above/);
-  assert.match(html, /disabled=""[^>]*>Choose at least 3 days/);
+  assert.match(html, /disabled=""[^>]*>Review subscription/);
+  assert.doesNotMatch(html, /Coupon or voucher/);
+});
+
+test("reorder shows current and historical prices, reports unavailable meals, and keeps checkout explicit", () => {
+  const meals = [{ id: "dalma", menuId: "current", name: "Renamed Dalma", category: "VEGETARIAN", tier: "BASE", components: [], price: 119.5, serviceDate: "2026-11-30", deliveryTime: "12:30", servings: 2 }];
+  const repeatOrder = { currency: "INR", items: [
+    { mealId: "dalma", mealName: "Dalma", unitPrice: 95 },
+    { mealId: "rice", mealName: "Rice", unitPrice: 30 },
+  ] };
+  const html = renderToStaticMarkup(<AppRouterContext.Provider value={mockRouter}><KitchenMenu meals={meals} repeatOrder={repeatOrder} sample={false} canOrder /></AppRouterContext.Provider>);
+  assert.match(html, /Renamed Dalma/);
+  assert.match(html, /Price per serving changed from ₹95.00 to ₹119.50/);
+  assert.match(html, /Unavailable to order again: Rice/);
+  assert.match(html, /Review one-time order/);
+  assert.doesNotMatch(html, /Place order|Reserve selected meal days/);
 });

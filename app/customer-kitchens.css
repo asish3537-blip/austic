@@ -212,3 +212,10 @@
 @media (prefers-reduced-motion: reduce) {
   html:has(.kitchen-detail), html:has(.kitchen-discovery) { scroll-behavior: auto; }
 }
+
+.kitchen-order-modes { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
+.kitchen-order-modes .button { min-height: 44px; }
+.kitchen-plan-steps { display: grid; gap: 16px; }
+.kitchen-plan-steps .kitchen-plan-summary { position: static; }
+.kitchen-plan-next { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+.kitchen-plan-next p { margin: 0; }

@@ -19,12 +19,15 @@ export async function POST(request: Request) {
   try {
     const x = parsed.data;
     const address = await prisma.address.findFirst({ where: { userId: user.id }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }] });
-    const menus = x.menuIds ? await prisma.menu.findMany({ where: { id: { in: x.menuIds } }, include: { meal: true, kitchen: true }, orderBy: { serviceDate: "asc" } }) : [];
+    const menus = x.menuIds ? await prisma.menu.findMany({ where: { id: { in: x.menuIds } }, include: { meal: true, kitchen: true, cycle: { select: { status: true } } }, orderBy: { serviceDate: "asc" } }) : [];
     const product = x.productRequestId ? await prisma.productRequest.findFirst({ where: { id: x.productRequestId, customerId: user.id }, include: { address: true, product: { include: { meal: { include: { kitchen: true } } } } } }) : null;
     const destination = product?.address ?? address;
     const kitchen = product?.product.meal.kitchen ?? menus[0]?.kitchen;
     if (!destination || !kitchen || destination.latitude === null || destination.longitude === null || kitchen.latitude === null || kitchen.longitude === null) throw new CheckoutError("Save a delivery pin and choose an available kitchen first.");
     if (x.menuIds && (menus.length !== x.menuIds.length || menus.some(menu => menu.kitchenId !== kitchen.id))) throw new CheckoutError("Choose available menus from one kitchen.");
+    if (menus.some(menu => !menu.isAvailable || !menu.meal.isAvailable || menu.stockCount < x.quantity || menu.cycle.status !== "PUBLISHED")) {
+      throw new CheckoutError("That meal is no longer available. Refresh the menu and choose another serving.");
+    }
     if (x.productRequestId && (!product || product.status !== "CUSTOMER_CONFIRM" || product.expiresAt <= new Date())) throw new CheckoutError("This product checkout has expired or is not ready. Choose the product again.");
     const distanceKm = distanceMeters({ latitude: Number(destination.latitude), longitude: Number(destination.longitude) }, { latitude: Number(kitchen.latitude), longitude: Number(kitchen.longitude) }) / 1000;
     const input = { target: product ? `product:${product.id}:${product.version}` : `menus:${menus.map(menu => menu.id).sort().join(",")}:${x.quantity}`, food: product ? [Number(product.unitPrice) * product.quantity] : menus.map(menu => Number(menu.meal.price) * x.quantity), distanceKm, couponCode: (x.couponCode || "").trim().toUpperCase() };

@@ -15,6 +15,7 @@ export function useCheckoutQuote(selection: CheckoutSelection | null) {
   const [result, setResult] = useState<CheckoutQuote | null>(null);
   const [error, setError] = useState("");
   const selectionKey = JSON.stringify({ ...selection, couponCode: appliedCode });
+  const requestKey = selectionKey + ":" + revision;
   const enabled = selection !== null;
   useEffect(() => {
     if (!enabled) return;
@@ -24,7 +25,7 @@ export function useCheckoutQuote(selection: CheckoutSelection | null) {
         const response = await fetch("/api/checkout/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: selectionKey, signal: controller.signal });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Your total could not load.");
-        if (!controller.signal.aborted) { setResult({ ...data, selectionKey }); setError(""); }
+        if (!controller.signal.aborted) { setResult({ ...data, selectionKey: requestKey }); setError(""); }
       } catch (cause) {
         if (!controller.signal.aborted) { setResult(null); setError(cause instanceof Error ? cause.message : "Your total could not load."); }
       }
@@ -34,9 +35,9 @@ export function useCheckoutQuote(selection: CheckoutSelection | null) {
     document.addEventListener("visibilitychange",onVisibility);
     const timer = setInterval(() => { void refresh(); }, 14 * 60_000);
     return () => { controller.abort(); clearTimeout(first); clearInterval(timer); document.removeEventListener("visibilitychange",onVisibility); };
-  }, [selectionKey, enabled, revision]);
-  const quote = enabled && result?.selectionKey === selectionKey ? result : null;
-  return { quote, error, code, setCode, useOffer:(value:string)=>{setCode(value);setAppliedCode(value);setRevision(n=>n+1);}, apply: () => { setAppliedCode(code.trim().toUpperCase()); setRevision(n => n + 1); }, clear: () => { setCode(""); setAppliedCode(""); setRevision(n => n + 1); } };
+  }, [selectionKey, enabled, requestKey]);
+  const quote = enabled && result?.selectionKey === requestKey ? result : null;
+  return { quote, error, code, setCode, refresh: () => { setResult(null); setError(""); setRevision(n => n + 1); }, useOffer:(value:string)=>{setCode(value);setAppliedCode(value);setRevision(n=>n+1);}, apply: () => { setAppliedCode(code.trim().toUpperCase()); setRevision(n => n + 1); }, clear: () => { setCode(""); setAppliedCode(""); setRevision(n => n + 1); } };
 }
 
 export function AvailableCheckoutOffers({quote,onUse}:{quote:CheckoutQuote;onUse:(code:string)=>void}){

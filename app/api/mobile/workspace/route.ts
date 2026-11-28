@@ -3,6 +3,7 @@ import {z} from "zod";
 import {getCurrentUser} from "@/lib/auth";
 import {prisma} from "@/lib/prisma";
 import {rejectCrossOrigin,serviceUnavailable} from "@/lib/http";
+import {reorderItemSelect} from "@/lib/order-actions";
 import {loadCustomerKitchenDiscovery} from "@/lib/customer-kitchens";
 export const dynamic="force-dynamic";
 const headers={"Cache-Control":"private, no-store"};
@@ -13,8 +14,15 @@ export async function GET(){
  try{const [discovery,address,orders]=await Promise.all([
   loadCustomerKitchenDiscovery(u.id),
   prisma.address.findFirst({where:{userId:u.id},orderBy:[{isDefault:"desc"},{createdAt:"asc"}],select:{recipientName:true,phone:true,addressLine1:true,locality:true,city:true,pinCode:true,latitude:true,longitude:true}}),
-  prisma.order.findMany({where:{customerId:u.id},orderBy:{orderedAt:"desc"},take:50,select:{id:true,orderNumber:true,status:true,paymentStatus:true,scheduledFor:true,totalAmount:true,currency:true,kitchen:{select:{id:true,name:true}},items:{select:{mealName:true,quantity:true}},payments:{where:{status:"PENDING"},select:{amount:true}}}}),
- ]);return NextResponse.json({user:{name:u.name,email:u.email,role:u.role},...discovery,address,orders:orders.map(o=>({...o,total:Number(o.totalAmount),amountDue:o.payments.reduce((n,p)=>n+Number(p.amount),0),items:o.items.map(i=>i.quantity+" × "+i.mealName)}))},{headers});}catch{return serviceUnavailable();}
+  prisma.order.findMany({where:{customerId:u.id},orderBy:{orderedAt:"desc"},take:50,select:{id:true,orderNumber:true,status:true,paymentStatus:true,scheduledFor:true,totalAmount:true,currency:true,kitchen:{select:{id:true,name:true}},items:{select:reorderItemSelect},productRequest:{select:{id:true}},payments:{where:{status:"PENDING"},select:{amount:true}}}}),
+ ]);return NextResponse.json({user:{name:u.name,email:u.email,role:u.role},...discovery,address,orders:orders.map(({items,productRequest,...order})=>({
+   ...order,
+   total:Number(order.totalAmount),
+   amountDue:order.payments.reduce((n,p)=>n+Number(p.amount),0),
+   items:items.map(i=>i.quantity+" × "+i.mealName),
+   productsOnly:Boolean(productRequest),
+   repeatItems:productRequest?[]:items.map(i=>({mealId:i.mealId,mealName:i.mealName,unitPrice:Number(i.unitPrice)})),
+  }))},{headers});}catch{return serviceUnavailable();}
 }
 export async function POST(request:Request){
  const denied=rejectCrossOrigin(request);if(denied)return denied;

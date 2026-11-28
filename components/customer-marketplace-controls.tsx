@@ -1,8 +1,10 @@
 "use client";
 
 import { CheckoutReview, useCheckoutQuote } from "@/components/checkout-review";
+import { kitchenMenuDate } from "@/lib/customer-kitchen-types";
+import { changedPriceText } from "@/lib/order-actions";
 import { UiText,useUiLanguage } from "@/components/ui-language";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 type PinState = "loading" | "ready" | "missing" | "saving" | "error";
@@ -63,8 +65,13 @@ export function CustomerDeliveryPin({ initialPinned = false, manage = false }: {
   </aside>;
 }
 
-export function PlaceOrderButton({ menuId, servings }: { menuId: string; servings: number }) {
+export function PlaceOrderButton({ menuId, servings, mealName, serviceDate, deliveryTime, previousPrice }: {
+  menuId: string; servings: number; mealName: string; serviceDate: string; deliveryTime: string;
+  previousPrice?: { amount: number; currency: string };
+}) {
   const router = useRouter();
+  const { locale, t } = useUiLanguage();
+  const price = (amount: number, currency: string) => new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 2 }).format(amount);
   const [quantity, setQuantity] = useState(1);
   const [deliveryRetry,setDeliveryRetry]=useState(0);
   const [delivery,setDelivery]=useState<{available:boolean;message:string}|null>(null);
@@ -74,7 +81,20 @@ export function PlaceOrderButton({ menuId, servings }: { menuId: string; serving
   const [error, setError] = useState(false);
 
   const [checkoutOpen,setCheckoutOpen]=useState(false);
-  const review = useCheckoutQuote(checkoutOpen?{ menuIds: [menuId], quantity }:null);
+  const checkoutHeading = useRef<HTMLHeadingElement>(null);
+  const reviewButton = useRef<HTMLButtonElement>(null);
+  const orderQuantity = Math.max(1, Math.min(quantity, servings));
+  const review = useCheckoutQuote(checkoutOpen && servings > 0 ? { menuIds: [menuId], quantity: orderQuantity } : null);
+  const currentUnitPrice = review.quote ? Math.round(review.quote.subtotal * 100 / orderQuantity) / 100 : undefined;
+
+  function showCheckout(open: boolean) {
+    setCheckoutOpen(open);
+    if (!open) {
+      setMessage("");
+      review.refresh();
+    }
+    requestAnimationFrame(() => (open ? checkoutHeading.current : reviewButton.current)?.focus());
+  }
 
   async function placeOrder() {
     if (!review.quote || busy) return;
@@ -84,10 +104,17 @@ export function PlaceOrderButton({ menuId, servings }: { menuId: string; serving
     try {
       const response = await fetch("/api/marketplace/orders", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ menuId, quantity, quoteId: review.quote.quoteId, couponCode: review.quote.couponCode }),
+        body: JSON.stringify({ menuId, quantity: orderQuantity, quoteId: review.quote.quoteId, couponCode: review.quote.couponCode }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Could not place this order.");
+      if (!response.ok) {
+        if (response.status === 409) {
+          review.refresh();
+          setDeliveryRetry(n => n + 1);
+          router.refresh();
+        }
+        throw new Error(data.error || "Could not place this order.");
+      }
       setMessage(data.amountDue > 0 ? "Order " + data.orderNumber + " saved. ₹" + data.amountDue + " remains due; no payment was taken." : "Order " + data.orderNumber + " saved using wallet credit.");
       window.dispatchEvent(new Event("paustik-wallet-updated"));
       router.push("/customer/orders#order-history");
@@ -101,13 +128,22 @@ export function PlaceOrderButton({ menuId, servings }: { menuId: string; serving
   }
 
   return <div className="customer-order-action">
-    {checkoutOpen&&<CheckoutReview review={review}/>}
-    <div className="customer-order-controls">
-      <label><UiText text="Servings"/><select aria-label="Servings" value={quantity} onChange={(event) => setQuantity(Number(event.target.value))}>
+    {checkoutOpen ? <>
+      <h4 tabIndex={-1} ref={checkoutHeading}><UiText text="Review your one-time order"/></h4>
+      <p>{mealName} · {kitchenMenuDate(serviceDate, locale)} · {deliveryTime} IST · <UiText text="{count} servings" values={{ count: orderQuantity }}/></p>
+      {previousPrice && currentUnitPrice !== undefined && (currentUnitPrice !== previousPrice.amount || previousPrice.currency !== "INR") &&
+        <p role="status"><UiText text={changedPriceText} values={{ previous: price(previousPrice.amount, previousPrice.currency), current: price(currentUnitPrice, "INR") }}/></p>}
+      <CheckoutReview review={review}/>
+      <div className="customer-order-controls">
+        <button className="button button-small" type="button" onClick={placeOrder} disabled={busy || !delivery?.available || !review.quote}><UiText text={busy ? "Saving…" : "Place order"}/></button>
+        <button className="plain-button" type="button" onClick={() => showCheckout(false)} disabled={busy}><UiText text="Edit servings"/></button>
+      </div>
+    </> : <div className="customer-order-controls">
+      <label><UiText text="Servings"/><select aria-label={t("Servings")} value={orderQuantity} onChange={(event) => setQuantity(Number(event.target.value))}>
         {Array.from({ length: Math.min(8, servings) }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}
       </select></label>
-      <button type="button" className="button button-small" onClick={()=>checkoutOpen?void placeOrder():setCheckoutOpen(true)} disabled={busy || servings < 1 || (checkoutOpen&&(!delivery?.available || !review.quote))}>{busy ? "Saving…" : <UiText text={checkoutOpen?"Place order":"Order one meal"}/>}</button>
-    </div>
+      <button className="button button-small" type="button" ref={reviewButton} onClick={() => showCheckout(true)} disabled={servings < 1}><UiText text="Review one-time order"/></button>
+    </div>}
     {<p className="customer-order-message" role="status"><UiText text={delivery?.message??"Checking delivery partners…"}/></p>}
     {delivery&&!delivery.available&&<div className="delivery-empty-actions"><p><UiText text="Delivery is not confirmed yet. Check again or choose another menu time or kitchen."/></p><button type="button" className="plain-button" onClick={()=>setDeliveryRetry(n=>n+1)}><UiText text="Check delivery again"/></button><a className="text-link" href="/customer/dashboard#customer-discover"><UiText text="Explore kitchens"/> →</a></div>}
     {message && <p className={"customer-order-message " + (error ? "is-error" : "")}><UiText text={message}/></p>}
