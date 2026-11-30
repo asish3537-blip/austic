@@ -466,7 +466,6 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     }
     if (user != null) {
       button("Test payments & refunds", () -> pilotHome());
-      if (BuildConfig.TEST_PAYMENTS_ONLY) button("Real order photos (view only)", () -> photoOrders());
       request(
           () -> api.get("/api/mobile/workspace"),
           d -> {
@@ -1275,7 +1274,6 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   }
 
   private void orders() {
-    if (BuildConfig.TEST_PAYMENTS_ONLY && !practiceMode) { pilotHome(); return; }
     if (practiceMode) {
       showOrders(practice.orders());
       return;
@@ -1320,7 +1318,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       button("Track order", () -> track(o));
       button("Order again", () -> repeatOrder(o));
       button("Get help with this order", () -> orderHelp(o));
-      if (!practiceMode
+      if (!BuildConfig.TEST_PAYMENTS_ONLY && !practiceMode
           && o.optString("paymentStatus").equals("PENDING")
           && !terminal(o.optString("status"))) {
         button("Pay securely", () -> pay(o.optString("id")));
@@ -1334,7 +1332,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
                             j("action", "reconcile", "orderId", o.optString("id"))),
                     d -> orders()));
       }
-      if (!practiceMode
+      if (!BuildConfig.TEST_PAYMENTS_ONLY && !practiceMode
           && (o.optString("status").equals("ORDER_PLACED")
               || o.optString("status").equals("CONFIRMED")))
         button(
@@ -1454,22 +1452,6 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
   private void orderPhotos(JSONObject order) {
     orderPhotos(order, false);
-  }
-
-  private void photoOrders() {
-    page("Real order photos (view only)");
-    request(() -> api.get("/api/mobile/workspace"), result -> {
-      JSONArray rows = result.optJSONArray("orders");
-      if (rows == null || rows.length() == 0) label("No orders yet. Choose a meal to get started.", 15, false);
-      for (int i = 0; rows != null && i < rows.length(); i++) {
-        JSONObject order = rows.getJSONObject(i);
-        divider(); label(order.optString("orderNumber"), 18, true);
-        button("Track order", () -> track(order));
-        button("Order again", () -> repeatOrder(order));
-        button("Get help with this order", () -> orderHelp(order));
-        button("Preparation & handover photos", () -> orderPhotos(order));
-      }
-    });
   }
 
   private void orderPhotos(JSONObject order, boolean pilot) {
