@@ -91,4 +91,35 @@
   .local-delivery-story .local-delivery-actions > a:not(.button) {
     color: #e5f5e9;
   }
+
+  .editorial-home :is(.eh-how, .eh-meals, .eh-faq, .eh-partner-invitation,
+      .featured-kitchens, .homepage-roles, .app-feature-showcase) {
+    color: var(--brown);
+  }
+
+  .editorial-home .app-feature-showcase {
+    background: none;
+  }
+
+  .editorial-home :is(.eh-meal-card, .homepage-role-grid article,
+      .featured-kitchen-grid article, .featured-empty, .app-feature-showcase .feature-side a) {
+    background: var(--paper);
+    border-color: var(--line);
+    color: var(--brown);
+  }
+
+  .editorial-home :is(.eh-how, .eh-meals, .eh-faq, .eh-partner-invitation,
+      .featured-kitchens, .homepage-roles, .app-feature-showcase)
+    :is(h2, h3, p, small, summary, .eh-eyebrow) {
+    color: var(--brown);
+  }
+
+  .editorial-home :is(.eh-card-link, .eh-partner-links a:not(.button),
+      .homepage-role-grid a, .eh-faq details p a, .featured-kitchen-body a:not(.button)) {
+    color: #e5f5e9;
+  }
+
+  .editorial-home :is(.eh-step-grid article, .eh-faq details, .eh-faq details:last-child) {
+    border-color: var(--line);
+  }
 }
