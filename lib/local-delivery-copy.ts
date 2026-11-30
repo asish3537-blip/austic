@@ -8,6 +8,7 @@ export const localDeliveryCopy:Record<string,[string,string]>={
 "Join local delivery":["स्थानीय डिलीवरी से जुड़ें","ସ୍ଥାନୀୟ ଡେଲିଭରିରେ ଯୋଗ ଦିଅନ୍ତୁ"],
 "Neighbourhood Mother Kitchens":["पड़ोस की माँ की रसोई","ପଡ଼ୋଶର ମା’ଙ୍କ ରୋଷେଇଘର"],
 "Choose a listed delivery time":["उपलब्ध डिलीवरी समय चुनें","ତାଲିକାଭୁକ୍ତ ଡେଲିଭରି ସମୟ ବାଛନ୍ତୁ"],
+"Cooked nearby.":["आपके पड़ोस में बना।","ଆପଣଙ୍କ ପଡ଼ୋଶରେ ରନ୍ଧା।"],
 "A little home. In every meal.":["घर का अपनापन। हर निवाले में।","ଘରର ସେହି ଆପଣାପଣ। ପ୍ରତି ଭୋଜନରେ।"],
 "Practice kitchens only. No money is taken and no food is delivered.":["केवल अभ्यास रसोई। न पैसे लिए जाते हैं, न भोजन डिलीवर होता है।","କେବଳ ଅଭ୍ୟାସ ରୋଷେଇଘର। ଟଙ୍କା ନିଆଯାଏ ନାହିଁ କି ଖାଦ୍ୟ ଡେଲିଭରି ହୁଏ ନାହିଁ।"],
 "View practice menu":["अभ्यास मेन्यू देखें","ଅଭ୍ୟାସ ମେନୁ ଦେଖନ୍ତୁ"],
