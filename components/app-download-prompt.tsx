@@ -4,6 +4,7 @@ import {useEffect,useRef} from "react";
 import {useUiLanguage} from "@/components/ui-language";
 
 const downloadedKey="paustik-app-download-started";
+const impressionsKey="paustik-app-prompt-impressions";
 const delay=15_000;
 export function AppDownloadPrompt(){
  const dialog=useRef<HTMLDialogElement>(null);
@@ -13,6 +14,8 @@ export function AppDownloadPrompt(){
   const element=dialog.current;
   if(!element)return;
   let stopped=false;
+  let impressions=0;
+  const readImpressions=()=>{try{const value=Number(localStorage.getItem(impressionsKey));return Number.isFinite(value)?Math.max(impressions,value):impressions;}catch{return impressions;}};
   let timer:ReturnType<typeof setTimeout>;
   const installed=()=>window.matchMedia("(display-mode: standalone)").matches||(navigator as Navigator&{standalone?:boolean}).standalone===true;
   const recorded=()=>{try{return localStorage.getItem(downloadedKey)==="1";}catch{return false;}};
@@ -20,10 +23,12 @@ export function AppDownloadPrompt(){
   const remember=()=>{try{localStorage.setItem(downloadedKey,"1");}catch{}stop();};
   const schedule=()=>{if(!stopped)timer=setTimeout(show,delay);};
   const show=()=>{
-   if(stopped||recorded()||installed()){stop();return;}
+   if(stopped||recorded()||installed()||readImpressions()>=3){stop();return;}
    const excluded=/\/(checkout|payment|install|sign-in|signin|login|auth|admin|mother|courier|scoofoo)(\/|$)/i.test(location.pathname);
    if(document.visibilityState!=="visible"||excluded||document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')){schedule();return;}
    element.showModal();
+   impressions=readImpressions()+1;
+   try{localStorage.setItem(impressionsKey,String(impressions));}catch{}
   };
   const onClick=(event:MouseEvent)=>{
    const anchor=event.target instanceof Element?event.target.closest("a"):null;
@@ -34,7 +39,7 @@ export function AppDownloadPrompt(){
   document.addEventListener("click",onClick,true);
   window.addEventListener("appinstalled",remember);
   window.addEventListener("storage",onStorage);
-  if(recorded()||installed())stop();else schedule();
+  if(recorded()||installed()||readImpressions()>=3)stop();else schedule();
   return()=>{stopped=true;clearTimeout(timer);element.removeEventListener("close",schedule);element.close();document.removeEventListener("click",onClick,true);window.removeEventListener("appinstalled",remember);window.removeEventListener("storage",onStorage);};
  },[]);
  return <dialog ref={dialog} className="app-download-prompt" aria-labelledby="app-download-title" aria-describedby="app-download-description">
