@@ -1,3 +1,4 @@
+import { AndroidApkDownload } from "@/components/android-apk-download";
 import Image from "next/image";
 import Link from "next/link";
 import { PwaInstallButton } from "@/components/pwa-runtime";
@@ -23,7 +24,7 @@ export function AppDownloadSection({ standalone = false }: { standalone?: boolea
             <span><UiText text="Scan to get the app."/></span>
           </div>
           <div className="app-download-actions">
-            <PwaInstallButton/>
+            <PwaInstallButton/><AndroidApkDownload/>
             <Link className="app-download-account" href="/app?from=download"><UiText text="Open web app"/></Link>
           </div>
         </div>
