@@ -3,8 +3,9 @@ import {UiText} from "@/components/ui-language";
 import {BrandWordmark} from "@/components/brand-wordmark";
 import {ScoofooWordmark} from "@/components/scoofoo-wordmark";
 import Link from "next/link";
+import {ScrollToTopLink} from "@/components/scroll-to-top-link";
 export function SiteFooter(){return <footer className="paustik-footer footer-refined"><div className="paustik-footer-inner">
- <div className="paustik-footer-heading footer-brand-pair"><Link className="footer-paustik-logo" href="/" aria-label="Paustik home"><BrandWordmark original={false}/></Link><Link className="footer-school-logo" href="/scoofoo" aria-label="ScooFoo by Paustik"><ScoofooWordmark/></Link></div>
+ <div className="paustik-footer-heading footer-brand-pair"><ScrollToTopLink className="footer-paustik-logo" href="/" ariaLabel="Paustik · Back to top"><BrandWordmark original={false}/></ScrollToTopLink><Link className="footer-school-logo" href="/scoofoo" aria-label="ScooFoo by Paustik"><ScoofooWordmark/></Link></div>
  <div className="paustik-footer-columns footer-columns-simple">
  <nav aria-label="Paustik"><h2><UiText text="Paustik"/></h2><Link href="/app"><UiText text="Find Mother Kitchens"/></Link><Link href="/customer/marketplace"><UiText text="Homemade products"/></Link><Link href="/scoofoo"><UiText text="ScooFoo school tiffins"/></Link><Link href="/help"><UiText text="Help & support"/></Link></nav>
  <nav aria-label="Partners"><h2><UiText text="Join Paustik"/></h2><Link href="/join/mother"><UiText text="Become a Mother Kitchen Partner"/></Link><Link href="/join/delivery"><UiText text="Become a Delivery Partner"/></Link><Link href="/partners"><UiText text="Community partners"/></Link></nav>
