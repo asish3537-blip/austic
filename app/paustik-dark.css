@@ -122,4 +122,12 @@
   .editorial-home :is(.eh-step-grid article, .eh-faq details, .eh-faq details:last-child) {
     border-color: var(--line);
   }
+
+  .editorial-home .pilot-catalog-section .pilot-catalog-note {
+    color: var(--brown);
+  }
+
+  .editorial-home .pilot-catalog-note a {
+    color: #e5f5e9;
+  }
 }
