@@ -1,7 +1,7 @@
 "use client";
 import {useRef,useState} from "react";
 import {AppIcon} from "@/components/app-icon";
-import {BrandWordmark} from "@/components/brand-wordmark";
+
 import {UiText,useUiLanguage} from "@/components/ui-language";
 import Image from "next/image";
 import Link from "next/link";
@@ -16,24 +16,25 @@ const features=[
 export function AppFeatureShowcase(){
  const [selected,setSelected]=useState<number|null>(null);
  const menuScreen=useRef<HTMLDivElement>(null),detailScreen=useRef<HTMLDivElement>(null);
- const {t}=useUiLanguage();
+ const {t,language}=useUiLanguage();
  const feature=selected===null?null:features[selected];
  const image=feature&&"image" in feature?feature.image:feature?null:"/assets/home-find-meal-v2.webp";
  function show(index:number|null){setSelected(index);if(window.matchMedia("(max-width:720px)").matches)requestAnimationFrame(()=>{(index===null?menuScreen:detailScreen).current?.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});});}
  return <section className="app-feature-showcase eh-container duo-showcase" aria-labelledby="duo-showcase-title">
-  <span className="eh-eyebrow"><UiText text="Made for the way you eat"/></span><h2 id="duo-showcase-title"><UiText text="What’s waiting for you"/><br/><UiText text="on the Paustik app?"/></h2><p><UiText text="Everyday meals, occasional cravings and homemade favourites, all close to home."/></p>
+  <span className="eh-eyebrow"><UiText text="Made for the way you eat"/></span><h2 id="duo-showcase-title"><UiText text="What’s waiting for you"/>{" "}<UiText text="on the Paustik app?"/></h2><p><UiText text="Everyday meals, occasional cravings and homemade favourites, all close to home."/></p>
   <div className="duo-device"><div className="duo-device-status" aria-hidden="true"><span>9:41</span><i/><span>● ● ● ▰</span></div><div className="duo-screens">
-   <div className="duo-menu-screen" ref={menuScreen}><BrandWordmark width={150} height={72}/><h3><UiText text="A little home."/><br/><UiText text="Any day you choose."/></h3><p className="duo-menu-hint"><UiText text="Tap a feature to explore"/></p>
-    <div className="duo-app-grid" role="group" aria-label={t("Choose a feature")}>{features.map((item,index)=><button type="button" key={item.title} aria-pressed={selected===index} aria-controls="duo-preview-content" onClick={()=>show(index)}><span className="duo-app-icon" aria-hidden="true"><AppIcon name={item.icon}/></span><strong><UiText text={item.title}/></strong></button>)}</div><small><UiText text="Illustrative app preview"/></small>
+   <div className="duo-menu-screen" ref={menuScreen}><strong className="duo-simple-name">{language==="hi"?"पौष्टिक":language==="or"?"ପୌଷ୍ଟିକ୍":"Paustik"}</strong><h3><UiText text="A little home."/>{" "}<UiText text="Any day you choose."/></h3><p className="duo-menu-hint"><UiText text="Tap a feature to explore"/></p>
+    <div className="duo-app-grid" role="group" aria-label={t("Choose a feature")}>{features.map((item,index)=><button type="button" key={item.title} aria-pressed={selected===index} aria-controls="duo-preview-content" onClick={()=>show(index)}><span className="duo-app-icon" aria-hidden="true"><AppIcon name={item.icon}/></span><strong><UiText text={item.title}/></strong><span className="duo-choice-arrow" aria-hidden="true">→</span></button>)}</div><small><UiText text="Illustrative app preview"/></small>
    </div><div className="duo-fold" aria-hidden="true"/>
    <div className="duo-detail-screen" id="duo-preview-content" ref={detailScreen}><header><button type="button" className="duo-home-control" onClick={()=>show(null)} aria-label={t("Preview home")}><span aria-hidden="true">⌂</span><UiText text="Home"/></button><span><UiText text="Discover Paustik"/></span><span className="duo-screen-dot" aria-hidden="true"/></header>
     <div className="duo-preview-transition" key={selected??"home"} aria-live="polite" aria-atomic="true">
      {image&&<div className="duo-preview-photo"><Image src={image} alt={feature?t(feature.title)+" · "+t("Meal inspiration pictured. Actual dishes and availability vary by kitchen."):t("Home-style meal inspiration")} fill sizes="(max-width:720px) 90vw, 500px"/></div>}
      {selected===4&&<div className="duo-payment-preview" aria-hidden="true"><AppIcon name="pay"/><span>Paustik Pay</span><div><i/><i/><i/></div></div>}
      {selected===5&&<ol className="duo-tracking-preview">{["Preparing your meal","Packed · ready for courier","Picked up by courier","Delivered"].map(label=><li key={label}><span aria-hidden="true"/><UiText text={label}/></li>)}</ol>}
-     <h3><UiText text={feature?.title??"Find your next meal"}/></h3><p><UiText text={feature?.body??"Choose your kitchen."}/></p><Link className="button" href={feature?.href??"/app"}><UiText text={feature?"Open in Paustik":"Find your next meal"}/></Link><small><UiText text="Preview only. Continue in the app to see current availability."/></small>
+     <h3><UiText text={feature?.title??"Find your next meal"}/></h3><p><UiText text={feature?.body??"Choose your kitchen."}/></p><Link className="button" href={feature?.href??"/app"}><UiText text={feature?"Open in Paustik":"Find your next meal"}/><span aria-hidden="true">→</span></Link><small><UiText text="Preview only. Continue in the app to see current availability."/></small>
     </div><div className="duo-home-indicator" aria-hidden="true"/>
    </div>
   </div></div>
  </section>;
 }
+

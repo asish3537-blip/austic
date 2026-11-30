@@ -6,6 +6,8 @@ import type { Metadata, Viewport } from "next";
 import {HeaderBrand} from "@/components/header-brand";
 import {SiteNavigation,OpenServiceApp} from "@/components/site-navigation";
 import { PwaRuntime } from "@/components/pwa-runtime";
+import {AppDownloadPrompt} from "@/components/app-download-prompt";
+
 import { MobileNavigation } from "@/components/mobile-navigation";
 import { LanguageProvider, LanguageSelector } from "@/components/ui-language";
 import "./globals.css";
@@ -40,6 +42,8 @@ import "./checkout-offers.css";
 import "./kitchen-shop-story.css";
 import "./customer-storefront.css";
 import "./meal-flow-refresh.css";
+import "./download-prompt.css";
+import "./home-entry-refresh.css";
 import {HeaderAccountLink} from "@/components/header-account-link";
 
 export const metadata: Metadata = {
@@ -87,6 +91,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </div>
         </header>
         <PwaRuntime />
+        <AppDownloadPrompt />
         {children}
         <PausstikAssistant />
         <SiteFooter />
@@ -95,3 +100,4 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     </html>
   );
 }
+
