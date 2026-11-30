@@ -8,8 +8,8 @@ import {useRef,useState} from "react";
 import {useUiLanguage} from "@/components/ui-language";
 const slides=[
  {title:"A little planning. A lot of home.",body:"Choose your Mother Kitchen and plan 3–7 meal days.",label:"Meal subscriptions",href:"/customer/dashboard?mode=subscription#customer-discover",image:"/assets/home-meal-plans-v2.webp",icon:"menu"},
- {title:"One good meal. Just when you need it.",body:"Choose a freshly prepared meal for one day. No subscription needed.",label:"One-time meals",href:"/customer/dashboard?mode=once#customer-discover",image:"/assets/home-one-day-v2.webp",icon:"meal"},
- {title:"Homemade favourites, close to you.",body:"Discover sattu, sweets and pickles from nearby Mother Kitchens.",label:"Homemade products",href:"/customer/marketplace",image:"/assets/home-homemade-v2.webp",icon:"shop"},
+ {title:"One good meal. Just when you need it.",body:"Choose a freshly prepared meal for one day. No subscription needed.",label:"One-time meals",href:"/customer/dashboard?mode=once#customer-discover",image:"/assets/paustik-kitchen-poster-v2.webp",icon:"meal"},
+ {title:"Homemade favourites, close to you.",body:"Discover sattu, sweets and pickles from nearby Mother Kitchens.",label:"Homemade products",href:"/customer/marketplace",image:"/assets/paustik-homemade-poster-v2.webp",icon:"shop"},
  {title:"Your cooking. Their school lunch.",body:"Pack at home. Follow pickup and school reception handover.",label:"Explore ScooFoo",href:"/school-tiffins",video:"/media/scoofoo-scene-2.mp4",icon:"school"},
 ] as const;
 export function CustomerHighlights({mode="all"}:{mode?:string}){

@@ -16,7 +16,7 @@ export function ScoofooEntry({ nav = false }: { nav?: boolean }) {
     </button>
     <dialog className="scoofoo-install-dialog" ref={dialog} aria-labelledby={id}>
       <button type="button" className="scoofoo-install-close" onClick={() => dialog.current?.close()}><UiText text="Close"/></button>
-      <div className="scoofoo-install-visual"><Image className="scoofoo-install-art" src="/assets/scoofoo-storyboard.webp" width={800} height={450} alt=""/><p><UiText text="Home → Reception → Lunch"/></p></div>
+      <div className="scoofoo-install-visual"><Image className="scoofoo-install-art" src="/assets/scoofoo-school-poster-v2.webp" width={800} height={450} alt=""/><p><UiText text="Home → Reception → Lunch"/></p></div>
       <div className="scoofoo-install-copy">
         <h2 id={id}><ScoofooWordmark/></h2>
         <p><UiText text="Home-packed tiffins, collected from you and handed to school reception before lunch."/></p>

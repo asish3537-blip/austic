@@ -50,9 +50,9 @@ export const metadata: Metadata = {
   },
   description: "Discover home-style food from nearby mother-led kitchens. Paustik is preparing its first neighbourhood marketplace pilot.",
   icons: {
-    icon: [{ url: "/icons/pausstik-app-192.png?v=4", type: "image/png", sizes: "192x192" }],
-    shortcut: "/icons/pausstik-app-192.png?v=4",
-    apple: [{ url: "/icons/pausstik-apple-touch-180.png?v=4", sizes: "180x180", type: "image/png" }],
+    icon: [{ url: "/icons/pausstik-app-192.png?v=6", type: "image/png", sizes: "192x192" }],
+    shortcut: "/icons/pausstik-app-192.png?v=6",
+    apple: [{ url: "/icons/pausstik-apple-touch-180.png?v=6", sizes: "180x180", type: "image/png" }],
   },
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "Paustik", statusBarStyle: "default" },

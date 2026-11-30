@@ -11,6 +11,7 @@ for(const style of ['Regular','Bold'])await fs.copyFile('public/fonts/paustik/Pa
 await fs.copyFile('public/fonts/paustik/LICENSE.txt',assets+'/fonts/PaustikSans-LICENSE.txt');
 await fs.writeFile(assets+'/review-demo.json',JSON.stringify(PILOT_KITCHENS.map(k=>({...k,locality:k.area,cuisine:'Practice meals · no food delivery'}))));
 await fs.copyFile('public/assets/paustik-green-k-wordmark.png',assets+'/paustik-logo.png');
+await fs.copyFile('public/icons/pausstik-app-512.png','android/app/src/main/res/drawable-nodpi/pausstik.png');
 for(const name of ['egg','paneer','chicken','desi-chicken','mutton','mushroom'])await fs.copyFile('public/assets/pilot-'+name+'-curry.jpg',assets+'/food/'+name+'.jpg');
 await fs.copyFile('public/assets/pilot-photo-credits.json',assets+'/photo-credits.json');
 let source=await fs.readFile('android/app/src/main/java/in/paustik/mobile/KitchenActivity.java','utf8');

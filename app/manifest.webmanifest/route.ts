@@ -16,9 +16,9 @@ export function GET() {
     theme_color: "#b52c2e",
     categories: ["food", "lifestyle", "shopping"],
     icons: [
-      { src: "/icons/pausstik-app-192.png?v=4", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/icons/pausstik-app-512.png?v=4", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/icons/pausstik-maskable-512.png?v=4", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/icons/pausstik-app-192.png?v=6", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icons/pausstik-app-512.png?v=6", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/icons/pausstik-maskable-512.png?v=6", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
       { name: "Open Paustik", short_name: "My app", url: "/app" },

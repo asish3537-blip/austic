@@ -35,3 +35,10 @@
 .scoofoo-install-copy{background:#fffdf4;border:1px solid #c5d4bb;border-radius:18px;margin:0 14px;padding:20px}
 .scoofoo-install-close{z-index:2}
 .scoofoo-install-copy .sf-button{background:#245a43;color:white;min-height:50px}
+
+.scoofoo-poster-entry{position:relative;isolation:isolate;min-height:300px;overflow:hidden;padding:32px}
+.scoofoo-poster-entry>img{object-fit:cover;z-index:-2}
+.scoofoo-poster-entry::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#fffaf0f5,#fffaf0b3 52%,#fffaf010);z-index:-1}
+.scoofoo-poster-copy{max-width:450px}
+.scoofoo-poster-entry>.scoofoo-entry-button{align-self:flex-end;background:#245a43;color:white}
+@media(max-width:700px){.scoofoo-poster-entry{padding:24px;align-content:space-between;min-height:320px}.scoofoo-poster-copy{max-width:90%}.scoofoo-poster-entry::before{background:linear-gradient(90deg,#fffaf0ed,#fffaf0a3)}}

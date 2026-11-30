@@ -12,3 +12,16 @@ html[lang="or"]{--font-body:'Paustik Sans','Paustik Odia',sans-serif}
 html:is([lang="hi"],[lang="or"]) :is(h1,h2,h3,h4,button,summary,.button,.eyebrow){letter-spacing:normal;line-height:1.55;text-transform:none}
 html:is([lang="hi"],[lang="or"]) :is(input,select,textarea){line-height:1.6;min-height:44px}
 html:is([lang="hi"],[lang="or"]) :is(.button,.sf-button){height:auto;white-space:normal;text-align:center;padding-block:10px}
+
+/* A quieter reading face; the Paustik identity artwork stays unchanged. */
+@font-face{font-family:'Paustik UI';src:url('/fonts/manrope.ttf') format('truetype');font-style:normal;font-weight:200 800;font-display:swap}
+:root{--font-body:'Paustik UI','Paustik Hindi','Paustik Odia',Arial,sans-serif}
+html[lang="hi"]{--font-body:'Paustik Hindi','Paustik UI',sans-serif}
+html[lang="or"]{--font-body:'Paustik Odia','Paustik UI',sans-serif}
+body{font-weight:400;line-height:1.65}
+h1,h2,h3,h4{font-weight:600}
+.editorial-home h1 em,.editorial-home h2 em{font-style:normal}
+.editorial-home .eh-hero h1{font-weight:600;letter-spacing:-.035em}
+html:is([lang="hi"],[lang="or"]) :is(h1,h2,h3,h4){font-weight:600;letter-spacing:normal;line-height:1.55}
+html:is([lang="hi"],[lang="or"]) .eh-hero h1{font-weight:500;line-height:1.5;font-size:clamp(34px,5vw,62px)}
+html:is([lang="hi"],[lang="or"]) :is(.eh-eyebrow,.eyebrow){font-weight:500;letter-spacing:normal}

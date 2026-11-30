@@ -6,7 +6,7 @@ import {HERO_VIDEOS,SCHOOL_HERO_VIDEOS,nextHeroVideo} from "@/lib/hero-videos";
 
 export function HeroFoodVideo({service="food",clips:customClips,showControl=true}:{service?:"food"|"school";clips?:readonly string[];showControl?:boolean}){
  const clips=customClips??(service==="school"?SCHOOL_HERO_VIDEOS:HERO_VIDEOS);
- const poster=service==="school"?"/assets/scoofoo-storyboard.webp":"/assets/home-fresh.avif";
+ const poster=service==="school"?"/assets/scoofoo-school-poster-v2.webp":"/assets/home-fresh.avif";
  const {t}=useUiLanguage();
  const video=useRef<HTMLVideoElement>(null),failedClips=useRef(new Set<number>());
  const [motion,setMotion]=useState(false),[playing,setPlaying]=useState(false),[failed,setFailed]=useState(false);

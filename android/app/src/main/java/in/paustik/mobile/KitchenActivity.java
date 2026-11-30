@@ -131,13 +131,13 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
               ? "notosansoriya"
               : language.equals("hi") ? "notosansdevanagari" : "manrope";
       try {
-        face = Typeface.createFromAsset(getAssets(), language.equals("en") ? "fonts/PaustikSans-" + (bold ? "Bold" : "Regular") + ".otf" : "fonts/" + name + ".ttf");
+        face = Typeface.createFromAsset(getAssets(), "fonts/" + name + ".ttf");
       } catch (Exception e) {
         face = Typeface.DEFAULT;
       }
       fonts.put(fontKey, face);
     }
-    return language.equals("en") ? face : Typeface.create(face, bold ? Typeface.BOLD : Typeface.NORMAL);
+    return Build.VERSION.SDK_INT >= 28 ? Typeface.create(face, bold ? 600 : 400, false) : Typeface.create(face, bold ? Typeface.BOLD : Typeface.NORMAL);
   }
 
   private int dp(int n) {
