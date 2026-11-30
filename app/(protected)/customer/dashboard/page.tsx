@@ -21,12 +21,20 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
  const discovery=discovered.status==="fulfilled"?discovered.value:{kitchens:[],hasDeliveryPin:false,deliveryArea:"",available:false};
  const orders=recent.status==="fulfilled"?recent.value:[];
  return <main className="dashboard-shell customer-dashboard customer-discovery-home"><header className="storefront-entry">
-    <div><h1><UiText text="Your neighbourhood"/></h1><Link href="/account/settings#delivery-address"><UiText text={discovery.deliveryArea || "Set delivery address"}/></Link></div>
-    <form action="/customer/dashboard#customer-discover" role="search">
-      {mode !== "all" && <input type="hidden" name="mode" value={mode}/>}
-      <label><UiText text="Search kitchens or meals"/><input type="search" name="q" maxLength={100} defaultValue={query}/></label>
-      <button className="button" type="submit"><UiText text="Search"/></button>
-    </form>
+    <div className="neighbourhood-heading"><h1><UiText text="Your neighbourhood"/></h1><Link href="/account/settings#delivery-address"><UiText text={discovery.deliveryArea || "Set delivery address"}/></Link></div>
+    <details className="neighbourhood-search" open={Boolean(query)}>
+      <summary>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/>
+        </svg>
+        <span className="visually-hidden"><UiText text="Search kitchens or meals"/></span>
+      </summary>
+      <form action="/customer/dashboard#customer-discover" role="search">
+        {mode !== "all" && <input type="hidden" name="mode" value={mode}/>}
+        <label><UiText text="Search kitchens or meals"/><input type="search" name="q" maxLength={100} defaultValue={query}/></label>
+        <button className="button" type="submit"><UiText text="Search"/></button>
+      </form>
+    </details>
     <nav aria-label="Choose how to order">
       <Link href="/customer/dashboard?mode=once#customer-discover" aria-current={mode === "once" ? "page" : undefined}><AppIcon name="meal"/><UiText text="One-time meals"/></Link>
       <Link href="/customer/dashboard?mode=subscription#customer-discover" aria-current={mode === "subscription" ? "page" : undefined}><AppIcon name="menu"/><UiText text="Meal subscriptions"/></Link>
