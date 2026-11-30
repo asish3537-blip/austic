@@ -1,0 +1,27 @@
+"use client";
+
+import { useId, useRef } from "react";
+import Image from "next/image";
+import { AppIcon } from "@/components/app-icon";
+import { ScoofooWordmark } from "@/components/scoofoo-wordmark";
+import { UiText } from "@/components/ui-language";
+
+export function ScoofooEntry({ nav = false }: { nav?: boolean }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  return <>
+    <button className={nav ? "scoofoo-nav-button" : "scoofoo-entry-button"} type="button" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
+      <span className="app-nav-icon"><AppIcon name="school"/></span>
+      <span className="app-nav-label"><UiText text={nav ? "ScooFoo" : "Explore ScooFoo"}/></span>
+    </button>
+    <dialog className="scoofoo-install-dialog" ref={dialog} aria-labelledby={id}>
+      <button type="button" className="scoofoo-install-close" onClick={() => dialog.current?.close()}><UiText text="Close"/></button>
+      <Image className="scoofoo-install-art" src="/assets/scoofoo-storyboard.webp" width={800} height={450} alt=""/>
+      <div className="scoofoo-install-copy">
+        <h2 id={id}><ScoofooWordmark/></h2>
+        <p><UiText text="Home-packed tiffins, collected from you and handed to school reception before lunch."/></p>
+        <a className="sf-button" href="/scoofoo/install" target="_blank" rel="noopener"><UiText text="Install ScooFoo now"/></a>
+      </div>
+    </dialog>
+  </>;
+}

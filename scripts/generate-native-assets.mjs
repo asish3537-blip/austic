@@ -16,6 +16,8 @@ await fs.copyFile('public/assets/pilot-photo-credits.json',assets+'/photo-credit
 let source=await fs.readFile('android/app/src/main/java/in/paustik/mobile/KitchenActivity.java','utf8');
 for(let i=0;i<8;i++)source=source.replace(/("(?:\\.|[^"\\])*")\s*\+\s*("(?:\\.|[^"\\])*")/g,(_,a,b)=>{try{return JSON.stringify(JSON.parse(a)+JSON.parse(b));}catch{return a+" + "+b;}});
 const keys=new Set([...source.matchAll(/\b(?:label|button|field|choice|page|info|t)\(\s*"([^"\n]+)"/g)].map(m=>m[1]));
+// Labels selected by a conditional expression are not visible to the literal matcher.
+for (const key of ["Your neighbourhood", "One-time meals", "Meal subscriptions", "View menu", "View subscription menu", "ScooFoo"]) keys.add(key);
 for(const s of ['OK','Cancel','Menu','Checkout','Online','Offline','Home','Orders','Account','Food shop','Sign in','Practice order','ORDER PLACED','CONFIRMED','PREPARING','READY FOR PICKUP','PICKED UP','OUT FOR DELIVERY','DELIVERED','CANCELLED'])keys.add(s);
 for(const key of ["Vegetarian meal","Egg meal","Paneer meal","Chicken meal","Desi chicken meal","Mutton meal","Mushroom meal","Sattu","Sweets","Pickles","Other","Vegetarian","Vegan","Non-vegetarian","Reset password","Welcome back","Payment confirmation is pending. Check order status."])keys.add(key);
 let overrides={};try{overrides=JSON.parse(await fs.readFile('android/native-copy.json','utf8'));}catch{}

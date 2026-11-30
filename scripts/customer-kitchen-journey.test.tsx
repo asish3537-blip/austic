@@ -55,13 +55,13 @@ test("discovery starts with kitchens and keeps sample content separate", () => {
   assert.doesNotMatch(html, /Reserve .*meal days/);
 });
 
-test("kitchen menu shows each dish with subscription action and demo status", () => {
+test("one-time meal cards expose details and keep sample orders disabled", () => {
   const meals = [{ id: "sample-dal", name: "Dalma comfort meal", category: "VEGETARIAN", tier: "BASE", components: ["Rice", "Dalma", "Greens"], price: 69, serviceDate: "2026-10-19", deliveryTime: "12:30", servings: 8 }];
   const html = renderToStaticMarkup(<KitchenMenu meals={meals} sample canOrder={false} />);
   assert.match(html, /Dalma comfort meal/);
-  assert.match(html, /Choose subscription/);
+  assert.match(html, /aria-haspopup="dialog"[^>]*>View details/);
   assert.match(html, /Sample availability/);
-  assert.doesNotMatch(html, /Order meal/);
+  assert.doesNotMatch(html, /Order one meal/);
 });
 
 test("an available kitchen card opens its own menu without expanding dishes in discovery", () => {

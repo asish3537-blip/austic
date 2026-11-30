@@ -1,0 +1,181 @@
+.storefront-entry {
+  margin-bottom: 16px;
+  padding: clamp(14px, 3vw, 26px);
+  border-radius: 20px;
+  background: #eef3e8;
+  color: #224637;
+}
+.storefront-entry h1 { margin: 0 0 3px; font-size: clamp(22px, 5vw, 33px); }
+.storefront-entry a { color: inherit; }
+.storefront-entry form { display: flex; align-items: end; gap: 8px; margin: 15px 0; }
+.storefront-entry form label { display: grid; flex: 1; gap: 4px; min-width: 0; font-size: .875rem; font-weight: 700; }
+.storefront-entry form input { min-width: 0; min-height: 46px; background: white; }
+.storefront-entry form button { min-height: 46px; }
+.storefront-entry nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.storefront-entry nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 48px;
+  padding: 8px;
+  border: 1px solid #c9d7c6;
+  border-radius: 10px;
+  background: #fffdf7;
+  text-align: center;
+  font-weight: 700;
+  font-size: .875rem;
+  text-decoration: none;
+}
+.storefront-entry nav a[aria-current] { border-color: #365c44; background: #e0ebd9; }
+.storefront-entry nav svg, .scoofoo-entry-button svg { width: 22px; height: 22px; flex-shrink: 0; }
+.customer-feature-carousel .hero-video-toggle { top: 12px; right: 12px; bottom: auto; z-index: 3; }
+
+.food-marketplace.market-customer .market-product-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+.food-marketplace.market-customer .market-product-grid > .catalog-product-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  padding: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #fffdf8;
+}
+.catalog-product-card > .market-product-photo { margin: 0; border: 0; border-radius: 0; aspect-ratio: 5 / 4; }
+.catalog-product-card .catalog-product-summary {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  flex: 1;
+  gap: 5px;
+  padding: 13px;
+}
+.food-marketplace.market-customer .catalog-product-summary h2,
+.food-marketplace.market-customer .catalog-product-summary p { margin: 0; overflow-wrap: anywhere; }
+.catalog-product-summary strong { font-size: 1.2rem; }
+.catalog-kitchen, .catalog-stock { color: #526651; font-size: .813rem; }
+.catalog-stock { margin-bottom: 4px; }
+.catalog-detail-trigger {
+  min-height: 44px;
+  padding: 7px 12px;
+  border: 1px solid #a5bca5;
+  border-radius: 8px;
+  background: #edf4e8;
+  color: #214835;
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.catalog-meal-card > .catalog-meal-photo { margin-bottom: 12px; }
+.catalog-meal-photo { position: relative; overflow: hidden; border-radius: 10px; }
+.catalog-meal-photo img { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; }
+.catalog-meal-photo span { position: absolute; right: 8px; bottom: 8px; padding: 3px 8px; border-radius: 12px; background: #fffdf3; color: #365c44; font-size: .75rem; }
+.catalog-plan-option { border-bottom: 1px solid #e4eadf; padding-bottom: 8px; }
+.catalog-plan-option .catalog-detail-trigger { margin-inline: 10px; }
+
+.catalog-detail-dialog,
+.scoofoo-install-dialog {
+  box-sizing: border-box;
+  width: min(95%, 620px);
+  max-height: min(90dvh, 780px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid #c9d7c6;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #fffdf8;
+  color: #1e372c;
+  text-align: start;
+}
+.catalog-detail-dialog[open] { display: flex; flex-direction: column; }
+.catalog-detail-dialog::backdrop, .scoofoo-install-dialog::backdrop { background: #172723aa; }
+.catalog-detail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-shrink: 0;
+  padding: 10px 16px;
+  border-bottom: 1px solid #e0e7dc;
+}
+.food-marketplace.market-customer .catalog-detail-header h2, .catalog-detail-header h2 { margin: 0; font-size: clamp(1.125rem, 4.8vw, 1.55rem); overflow-wrap: anywhere; }
+.catalog-detail-header button, .scoofoo-install-close { min-height: 44px; padding: 7px 12px; background: #edf4e8; color: #214835; border: 1px solid #a5bca5; border-radius: 8px; font: inherit; font-weight: 700; cursor: pointer; }
+.catalog-detail-content { overflow-y: auto; overscroll-behavior: contain; padding: 12px 16px 16px; }
+.catalog-detail-content .market-product-photo { max-height: 300px; }
+.catalog-detail-body { padding-top: 12px; overflow-wrap: anywhere; }
+.catalog-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+.catalog-facts div { background: #edf3e8; padding: 10px; border-radius: 9px; }
+.catalog-facts dt { color: #4e6757; font-size: .813rem; }
+.catalog-facts dd { margin: 3px 0 0; font-weight: 700; }
+.food-marketplace.market-customer .market-product-grid .catalog-detail-footer, .catalog-detail-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 12px;
+  padding: 10px 16px max(12px, env(safe-area-inset-bottom));
+  margin: 0;
+  border-top: 1px solid #dbe4d8;
+  background: #f8faef;
+  overflow: auto;
+  max-height: 42dvh;
+  flex-shrink: 0;
+}
+.catalog-detail-footer > div { flex: 1 1 120px; align-self: center; }
+.catalog-detail-footer > label { flex: 0 0 68px; font-size: .875rem; }
+.catalog-detail-footer input { box-sizing: border-box; max-width: 100%; min-height: 44px; background: white; }
+.catalog-detail-footer > button { flex: 1 1 150px; min-height: 44px; }
+.catalog-detail-footer > details, .catalog-detail-footer > p { flex: 1 1 100%; margin: 0; }
+.catalog-form-message { color: #9b2525; }
+
+.scoofoo-public-entry {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-block: 30px;
+  padding: 24px;
+  border-radius: 18px;
+  background: #e6f2eb;
+  color: #193d50;
+}
+.scoofoo-public-entry h2, .scoofoo-public-entry p { margin: 0 0 6px; }
+.scoofoo-entry-button, .app-bottom-nav .scoofoo-nav-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #c0dacf;
+  border-radius: 9px;
+  background: #e8f4ed;
+  color: #193d50;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.app-bottom-nav .scoofoo-nav-button { flex-direction: column; padding-inline: 3px; font-size: .75rem; line-height: 1.15; }
+.app-bottom-nav .scoofoo-nav-button .app-nav-icon { display: flex; justify-content: center; }
+.scoofoo-install-dialog { position: fixed; background: #eaf6ef; overflow-y: auto; }
+.scoofoo-install-close { position: absolute; top: 12px; right: 12px; }
+.scoofoo-install-art { display: block; width: 100%; height: auto; max-height: 280px; object-fit: cover; }
+.scoofoo-install-copy { padding: 16px 22px 24px; }
+.scoofoo-install-copy h2 { margin: 0; }
+.scoofoo-install-copy .sf-button { display: flex; justify-content: center; margin-top: 16px; }
+@media (max-width: 600px) {
+  .storefront-entry nav a { flex-direction: column; font-size: .813rem; padding-inline: 3px; }
+  .food-marketplace.market-customer .market-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .catalog-product-card .catalog-product-summary { padding: 10px; }
+  .food-marketplace.market-customer .catalog-product-summary h2 { font-size: 1rem; }
+  .scoofoo-install-dialog, .catalog-detail-dialog { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 20px 20px 0 0; }
+}
+body:has(.catalog-detail-dialog[open], .scoofoo-install-dialog[open]) { overflow: hidden; }
+.kitchen-order-modes { display: flex; flex-wrap: wrap; gap: 10px; margin-block: 16px; }

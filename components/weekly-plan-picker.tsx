@@ -1,5 +1,7 @@
 "use client";
 
+import { CatalogDetail } from "@/components/catalog-detail";
+import { CatalogMealFacts } from "@/components/catalog-meal";
 import { CheckoutReview, useCheckoutQuote } from "@/components/checkout-review";
 import { UiText, useUiLanguage } from "@/components/ui-language";
 import Link from "next/link";
@@ -64,7 +66,7 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
       <div className="kitchen-plan-days">{groups.map(([day, dayMenus]) => <fieldset key={day} className="kitchen-plan-day" disabled={busy}><legend>{kitchenMenuDate(day,locale)}</legend><div>{dayMenus.map((menu) => {
         const checked = chosenIds.includes(menu.menuId);
         const unavailable = menu.servings < quantity;
-        return <label key={menu.menuId} className={(checked ? "is-selected " : "") + (unavailable ? "is-unavailable" : "")}><input type="checkbox" checked={checked} disabled={unavailable} onChange={() => choose(menu)} /><span><strong>{menu.name}</strong>{menu.category && <small className={menu.category === "NON_VEGETARIAN" ? "kitchen-option-nonveg" : "kitchen-option-veg"}><UiText text={mealCategoryLabel(menu.category)}/></small>}{menu.components && <small>{menu.components.join(" · ")}</small>}<small>{menu.deliveryTime ?? "12:30"}{" "}<UiText text={"IST ·"}/>{" "}<UiText text={preview ? "Sample availability" : unavailable ? `Only ${menu.servings} servings left` : `${menu.servings} servings left`}/></small></span><b>{kitchenMoney(menu.price)}<small><UiText text={"/ serving"}/></small></b></label>;
+        return <div key={menu.menuId} className="catalog-plan-option"><label className={(checked ? "is-selected " : "") + (unavailable ? "is-unavailable" : "")}><input type="checkbox" checked={checked} disabled={unavailable} onChange={() => choose(menu)} /><span><strong>{menu.name}</strong>{menu.category && <small className={menu.category === "NON_VEGETARIAN" ? "kitchen-option-nonveg" : "kitchen-option-veg"}><UiText text={mealCategoryLabel(menu.category)}/></small>}{menu.components && <small>{menu.components.join(" · ")}</small>}<small>{menu.deliveryTime ?? "12:30"}{" "}<UiText text={"IST ·"}/>{" "}<UiText text={preview ? "Sample availability" : unavailable ? `Only ${menu.servings} servings left` : `${menu.servings} servings left`}/></small></span><b>{kitchenMoney(menu.price)}<small><UiText text={"/ serving"}/></small></b></label><CatalogDetail title={menu.name}>{close=><><CatalogMealFacts meal={menu} locale={locale} sample={preview}/><div className="catalog-detail-footer"><button type="button" className="button" disabled={busy||unavailable||(!checked&&chosen.length===7&&!chosen.some(item=>item.serviceDate===menu.serviceDate))} onClick={()=>{choose(menu);close();}}><UiText text={checked?"Remove from subscription":"Add to subscription"}/></button></div></>}</CatalogDetail></div>;
       })}</div></fieldset>)}</div>
     </div>
     <aside className="kitchen-plan-summary" aria-labelledby="plan-summary-title">

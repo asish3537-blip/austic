@@ -1,0 +1,34 @@
+"use client";
+
+import { useId, useRef, useState, type ReactNode } from "react";
+import { UiText, useUiLanguage } from "@/components/ui-language";
+
+export function CatalogDetail({ title, trigger = "View details", children, busy = false, onOpen }: {
+  title: string;
+  trigger?: string;
+  children: (close: () => void) => ReactNode;
+  busy?: boolean;
+  onOpen?: () => void;
+}) {
+  const { t } = useUiLanguage();
+  const id = useId();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  const close = () => dialog.current?.close();
+  return <>
+    <button className="catalog-detail-trigger" aria-haspopup="dialog" type="button" onClick={() => {
+      onOpen?.();
+      setOpen(true);
+      dialog.current?.showModal();
+    }}>{t(trigger)}<span className="visually-hidden"> · {title}</span></button>
+    <dialog className="catalog-detail-dialog" ref={dialog} aria-labelledby={id} onClose={() => setOpen(false)} onCancel={event => {
+      if (busy) event.preventDefault();
+    }}>
+      <div className="catalog-detail-header">
+        <h2 id={id}>{title}</h2>
+        <button type="button" disabled={busy} onClick={close}><UiText text="Close"/></button>
+      </div>
+      {open && children(close)}
+    </dialog>
+  </>;
+}

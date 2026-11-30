@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { UiText } from "@/components/ui-language";
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -45,7 +46,7 @@ export function PwaRuntime() {
     };
     const onInstalled = () => {
       deferredPrompt = null;
-      updateState({ installed: true, available: false, prompting: false, message: "Paustik has been added to this device." });
+      updateState({ installed: true, available: false, prompting: false, message: "" });
     };
     const onDisplayModeChange = () => { if (isStandalone()) onInstalled(); };
 
@@ -70,7 +71,7 @@ export function PwaRuntime() {
   return null;
 }
 
-export function PwaInstallButton() {
+export function PwaInstallButton({ app = "Paustik" }: { app?: "Paustik" | "ScooFoo" }) {
   const current = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const [helpOpen, setHelpOpen] = useState(false);
   const helpId = useId();
@@ -90,7 +91,7 @@ export function PwaInstallButton() {
       const choice = await prompt.userChoice;
       if (!state.installed) {
         updateState({ message: choice.outcome === "accepted"
-          ? "Installation requested. Finish any steps shown by your browser, then open Paustik from your device."
+          ? "Installation requested. Finish any steps shown by your browser, then open the app from your device."
           : "Installation was dismissed. You can install later from your browser menu." });
       }
     } catch {
@@ -106,12 +107,12 @@ export function PwaInstallButton() {
       disabled={current.installed || current.prompting}
       aria-busy={current.prompting}
       aria-describedby={helpOpen || current.message ? helpId : undefined}>
-      {current.installed ? "App added to this device" : current.prompting ? "Opening installation…" : "Install Paustik app"}
+      <UiText text={current.installed ? "App added to this device" : current.prompting ? "Opening installation…" : app === "ScooFoo" ? "Install ScooFoo now" : "Install Paustik app"}/>
       {!current.installed && !current.prompting && <span aria-hidden="true">↗</span>}
     </button>
     {(helpOpen || current.message) && <div className="pwa-install-help" id={helpId} role="status" aria-live="polite">
       {current.message && <p>{current.message}</p>}
-      {helpOpen && !current.installed && <p>On iPhone or iPad, open this site in Safari, tap Share, then Add to Home Screen. On Android, use Chrome’s menu and choose Install app or Add to Home screen. On a computer, use Chrome or Edge’s install button in the address bar. If installation is unavailable, you can still use every online feature in your browser. <Link href="/install">View installation help</Link>.</p>}
+      {helpOpen && !current.installed && <p>On iPhone or iPad, open this site in Safari, tap Share, then Add to Home Screen. On Android, use Chrome’s menu and choose Install app or Add to Home screen. On a computer, use Chrome or Edge’s install button in the address bar. If installation is unavailable, you can still use every online feature in your browser. {app === "Paustik" && <Link href="/install">View installation help</Link>}.</p>}
     </div>}
   </div>;
 }

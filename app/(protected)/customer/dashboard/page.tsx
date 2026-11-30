@@ -10,15 +10,30 @@ import {CustomerPaySummary} from "@/components/customer-pay-summary";
 import {CustomerHighlights} from "@/components/customer-highlights";
 import {loadCustomerKitchenDiscovery,sampleCustomerKitchens} from "@/lib/customer-kitchens";
 import {OrdersRefresh} from "@/components/orders-refresh";
+import {AppIcon} from "@/components/app-icon";
 import {UiText} from "@/components/ui-language";
-export default async function CustomerDashboard({searchParams}:{searchParams:Promise<{mode?:string;q?:string}>}){
+export default async function CustomerDashboard({searchParams}:{searchParams:Promise<{mode?:string|string[];q?:string|string[]}>}){
  const user=await requireRole("CUSTOMER"),params=await searchParams;
  const mode=params.mode==="subscription"||params.mode==="once"?params.mode:"all";
  if(!isLocalAuthMode())await expireOverdueOrders(user.id);
  const [discovered,recent]=await Promise.allSettled([loadCustomerKitchenDiscovery(user.id),isLocalAuthMode()?Promise.resolve([]):prisma.order.findMany({where:{customerId:user.id,status:{notIn:["DELIVERED","CANCELLED","FAILED"]}},orderBy:{orderedAt:"desc"},take:10,select:{productRequest:{select:{id:true}},id:true,orderNumber:true,status:true,paymentStatus:true,scheduledFor:true,kitchen:{select:{name:true}},items:{select:{mealName:true,quantity:true}}}})]);
+ const query=typeof params.q==="string"?params.q.slice(0,100):"";
  const discovery=discovered.status==="fulfilled"?discovered.value:{kitchens:[],hasDeliveryPin:false,deliveryArea:"",available:false};
  const orders=recent.status==="fulfilled"?recent.value:[];
- return <main className="dashboard-shell customer-dashboard customer-discovery-home"><h1 className="visually-hidden"><UiText text="Your neighbourhood"/></h1><CustomerHighlights mode={mode}/>
+ return <main className="dashboard-shell customer-dashboard customer-discovery-home"><header className="storefront-entry">
+    <div><h1><UiText text="Your neighbourhood"/></h1><Link href="/account/settings#delivery-address"><UiText text={discovery.deliveryArea || "Set delivery address"}/></Link></div>
+    <form action="/customer/dashboard#customer-discover" role="search">
+      {mode !== "all" && <input type="hidden" name="mode" value={mode}/>}
+      <label><UiText text="Search kitchens or meals"/><input type="search" name="q" maxLength={100} defaultValue={query}/></label>
+      <button className="button" type="submit"><UiText text="Search"/></button>
+    </form>
+    <nav aria-label="Choose how to order">
+      <Link href="/customer/dashboard?mode=once#customer-discover" aria-current={mode === "once" ? "page" : undefined}><AppIcon name="meal"/><UiText text="One-time meals"/></Link>
+      <Link href="/customer/dashboard?mode=subscription#customer-discover" aria-current={mode === "subscription" ? "page" : undefined}><AppIcon name="menu"/><UiText text="Meal subscriptions"/></Link>
+      <Link href="/customer/marketplace"><AppIcon name="shop"/><UiText text="Homemade products"/></Link>
+    </nav>
+  </header>
+  <CustomerHighlights key={mode} mode={mode}/>
   {(orders.length>0||recent.status==="rejected")&&<>
   <section className="customer-recent-orders customer-order-status" id="order-history"><div className="kitchen-section-heading"><div><h2><UiText text="Active orders"/></h2></div><Link className="text-link" href="/customer/orders"><UiText text="All orders & history"/> →</Link><OrdersRefresh active={orders.some(o=>!["DELIVERED","CANCELLED","FAILED"].includes(o.status))}/></div>
    {recent.status==="rejected"?<p role="status"><UiText text="Orders could not load."/><Link href="/customer/orders"><UiText text="Open your orders to retry →"/></Link></p>:orders.length?<ul>{orders.slice(0,2).map(o=><li key={o.id}><div><strong>{o.kitchen.name}</strong><p>{o.items.map(i=>i.quantity+" × "+i.mealName).join(", ")}</p><small>{o.orderNumber} · {o.scheduledFor.toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"short"})}</small></div><div><span className="customer-status"><UiText text={o.status.toLowerCase().replaceAll("_"," ")}/></span><Link className="text-link" href={(o.productRequest?"/customer/purchases#order-":"/customer/orders#order-")+o.id}><UiText text={o.paymentStatus==="PENDING"?"Pay & track":"Track order"}/> →</Link></div></li>)}</ul>:<p><UiText text="Your first order will appear here."/></p>}
@@ -28,8 +43,9 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
 
 
   {!discovery.hasDeliveryPin&&<CustomerDeliveryPin/>}
-  <CustomerPaySummary/><KitchenDiscovery initialQuery={(params.q||"").slice(0,100)} key={mode} initialMode={mode} kitchens={discovery.kitchens} sampleKitchens={sampleCustomerKitchens()} hasDeliveryPin={discovery.hasDeliveryPin} deliveryArea={discovery.deliveryArea} available={discovery.available}/>
+  <KitchenDiscovery initialQuery={query} key={JSON.stringify([mode,query])} initialMode={mode} kitchens={discovery.kitchens} sampleKitchens={sampleCustomerKitchens()} hasDeliveryPin={discovery.hasDeliveryPin} deliveryArea={discovery.deliveryArea} available={discovery.available}/>
   <PilotCatalogSection compact/>
+  <CustomerPaySummary/>
 
  </main>;
 }
