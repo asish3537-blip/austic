@@ -45,6 +45,6 @@ export function AppDownloadPrompt(){
  return <dialog ref={dialog} className="app-download-prompt" aria-labelledby="app-download-title" aria-describedby="app-download-description">
   <button className="app-download-close" type="button" aria-label={copy.close} onClick={()=>dialog.current?.close()}>×</button>
   <div className="app-download-phone" aria-hidden="true"><div className="app-download-phone-screen"><span className="app-download-phone-name">Paustik</span><div className="app-download-phone-food"/><span>Made with care.</span><span>Delivered with love.</span></div></div>
-  <div className="app-download-copy"><h2 id="app-download-title">{copy.title}</h2><p id="app-download-description">{copy.body}</p><a className="app-download-link" href="/downloads/Paustik-2.0.0-test3.apk" download>{copy.download}<span aria-hidden="true">↓</span></a><small>{copy.note}</small></div>
+  <div className="app-download-copy"><h2 id="app-download-title">{copy.title}</h2><p id="app-download-description">{copy.body}</p><a className="app-download-link" href="/downloads/Paustik-2.0.0-test4.apk" download>{copy.download}<span aria-hidden="true">↓</span></a><small>{copy.note}</small></div>
  </dialog>;
 }

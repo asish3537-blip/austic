@@ -1,4 +1,10 @@
 export const localDeliveryCopy:Record<string,[string,string]>={
+"Neighbourhood Mother Kitchens":["पड़ोस की माँ की रसोई","ପଡ଼ୋଶର ମା’ଙ୍କ ରୋଷେଇଘର"],
+"Choose a listed delivery time":["उपलब्ध डिलीवरी समय चुनें","ତାଲିକାଭୁକ୍ତ ଡେଲିଭରି ସମୟ ବାଛନ୍ତୁ"],
+"A little home. In every meal.":["घर का अपनापन। हर निवाले में।","ଘରର ସେହି ଆପଣାପଣ। ପ୍ରତି ଭୋଜନରେ।"],
+"Practice kitchens only. No money is taken and no food is delivered.":["केवल अभ्यास रसोई। न पैसे लिए जाते हैं, न भोजन डिलीवर होता है।","କେବଳ ଅଭ୍ୟାସ ରୋଷେଇଘର। ଟଙ୍କା ନିଆଯାଏ ନାହିଁ କି ଖାଦ୍ୟ ଡେଲିଭରି ହୁଏ ନାହିଁ।"],
+"View practice menu":["अभ्यास मेन्यू देखें","ଅଭ୍ୟାସ ମେନୁ ଦେଖନ୍ତୁ"],
+"Show more practice kitchens":["और अभ्यास रसोइयाँ देखें","ଅଧିକ ଅଭ୍ୟାସ ରୋଷେଇଘର ଦେଖନ୍ତୁ"],
 "Neighbourhood Mother Kitchens · Choose a listed delivery time":["पड़ोस की माँ की रसोई · उपलब्ध डिलीवरी समय चुनें","ପଡ଼ୋଶର ମା’ଙ୍କ ରୋଷେଇଘର · ତାଲିକାଭୁକ୍ତ ଡେଲିଭରି ସମୟ ବାଛନ୍ତୁ"],
 "Choose a delivery time that fits your day":["अपने दिन के अनुसार उपलब्ध डिलीवरी समय चुनें","ନିଜ ଦିନ ଅନୁସାରେ ଉପଲବ୍ଧ ଡେଲିଭରି ସମୟ ବାଛନ୍ତୁ"],
 "Compare nearby kitchens and choose from their listed delivery times. A kitchen may offer 12:30 or 13:30; other kitchens may offer different times. Options depend on the kitchen, date and available portions. Confirm the delivery estimate at checkout.":["पास की रसोइयों की तुलना करके उनका उपलब्ध डिलीवरी समय चुनें। किसी रसोई में 12:30 या 13:30 हो सकता है; दूसरी रसोइयों के समय अलग हो सकते हैं। विकल्प रसोई, तारीख और उपलब्ध मात्रा पर निर्भर हैं। चेकआउट पर डिलीवरी अनुमान की पुष्टि करें।","ପାଖ ରୋଷେଇଘର ତୁଳନା କରି ସେମାନଙ୍କ ତାଲିକାଭୁକ୍ତ ଡେଲିଭରି ସମୟ ବାଛନ୍ତୁ। କୌଣସି ରୋଷେଇଘର 12:30 କିମ୍ବା 13:30 ଦେଇପାରେ; ଅନ୍ୟ ରୋଷେଇଘରର ସମୟ ଅଲଗା ହୋଇପାରେ। ବିକଳ୍ପ ରୋଷେଇଘର, ତାରିଖ ଓ ଉପଲବ୍ଧ ପରିମାଣ ଉପରେ ନିର୍ଭର କରେ। ଚେକ୍‌ଆଉଟ୍‌ରେ ଡେଲିଭରି ଅନୁମାନ ନିଶ୍ଚିତ କରନ୍ତୁ।"],

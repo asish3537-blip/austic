@@ -1,3 +1,4 @@
+import {HomeRoleCarousel} from "@/components/home-role-carousel";
 import {HomepageRoles,LocalDeliveryStory} from "@/components/local-delivery-story";
 import {PilotCatalogSection} from "@/components/pilot-catalog-section";
 import {AppIcon} from "@/components/app-icon";
@@ -17,8 +18,8 @@ const mealWays=[
  {image:"/assets/paustik-homemade-poster-v2.webp",tag:"Find your flavour",name:"Homemade products",copy:"Homemade sattu, sweets, pickles and more, from Mother Kitchens near your saved delivery address.",cta:"Homemade products",href:"/customer/marketplace"},
 ];
 export function EditorialHome(){return <main className="editorial-home">
- <div className="home-opening"><HeroFoodVideo showControl={false}/><section className="eh-hero eh-container" aria-labelledby="eh-title">
-  <div className="eh-hero-copy"><span className="eh-eyebrow"><UiText text="From a Mother Kitchen to your table"/></span><h1 id="eh-title"><UiText text="A little home."/><br/><UiText text="In every"/>{" "}<em><UiText text="meal."/></em></h1><p><UiText text="Home-style food, lovingly cooked by mothers in your neighbourhood. Find your everyday comfort, one fresh meal at a time."/></p><div className="eh-actions"><Link className="button" href="/browse"><UiText text="Browse kitchens"/> <span aria-hidden="true">→</span></Link><Link className="hero-secondary-link" href="/sign-in"><UiText text="Sign in"/> <span aria-hidden="true">→</span></Link></div><p className="hero-delivery-time"><UiText text="Neighbourhood Mother Kitchens · Choose a listed delivery time"/></p><p className="hero-mission-note"><UiText text="Support local mothers. Enjoy home-style meals nearby."/></p></div>
+ <div className="home-opening"><HeroFoodVideo showControl={false}/><section className="eh-hero eh-container" aria-label="Paustik for customers, kitchens and delivery partners">
+  <HomeRoleCarousel/>
 
  </section>
  <AppFeatureShowcase/></div><HomepageRoles/><LocalDeliveryStory/>

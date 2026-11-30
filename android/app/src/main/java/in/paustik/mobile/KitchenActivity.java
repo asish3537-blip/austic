@@ -200,7 +200,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     screen = title.equals("Home") ? "home" : title;
     LinearLayout root = new LinearLayout(this);
     root.setOrientation(1);
-    root.setBackgroundColor(PAPER);
+    root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xffffefeb, PAPER, 0xffedf3e8}));
     root.setOnApplyWindowInsetsListener(
         (v, i) -> {
           if (Build.VERSION.SDK_INT >= 30) {
@@ -295,7 +295,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     TextView v = new TextView(this);
     v.setText(t(text));
     v.setTextColor(bold ? GREEN : INK);
-    v.setTextSize(size);
+    v.setTextSize(size < 17 ? size + 1 : size);
     v.setPadding(0, dp(6), 0, dp(6));
     v.setTypeface(font(bold));
     body.addView(v);
@@ -417,7 +417,9 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     }
     page("Home");
     label(user == null ? "A little home. In every meal." : "Your neighbourhood", 29, true);
+    button("How local delivery works", () -> deliveryInformation());
     if (!practiceMode && user == null) {
+      addRoleCarousel();
       label("Find Mother Kitchens, choose your meals and follow your order.", 16, false);
       button("Sign in", () -> signIn());
       button("Create your account", () -> register());
@@ -470,6 +472,42 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
           });
       label("Choose a city to browse live kitchens, or try a practice order offline.", 15, false);
     }
+  }
+
+
+  private void deliveryInformation() {
+    page("How local delivery works");
+    label("Made nearby. Delivered locally.", 24, true);
+    label("Choose a delivery time that fits your day", 20, true);
+    label("Compare nearby kitchens and choose from their listed delivery times. A kitchen may offer 12:30 or 13:30; other kitchens may offer different times. Options depend on the kitchen, date and available portions. Confirm the delivery estimate at checkout.", 17, false);
+    label("Choose what’s available", 20, true);
+    label("See today’s portions, preparation time and delivery estimate before ordering. Ready food can be ordered while stock lasts; a subscription is optional.", 17, false);
+    label("Prepared and packed with care", 20, true);
+    label("The Mother Kitchen prepares your order and marks it ready for pickup. Preparation and handover photos appear in the order timeline when uploaded.", 17, false);
+    label("Picked up by an available local partner", 20, true);
+    label("Approved delivery partners go online, review eligible ready orders in their area, accept a pickup and bring it to the customer. Follow pickup and delivery in your account.", 17, false);
+    label("Know who is cooking: explore the Mother Kitchen’s profile, menu and available details. Use order support for questions about your meal or delivery.", 17, false);
+    button("Home", () -> home());
+    button("Sign in", () -> signIn());
+  }
+
+  private void addRoleCarousel() {
+    ViewFlipper slides = new ViewFlipper(this);
+    slides.setFlipInterval(7000);
+    slides.setInAnimation(this, android.R.anim.fade_in);
+    slides.setOutAnimation(this, android.R.anim.fade_out);
+    String[] titles={"For customers","For Mother Kitchens","For delivery partners"};
+    String[] descriptions={"Find meals and homemade foods, choose a delivery time and follow your order.","Publish menus, set portions and preparation times, receive orders and hand packed food to a delivery partner.","Deliver locally when you are available. Partner approval and service-area coverage are required; available jobs vary."};
+    for(int i=0;i<titles.length;i++) {
+      LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(dp(16),dp(14),dp(16),dp(14));
+      GradientDrawable background=new GradientDrawable();background.setColor(0xffedf3e9);background.setCornerRadius(dp(18));card.setBackground(background);
+      TextView title=new TextView(this);title.setText(t(titles[i]));title.setTextSize(23);title.setTextColor(GREEN);title.setTypeface(font(true));card.addView(title);
+      TextView copy=new TextView(this);copy.setText(t(descriptions[i]));copy.setTextSize(17);copy.setTextColor(INK);copy.setTypeface(font(false));copy.setPadding(0,dp(10),0,dp(6));card.addView(copy);slides.addView(card);
+    }
+    slides.setMeasureAllChildren(true);
+    body.addView(slides,new LinearLayout.LayoutParams(-1,-2));
+    if(Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled()){slides.setAutoStart(true);slides.startFlipping();}
+    slides.setOnTouchListener((view,event)->{if(event.getAction()==MotionEvent.ACTION_DOWN)slides.stopFlipping();return false;});
   }
 
   private void browseMealMode(EditText search, boolean subscription) {
@@ -1782,6 +1820,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
   private void mother() {
     page("Your Mother Kitchen");
+    button("How local delivery works", () -> deliveryInformation());
     button("Refresh orders", () -> mother());
     button("Add a meal", () -> mealEditor(false));
     button("One-day special", () -> mealEditor(true));
@@ -2033,6 +2072,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
   private void courier() {
     page("Your deliveries");
+    button("How local delivery works", () -> deliveryInformation());
     button("Refresh deliveries", () -> courier());
     button("Service area", () -> courierArea());
     request(
