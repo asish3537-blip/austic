@@ -175,4 +175,19 @@
     background: #38342c;
     color: #fff8ef;
   }
+
+  .paustik-footer.footer-refined :is(.footer-care-note, .footer-visible-disclaimer,
+      .paustik-footer-bottom > small, .phonepe-appstore-pending > strong,
+      .phonepe-appstore-pending > small) {
+    color: #eee5d8;
+  }
+
+  .paustik-footer.footer-refined .footer-visible-legal a {
+    color: #bce6ca;
+    text-decoration-color: currentColor;
+  }
+
+  .paustik-footer.footer-refined .footer-visible-disclaimer > span {
+    color: #ffb2b7;
+  }
 }
