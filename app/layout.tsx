@@ -44,6 +44,7 @@ import "./customer-storefront.css";
 import "./meal-flow-refresh.css";
 import "./download-prompt.css";
 import "./home-entry-refresh.css";
+import "./paustik-dark.css";
 import {HeaderAccountLink} from "@/components/header-account-link";
 
 export const metadata: Metadata = {
@@ -63,7 +64,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#b52c2e",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#b52c2e" },
+    { media: "(prefers-color-scheme: dark)", color: "#191915" },
+  ],
   viewportFit: "cover",
 };
 
