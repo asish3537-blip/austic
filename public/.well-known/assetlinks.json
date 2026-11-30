@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "in.paustik.mobile.debug",
+      "sha256_cert_fingerprints": [
+        "B0:B2:15:EE:07:46:02:11:12:ED:1D:CB:47:DC:9D:2B:26:00:72:D1:6F:0C:DC:CE:37:C1:54:8F:D5:CC:72:DB"
+      ]
+    }
+  }
+]
