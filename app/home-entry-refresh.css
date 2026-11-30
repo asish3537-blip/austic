@@ -26,3 +26,72 @@ body:has(.editorial-home) .home-opening .eh-hero{min-height:0!important;height:a
 @media (max-width: 720px) {
   .customer-hero-second-line { display: block; }
 }
+
+.editorial-home .featured-kitchens {
+  padding-top: clamp(18px, 4vw, 32px);
+}
+
+.footer-downloads-text {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 12px;
+}
+
+.footer-downloads-text > h2 {
+  margin: 0;
+}
+
+.android-apk-download {
+  display: grid;
+  gap: 6px;
+}
+
+.android-apk-download > small {
+  line-height: 1.45;
+}
+
+.footer-downloads-text > :is(.pwa-install-control, .android-apk-download) {
+  width: min(100%, 310px);
+}
+
+:is(.footer-downloads-text, .app-download-actions) .pwa-install-control > .button,
+:is(.footer-downloads-text, .app-download-actions) .android-apk-download > .button {
+  width: 100%;
+  min-height: 48px;
+  justify-content: center;
+  text-align: center;
+}
+
+.home-account-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin-block: 8px 4px;
+}
+
+.home-account-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: #fff8f0;
+  font-weight: 700;
+  text-shadow: 0 1px 5px #32150e;
+}
+
+.home-account-links .home-account-sign-in {
+  padding-inline: 14px;
+  border-radius: 10px;
+  background: #a9222d;
+  color: #fff;
+  text-decoration: none;
+  text-shadow: 0 1px 4px #73121b;
+  box-shadow: 0 3px 10px #a9222d66;
+}
+
+.home-account-links a:focus-visible {
+  outline: 2px solid #fff8f0;
+  outline-offset: 3px;
+}

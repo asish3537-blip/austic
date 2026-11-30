@@ -76,7 +76,7 @@
 .app-download-actions {
   display: grid;
   justify-items: stretch;
-  gap: 9px;
+  gap: 12px;
   width: min(100%, 310px);
 }
 

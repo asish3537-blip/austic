@@ -1,8 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <application>
-        <activity android:name="in.paustik.mobile.KitchenActivity" android:exported="false">
-            <intent-filter tools:node="removeAll" />
+        <activity android:name="in.paustik.mobile.KitchenActivity" tools:node="remove">
         </activity>
         <activity android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
             android:exported="true">
