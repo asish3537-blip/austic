@@ -1,6 +1,6 @@
 import { AndroidApkDownload } from "@/components/android-apk-download";
 import Image from "next/image";
-import Link from "next/link";
+import { OpenPaustikAppLink } from "@/components/open-paustik-app-link";
 import { PwaInstallButton } from "@/components/pwa-runtime";
 import { UiText } from "@/components/ui-language";
 import "./app-download-section.css";
@@ -25,7 +25,7 @@ export function AppDownloadSection({ standalone = false }: { standalone?: boolea
           </div>
           <div className="app-download-actions">
             <PwaInstallButton/><AndroidApkDownload/>
-            <Link className="app-download-account" href="/app?from=download"><UiText text="Open web app"/></Link>
+            <OpenPaustikAppLink className="app-download-account" href="/app?from=download"/>
           </div>
         </div>
       </div>

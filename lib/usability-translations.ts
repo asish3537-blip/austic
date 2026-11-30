@@ -34,7 +34,7 @@ export const usabilityTranslations:Record<string,[string,string]>={
  "View your orders":["अपने ऑर्डर देखें","ନିଜ ଅର୍ଡର୍ ଦେଖନ୍ତୁ"],
  "Sign in to browse meals":["भोजन देखने के लिए साइन इन करें","ଖାଦ୍ୟ ଦେଖିବାକୁ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ"],
  "Download Paustik for Android":["Android के लिए Paustik डाउनलोड करें","Android ପାଇଁ Paustik ଡାଉନଲୋଡ୍ କରନ୍ତୁ"],
- "Version 2.0.2 · Android only":["संस्करण 2.0.2 · केवल Android","ସଂସ୍କରଣ 2.0.2 · କେବଳ Android"],
+ "Version 2.0.3 · Android only":["संस्करण 2.0.3 · केवल Android","ସଂସ୍କରଣ 2.0.3 · କେବଳ Android"],
  "Open the downloaded file and tap Install or Update.":["डाउनलोड की गई फ़ाइल खोलें और इंस्टॉल या अपडेट पर टैप करें।","ଡାଉନଲୋଡ୍ ହୋଇଥିବା ଫାଇଲ୍ ଖୋଲି ଇନଷ୍ଟଲ୍ କିମ୍ବା ଅପଡେଟ୍ ଦବାନ୍ତୁ।"],
  "New to Paustik?":["Paustik पर नए हैं?","Paustikରେ ନୂଆ କି?"],
  "Google can create your customer account. Email registration is also available.":["Google से ग्राहक खाता बना सकते हैं। ईमेल से पंजीकरण भी उपलब्ध है।","Googleରେ ଗ୍ରାହକ ଖାତା ଖୋଲିପାରିବେ। ଇମେଲ୍ ପଞ୍ଜୀକରଣ ମଧ୍ୟ ଉପଲବ୍ଧ।"],

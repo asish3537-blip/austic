@@ -81,15 +81,7 @@ body:has(.editorial-home) .home-opening .eh-hero{min-height:0!important;height:a
   text-shadow: 0 1px 5px #32150e;
 }
 
-.home-account-links .home-account-sign-in {
-  padding-inline: 14px;
-  border-radius: 10px;
-  background: #a9222d;
-  color: #fff;
-  text-decoration: none;
-  text-shadow: 0 1px 4px #73121b;
-  box-shadow: 0 3px 10px #a9222d66;
-}
+
 
 .home-account-links a:focus-visible {
   outline: 2px solid #fff8f0;
