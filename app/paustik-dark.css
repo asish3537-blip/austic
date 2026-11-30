@@ -233,4 +233,63 @@
   .app-bottom-nav.app-navigation-refresh a:not([aria-current]):hover {
     background: #3d342d;
   }
+
+  .simple-auth .auth-panel.account-phone {
+    color-scheme: light;
+    color: #35291f;
+  }
+
+  .simple-auth .auth-panel.account-phone :is(label, p, small, legend, summary) {
+    color: #493530;
+  }
+
+  .simple-auth .auth-panel.account-phone :is(input, select, textarea):not([type="checkbox"]) {
+    background: #fffdf8;
+    color: #35291f;
+    border-color: #99877a;
+  }
+
+  .simple-auth .auth-panel.account-phone :is(input, textarea)::placeholder {
+    color: #70645b;
+    opacity: 1;
+  }
+
+  .simple-auth .auth-panel.account-phone :is(.text-link, .form-note a, .form-footer a) {
+    color: #245239;
+  }
+
+  .site-header .mobile-nav-panel:not(.school-service-nav) {
+    --brown: #35291f;
+    --muted: #655347;
+    color-scheme: light;
+    background: #fffaf4;
+    color: var(--brown);
+  }
+
+  .site-header .mobile-nav-panel .app-update-control > [role="status"] {
+    color: #493530;
+  }
+
+  .site-header .mobile-nav-panel .pwa-install-control > .button:disabled {
+    background: #e8eee2;
+    border-color: #a4ba9d;
+    color: #245239;
+    opacity: 1;
+  }
+
+  .browse-app .browse-intro :is(h1, p) {
+    color: var(--brown);
+  }
+
+  .browse-app .browse-next > div > svg {
+    color: #a6ddbb;
+  }
+
+  .browse-app .browse-next .text-link {
+    color: #a6ddbb;
+  }
+
+  .browse-bottom-nav a:not([aria-current]) {
+    color: #faf1e5;
+  }
 }
