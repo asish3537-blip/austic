@@ -40,7 +40,7 @@
   }
 
   .app-download-section #app-download-title {
-    color: var(--brown);
+    color: #a6ddbb;
   }
 
   :is(input, select, textarea) {
@@ -129,5 +129,27 @@
 
   .editorial-home .pilot-catalog-note a {
     color: #e5f5e9;
+  }
+
+  .editorial-home .duo-menu-screen :is(h2, h3, p, small, .eh-eyebrow) {
+    color: #244b3b;
+  }
+
+  .paustik-footer.footer-refined nav a:not(.button) {
+    color: #f5eee1;
+  }
+
+  .paustik-footer.footer-refined nav a:not(.button):hover {
+    color: #a6ddbb;
+  }
+
+  .local-delivery-actions > .button.button-light {
+    background: var(--paper);
+    border-color: #a77e71;
+    color: #ffdbd2;
+  }
+
+  .local-delivery-actions > .button.button-light:hover {
+    background: var(--cream-deep);
   }
 }
