@@ -43,6 +43,7 @@ export function PasswordSignInForm({ kitchen, scoofoo = false }: { kitchen?: str
 
   return <div className="auth-signin-content">
     <span className="eyebrow"><UiText text="Email sign in"/></span><h2><UiText text="Welcome back"/></h2><p className="auth-signin-intro"><UiText text="Sign in to continue with your Paustik account."/></p>
+    <p className="form-note"><UiText text="New to Paustik?"/>{" "}<Link className="text-link" href="/sign-up"><UiText text="Create your account"/></Link></p>
     {kitchen && <p className="form-note"><UiText text="After customer sign-in, your selected kitchen will reopen."/></p>}
 
     {error && <Message>{error}</Message>}
@@ -54,7 +55,7 @@ export function PasswordSignInForm({ kitchen, scoofoo = false }: { kitchen?: str
       <div className="auth-links"><Link className="text-link" href="/forgot-password"><UiText text="Forgot password?"/></Link></div>
       <button className="button form-submit" type="submit" disabled={busy}><UiText text={busy ? "Signing in…" : "Sign in"}/><span aria-hidden="true">→</span></button>
     </form>
-    <p className="form-footer"><Link href="/sign-up"><UiText text="Create account"/></Link> · <Link href="/admin-sign-in"><UiText text="Admin sign in"/></Link></p>
+    <p className="form-footer"><Link href="/admin-sign-in"><UiText text="Admin sign in"/></Link></p>
     <details><summary><UiText text="Resend confirmation email"/></summary><ResendVerificationForm /></details>
 
   </div>;
