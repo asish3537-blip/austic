@@ -4,7 +4,7 @@ export function AndroidApkDownload() {
   return (
     <div className="android-apk-download">
       <a className="button button-light" href="/downloads/Paustik-2.0.1-Test.apk" download>
-        <UiText text="Download Android APK"/>
+        <UiText text="Download Paustik for Android"/>
       </a>
       <small style={{ display: "block" }}>
         <UiText text="Paustik Test 2.0.1 · Android only"/>

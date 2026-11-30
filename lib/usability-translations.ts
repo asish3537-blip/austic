@@ -33,7 +33,7 @@ export const usabilityTranslations:Record<string,[string,string]>={
  "Sign in to see your orders and delivery updates.":["अपने ऑर्डर और डिलीवरी अपडेट देखने के लिए साइन इन करें।","ନିଜ ଅର୍ଡର୍ ଓ ଡେଲିଭରି ଅପଡେଟ୍ ଦେଖିବାକୁ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।"],
  "View your orders":["अपने ऑर्डर देखें","ନିଜ ଅର୍ଡର୍ ଦେଖନ୍ତୁ"],
  "Sign in to browse meals":["भोजन देखने के लिए साइन इन करें","ଖାଦ୍ୟ ଦେଖିବାକୁ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ"],
- "Download Android APK":["Android APK डाउनलोड करें","Android APK ଡାଉନଲୋଡ୍ କରନ୍ତୁ"],
+ "Download Paustik for Android":["Android के लिए Paustik डाउनलोड करें","Android ପାଇଁ Paustik ଡାଉନଲୋଡ୍ କରନ୍ତୁ"],
  "Paustik Test 2.0.1 · Android only":["Paustik Test 2.0.1 · केवल Android","Paustik Test 2.0.1 · କେବଳ Android"],
  "After downloading, open the APK and tap Install. If Paustik Test is already on your device, open it from your app drawer.":["डाउनलोड के बाद APK खोलें और इंस्टॉल पर टैप करें। अगर Paustik Test पहले से मौजूद है, तो उसे अपनी ऐप सूची से खोलें।","ଡାଉନଲୋଡ୍ ପରେ APK ଖୋଲି ଇନଷ୍ଟଲ୍ ଦବାନ୍ତୁ। Paustik Test ପୂର୍ବରୁ ଥିଲେ, ଆପ୍ ତାଲିକାରୁ ଖୋଲନ୍ତୁ।"],
  "New to Paustik?":["Paustik पर नए हैं?","Paustikରେ ନୂଆ କି?"],
