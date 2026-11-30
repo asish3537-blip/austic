@@ -8,7 +8,7 @@ const delay=15_000;
 export function AppDownloadPrompt(){
  const dialog=useRef<HTMLDialogElement>(null);
  const {language}=useUiLanguage();
- const copy=language==="hi"?{title:"पौष्टिक, अब आपके फोन पर",body:"घर के खाने से लेकर आपके अगले ऑर्डर तक — ऐप में सब एक जगह।",download:"Android ऐप डाउनलोड करें",close:"अभी बंद करें",note:"परीक्षण संस्करण · केवल टेस्ट भुगतान"}:language==="or"?{title:"ପୌଷ୍ଟିକ୍, ଏବେ ଆପଣଙ୍କ ଫୋନ୍‌ରେ",body:"ଘର ରନ୍ଧା ଖାଦ୍ୟରୁ ଆପଣଙ୍କ ପରବର୍ତ୍ତୀ ଅର୍ଡର୍ ପର୍ଯ୍ୟନ୍ତ — ସବୁ ଗୋଟିଏ ଆପ୍‌ରେ।",download:"Android ଆପ୍ ଡାଉନଲୋଡ୍ କରନ୍ତୁ",close:"ଏବେ ବନ୍ଦ କରନ୍ତୁ",note:"ପରୀକ୍ଷଣ ସଂସ୍କରଣ · କେବଳ ଟେଷ୍ଟ ପେମେଣ୍ଟ"}:{title:"A little closer to home.",body:"Homemade meals and your next order, together in the Paustik app.",download:"Download Android app",close:"Dismiss app download",note:"Testing build · Test payments only"};
+ const copy=language==="hi"?{title:"पौष्टिक, अब आपके फोन पर",body:"घर के खाने से लेकर आपके अगले ऑर्डर तक — ऐप में सब एक जगह।",download:"Android ऐप डाउनलोड करें",close:"अभी बंद करें",note:"ऐप का अनुभव लें"}:language==="or"?{title:"ପୌଷ୍ଟିକ୍, ଏବେ ଆପଣଙ୍କ ଫୋନ୍‌ରେ",body:"ଘର ରନ୍ଧା ଖାଦ୍ୟରୁ ଆପଣଙ୍କ ପରବର୍ତ୍ତୀ ଅର୍ଡର୍ ପର୍ଯ୍ୟନ୍ତ — ସବୁ ଗୋଟିଏ ଆପ୍‌ରେ।",download:"Android ଆପ୍ ଡାଉନଲୋଡ୍ କରନ୍ତୁ",close:"ଏବେ ବନ୍ଦ କରନ୍ତୁ",note:"ଆପ୍‌ର ଅନୁଭବ ନିଅନ୍ତୁ"}:{title:"A little closer to home.",body:"Homemade meals and your next order, together in the Paustik app.",download:"Download Android app",close:"Dismiss app download",note:"Experience the app"};
  useEffect(()=>{
   const element=dialog.current;
   if(!element)return;
