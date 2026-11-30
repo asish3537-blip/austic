@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
 
@@ -16,4 +17,5 @@ if (process.env.VERCEL_ENV === "production") {
   runNodeScript("node_modules/prisma/build/index.js", ["migrate", "deploy"]);
 }
 
+process.env.NEXT_PUBLIC_PAUSTIK_BUILD_ID = process.env.VERCEL_DEPLOYMENT_ID || randomUUID();
 runNodeScript("node_modules/next/dist/bin/next", ["build"]);
