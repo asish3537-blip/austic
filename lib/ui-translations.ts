@@ -3530,3 +3530,5 @@ const templateTranslations=Object.entries(uiTranslations).filter(([key])=>/\{\w+
  const pattern=key.trim().replace(/\s+/g," ").split(/(\{\w+\})/).map(part=>{const token=/^\{(\w+)\}$/.exec(part);if(token){names.push(token[1]);return "(.+?)";}return part.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");}).join("");
  return {names,value,pattern:new RegExp("^"+pattern+"$","iu")};
 });
+
+Object.assign(uiTranslations, {"Coming soon":["जल्द आ रहा है","ଶୀଘ୍ର ଆସୁଛି"]});

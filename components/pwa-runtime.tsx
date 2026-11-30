@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { isSchoolRoute } from "@/lib/service-brand";
 import { UiText } from "@/components/ui-language";
 
 type InstallPromptEvent = Event & {
@@ -77,6 +78,10 @@ export function PwaInstallButton({ app = "Paustik" }: { app?: "Paustik" | "ScooF
   const helpId = useId();
 
   async function install() {
+    if (app === "Paustik" && isSchoolRoute(window.location.pathname)) {
+      window.location.assign("/install");
+      return;
+    }
     if (current.installed || state.prompting) return;
     if (!deferredPrompt) {
       setHelpOpen((open) => !open);

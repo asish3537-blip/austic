@@ -1,4 +1,5 @@
 "use client";
+import {PwaInstallButton} from "@/components/pwa-runtime";
 import {useRef,useState} from "react";
 import {AppIcon} from "@/components/app-icon";
 
@@ -34,7 +35,7 @@ export function AppFeatureShowcase(){
     </div><div className="duo-home-indicator" aria-hidden="true"/>
    </div>
   </div></div>
- <div className="duo-download"><Link href="/#download"><UiText text="Download the app"/><span aria-hidden="true"> ↓</span></Link></div>
+ <div className="duo-download"><PwaInstallButton/></div>
  </section>;
 }
 

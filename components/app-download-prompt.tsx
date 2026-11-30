@@ -1,5 +1,6 @@
 "use client";
 
+import {PwaInstallButton} from "@/components/pwa-runtime";
 import {useEffect,useRef} from "react";
 import {useUiLanguage} from "@/components/ui-language";
 
@@ -9,7 +10,7 @@ const delay=15_000;
 export function AppDownloadPrompt(){
  const dialog=useRef<HTMLDialogElement>(null);
  const {language}=useUiLanguage();
- const copy=language==="hi"?{title:"पौष्टिक, अब आपके फोन पर",body:"घर के खाने से लेकर आपके अगले ऑर्डर तक — ऐप में सब एक जगह।",download:"Android ऐप डाउनलोड करें",close:"अभी बंद करें",note:"ऐप का अनुभव लें"}:language==="or"?{title:"ପୌଷ୍ଟିକ୍, ଏବେ ଆପଣଙ୍କ ଫୋନ୍‌ରେ",body:"ଘର ରନ୍ଧା ଖାଦ୍ୟରୁ ଆପଣଙ୍କ ପରବର୍ତ୍ତୀ ଅର୍ଡର୍ ପର୍ଯ୍ୟନ୍ତ — ସବୁ ଗୋଟିଏ ଆପ୍‌ରେ।",download:"Android ଆପ୍ ଡାଉନଲୋଡ୍ କରନ୍ତୁ",close:"ଏବେ ବନ୍ଦ କରନ୍ତୁ",note:"ଆପ୍‌ର ଅନୁଭବ ନିଅନ୍ତୁ"}:{title:"A little closer to home.",body:"Homemade meals and your next order, together in the Paustik app.",download:"Download Android app",close:"Dismiss app download",note:"Experience the app"};
+ const copy=language==="hi"?{title:"पौष्टिक, अब आपके फोन पर",body:"घर के खाने से लेकर आपके अगले ऑर्डर तक — ऐप में सब एक जगह।",close:"अभी बंद करें",note:"ऐप का अनुभव लें"}:language==="or"?{title:"ପୌଷ୍ଟିକ୍, ଏବେ ଆପଣଙ୍କ ଫୋନ୍‌ରେ",body:"ଘର ରନ୍ଧା ଖାଦ୍ୟରୁ ଆପଣଙ୍କ ପରବର୍ତ୍ତୀ ଅର୍ଡର୍ ପର୍ଯ୍ୟନ୍ତ — ସବୁ ଗୋଟିଏ ଆପ୍‌ରେ।",close:"ଏବେ ବନ୍ଦ କରନ୍ତୁ",note:"ଆପ୍‌ର ଅନୁଭବ ନିଅନ୍ତୁ"}:{title:"A little closer to home.",body:"Homemade meals and your next order, together in the Paustik app.",close:"Dismiss app download",note:"Experience the app"};
  useEffect(()=>{
   const element=dialog.current;
   if(!element)return;
@@ -30,21 +31,16 @@ export function AppDownloadPrompt(){
    impressions=readImpressions()+1;
    try{localStorage.setItem(impressionsKey,String(impressions));}catch{}
   };
-  const onClick=(event:MouseEvent)=>{
-   const anchor=event.target instanceof Element?event.target.closest("a"):null;
-   if(anchor&&anchor.origin===location.origin&&/\.apk$/i.test(anchor.pathname))remember();
-  };
   const onStorage=(event:StorageEvent)=>{if(event.key===downloadedKey&&event.newValue==="1")stop();};
   element.addEventListener("close",schedule);
-  document.addEventListener("click",onClick,true);
   window.addEventListener("appinstalled",remember);
   window.addEventListener("storage",onStorage);
   if(recorded()||installed()||readImpressions()>=3)stop();else schedule();
-  return()=>{stopped=true;clearTimeout(timer);element.removeEventListener("close",schedule);element.close();document.removeEventListener("click",onClick,true);window.removeEventListener("appinstalled",remember);window.removeEventListener("storage",onStorage);};
+  return()=>{stopped=true;clearTimeout(timer);element.removeEventListener("close",schedule);element.close();window.removeEventListener("appinstalled",remember);window.removeEventListener("storage",onStorage);};
  },[]);
- return <dialog ref={dialog} className="app-download-prompt" aria-labelledby="app-download-title" aria-describedby="app-download-description">
+ return <dialog ref={dialog} className="app-download-prompt" aria-labelledby="app-download-prompt-title" aria-describedby="app-download-description">
   <button className="app-download-close" type="button" aria-label={copy.close} onClick={()=>dialog.current?.close()}>×</button>
   <div className="app-download-phone" aria-hidden="true"><div className="app-download-phone-screen"><span className="app-download-phone-name">Paustik</span><div className="app-download-phone-food"/><span>Made with care.</span><span>Delivered with love.</span></div></div>
-  <div className="app-download-copy"><h2 id="app-download-title">{copy.title}</h2><p id="app-download-description">{copy.body}</p><a className="app-download-link" href="/downloads/Paustik-2.0.0-test4.apk" download>{copy.download}<span aria-hidden="true">↓</span></a><small>{copy.note}</small></div>
+  <div className="app-download-copy"><h2 id="app-download-prompt-title">{copy.title}</h2><p id="app-download-description">{copy.body}</p><PwaInstallButton/><small>{copy.note}</small></div>
  </dialog>;
 }

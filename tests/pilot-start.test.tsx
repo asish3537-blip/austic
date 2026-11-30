@@ -5,10 +5,11 @@ import PilotStart from "../app/pilot/start/page";
 import {translated} from "../lib/ui-translations";
 import {pilotStartCopy} from "../lib/pilot-start-copy";
 
-test("personal-account pilot setup links sign-in, private practice and a separate Test APK",()=>{
+test("personal-account pilot setup links sign-in, private practice and direct app installation",()=>{
  const html=renderToStaticMarkup(<PilotStart/>);
- for(const href of ["/sign-up","/sign-in","/pilot","/downloads/Paustik-1.4.2-test6.apk"])assert(html.includes('href="'+href+'"'),href);
- assert(html.includes("Live payments and real order changes are blocked"));
+ for(const href of ["/sign-up","/sign-in","/pilot"])assert(html.includes('href="'+href+'"'),href);
+ assert(html.includes("Install Paustik app"));
+ assert(!html.includes(".apk"));
  assert(html.includes("Never enter real card or bank details"));
  assert(!html.includes("rzp_live_"));
 });
