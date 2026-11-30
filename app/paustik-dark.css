@@ -153,13 +153,15 @@
     background: var(--cream-deep);
   }
 
-  .site-header .mobile-nav-panel .app-update-control > .button.button-light {
+  .site-header .mobile-nav-panel .app-update-control > .button.button-light,
+  :is(.app-download-card, .paustik-footer) .android-apk-download > .button.button-light {
     background: #fff0e8;
     border-color: #bf8a7e;
     color: #70252c;
   }
 
-  .site-header .mobile-nav-panel .app-update-control > .button.button-light:hover {
+  .site-header .mobile-nav-panel .app-update-control > .button.button-light:hover,
+  :is(.app-download-card, .paustik-footer) .android-apk-download > .button.button-light:hover {
     background: #f7dfd5;
   }
 }
