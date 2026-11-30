@@ -202,4 +202,35 @@
   .site-header .mobile-nav-panel:not(.school-service-nav) {
     color: #493530;
   }
+
+  :is(.kitchen-menu-section, .kitchen-plan-selection, .kitchen-discovery,
+      .customer-order-status, .customer-order-controls)
+    :is(h2, h3, p, label, small, .eyebrow, .kitchen-result-count) {
+    color: var(--brown);
+  }
+
+  :is(.kitchen-menu-section, .kitchen-plan-selection, .kitchen-discovery, .customer-order-controls)
+    :is(input[type="search"], input[type="email"], select) {
+    background: var(--paper);
+    color: var(--brown);
+    border-color: #817568;
+  }
+
+  :is(.kitchen-menu-section, .kitchen-discovery, .customer-order-controls)
+    :is(input[type="search"], input[type="email"])::placeholder {
+    color: #c4b9a8;
+    opacity: 1;
+  }
+
+  .app-bottom-nav.app-navigation-refresh a:not([aria-current]) {
+    color: #faf1e5;
+  }
+
+  .app-bottom-nav.app-navigation-refresh a:not([aria-current]) > .app-nav-icon {
+    color: #e9c7bd;
+  }
+
+  .app-bottom-nav.app-navigation-refresh a:not([aria-current]):hover {
+    background: #3d342d;
+  }
 }
