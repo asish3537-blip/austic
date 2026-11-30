@@ -59,4 +59,36 @@
   .app-download-qr img {
     background: white;
   }
+
+  .local-delivery-story {
+    color: var(--brown);
+    border-color: var(--line);
+  }
+
+  .local-delivery-story #local-delivery-title,
+  .local-delivery-story > p,
+  .editorial-home #homepage-roles-title,
+  .editorial-home #eh-meals-title,
+  .editorial-home .featured-kitchens > h2 {
+    color: var(--brown);
+  }
+
+  :is(.editorial-home, .local-delivery-story, .browse-app, .customer-app-shell)
+    :is(.eh-eyebrow, .browse-kicker, .eyebrow) {
+    color: #e4dfd4;
+  }
+
+  .local-delivery-story :is(.delivery-time-note, .local-delivery-steps li) {
+    background: var(--paper);
+    color: var(--brown);
+    border-color: var(--line);
+  }
+
+  .local-delivery-story :is(.delivery-time-note, .local-delivery-steps li) :is(h3, p) {
+    color: var(--brown);
+  }
+
+  .local-delivery-story .local-delivery-actions > a:not(.button) {
+    color: #e5f5e9;
+  }
 }
