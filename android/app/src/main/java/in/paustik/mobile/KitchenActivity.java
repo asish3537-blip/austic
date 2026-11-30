@@ -221,7 +221,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       logo.setImageBitmap(BitmapFactory.decodeStream(getAssets().open("paustik-logo.png")));
     } catch (Exception ignored) {
     }
-    logo.setContentDescription("Paustik");
+
     logo.setScaleType(ImageView.ScaleType.FIT_START);
     header.addView(logo, new LinearLayout.LayoutParams(0, dp(48), 1));
     Button lang = new Button(this);
@@ -246,7 +246,21 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     body = new LinearLayout(this);
     body.setOrientation(1);
     body.setPadding(dp(18), dp(12), dp(18), dp(24));
-    scroll.addView(body);
+    LinearLayout content = new LinearLayout(this);
+    content.setOrientation(LinearLayout.VERTICAL);
+    content.addView(body);
+    Button website = new Button(this);
+    website.setText(t("Explore our website"));
+    website.setAllCaps(false);
+    website.setOnClickListener(v -> openWebsite());
+    content.addView(website);
+    scroll.addView(content);
+    logo.setContentDescription(user == null ? t("Explore our website") : t("Back to top"));
+    logo.setFocusable(true);
+    logo.setOnClickListener(v -> {
+      if (user == null) openWebsite();
+      else scroll.smoothScrollTo(0, 0);
+    });
     root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
     if (BuildConfig.DEBUG) label("Local test build. No physical delivery.", 12, true);
     if (BuildConfig.TEST_PAYMENTS_ONLY) label("TEST BUILD · No live payments or real orders", 13, true);
@@ -419,6 +433,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     label(user == null ? "A little home. In every meal." : "Your neighbourhood", 29, true);
     button("How local delivery works", () -> deliveryInformation());
     if (!practiceMode && user == null) {
+      button("Explore our website", this::openWebsite);
       addRoleCarousel();
       label("Find Mother Kitchens, choose your meals and follow your order.", 16, false);
       button("Sign in", () -> signIn());
@@ -514,6 +529,15 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     kitchenSearch = search.getText().toString().trim();
     subscriptionMode = subscription;
     home();
+  }
+
+  private void openWebsite() {
+    if (paymentInProgress) return;
+    try {
+      startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://paustik.in/")));
+    } catch (ActivityNotFoundException unavailable) {
+      info("Open paustik.in in your browser.");
+    }
   }
 
   private void scoofoo() {
@@ -1006,6 +1030,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
   private void account() {
     page("Account");
+    button("Explore our website", this::openWebsite);
     if (user == null) {
       button("Sign in", () -> signIn());
       button("Create your account", () -> register());

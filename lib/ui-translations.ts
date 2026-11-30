@@ -1585,6 +1585,9 @@ Object.assign(uiTranslations,{
     "कैसे काम करता है",
     "କିପରି କାମ କରେ"
   ],
+  "Explore our website": ["हमारी वेबसाइट देखें", "ଆମ ୱେବସାଇଟ୍ ଦେଖନ୍ତୁ"],
+  "Back to top": ["ऊपर जाएँ", "ଉପରକୁ ଯାଆନ୍ତୁ"],
+  "Open paustik.in in your browser.": ["अपने ब्राउज़र में paustik.in खोलें।", "ଆପଣଙ୍କ ବ୍ରାଉଜରରେ paustik.in ଖୋଲନ୍ତୁ।"],
   "Find Mother Kitchens": [
     "माँ की रसोई खोजें",
     "ମା’ଙ୍କ ରୋଷେଇଘର ଖୋଜନ୍ତୁ"
