@@ -14,7 +14,7 @@
     color: var(--brown);
   }
 
-  :is(.site-header, .paustik-footer.footer-refined, .browse-bottom-nav, .app-bottom-nav) {
+  :is(.paustik-footer.footer-refined, .browse-bottom-nav, .app-bottom-nav) {
     background: var(--cream-deep);
     border-color: var(--line);
     color: var(--brown);
@@ -189,5 +189,17 @@
 
   .paustik-footer.footer-refined .footer-visible-disclaimer > span {
     color: #ffb2b7;
+  }
+
+  .site-header,
+  body:has(.editorial-home) .site-header {
+    background: #fffaf4;
+    color: #35291f;
+    border-color: #e0d4cb;
+  }
+
+  .site-header .header-nav:not(.school-service-nav),
+  .site-header .mobile-nav-panel:not(.school-service-nav) {
+    color: #493530;
   }
 }
