@@ -11,7 +11,7 @@ export function LocalDeliveryStory(){return <section className="local-delivery-s
   <li><AppIcon name="home"/><h3><UiText text="Prepared and packed with care"/></h3><p><UiText text="The Mother Kitchen prepares your order and marks it ready for pickup. Preparation and handover photos appear in the order timeline when uploaded."/></p></li>
   <li><AppIcon name="jobs"/><h3><UiText text="Picked up by an available local partner"/></h3><p><UiText text="Approved delivery partners go online, review eligible ready orders in their area, accept a pickup and bring it to the customer. Follow pickup and delivery in your account."/></p></li>
  </ol>
- <p className="kitchen-trust-note"><UiText text="Know who is cooking: explore the Mother Kitchen’s profile, menu and available details. Use order support for questions about your meal or delivery."/></p><div className="local-delivery-actions"><Link className="button" href="/delivery-guide"><UiText text="How local delivery works"/> →</Link><Link href="/join/delivery"><UiText text="Become a Delivery Partner"/> →</Link></div>
+ <p className="kitchen-trust-note"><UiText text="Know who is cooking: explore the Mother Kitchen’s profile, menu and available details. Use order support for questions about your meal or delivery."/></p><div className="local-delivery-actions"><Link className="button" href="/delivery-guide"><UiText text="How local delivery works"/> →</Link><Link className="button button-light" href="/join/delivery"><UiText text="Become a Delivery Partner"/> →</Link></div>
  </section>;}
 
 export function HomepageRoles(){return <section className="homepage-roles eh-container" aria-labelledby="homepage-roles-title">

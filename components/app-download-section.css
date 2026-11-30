@@ -21,7 +21,7 @@
 
 .app-download-section #app-download-title {
   margin: 0;
-  color: #432d2a;
+  color: #255b45;
   font: inherit;
   font-size: clamp(1.65rem, 3.7vw, 3.4rem);
   font-weight: 700;
