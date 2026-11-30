@@ -67,6 +67,7 @@ body:has(.editorial-home) .home-opening .eh-hero{min-height:0!important;height:a
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 8px 18px;
   margin-block: 8px 4px;
 }
@@ -76,7 +77,8 @@ body:has(.editorial-home) .home-opening .eh-hero{min-height:0!important;height:a
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  color: #fff8f0;
+  color: #a9efbf;
+  text-decoration: none;
   font-weight: 700;
   text-shadow: 0 1px 5px #32150e;
 }
@@ -119,4 +121,14 @@ body:has(.editorial-home) .home-opening .eh-hero{min-height:0!important;height:a
     align-items: center;
     min-height: 44px;
   }
+}
+
+.home-account-links a[href="/sign-up"] {
+  color: #ffb2b7;
+}
+
+.home-account-links a:hover,
+.home-account-links a:focus-visible,
+.home-account-links a span {
+  text-decoration: none;
 }
