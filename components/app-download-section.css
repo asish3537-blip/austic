@@ -72,17 +72,26 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 46px;
+  min-height: 48px;
   padding: 10px 15px;
-  border-radius: 10px;
+  border-radius: 13px;
   font-weight: 700;
   text-decoration: none;
 }
 
 .app-download-primary { background: #255b45; color: white; }
 .app-download-primary:hover { background: #1b4736; color: white; }
-.app-download-account { border: 1px solid #9ab39e; color: #214f3a; }
-.app-download-account:hover { background: #eff3e8; color: #214f3a; }
+.app-download-card .app-download-account,
+.app-download-card .android-apk-download > .button.button-light {
+  border: 1px solid #9ab39e;
+  background: #fffdf8;
+  color: #214f3a;
+}
+.app-download-card .app-download-account:hover,
+.app-download-card .android-apk-download > .button.button-light:hover {
+  background: #eff3e8;
+  color: #214f3a;
+}
 .app-download-version { font-size: .875rem; }
 .app-download-help { text-align: start; margin-top: 4px; }
 .app-download-help summary { cursor: pointer; width: fit-content; margin-inline: auto; color: #5b3936; }
