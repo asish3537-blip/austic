@@ -1,4 +1,11 @@
 export const localDeliveryCopy:Record<string,[string,string]>={
+"Find nearby Mother Kitchens, choose a meal and delivery time, then follow your order.":["पास की माँ की रसोई खोजें, भोजन और डिलीवरी समय चुनें, फिर ऑर्डर की स्थिति देखें।","ପାଖରେ ମା’ଙ୍କ ରୋଷେଇଘର ଖୋଜନ୍ତୁ, ଭୋଜନ ଓ ଡେଲିଭରି ସମୟ ବାଛି ଅର୍ଡର୍ ସ୍ଥିତି ଦେଖନ୍ତୁ।"],
+"Share a little home. Cook nearby.":["घर का स्वाद बाँटें। पास में पकाएँ।","ଘରର ସ୍ୱାଦ ବାଣ୍ଟନ୍ତୁ। ପାଖରେ ରାନ୍ଧନ୍ତୁ।"],
+"Share your menu, set portions and preparation times, then prepare orders for your neighbourhood.":["मेन्यू साझा करें, मात्रा और तैयारी का समय तय करें, फिर पड़ोस के ऑर्डर बनाएँ।","ମେନୁ ଦିଅନ୍ତୁ, ପରିମାଣ ଓ ପ୍ରସ୍ତୁତି ସମୟ ଧାର୍ଯ୍ୟ କରି ପଡ଼ୋଶର ଅର୍ଡର୍ ପ୍ରସ୍ତୁତ କରନ୍ତୁ।"],
+"Start your kitchen":["अपनी रसोई शुरू करें","ନିଜ ରୋଷେଇଘର ଆରମ୍ଭ କରନ୍ତୁ"],
+"Deliver a little home. Stay local.":["घर का स्वाद पहुँचाएँ। पास में रहें।","ଘରର ସ୍ୱାଦ ପହଞ୍ଚାନ୍ତୁ। ସ୍ଥାନୀୟ ରୁହନ୍ତୁ।"],
+"Go online when available, accept local pickups and deliver home-style food to nearby customers.":["जब उपलब्ध हों ऑनलाइन आएँ, स्थानीय पिकअप लें और पास के ग्राहकों तक घर का खाना पहुँचाएँ।","ସୁବିଧା ବେଳେ ଅନଲାଇନ୍ ହୁଅନ୍ତୁ, ସ୍ଥାନୀୟ ପିକଅପ୍ ଗ୍ରହଣ କରି ପାଖ ଗ୍ରାହକଙ୍କୁ ଘରୋଇ ଭୋଜନ ଦିଅନ୍ତୁ।"],
+"Join local delivery":["स्थानीय डिलीवरी से जुड़ें","ସ୍ଥାନୀୟ ଡେଲିଭରିରେ ଯୋଗ ଦିଅନ୍ତୁ"],
 "Neighbourhood Mother Kitchens":["पड़ोस की माँ की रसोई","ପଡ଼ୋଶର ମା’ଙ୍କ ରୋଷେଇଘର"],
 "Choose a listed delivery time":["उपलब्ध डिलीवरी समय चुनें","ତାଲିକାଭୁକ୍ତ ଡେଲିଭରି ସମୟ ବାଛନ୍ତୁ"],
 "A little home. In every meal.":["घर का अपनापन। हर निवाले में।","ଘରର ସେହି ଆପଣାପଣ। ପ୍ରତି ଭୋଜନରେ।"],

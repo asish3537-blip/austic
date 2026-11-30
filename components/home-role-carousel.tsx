@@ -3,9 +3,9 @@ import {useEffect,useState} from "react";
 import Link from "next/link";
 import {UiText,useUiLanguage} from "@/components/ui-language";
 const slides=[
- {role:"For customers",title:"A little home. In every meal.",body:"Find meals and homemade foods, choose a delivery time and follow your order.",href:"/browse",cta:"Browse meals"},
- {role:"For Mother Kitchens",title:"Start a food business from home.",body:"Publish menus, set portions and preparation times, receive orders and hand packed food to a delivery partner.",href:"/join/mother",cta:"Become a Mother Kitchen Partner"},
- {role:"For delivery partners",title:"Bring a little home to someone nearby.",body:"Local kitchens cook. Available local partners collect and deliver. Choose when to go online and check the ready orders offered in your service area.",href:"/delivery-guide",cta:"Explore local delivery"},
+ {role:"For customers",title:"A little home. In every meal.",body:"Find nearby Mother Kitchens, choose a meal and delivery time, then follow your order.",href:"/browse",cta:"Browse meals"},
+ {role:"For Mother Kitchens",title:"Share a little home. Cook nearby.",body:"Share your menu, set portions and preparation times, then prepare orders for your neighbourhood.",href:"/join/mother",cta:"Start your kitchen"},
+ {role:"For delivery partners",title:"Deliver a little home. Stay local.",body:"Go online when available, accept local pickups and deliver home-style food to nearby customers.",href:"/delivery-guide",cta:"Join local delivery"},
 ];
 export function HomeRoleCarousel(){const [active,setActive]=useState(0),[focused,setFocused]=useState(false);const {t}=useUiLanguage();
  useEffect(()=>{const motion=matchMedia("(prefers-reduced-motion: reduce)");const timer=setInterval(()=>{if(!document.hidden&&!motion.matches&&!focused)setActive(value=>(value+1)%slides.length);},7000);return()=>clearInterval(timer);},[focused]);
