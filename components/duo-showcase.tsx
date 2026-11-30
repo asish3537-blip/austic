@@ -34,6 +34,7 @@ export function AppFeatureShowcase(){
     </div><div className="duo-home-indicator" aria-hidden="true"/>
    </div>
   </div></div>
+ <div className="duo-download"><Link href="/install"><UiText text="Download the app"/><span aria-hidden="true"> ↓</span></Link></div>
  </section>;
 }
 
