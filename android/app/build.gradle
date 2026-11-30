@@ -8,8 +8,8 @@ android {
         applicationId 'in.paustik.mobile'
         minSdk 24
         targetSdk 36
-        versionCode 18
-        versionName '2.0.1'
+        versionCode 19
+        versionName '2.0.2'
     }
     signingConfigs {
         release {
@@ -33,7 +33,7 @@ android {
         debug {
             buildConfigField 'boolean', 'TEST_PAYMENTS_ONLY', 'true'
             applicationIdSuffix '.debug'
-            signingConfig signingConfigs.release
+            versionNameSuffix '-fullscreen'
             buildConfigField 'String', 'API_BASE_URL', '"https://paustik.in"'
         }
         qa {
@@ -46,6 +46,7 @@ android {
     testOptions { unitTests.includeAndroidResources = true }
 }
 dependencies {
+    debugImplementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
     implementation 'androidx.credentials:credentials:1.5.0'
     implementation 'androidx.credentials:credentials-play-services-auth:1.5.0'
     implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
