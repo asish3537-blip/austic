@@ -8,7 +8,7 @@ export const uiTranslations: Record<string, [string, string]> = {
 "Download the installer and open it on your phone. Requires Android 7 or newer.":["इंस्टॉलर डाउनलोड करके अपने फोन पर खोलें। Android 7 या नया संस्करण आवश्यक है।","ଇନଷ୍ଟଲର୍ ଡାଉନଲୋଡ୍ କରି ନିଜ ଫୋନ୍‌ରେ ଖୋଲନ୍ତୁ। Android 7 କିମ୍ବା ନୂଆ ସଂସ୍କରଣ ଆବଶ୍ୟକ।"],
 "Install Paustik app":["Paustik ऐप इंस्टॉल करें","Paustik ଆପ୍ ଇନଷ୍ଟଲ୍ କରନ୍ତୁ"],
 "Testing build · Test payments only. This download does not update the PhonePe version.":["परीक्षण बिल्ड · केवल टेस्ट भुगतान। यह डाउनलोड PhonePe संस्करण को नहीं बदलता।","ପରୀକ୍ଷଣ ବିଲ୍ଡ · କେବଳ ଟେଷ୍ଟ ପେମେଣ୍ଟ। ଏହି ଡାଉନଲୋଡ୍ PhonePe ସଂସ୍କରଣ ବଦଳାଏ ନାହିଁ।"],
-"Download Android testing app · v2.0.0-test2":["Android परीक्षण ऐप डाउनलोड करें · v2.0.0-test2","Android ପରୀକ୍ଷଣ ଆପ୍ ଡାଉନଲୋଡ୍ କରନ୍ତୁ · v2.0.0-test2"],
+"Download Android testing app · v2.0.0-test3":["Android परीक्षण ऐप डाउनलोड करें · v2.0.0-test3","Android ପରୀକ୍ଷଣ ଆପ୍ ଡାଉନଲୋଡ୍ କରନ୍ତୁ · v2.0.0-test3"],
 "Open the downloaded APK and tap Update. Your existing app data is kept. Android may ask you to allow installs from your browser.":["डाउनलोड की गई APK खोलकर Update दबाएँ। ऐप का मौजूदा डेटा बना रहेगा। Android ब्राउज़र से इंस्टॉल की अनुमति माँग सकता है।","ଡାଉନଲୋଡ୍ ହୋଇଥିବା APK ଖୋଲି Update ଦବାନ୍ତୁ। ଆପଣଙ୍କ ଆପ୍ ତଥ୍ୟ ରହିବ। Android ବ୍ରାଉଜର୍‌ରୁ ଇନଷ୍ଟଲ୍ ଅନୁମତି ମାଗିପାରେ।"],
 "Previous Android release":["पिछला Android संस्करण","ପୂର୍ବ Android ସଂସ୍କରଣ"],
 "Android 2.0.0 Test · Android 7 or newer.":["Android 2.0.0 टेस्ट · Android 7 या नया संस्करण।","Android 2.0.0 ଟେଷ୍ଟ · Android 7 କିମ୍ବା ନୂଆ ସଂସ୍କରଣ।"],

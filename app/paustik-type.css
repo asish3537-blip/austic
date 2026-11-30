@@ -15,7 +15,7 @@ html:is([lang="hi"],[lang="or"]) :is(.button,.sf-button){height:auto;white-space
 
 /* A quieter reading face; the Paustik identity artwork stays unchanged. */
 @font-face{font-family:'Paustik UI';src:url('/fonts/manrope.ttf') format('truetype');font-style:normal;font-weight:200 800;font-display:swap}
-:root{--font-body:'Paustik UI','Paustik Hindi','Paustik Odia',Arial,sans-serif}
+:root{--font-body:'Paustik Sans','Paustik Hindi','Paustik Odia',Arial,sans-serif}
 html[lang="hi"]{--font-body:'Paustik Hindi','Paustik UI',sans-serif}
 html[lang="or"]{--font-body:'Paustik Odia','Paustik UI',sans-serif}
 body{font-weight:400;line-height:1.65}
