@@ -25,6 +25,15 @@ import java.util.*;
 @Config(sdk=34,shadows={NativeFlowTest.TestCheckoutShadow.class})
 @LooperMode(LooperMode.Mode.PAUSED)
 public class NativeFlowTest {
+    @Test public void subscriptionRequiresDatesAndExplicitMealsBeforeAnyQuote()throws Exception{
+        FixtureApi api=new FixtureApi(app);inject("api",api);inject("user",new JSONObject().put("role","CUSTOMER"));inject("practiceMode",false);
+        JSONArray menus=new JSONArray();for(int i=1;i<=3;i++)menus.put(new JSONObject().put("menuId","day-"+i).put("name","Meal "+i).put("serviceDate","2026-12-0"+i).put("servings",5).put("price",99));
+        java.lang.reflect.Method method=KitchenActivity.class.getDeclaredMethod("subscriptionDates",JSONObject.class);method.setAccessible(true);method.invoke(app,new JSONObject().put("name","Kitchen").put("meals",menus));
+        for(int i=1;i<=3;i++)((android.widget.CheckBox)view("subscription-date:2026-12-0"+i)).performClick();
+        click("action:Review selected meal days");assertNull(api.lastPayload);
+        Field noticeField=KitchenActivity.class.getDeclaredField("notice");noticeField.setAccessible(true);assertTrue(((android.widget.TextView)noticeField.get(app)).getText().toString().contains("Choose one meal for each selected date"));
+    }
+
     @Test public void repeatOrderFetchesCurrentStockAndDoesNotPlaceAnOrder()throws Exception{
         FixtureApi api=new FixtureApi(app){@Override JSONObject get(String path)throws Exception{
             assertEquals("/api/mobile/workspace",path);
@@ -33,8 +42,8 @@ public class NativeFlowTest {
         }};
         inject("api",api);inject("user",new JSONObject().put("role","CUSTOMER"));
         java.lang.reflect.Method method=KitchenActivity.class.getDeclaredMethod("repeatOrder",JSONObject.class);method.setAccessible(true);method.invoke(app,new JSONObject().put("quantity",8).put("kitchen",new JSONObject().put("id","fresh")));
-        idleUntil("action:Choose this meal");assertNull(api.lastPayload);
-        ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();click("action:Choose this meal");
+        idleUntil("action:View details");assertNull(api.lastPayload);
+        ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();click("action:View details");
         assertEquals(2,((Spinner)view("choice:Servings")).getCount());assertNull(api.lastPayload);
     }
     @Test public void repeatMenuRequiresMatchingKitchenAndCurrentStock()throws Exception{
@@ -81,7 +90,7 @@ public class NativeFlowTest {
         JSONObject meal=new JSONObject().put("name","Paneer meal").put("servings",2).put("ingredients",new JSONArray().put("Paneer")).put("allergens",new JSONArray().put("Milk"));
         JSONObject kitchen=new JSONObject().put("name","Kitchen").put("meals",new JSONArray().put(meal));
         java.lang.reflect.Method method=KitchenActivity.class.getDeclaredMethod("menu",JSONObject.class);method.setAccessible(true);method.invoke(app,kitchen);
-        click("action:Ingredients & allergens");
+        click("action:View details");click("action:Ingredients & allergens");
         String message=((android.widget.TextView)ShadowAlertDialog.getLatestAlertDialog().findViewById(android.R.id.message)).getText().toString();
         assertTrue(message.contains("Paneer"));assertTrue(message.contains("Milk"));
     }
@@ -122,21 +131,22 @@ public class NativeFlowTest {
         JSONObject meal=new JSONObject().put("name","Sold-out meal").put("servings",0).put("category","VEGETARIAN");
         JSONObject kitchen=new JSONObject().put("name","Test kitchen").put("meals",new JSONArray().put(meal));
         java.lang.reflect.Method method=KitchenActivity.class.getDeclaredMethod("menu",JSONObject.class);method.setAccessible(true);method.invoke(app,kitchen);
-        assertEquals(0,count(app.getWindow().getDecorView(),"action:Choose this meal"));
+        click("action:View details");
+        assertEquals(0,count(app.getWindow().getDecorView(),"action:Review order"));
     }
     @Test public void servingsDoNotExceedPublishedStock()throws Exception{
         JSONObject meal=new JSONObject().put("name","Limited meal").put("servings",2);
         inject("practiceMode",true);
-        java.lang.reflect.Method method=KitchenActivity.class.getDeclaredMethod("meal",JSONObject.class,JSONObject.class);method.setAccessible(true);method.invoke(app,new JSONObject(),meal);
+        java.lang.reflect.Method method=KitchenActivity.class.getDeclaredMethod("meal",JSONObject.class,JSONObject.class,boolean.class,int.class,String.class);method.setAccessible(true);method.invoke(app,new JSONObject(),meal,false,0,"");
         assertEquals(2,((Spinner)view("choice:Servings")).getCount());
     }
     @Test public void emptyDietFilterCanBeCleared()throws Exception{
         JSONObject meal=new JSONObject().put("name","Vegetarian meal").put("servings",2).put("category","VEGETARIAN");
         JSONObject kitchen=new JSONObject().put("name","Test kitchen").put("meals",new JSONArray().put(meal));
-        java.lang.reflect.Method method=KitchenActivity.class.getDeclaredMethod("menu",JSONObject.class,int.class);method.setAccessible(true);method.invoke(app,kitchen,2);
-        assertEquals(0,count(app.getWindow().getDecorView(),"action:Choose this meal"));
+        java.lang.reflect.Method method=KitchenActivity.class.getDeclaredMethod("menu",JSONObject.class,int.class,boolean.class,String.class);method.setAccessible(true);method.invoke(app,kitchen,2,false,"");
+        assertEquals(0,count(app.getWindow().getDecorView(),"action:View details"));
         click("action:Clear filters");
-        assertEquals(1,count(app.getWindow().getDecorView(),"action:Choose this meal"));
+        assertEquals(1,count(app.getWindow().getDecorView(),"action:View details"));
     }
     private ActivityController<KitchenActivity> controller;
     private KitchenActivity app;
@@ -153,14 +163,14 @@ public class NativeFlowTest {
     @Test public void guestStartsWithoutNetworkOrBrowser(){assertNotNull(view("action:Try a practice order"));assertNotNull(view("action:Sign in"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
     private int count(View parent,String tag){int n=tag.equals(parent.getTag())?1:0;if(parent instanceof ViewGroup){ViewGroup group=(ViewGroup)parent;for(int i=0;i<group.getChildCount();i++)n+=count(group.getChildAt(i),tag);}return n;}
     @Test public void practiceListShowsFiveUntilMoreIsRequested(){click("action:Try a practice order");assertEquals(5,count(app.getWindow().getDecorView(),"action:View menu"));click("action:See all practice kitchens");assertEquals(10,count(app.getWindow().getDecorView(),"action:View menu"));}
-    @Test public void offlinePracticeCompletesFullOrderJourney()throws Exception{click("action:Try a practice order");click("action:View menu");click("action:Choose this meal");click("action:Review order");AlertDialog dialog=ShadowAlertDialog.getLatestAlertDialog();assertNotNull(dialog);dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();ShadowLooper.idleMainLooper();assertEquals(1,new PracticeStore(app).orders().length());click("action:Track order");for(int i=0;i<6;i++)click("action:Simulate next stage");assertEquals("DELIVERED",new PracticeStore(app).orders().getJSONObject(0).getString("status"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
-    @Test public void mealPlanAndQuantityPersistOnDevice()throws Exception{click("action:Try a practice order");click("action:View menu");click("action:Choose this meal");((Spinner)view("choice:Servings")).setSelection(1);((Spinner)view("choice:Meal days")).setSelection(2);click("action:Review order");ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();ShadowLooper.idleMainLooper();JSONObject order=new PracticeStore(app).orders().getJSONObject(0);assertEquals(4,order.getInt("days"));assertEquals("NO_PAYMENT",order.getString("paymentStatus"));assertTrue(order.getJSONArray("items").getString(0).startsWith("2 ×"));}
+    @Test public void offlinePracticeCompletesFullOrderJourney()throws Exception{click("action:Try a practice order");click("action:View menu");click("action:View details");click("action:Review order");AlertDialog dialog=ShadowAlertDialog.getLatestAlertDialog();assertNotNull(dialog);dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();ShadowLooper.idleMainLooper();assertEquals(1,new PracticeStore(app).orders().length());click("action:Track order");for(int i=0;i<6;i++)click("action:Simulate next stage");assertEquals("DELIVERED",new PracticeStore(app).orders().getJSONObject(0).getString("status"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
+    @Test public void mealPlanAndQuantityPersistOnDevice()throws Exception{click("action:Try a practice order");click("action:Meal subscriptions");click("action:View subscription menu");click("action:View details");((Spinner)view("choice:Servings")).setSelection(1);((Spinner)view("choice:Meal days")).setSelection(1);click("action:Review order");ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();ShadowLooper.idleMainLooper();JSONObject order=new PracticeStore(app).orders().getJSONObject(0);assertEquals(4,order.getInt("days"));assertEquals("NO_PAYMENT",order.getString("paymentStatus"));assertTrue(order.getJSONArray("items").getString(0).startsWith("2 ×"));}
     @Test public void signInAndSignupAreNativeForms(){click("action:Sign in");assertNotNull(view("field:Email address"));assertNotNull(view("field:Password"));click("action:Create your account");assertNotNull(view("field:Phone number"));assertNotNull(view("field:Delivery address"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
-    @Test public void customerCheckoutUsesServerQuoteAndPreservesItsId()throws Exception{FixtureApi api=new FixtureApi(app);loginAs("CUSTOMER",api);idleUntil("action:View menu");click("action:View menu");click("action:Choose this meal");click("action:Review order");idleUntil("action:Place order");click("action:Place order");idleUntil("action:View orders");assertEquals("11111111-1111-4111-8111-111111111111",api.lastPayload.getString("quoteId"));assertEquals("22222222-2222-4222-8222-222222222222",api.lastPayload.getString("menuId"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
+    @Test public void customerCheckoutUsesServerQuoteAndPreservesItsId()throws Exception{FixtureApi api=new FixtureApi(app);loginAs("CUSTOMER",api);idleUntil("action:View menu");click("action:View menu");click("action:View details");click("action:Review order");idleUntil("action:Place order");click("action:Place order");idleUntil("action:View orders");assertEquals("11111111-1111-4111-8111-111111111111",api.lastPayload.getString("quoteId"));assertEquals("22222222-2222-4222-8222-222222222222",api.lastPayload.getString("menuId"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
     @Test public void motherGetsNativePostingAndOrderActions()throws Exception{loginAs("MOTHER",new FixtureApi(app));idleUntil("action:Prepared meal photo");assertNotNull(view("action:Add a meal"));assertNotNull(view("action:One-day special"));click("action:Add a meal");assertNotNull(view("field:Meal name"));assertNotNull(view("action:Save meal"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
     @Test public void courierDeclineSendsTheOrderId()throws Exception{FixtureApi api=new FixtureApi(app);loginAs("DELIVERY_AGENT",api);idleUntil("action:Decline offer");click("action:Decline offer");idleUntil("action:Decline offer");for(int i=0;i<50&&api.lastPayload==null;i++){Thread.sleep(20);ShadowLooper.idleMainLooper();}assertEquals("33333333-3333-4333-8333-333333333333",api.lastPayload.getString("orderId"));assertEquals("/api/delivery/offers/decline",api.lastPath);}
     @Test public void offlineLibraryDoesNotContainFakeRatings()throws Exception{JSONArray kitchens=new PracticeStore(app).kitchens();assertEquals(10,kitchens.length());for(int i=0;i<kitchens.length();i++){JSONObject k=kitchens.getJSONObject(i);assertFalse(k.has("rating"));assertTrue(k.getString("name").contains("Practice"));}}
-    @Test public void localPracticeDoesNotCreateBrowserOrPaymentIntents(){click("action:Try a practice order");click("action:View menu");click("action:Choose this meal");click("action:Review order");ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
+    @Test public void localPracticeDoesNotCreateBrowserOrPaymentIntents(){click("action:Try a practice order");click("action:View menu");click("action:View details");click("action:Review order");ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
 
     @Test public void emailCodeLoginStaysNative()throws Exception{FixtureApi fixture=new FixtureApi(app);inject("api",fixture);click("action:Sign in");click("action:Email me a sign-in code");field("Email address","local@example.test");click("action:Email me a code");idleUntil("field:Six-digit email code");assertEquals("/api/auth/email-code/request",fixture.lastPath);field("Six-digit email code","123456");click("action:Sign in with code");idleUntil("action:View menu");assertEquals("/api/auth/email-code/verify",fixture.lastPath);assertEquals("123456",fixture.lastPayload.getString("code"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
     @Test public void googleOptionHiddenUntilConfigured()throws Exception{inject("api",new FixtureApi(app));click("action:Sign in");Thread.sleep(50);ShadowLooper.idleMainLooper();assertEquals(0,count(app.getWindow().getDecorView(),"action:Continue with Google"));}

@@ -1,7 +1,9 @@
 import type { MetadataRoute } from "next";
 
-export default function manifest(): MetadataRoute.Manifest {
-  return {
+export const dynamic = "force-static";
+
+export function GET() {
+  const manifest: MetadataRoute.Manifest = {
     // Preserve the identity used by earlier installations when id was omitted.
     id: "/app-demo?source=install",
     name: "Paustik · Home-style meals",
@@ -24,4 +26,5 @@ export default function manifest(): MetadataRoute.Manifest {
       { name: "Paustik website", short_name: "Website", url: "/" },
     ],
   };
+  return Response.json(manifest, { headers: { "Content-Type": "application/manifest+json" } });
 }

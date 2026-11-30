@@ -16,7 +16,7 @@ async function readResponse(response: Response) {
   return result;
 }
 
-export function PasswordSignInForm({ kitchen }: { kitchen?: string }) {
+export function PasswordSignInForm({ kitchen, scoofoo = false }: { kitchen?: string; scoofoo?: boolean }) {
   const {t}=useUiLanguage();
   const [showPassword,setShowPassword]=useState(false);
   const [busy, setBusy] = useState(false);
@@ -34,7 +34,7 @@ export function PasswordSignInForm({ kitchen }: { kitchen?: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: data.get("email"), password: data.get("password") }),
       }));
-      window.location.assign(afterSignIn(result.destination, kitchen));
+      window.location.assign(afterSignIn(result.destination, kitchen, scoofoo));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Paustik could not sign you in.");
       setBusy(false);

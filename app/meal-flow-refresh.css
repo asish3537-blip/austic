@@ -23,3 +23,15 @@
 @media(max-width:600px){.customer-school-hero .school-hero-content{max-width:100%}.footer-brand-pair{flex-wrap:wrap!important}.footer-school-logo .scoofoo-symbol{width:30px;height:30px}.footer-school-logo .scoofoo-wordmark{gap:6px}}
 
 @media(max-width:700px){.site-header .brand:has(.scoofoo-wordmark){flex-shrink:0;overflow:visible;min-width:94px;width:auto}.site-header .brand .scoofoo-wordmark{gap:5px;min-width:0}.site-header .brand .scoofoo-symbol{width:26px;height:30px}.site-header .brand .scoofoo-wordmark-copy strong{font-size:20px;letter-spacing:-.04em}.site-header .brand .scoofoo-wordmark-copy small{font-size:8px}.sf-video-hero .hero-video-toggle{bottom:9px;right:9px}}
+
+/* Homemade Foods keeps pack and preparation information distinct from meal plans. */
+.homemade-food-details{border-top:1px solid #dfe5d7;padding-top:8px;margin-top:14px}
+.homemade-food-details summary{min-height:44px;align-content:center;font-weight:600;color:#245a43;cursor:pointer}
+.catalog-stock{display:inline-flex;padding:4px 8px;border-radius:7px;background:#edf3e8;color:#245a43}
+.scoofoo-install-dialog{background:linear-gradient(155deg,#dcebd0,#286449);padding-bottom:16px}
+.scoofoo-install-visual{position:relative;isolation:isolate}
+.scoofoo-install-visual::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#123c2bd9,transparent 70%);pointer-events:none}
+.scoofoo-install-visual p{position:absolute;z-index:1;bottom:14px;left:22px;right:22px;margin:0;color:#fffaf0;font-size:clamp(19px,5vw,30px);font-weight:700;line-height:1.4}
+.scoofoo-install-copy{background:#fffdf4;border:1px solid #c5d4bb;border-radius:18px;margin:0 14px;padding:20px}
+.scoofoo-install-close{z-index:2}
+.scoofoo-install-copy .sf-button{background:#245a43;color:white;min-height:50px}

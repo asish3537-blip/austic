@@ -109,7 +109,18 @@ class NativeApi {
   byte[] orderPhoto(String orderId, String stage, boolean pilot) throws Exception {
     if (!orderId.matches("[0-9a-fA-F-]{36}") || !(stage.equals("PREPARED") || stage.equals("HANDOVER")))
       throw new Failure(400, "Invalid order photo.");
-    URL url = new URL(origin + "/api/order-photos?orderId=" + orderId + (pilot ? "&pilot=1" : "") + "&image=" + stage);
+    return png("/api/order-photos?orderId=" + orderId + (pilot ? "&pilot=1" : "") + "&image=" + stage,
+        210000, "Order photo unavailable. Please refresh.");
+  }
+
+  byte[] productPhoto(String productId) throws Exception {
+    if (!productId.matches("[0-9a-fA-F-]{36}")) throw new Failure(400, "Invalid product.");
+    return png("/api/marketplace/product-photo?productId=" + productId,
+        210000, "Product photo could not load.");
+  }
+
+  private byte[] png(String path, int limit, String unavailable) throws Exception {
+    URL url = new URL(origin + path);
     if (!url.getProtocol().equals("https")) throw new Failure(400, "A secure connection is required.");
     HttpURLConnection c = (HttpURLConnection) url.openConnection();
     try {
@@ -117,11 +128,11 @@ class NativeApi {
       c.setUseCaches(false); c.setRequestProperty("Accept", "image/png");
       if (signedIn()) c.setRequestProperty("Cookie", "paustik_session=" + session);
       if (c.getResponseCode() != 200 || !"image/png".equals(c.getContentType()))
-        throw new Failure(404, "Order photo unavailable. Please refresh.");
+        throw new Failure(404, unavailable);
       try (InputStream input = c.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
         byte[] buffer = new byte[8192]; int n;
         while ((n = input.read(buffer)) != -1) {
-          if (out.size() + n > 210000) throw new Failure(413, "Order photo is too large.");
+          if (out.size() + n > limit) throw new Failure(413, unavailable);
           out.write(buffer, 0, n);
         }
         return out.toByteArray();

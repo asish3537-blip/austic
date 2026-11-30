@@ -9,7 +9,7 @@ import {useUiLanguage} from "@/components/ui-language";
 type GoogleIdentity = { initialize(options: { client_id: string; nonce: string; callback: (result: { credential: string }) => void }): void; renderButton(node: HTMLElement, options: Record<string, unknown>): void };
 declare global { interface Window { google?: { accounts: { id: GoogleIdentity } } } }
 
-export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError, registration = false }: { googleEnabled: boolean; emailEnabled: boolean; kitchen?: string; initialError?: string; registration?: boolean }) {
+export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError, registration = false, scoofoo = false }: { googleEnabled: boolean; emailEnabled: boolean; kitchen?: string; initialError?: string; registration?: boolean; scoofoo?: boolean }) {
   const {t,language}=useUiLanguage();
   const googleButton = useRef<HTMLDivElement>(null);
   const codeInput=useRef<HTMLInputElement>(null);
@@ -42,7 +42,7 @@ export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError,
             const result = await fetch("/api/auth/google/token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ credential }) });
             const body = await result.json();
             if (!result.ok) throw new Error(body.error);
-            window.location.assign(afterSignIn(body.destination, kitchen));
+            window.location.assign(afterSignIn(body.destination, kitchen, scoofoo));
           } catch (cause) { setError(cause instanceof Error ? cause.message : "Google sign-in failed. Reload to try again, or use email."); setBusy(false); }
         } });
         googleButton.current.replaceChildren();
@@ -51,7 +51,7 @@ export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError,
     }
     void initialize();
     return () => { cancelled = true; };
-  }, [ready, googleEnabled, kitchen,language,googleAttempt]);
+  }, [ready, googleEnabled, kitchen,language,googleAttempt, scoofoo]);
 
   async function requestCode() {
     setBusy(true); setError(""); setMessage("");
@@ -71,7 +71,7 @@ export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError,
       const response = await fetch("/api/auth/email-code/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, code }) });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error);
-      window.location.assign(afterSignIn(body.destination, kitchen));
+      window.location.assign(afterSignIn(body.destination, kitchen, scoofoo));
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not sign in. Try again."); setBusy(false); }
   }
   return <section className="easy-sign-in" aria-label={t("Quick sign-in")} aria-busy={busy}>
