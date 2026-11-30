@@ -1,0 +1,62 @@
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --cream: #191915;
+    --cream-deep: #23231e;
+    --paper: #292923;
+    --brown: #faf1e5;
+    --muted: #c4b9a8;
+    --line: #514a40;
+  }
+
+  body {
+    background: var(--cream);
+    color: var(--brown);
+  }
+
+  :is(.site-header, .paustik-footer.footer-refined, .browse-bottom-nav, .app-bottom-nav) {
+    background: var(--cream-deep);
+    border-color: var(--line);
+    color: var(--brown);
+  }
+
+  :is(.app-download-card, .auth-panel, .browse-location, .browse-next > div,
+      .browse-kitchen-card, .browse-empty, .customer-panel, .catalog-kitchen,
+      .catalog-meal-card, .catalog-product-card, .catalog-detail-dialog,
+      .meal-checkout-panel, .checkout-review, .mobile-nav-panel) {
+    background: var(--paper);
+    border-color: var(--line);
+    color: var(--brown);
+  }
+
+  :is(.editorial-home, .browse-app, .app-welcome, .auth-panel, .customer-app-shell,
+      .paustik-footer, .app-download-card)
+    :is(h1, h2, h3, p, small, label) {
+    color: inherit;
+  }
+
+  :is(.text-link, .app-download-account, .app-download-section #app-download-title em) {
+    color: #a6ddbb;
+  }
+
+  .app-download-section #app-download-title {
+    color: var(--brown);
+  }
+
+  :is(input, select, textarea) {
+    background: var(--cream-deep);
+    border-color: var(--line);
+    color: var(--brown);
+  }
+
+  :is(.site-header, .paustik-footer, .app-download-card, .customer-app-shell, .browse-app)
+    .button-light {
+    background: var(--cream-deep);
+    border-color: var(--line);
+    color: #e5f5e9;
+  }
+
+  .app-download-qr img {
+    background: white;
+  }
+}
