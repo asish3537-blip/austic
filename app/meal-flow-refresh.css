@@ -1,0 +1,25 @@
+/* Compact ordering and consistent school-service identity. */
+.kitchen-plan-selection,.subscription-date-menu{min-width:0}
+.subscription-date-menu .kitchen-plan-day legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.scoofoo-wordmark{display:inline-flex;align-items:center;gap:10px;line-height:1.15;color:#193d50;max-width:100%}
+.scoofoo-symbol{width:48px;height:48px;flex:0 0 auto}
+.scoofoo-wordmark-copy{display:flex;flex-direction:column;gap:3px}
+.scoofoo-wordmark-copy strong{font-weight:700;font-size:32px;letter-spacing:-.04em;line-height:1.1}
+.scoofoo-wordmark-copy strong span{color:#287353}
+.scoofoo-wordmark-copy small{font-size:10px;letter-spacing:.08em;font-weight:600}
+.sf-video-hero .scoofoo-wordmark,.customer-school-hero .scoofoo-wordmark{color:#fffaf0}
+.sf-video-hero .scoofoo-wordmark strong span,.customer-school-hero .scoofoo-wordmark strong span{color:#e6edba}
+.sf-video-hero .hero-food-backdrop::after,.customer-school-hero .hero-food-backdrop::after{background:linear-gradient(90deg,#123d30ed 0%,#194734bf 52%,#14372830 100%)}
+.customer-school-hero{position:relative;isolation:isolate;overflow:hidden;background:#194734}
+.customer-school-hero .school-hero-content{position:relative;z-index:1;color:#fffaf0}
+.customer-school-hero .school-hero-content h2,.customer-school-hero .school-hero-content p{color:inherit}
+.customer-school-hero .hero-video-toggle{z-index:2}
+@media(max-width:600px){.scoofoo-symbol{width:38px;height:38px}.scoofoo-wordmark-copy strong{font-size:27px}.subscription-date-picker{grid-template-columns:repeat(2,minmax(0,1fr))}.meal-checkout-panel{padding:16px}.sf-video-hero .hero-food-backdrop::after{background:linear-gradient(90deg,#123d30ed,#194734a3)}}
+
+.scoofoo-wordmark{flex-direction:row;white-space:normal}
+.sf-video-hero .scoofoo-wordmark small,.customer-school-hero .scoofoo-wordmark small{color:#f5f3dc}
+.customer-school-hero:after{display:none}
+.customer-school-hero .school-hero-content{max-width:78%}
+@media(max-width:600px){.customer-school-hero .school-hero-content{max-width:100%}.footer-brand-pair{flex-wrap:wrap!important}.footer-school-logo .scoofoo-symbol{width:30px;height:30px}.footer-school-logo .scoofoo-wordmark{gap:6px}}
+
+@media(max-width:700px){.site-header .brand:has(.scoofoo-wordmark){flex-shrink:0;overflow:visible;min-width:94px;width:auto}.site-header .brand .scoofoo-wordmark{gap:5px;min-width:0}.site-header .brand .scoofoo-symbol{width:26px;height:30px}.site-header .brand .scoofoo-wordmark-copy strong{font-size:20px;letter-spacing:-.04em}.site-header .brand .scoofoo-wordmark-copy small{font-size:8px}.sf-video-hero .hero-video-toggle{bottom:9px;right:9px}}

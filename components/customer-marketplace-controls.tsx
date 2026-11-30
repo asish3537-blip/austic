@@ -2,7 +2,7 @@
 
 import { CheckoutReview, useCheckoutQuote } from "@/components/checkout-review";
 import { UiText,useUiLanguage } from "@/components/ui-language";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 type PinState = "loading" | "ready" | "missing" | "saving" | "error";
@@ -63,7 +63,7 @@ export function CustomerDeliveryPin({ initialPinned = false, manage = false }: {
   </aside>;
 }
 
-export function PlaceOrderButton({ menuId, servings }: { menuId: string; servings: number }) {
+export function PlaceOrderButton({ menuId, servings,mealName,serviceDate }: { menuId: string; servings: number;mealName?:string;serviceDate?:string }) {
   const router = useRouter();
   const [quantity, setQuantity] = useState(1);
   const [deliveryRetry,setDeliveryRetry]=useState(0);
@@ -74,6 +74,8 @@ export function PlaceOrderButton({ menuId, servings }: { menuId: string; serving
   const [error, setError] = useState(false);
 
   const [checkoutOpen,setCheckoutOpen]=useState(false);
+  const checkoutDialog=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{if(checkoutOpen)checkoutDialog.current?.showModal();else checkoutDialog.current?.close();},[checkoutOpen]);
   const review = useCheckoutQuote(checkoutOpen?{ menuIds: [menuId], quantity }:null);
 
   async function placeOrder() {
@@ -101,12 +103,12 @@ export function PlaceOrderButton({ menuId, servings }: { menuId: string; serving
   }
 
   return <div className="customer-order-action">
-    {checkoutOpen&&<CheckoutReview review={review}/>}
+    <dialog ref={checkoutDialog} className="meal-checkout-panel" aria-labelledby={"single-checkout-"+menuId} onCancel={()=>setCheckoutOpen(false)} onClose={()=>setCheckoutOpen(false)}><h2 id={"single-checkout-"+menuId}><UiText text="Single meal checkout"/></h2><p><UiText text="One delivery date · No subscription"/></p><p><strong>{mealName}</strong>{serviceDate&&<> · {serviceDate}</>} · {quantity} <UiText text={quantity===1?"serving":"servings"}/></p>{checkoutOpen&&<CheckoutReview review={review}/>}<div className="customer-order-controls"><button type="button" className="button button-light" disabled={busy} onClick={()=>setCheckoutOpen(false)} autoFocus><UiText text="Back to menu"/></button><button type="button" className="button" disabled={busy||!delivery?.available||!review.quote} onClick={()=>void placeOrder()}><UiText text={busy?"Saving…":"Place order"}/></button></div><p role="status"><UiText text={delivery?.message??"Checking delivery partners…"}/></p>{message&&<p role="alert">{message}</p>}</dialog>
     <div className="customer-order-controls">
       <label><UiText text="Servings"/><select aria-label="Servings" value={quantity} onChange={(event) => setQuantity(Number(event.target.value))}>
         {Array.from({ length: Math.min(8, servings) }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}
       </select></label>
-      <button type="button" className="button button-small" onClick={()=>checkoutOpen?void placeOrder():setCheckoutOpen(true)} disabled={busy || servings < 1 || (checkoutOpen&&(!delivery?.available || !review.quote))}>{busy ? "Saving…" : <UiText text={checkoutOpen?"Place order":"Order one meal"}/>}</button>
+      <button type="button" className="button button-small" onClick={()=>{setMessage("");setCheckoutOpen(true);}} disabled={busy || servings < 1 || (checkoutOpen&&(!delivery?.available || !review.quote))}>{busy ? "Saving…" : <UiText text={"Order one meal"}/>}</button>
     </div>
     {<p className="customer-order-message" role="status"><UiText text={delivery?.message??"Checking delivery partners…"}/></p>}
     {delivery&&!delivery.available&&<div className="delivery-empty-actions"><p><UiText text="Delivery is not confirmed yet. Check again or choose another menu time or kitchen."/></p><button type="button" className="plain-button" onClick={()=>setDeliveryRetry(n=>n+1)}><UiText text="Check delivery again"/></button><a className="text-link" href="/customer/dashboard#customer-discover"><UiText text="Explore kitchens"/> →</a></div>}

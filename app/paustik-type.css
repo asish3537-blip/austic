@@ -5,3 +5,10 @@
 body,body *{font-family:var(--font-body)!important}
 body code,body pre,body code *,body pre *{font-family:ui-monospace,Consolas,monospace!important}
 .type-specimen{max-width:1000px;margin:auto;padding:32px 20px 64px;overflow-wrap:anywhere}.type-specimen h1{font-weight:700;font-size:clamp(42px,8vw,84px);line-height:1.15}.type-specimen h2{font-weight:700;line-height:1.3}.type-specimen p{font-size:1rem;line-height:1.65}.type-specimen-sample{font-size:clamp(24px,4vw,44px)!important;line-height:1.6;padding:24px 0;border-block:1px solid var(--line)}.type-downloads{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0}
+
+/* Keep Latin branding and use the matching local font for each Indic script. */
+html[lang="hi"]{--font-body:'Paustik Sans','Paustik Hindi',sans-serif}
+html[lang="or"]{--font-body:'Paustik Sans','Paustik Odia',sans-serif}
+html:is([lang="hi"],[lang="or"]) :is(h1,h2,h3,h4,button,summary,.button,.eyebrow){letter-spacing:normal;line-height:1.55;text-transform:none}
+html:is([lang="hi"],[lang="or"]) :is(input,select,textarea){line-height:1.6;min-height:44px}
+html:is([lang="hi"],[lang="or"]) :is(.button,.sf-button){height:auto;white-space:normal;text-align:center;padding-block:10px}

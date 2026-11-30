@@ -5,6 +5,17 @@ import {orderExperienceCopy} from "@/lib/order-experience-copy";
 import {usabilityTranslations} from "@/lib/usability-translations";
 export type UiLanguage = "en" | "hi" | "or";
 export const uiTranslations: Record<string, [string, string]> = {
+"dates selected":["तिथियाँ चुनी गईं","ତାରିଖ ବଛାଯାଇଛି"],
+"meals chosen":["भोजन चुने गए","ଭୋଜନ ବଛାଯାଇଛି"],
+"Single meal checkout":["एक भोजन का चेकआउट","ଗୋଟିଏ ଭୋଜନର ଚେକ୍‌ଆଉଟ୍"],
+"One delivery date · No subscription":["एक डिलीवरी तिथि · कोई सदस्यता नहीं","ଗୋଟିଏ ଡେଲିଭରି ତାରିଖ · ସବସ୍କ୍ରିପସନ୍ ନାହିଁ"],
+"Back to menu":["मेन्यू पर वापस जाएँ","ମେନୁକୁ ଫେରନ୍ତୁ"],
+"1. Choose your dates":["1. अपनी तिथियाँ चुनें","1. ନିଜ ତାରିଖ ବାଛନ୍ତୁ"],
+"Choose delivery dates":["डिलीवरी की तिथियाँ चुनें","ଡେଲିଭରି ତାରିଖ ବାଛନ୍ତୁ"],
+"Select 3–7 dates, then expand each selected day to choose one meal.":["3–7 तिथियाँ चुनें, फिर हर चुने हुए दिन को खोलकर एक भोजन चुनें।","3–7 ତାରିଖ ବାଛନ୍ତୁ, ତାପରେ ପ୍ରତ୍ୟେକ ବଛା ଦିନ ଖୋଲି ଗୋଟିଏ ଭୋଜନ ବାଛନ୍ତୁ।"],
+"Select your dates to see their menus.":["मेन्यू देखने के लिए अपनी तिथियाँ चुनें।","ମେନୁ ଦେଖିବାକୁ ନିଜ ତାରିଖ ବାଛନ୍ତୁ।"],
+"Choose a meal":["एक भोजन चुनें","ଗୋଟିଏ ଭୋଜନ ବାଛନ୍ତୁ"],
+"Review checkout":["चेकआउट की समीक्षा करें","ଚେକ୍‌ଆଉଟ୍ ଯାଞ୍ଚ କରନ୍ତୁ"],
 ...checkoutOfferCopy,
 "Your homemade kitchen":["आपकी घरेलू रसोई","ଆପଣଙ୍କ ଘରୋଇ ରୋଷେଇଘର"],
 "Your favourites, beautifully shared.":["आपके पसंदीदा स्वाद, प्यार से साझा।","ଆପଣଙ୍କ ପସନ୍ଦର ସ୍ୱାଦ, ସୁନ୍ଦର ଭାବେ ସମସ୍ତଙ୍କ ପାଇଁ।"],

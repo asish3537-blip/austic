@@ -38,6 +38,7 @@ import "./duo-preview.css";
 import "./product-photos.css";
 import "./checkout-offers.css";
 import "./kitchen-shop-story.css";
+import "./meal-flow-refresh.css";
 import {HeaderAccountLink} from "@/components/header-account-link";
 
 export const metadata: Metadata = {

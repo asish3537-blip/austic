@@ -758,3 +758,14 @@ h1, h2, h3, .brand, .display-font { font-family: 'Manrope', 'DM Sans', sans-seri
 .journey-heading.journey-hero{position:relative;isolation:isolate;overflow:hidden;max-width:none;min-height:470px;border-radius:28px;text-align:left;display:flex;align-items:center;padding:48px;margin:0 0 30px;background:#183c2a}.journey-hero-image{object-fit:cover;object-position:75% center;z-index:-2}.journey-hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#123525f5 0%,#163b2be8 42%,#163b2b66 100%)}.journey-hero-content{max-width:650px}.journey-hero .eyebrow{color:#e6cc9a}.journey-hero h1,.journey-hero h1 em{color:#fffdf5}.journey-hero p{color:#f1eade;font-size:18px;line-height:1.6}.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}.hero-actions .button{white-space:normal;min-height:48px}.hero-actions .button-quiet{border:1px solid #e1ead2;background:#fffdf8;color:#214d35}.hero-delivery-link{flex-basis:100%;color:#f5e8c9;padding:8px 0;font-size:14px}.journey-hero a:focus-visible{outline:3px solid #f0d8a1;outline-offset:4px}
 @media(max-width:640px){.journey-heading.journey-hero{padding:30px 23px;min-height:525px;border-radius:22px}.journey-hero:after{background:linear-gradient(90deg,#123525ee,#163b2bbd)}.journey-hero-image{object-position:62% center}.journey-hero h1{font-size:39px;line-height:1.12}.journey-hero .eyebrow{font-size:11px;line-height:1.6}.journey-hero p{font-size:16px}.hero-actions{flex-direction:column;align-items:stretch}.hero-actions .button{text-align:center;font-size:14px}.hero-delivery-link{text-align:center;line-height:1.5}}
 .journey-heading.journey-hero p{color:#f1eade}
+
+/* Separate one-meal checkout from date-first subscriptions. */
+.meal-checkout-panel { width:min(560px,calc(100% - 24px)); max-height:85dvh; overflow:auto; box-sizing:border-box; border:1px solid var(--line); border-radius:18px; padding:22px; color:var(--brown); background:var(--cream); }
+.meal-checkout-panel::backdrop { background:rgb(25 25 20 / .5); }
+.meal-checkout-panel .customer-order-controls { flex-wrap:wrap; gap:10px; }
+.subscription-date-picker { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; margin:16px 0; }
+.subscription-date-picker label { display:flex; align-items:center; gap:8px; min-height:44px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; }
+.subscription-date-picker label:has(input:checked) { background:#edf3e8; border-color:var(--green); }
+.subscription-date-menu { border:1px solid var(--line); border-radius:12px; padding:12px; min-width:0; }
+.subscription-date-menu summary { cursor:pointer; min-height:44px; align-content:center; font-weight:600; overflow-wrap:anywhere; }
+.subscription-date-menu .kitchen-plan-day { margin:8px 0 0; }

@@ -3,5 +3,5 @@ export function orderSupportMessage(orderNumber:string){
  return `Hi Paustik, I need help with order ${reference}. Please help me with: `;
 }
 export function repeatMealLink(kitchenId:string,mealName:string){
- return "/customer/kitchens/"+encodeURIComponent(kitchenId)+"?q="+encodeURIComponent(mealName.slice(0,100))+"#kitchen-menu";
+ return "/customer/kitchens/"+encodeURIComponent(kitchenId)+"?ordering=once&q="+encodeURIComponent(mealName.slice(0,100))+"#kitchen-menu";
 }
