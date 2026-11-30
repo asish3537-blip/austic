@@ -32,6 +32,7 @@ export const usabilityTranslations:Record<string,[string,string]>={
  "Already ordered?":["ऑर्डर कर चुके हैं?","ଅର୍ଡର୍ କରିସାରିଛନ୍ତି?"],
  "Sign in to see your orders and delivery updates.":["अपने ऑर्डर और डिलीवरी अपडेट देखने के लिए साइन इन करें।","ନିଜ ଅର୍ଡର୍ ଓ ଡେଲିଭରି ଅପଡେଟ୍ ଦେଖିବାକୁ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।"],
  "View your orders":["अपने ऑर्डर देखें","ନିଜ ଅର୍ଡର୍ ଦେଖନ୍ତୁ"],
+ "Sign in to browse meals":["भोजन देखने के लिए साइन इन करें","ଖାଦ୍ୟ ଦେଖିବାକୁ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ"],
  "New to Paustik?":["Paustik पर नए हैं?","Paustikରେ ନୂଆ କି?"],
  "Google can create your customer account. Email registration is also available.":["Google से ग्राहक खाता बना सकते हैं। ईमेल से पंजीकरण भी उपलब्ध है।","Googleରେ ଗ୍ରାହକ ଖାତା ଖୋଲିପାରିବେ। ଇମେଲ୍ ପଞ୍ଜୀକରଣ ମଧ୍ୟ ଉପଲବ୍ଧ।"],
  "Sign in or create an account":["साइन इन करें या खाता बनाएं","ସାଇନ୍ ଇନ୍ କରନ୍ତୁ ବା ଖାତା ଖୋଲନ୍ତୁ"],
