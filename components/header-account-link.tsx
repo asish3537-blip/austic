@@ -1,13 +1,13 @@
 "use client";
+
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { UiText } from "@/components/ui-language";
+import { isSchoolRoute } from "@/lib/service-brand";
+
 export function HeaderAccountLink() {
-  const [signedIn, setSignedIn] = useState(false);
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/auth/session", {signal:controller.signal, cache:"no-store"}).then(r => { if(r.ok) return r.json(); return null; }).then(data => setSignedIn(Boolean(data?.user))).catch(() => {});
-    return () => controller.abort();
-  }, []);
-  return <Link className="header-account-entry" href={signedIn?"/app":"/sign-in"}><UiText text={signedIn?"Open app":"Sign in"}/></Link>;
+  const school = isSchoolRoute(usePathname());
+  return <Link className="header-account-entry" href={school ? "/scoofoo/app" : "/#download"}>
+    <UiText text="Open app"/>
+  </Link>;
 }

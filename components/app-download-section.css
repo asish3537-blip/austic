@@ -1,0 +1,116 @@
+.app-download-section {
+  background: #77232e;
+  padding: clamp(20px, 4vw, 56px) clamp(14px, 5vw, 48px);
+  scroll-margin-top: 96px;
+  color: #432d2a;
+}
+
+.app-download-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(285px, .85fr);
+  align-items: center;
+  gap: clamp(22px, 5vw, 72px);
+  max-width: 1100px;
+  margin-inline: auto;
+  padding: clamp(22px, 5vw, 64px);
+  background: #fffaf0;
+  border: 1px solid #dbb491;
+  border-radius: clamp(18px, 3vw, 34px);
+  box-shadow: 0 16px 42px #3b101a52;
+}
+
+.app-download-brand {
+  display: block;
+  object-fit: contain;
+  margin-bottom: 16px;
+}
+
+.app-download-section #app-download-title {
+  margin: 0 0 14px;
+  color: #432d2a;
+  font: inherit;
+  font-size: clamp(1.65rem, 3.7vw, 3.4rem);
+  font-weight: 700;
+  line-height: 1.19;
+  letter-spacing: normal;
+  text-wrap: balance;
+}
+
+.app-download-section #app-download-title em {
+  display: block;
+  color: #255b45;
+  font-style: normal;
+}
+
+.app-download-section p {
+  color: #65534d;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.app-download-options {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  text-align: center;
+  border-inline-start: 1px solid #e0cdbd;
+  padding-inline-start: clamp(18px, 3vw, 36px);
+}
+
+.app-download-qr {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.app-download-qr img {
+  width: clamp(130px, 24vw, 176px);
+  height: auto;
+  padding: 8px;
+  background: white;
+  border: 1px solid #ded3bf;
+  border-radius: 16px;
+}
+
+.app-download-actions {
+  display: grid;
+  justify-items: stretch;
+  gap: 9px;
+  width: min(100%, 310px);
+}
+
+.app-download-primary,
+.app-download-account {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 10px 15px;
+  border-radius: 10px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.app-download-primary { background: #255b45; color: white; }
+.app-download-primary:hover { background: #1b4736; color: white; }
+.app-download-account { border: 1px solid #9ab39e; color: #214f3a; }
+.app-download-account:hover { background: #eff3e8; color: #214f3a; }
+.app-download-version { font-size: .875rem; }
+.app-download-help { text-align: start; margin-top: 4px; }
+.app-download-help summary { cursor: pointer; width: fit-content; margin-inline: auto; color: #5b3936; }
+.app-download-help[open] summary { margin-bottom: 10px; }
+.app-download-help p + p { margin-top: 8px; }
+.app-download-help .pwa-install-control { margin-block: 10px; }
+.app-download-previous { display: inline-block; color: #5b3936; }
+
+@media (max-width: 700px) {
+  .app-download-card { grid-template-columns: minmax(0, 1fr); text-align: center; }
+  .app-download-brand { margin-inline: auto; width: 112px; height: auto; }
+  .app-download-options {
+    border-inline-start: 0;
+    border-top: 1px solid #e0cdbd;
+    padding-inline-start: 0;
+    padding-top: 18px;
+  }
+}
