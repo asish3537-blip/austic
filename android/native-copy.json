@@ -526,5 +526,25 @@
   "Choose one meal for each selected date. A subscription needs 3–7 days.": {
     "hi": "हर चुनी हुई तिथि के लिए एक भोजन चुनें। सदस्यता के लिए 3–7 दिन आवश्यक हैं।",
     "or": "ପ୍ରତ୍ୟେକ ବଛା ତାରିଖ ପାଇଁ ଗୋଟିଏ ଭୋଜନ ବାଛନ୍ତୁ। ସବସ୍କ୍ରିପସନ୍ ପାଇଁ 3–7 ଦିନ ଆବଶ୍ୟକ।"
+  },
+  "Chat with Paustik": {
+    "hi": "Paustik से चैट करें",
+    "or": "Paustik ସହ ଚାଟ୍ କରନ୍ତୁ"
+  },
+  "Ask Paustik a question": {
+    "hi": "Paustik से सवाल पूछें",
+    "or": "Paustik କୁ ପ୍ରଶ୍ନ ପଚାରନ୍ତୁ"
+  },
+  "Send": {
+    "hi": "भेजें",
+    "or": "ପଠାନ୍ତୁ"
+  },
+  "Ask another question": {
+    "hi": "एक और सवाल पूछें",
+    "or": "ଆଉ ଏକ ପ୍ରଶ୍ନ ପଚାରନ୍ତୁ"
+  },
+  "No live payments or real orders": {
+    "hi": "वास्तविक भुगतान या ऑर्डर उपलब्ध नहीं हैं",
+    "or": "ପ୍ରକୃତ ପେମେଣ୍ଟ କିମ୍ବା ଅର୍ଡର ଉପଲବ୍ଧ ନାହିଁ"
   }
 }

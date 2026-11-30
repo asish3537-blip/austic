@@ -25,6 +25,14 @@ import java.util.*;
 @Config(sdk=34,shadows={NativeFlowTest.TestCheckoutShadow.class})
 @LooperMode(LooperMode.Mode.PAUSED)
 public class NativeFlowTest {
+    @Test public void welcomeArtworkIsBundledAndDisplayedOnFirstLaunch() {
+        ViewGroup root = app.findViewById(android.R.id.content);
+        android.widget.ImageView image = root.findViewWithTag(R.drawable.paustik_meal);
+        assertNotNull(image);
+        assertNotNull(image.getDrawable());
+        assertNotNull(view("action:Sign in"));
+    }
+
     @Test public void subscriptionRequiresDatesAndExplicitMealsBeforeAnyQuote()throws Exception{
         FixtureApi api=new FixtureApi(app);inject("api",api);inject("user",new JSONObject().put("role","CUSTOMER"));inject("practiceMode",false);
         JSONArray menus=new JSONArray();for(int i=1;i<=3;i++)menus.put(new JSONObject().put("menuId","day-"+i).put("name","Meal "+i).put("serviceDate","2026-12-0"+i).put("servings",5).put("price",99));
@@ -174,7 +182,12 @@ public class NativeFlowTest {
 
     @Test public void emailCodeLoginStaysNative()throws Exception{FixtureApi fixture=new FixtureApi(app);inject("api",fixture);click("action:Sign in");click("action:Email me a sign-in code");field("Email address","local@example.test");click("action:Email me a code");idleUntil("field:Six-digit email code");assertEquals("/api/auth/email-code/request",fixture.lastPath);field("Six-digit email code","123456");click("action:Sign in with code");idleUntil("action:View menu");assertEquals("/api/auth/email-code/verify",fixture.lastPath);assertEquals("123456",fixture.lastPayload.getString("code"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
     @Test public void googleOptionHiddenUntilConfigured()throws Exception{inject("api",new FixtureApi(app));click("action:Sign in");Thread.sleep(50);ShadowLooper.idleMainLooper();assertEquals(0,count(app.getWindow().getDecorView(),"action:Continue with Google"));}
-    @Test public void googleOptionAppearsWhenConfigured()throws Exception{inject("api",new FixtureApi(app){@Override JSONObject get(String path)throws Exception{if(path.equals("/api/auth/options"))return new JSONObject().put("google",true);return super.get(path);}});click("action:Sign in");idleUntil("action:Continue with Google");assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
+    @Test public void googleOptionAppearsWhenConfigured()throws Exception{inject("api",new FixtureApi(app){@Override JSONObject get(String path)throws Exception{if(path.equals("/api/auth/options"))return new JSONObject().put("google",true);return super.get(path);}});click("action:Sign in");idleUntil("action:Continue with Google");
+        View google = view("action:Continue with Google");
+        ViewGroup form = (ViewGroup) google.getParent();
+        assertTrue(form.indexOfChild(view("action:Sign in")) < form.indexOfChild(google));
+        assertTrue(form.indexOfChild(google) < form.indexOfChild(view("action:Chat with Paustik")));
+        assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
 
     @Implements(Checkout.class)
     public static class TestCheckoutShadow {

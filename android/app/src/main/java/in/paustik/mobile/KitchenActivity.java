@@ -239,6 +239,8 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
                       home();
                     })
                 .show());
+    lang.setTextColor(GREEN);
+    lang.setBackground(shape(0xffe1ebdd));
     header.addView(lang);
     root.addView(header);
     ScrollView scroll = new ScrollView(this);
@@ -262,8 +264,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       else scroll.smoothScrollTo(0, 0);
     });
     root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-    if (BuildConfig.DEBUG) label("Local test build. No physical delivery.", 12, true);
-    if (BuildConfig.TEST_PAYMENTS_ONLY) label("TEST BUILD · No live payments or real orders", 13, true);
+    if (BuildConfig.TEST_PAYMENTS_ONLY) label("No live payments or real orders", 13, true);
     if (practiceMode) label("ON-DEVICE PRACTICE · No payment or food delivery", 13, true);
     if (!title.equals("Home")) label(title, 27, true);
     notice = label("", 14, false);
@@ -297,7 +298,10 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       b.setCompoundDrawablePadding(dp(3));
     }
     b.setAllCaps(false);
-    b.setMinHeight(dp(64));
+    b.setBackground(shape(title.equals(screen) || (title.equals("Home") && screen.equals("home")) ? 0xffdbe9d7 : 0x00000000));
+    b.setPadding(dp(1), dp(5), dp(1), dp(5));
+    b.setGravity(Gravity.CENTER);
+    b.setMinHeight(dp(54));
     b.setOnClickListener(
         v -> {
           if (!busy && !paymentInProgress) action.run();
@@ -430,14 +434,13 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       return;
     }
     page("Home");
+    addArtwork(body, R.drawable.paustik_meal, 176);
     label(user == null ? "A little home. In every meal." : "Your neighbourhood", 29, true);
-    button("How local delivery works", () -> deliveryInformation());
     if (!practiceMode && user == null) {
-      button("Explore our website", this::openWebsite);
-      addRoleCarousel();
       label("Find Mother Kitchens, choose your meals and follow your order.", 16, false);
       button("Sign in", () -> signIn());
       button("Create your account", () -> register());
+      addRoleCarousel();
     }
     if (user != null || practiceMode) {
       EditText search = field("Search kitchens or meals", kitchenSearch, InputType.TYPE_CLASS_TEXT);
@@ -446,6 +449,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       button("Meal subscriptions", () -> browseMealMode(search, true));
       if (!practiceMode) button("Homemade products", () -> products());
     }
+    button("How local delivery works", this::deliveryInformation);
     button(practiceMode ? "Browse live kitchens" : "Try a practice order", () -> {
       practiceMode = !practiceMode;
       kitchenSearch = "";
@@ -485,6 +489,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
                 () -> api.get("/api/mobile/kitchens?city=" + Uri.encode(city)),
                 d -> showKitchens(d.optJSONArray("kitchens")));
           });
+      button("Explore our website", this::openWebsite);
       label("Choose a city to browse live kitchens, or try a practice order offline.", 15, false);
     }
   }
@@ -492,6 +497,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
   private void deliveryInformation() {
     page("How local delivery works");
+    addArtwork(body, R.drawable.paustik_delivery, 128);
     label("Made nearby. Delivered locally.", 24, true);
     label("Choose a delivery time that fits your day", 20, true);
     label("Compare nearby kitchens and choose from their listed delivery times. A kitchen may offer 12:30 or 13:30; other kitchens may offer different times. Options depend on the kitchen, date and available portions. Confirm the delivery estimate at checkout.", 17, false);
@@ -506,6 +512,19 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     button("Sign in", () -> signIn());
   }
 
+  private void addArtwork(LinearLayout parent, int drawable, int heightDp) {
+    ImageView artwork = new ImageView(this);
+    artwork.setImageResource(drawable);
+    artwork.setTag(drawable);
+    artwork.setScaleType(ImageView.ScaleType.CENTER_CROP);
+    artwork.setBackground(shape(PAPER));
+    artwork.setClipToOutline(true);
+    artwork.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1, dp(heightDp));
+    size.setMargins(0, dp(4), 0, dp(8));
+    parent.addView(artwork, size);
+  }
+
   private void addRoleCarousel() {
     ViewFlipper slides = new ViewFlipper(this);
     slides.setFlipInterval(7000);
@@ -513,9 +532,11 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     slides.setOutAnimation(this, android.R.anim.fade_out);
     String[] titles={"For customers","For Mother Kitchens","For delivery partners"};
     String[] descriptions={"Find meals and homemade foods, choose a delivery time and follow your order.","Publish menus, set portions and preparation times, receive orders and hand packed food to a delivery partner.","Deliver locally when you are available. Partner approval and service-area coverage are required; available jobs vary."};
+    int[] images = {R.drawable.paustik_meal, R.drawable.paustik_kitchen, R.drawable.paustik_delivery};
     for(int i=0;i<titles.length;i++) {
       LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(dp(16),dp(14),dp(16),dp(14));
       GradientDrawable background=new GradientDrawable();background.setColor(0xffedf3e9);background.setCornerRadius(dp(18));card.setBackground(background);
+      addArtwork(card, images[i], 116);
       TextView title=new TextView(this);title.setText(t(titles[i]));title.setTextSize(23);title.setTextColor(GREEN);title.setTypeface(font(true));card.addView(title);
       TextView copy=new TextView(this);copy.setText(t(descriptions[i]));copy.setTextSize(17);copy.setTextColor(INK);copy.setTypeface(font(false));copy.setPadding(0,dp(10),0,dp(6));card.addView(copy);slides.addView(card);
     }
@@ -874,16 +895,65 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
                 }));
   }
 
-  private void signIn() {
-    page("Sign in");
-    button("Email me a sign-in code", () -> emailCodeSignIn());
-    LinearLayout signInBody = body;
+  private void accountForm(String title) {
+    page(title);
+    LinearLayout phone = new LinearLayout(this);
+    phone.setOrientation(LinearLayout.VERTICAL);
+    phone.setPadding(dp(16), dp(12), dp(16), dp(16));
+    GradientDrawable shell = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+        new int[]{0xffffead4, PAPER, 0xffebf4e6});
+    shell.setStroke(dp(2), GREEN);
+    shell.setCornerRadius(dp(24));
+    phone.setBackground(shell);
+    body.addView(phone);
+    body = phone;
+    addArtwork(phone, R.drawable.paustik_delivery, 124);
+    View hinge = new View(this);
+    hinge.setBackgroundColor(0xffb8c6b9);
+    phone.addView(hinge, new LinearLayout.LayoutParams(-1, dp(2)));
+  }
+
+  private void accountHelp() {
+    EditText question = new EditText(this);
+    question.setHint(t("Ask Paustik a question"));
+    question.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(4000)});
+    new AlertDialog.Builder(this)
+        .setTitle(t("Chat with Paustik"))
+        .setView(question)
+        .setNegativeButton(t("Close"), null)
+        .setPositiveButton(t("Send"), (dialog, which) -> {
+          String message = question.getText().toString().trim();
+          if (message.isEmpty()) return;
+          JSONArray messages = new JSONArray().put(j("role", "user", "content", message));
+          request(() -> api.post("/api/assistant", j("messages", messages, "language", language, "guidedOnly", true)),
+              response -> new AlertDialog.Builder(this).setTitle(t("Chat with Paustik"))
+                  .setMessage(response.getString("reply"))
+                  .setPositiveButton(t("Close"), null)
+                  .setNeutralButton(t("Ask another question"), (answer, action) -> accountHelp()).show());
+        }).show();
+  }
+
+  private void addGoogleOption() {
+    LinearLayout form = body;
+    int position = form.getChildCount();
     worker.execute(() -> {
       try {
-        JSONObject options = api.get("/api/auth/options");
-        runOnUiThread(() -> { if (body == signInBody && options.optBoolean("google")) button("Continue with Google", () -> googleSignIn()); });
-      } catch (Exception ignored) { /* Email and password remain available offline. */ }
+        boolean enabled = api.get("/api/auth/options").optBoolean("google");
+        runOnUiThread(() -> {
+          if (!enabled || body != form || isDestroyed() || isFinishing()) return;
+          button("Continue with Google", this::googleSignIn);
+          View google = form.getChildAt(form.getChildCount() - 1);
+          form.removeView(google);
+          form.addView(google, position);
+        });
+      } catch (Exception ignored) {
+        // Password sign-in remains available when the provider check fails.
+      }
     });
+  }
+
+  private void signIn() {
+    accountForm("Sign in");
     EditText email =
         field(
             "Email address",
@@ -913,6 +983,9 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
                         home();
                       });
                 }));
+    addGoogleOption();
+    button("Chat with Paustik", this::accountHelp);
+    button("Email me a sign-in code", this::emailCodeSignIn);
     button("Create your account", () -> register());
     button("Forgot password?", () -> emailAction("Reset password", "/api/auth/forgot-password"));
     button(
@@ -977,7 +1050,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   }
 
   private void register() {
-    page("Create your account");
+    accountForm("Create your account");
     EditText name = field("Your name", "", InputType.TYPE_CLASS_TEXT),
         email =
             field(
@@ -1025,6 +1098,8 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
                   label(d.optString("message"), 17, false);
                   button("Sign in", () -> signIn());
                 }));
+    addGoogleOption();
+    button("Chat with Paustik", this::accountHelp);
     button("Privacy & support", () -> help());
   }
 
@@ -1715,6 +1790,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   private void products() {
     if (practiceMode) {
       page("Food shop");
+      addArtwork(body, R.drawable.paustik_homemade, 128);
       label(
           "Practice meals are available from Home. Real homemade products require sign-in.",
           17,
@@ -1735,6 +1811,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       return;
     }
     page("Food shop");
+    addArtwork(body, R.drawable.paustik_homemade, 128);
     request(
         () -> api.get("/api/marketplace/products"),
         d -> {
@@ -1845,6 +1922,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
   private void mother() {
     page("Your Mother Kitchen");
+    addArtwork(body, R.drawable.paustik_kitchen, 128);
     button("How local delivery works", () -> deliveryInformation());
     button("Refresh orders", () -> mother());
     button("Add a meal", () -> mealEditor(false));
@@ -2097,6 +2175,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
   private void courier() {
     page("Your deliveries");
+    addArtwork(body, R.drawable.paustik_delivery, 128);
     button("How local delivery works", () -> deliveryInformation());
     button("Refresh deliveries", () -> courier());
     button("Service area", () -> courierArea());
@@ -2395,6 +2474,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
   private void help() {
     page("Privacy & support");
+    addArtwork(body, R.drawable.paustik_delivery, 128);
     button("Photo credits", () -> photoCredits());
     label(
         "Paustik connects customers with local Mother Kitchens. Availability depends on published"

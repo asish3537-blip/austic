@@ -30,7 +30,7 @@ export function AppFeatureShowcase(){
      {image&&<div className="duo-preview-photo"><Image src={image} alt={feature?t(feature.title)+" · "+t("Meal inspiration pictured. Actual dishes and availability vary by kitchen."):t("Home-style meal inspiration")} fill sizes="(max-width:720px) 90vw, 500px"/></div>}
      {selected===4&&<div className="duo-payment-preview" aria-hidden="true"><AppIcon name="jobs"/><span><UiText text="Local pickup. Local delivery."/></span><div><i/><i/><i/></div></div>}
      {selected===5&&<ol className="duo-tracking-preview">{["Preparing your meal","Packed · ready for courier","Picked up by courier","Delivered"].map(label=><li key={label}><span aria-hidden="true"/><UiText text={label}/></li>)}</ol>}
-     <h3><UiText text={feature?.title??"Find your next meal"}/></h3><p><UiText text={feature?.body??"Choose your kitchen."}/></p><Link className="button" href={feature?.href??"/app"}><UiText text={selected===4?"Explore local delivery":selected===2?"For Mother Kitchens":selected===5?"Sign in":"Open in Paustik"}/><span aria-hidden="true">→</span></Link><small><UiText text="Preview only. Continue in the app to see current availability."/></small>
+     <h3><UiText text={feature?.title??"Find your next meal"}/></h3><p><UiText text={feature?.body??"Choose your kitchen."}/></p><Link className="button" href={feature?.href??"/browse"}><UiText text={selected===4?"Explore local delivery":selected===2?"For Mother Kitchens":selected===5?"Sign in":"Open in Paustik"}/><span aria-hidden="true">→</span></Link><small><UiText text="Preview only. Continue in the app to see current availability."/></small>
     </div><div className="duo-home-indicator" aria-hidden="true"/>
    </div>
   </div></div>
