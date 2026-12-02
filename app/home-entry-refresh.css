@@ -148,3 +148,36 @@ body:has(.editorial-home) .home-opening .eh-hero{min-height:0!important;height:a
 .local-delivery-actions > .button.button-light:hover {
   background: #fff0e4;
 }
+
+/* Keep photos separate from card text so the selected theme controls text contrast. */
+.homepage-role-grid article::before,
+.local-delivery-steps li::after {
+  content: "";
+  display: block;
+  height: clamp(100px, 16vw, 155px);
+  border-radius: 12px;
+  background: var(--card-photo) center / cover no-repeat;
+}
+
+.homepage-role-grid article::before {
+  margin-bottom: 14px;
+}
+
+.local-delivery-steps li::after {
+  margin-top: 14px;
+}
+
+.homepage-role-grid article:nth-child(1),
+.local-delivery-steps li:nth-child(1) {
+  --card-photo: url("/assets/home-thali.avif");
+}
+
+.homepage-role-grid article:nth-child(2),
+.local-delivery-steps li:nth-child(2) {
+  --card-photo: url("/assets/paustik-kitchen-poster-v2.webp");
+}
+
+.homepage-role-grid article:nth-child(3),
+.local-delivery-steps li:nth-child(3) {
+  --card-photo: url("/assets/paustik-local-delivery-poster-v1.png");
+}
