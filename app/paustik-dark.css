@@ -360,3 +360,9 @@
     color: #245239;
   }
 }
+
+/* Match the foreground to the light dashboard summary cards in both themes. */
+.mother-workspace .mother-summary-grid > article > :is(span, small),
+.mother-workspace .mother-location-panel > div > p {
+  color: #51473e;
+}
