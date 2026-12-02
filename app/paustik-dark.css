@@ -386,3 +386,53 @@
     color: #35291f;
   }
 }
+
+@media (prefers-color-scheme: dark) {
+  /* These cards keep a light surface inside the dark page. Scope both sides
+     of the palette here so nested labels and native controls inherit it. */
+  :is(.help-simple details, .account-popover, .catalog-product-summary,
+      .catalog-detail-footer, .catalog-facts div, .courier-school-card,
+      .role-app-shell .dashboard-banner, .storefront-entry) {
+    --brown: #35291f;
+    --muted: #584e44;
+    --paper: #fffdf8;
+    --cream-deep: #f2ecdc;
+    --line: #d8cfc3;
+    color-scheme: light;
+    color: var(--brown);
+  }
+
+  .role-app-shell .dashboard-banner,
+  .food-marketplace .catalog-product-summary .catalog-kitchen {
+    background: var(--paper);
+    color: var(--muted);
+  }
+
+  .food-marketplace .catalog-product-summary :is(p, strong, small),
+  .account-popover .account-menu-person :is(strong, small),
+  .account-popover .app-update-control [role="status"],
+  .courier-school-card > div > p {
+    color: var(--brown);
+  }
+
+  .account-popover .app-update-control > .button.button-light {
+    background: #fff0e8;
+    color: #70252c;
+    border-color: #bf8a7e;
+  }
+
+  .help-simple header > p,
+  .help-simple > footer a {
+    color: var(--muted);
+  }
+
+  .help-simple .help-quick-actions > a:not(.button) {
+    color: #bce6ca;
+  }
+}
+
+@media (max-width: 767px) {
+  body:has(.app-bottom-nav.app-navigation-refresh) .pausstik-assistant {
+    bottom: calc(106px + env(safe-area-inset-bottom));
+  }
+}
