@@ -314,4 +314,49 @@
   .editorial-home .duo-detail-screen .duo-preview-transition > :is(h3, p, small) {
     color: #244b3b;
   }
+  .role-app-shell .dashboard-head h1 {
+    color: var(--brown);
+  }
+
+  .role-app-shell .dashboard-head .eyebrow {
+    color: var(--muted);
+  }
+
+  /* These workspace surfaces retain their light backgrounds in either theme. */
+  :is(.mother-workspace, .delivery-workspace) .dashboard-card,
+  .role-app-shell :is(.courier-status-bar, .role-income-summary, .partner-income-panel, .delivery-privacy-note, .kitchen-shop-story),
+  .food-marketplace :is(.dashboard-card, .market-filters) {
+    --brown: #35291f;
+    --muted: #5c5147;
+    --paper: #fffefa;
+    --line: #d8cfc3;
+    color-scheme: light;
+    color: var(--brown);
+  }
+
+  :is(.mother-workspace, .delivery-workspace, .food-marketplace) .dashboard-card
+    :is(.eyebrow, label, small, .customer-empty-state > span),
+  .role-app-shell :is(.kitchen-shop-story, .role-income-summary, .partner-income-panel)
+    :is(.eyebrow, p, small, dt, label, .role-income-cards article > span) {
+    color: var(--muted);
+  }
+
+  .food-marketplace .market-filters {
+    background: #fffefa;
+  }
+
+  .food-marketplace .dashboard-card .button-quiet {
+    background: #fff7ed;
+    border-color: #bfa797;
+    color: #762631;
+  }
+
+  .food-marketplace .dashboard-card .button-quiet:hover {
+    background: #f6e6da;
+  }
+
+  :is(.mother-workspace, .delivery-workspace) .dashboard-card .text-link,
+  .food-marketplace .dashboard-card .text-link {
+    color: #245239;
+  }
 }
