@@ -436,3 +436,54 @@
     bottom: calc(106px + env(safe-area-inset-bottom));
   }
 }
+
+@media (prefers-color-scheme: dark) {
+  :is(.kitchen-branding-editor, .customer-wallet, .kitchen-plan-settings,
+      .kitchen-plan-summary, .kitchen-plan-day label,
+      .subscription-date-picker label:has(input:checked)) {
+    color-scheme: light;
+    --brown: #35291f;
+    --muted: #514b40;
+    --paper: #fffdf8;
+    --cream-deep: #f2ecdc;
+    --line: #bcb8a9;
+    color: var(--brown);
+  }
+
+  .kitchen-branding-editor :is(h2, p, label, small),
+  .customer-wallet .customer-wallet-heading :is(h2, p, .eyebrow),
+  .kitchen-plan-selection .kitchen-plan-settings :is(h3, p, label),
+  .kitchen-plan-summary :is(h3, .eyebrow, .kitchen-plan-terms),
+  .kitchen-plan-selection .kitchen-plan-day label,
+  .kitchen-plan-selection .subscription-date-picker label:has(input:checked),
+  .help-simple details :is(summary, li, p) {
+    color: var(--brown);
+  }
+
+  .kitchen-branding-editor :is(select, .branding-upload),
+  .kitchen-plan-selection .kitchen-plan-settings select,
+  .customer-wallet .pilot-wallet-topup input {
+    background: #fffdf8;
+    color: #35291f;
+    border-color: #817567;
+  }
+
+  .kitchen-subscription-section > .kitchen-section-heading :is(h2, p, .eyebrow),
+  .kitchen-subscription-section .kitchen-plan-presets > span,
+  .kitchen-plan-selection .subscription-date-menu > summary {
+    color: #faf1e5;
+  }
+
+  .kitchen-plan-selection .subscription-date-picker label:not(:has(input:checked)) {
+    background: #292923;
+    color: #faf1e5;
+  }
+}
+
+/* Keep the floating Help launcher outside the review link's tap area. */
+@media (max-width: 767px) {
+  .kitchen-plan-selection .kitchen-plan-mobile-review {
+    flex-wrap: wrap;
+    padding-inline-end: 68px;
+  }
+}
