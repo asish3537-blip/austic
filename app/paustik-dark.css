@@ -366,3 +366,23 @@
 .mother-workspace .mother-location-panel > div > p {
   color: #51473e;
 }
+
+.site-header .sf-nav-link .sf-nav-wordmark > span {
+  color: #fffaf3;
+}
+
+@media (prefers-color-scheme: dark) {
+  .mother-workspace .mother-approval-banner > span {
+    color: #51473e;
+  }
+
+  .mother-workspace .mother-welcome-tools > a {
+    color: #bce6ca;
+  }
+
+  .mother-workspace .mother-menu-date-controls input[type="date"] {
+    color-scheme: light;
+    background: #fffefa;
+    color: #35291f;
+  }
+}
