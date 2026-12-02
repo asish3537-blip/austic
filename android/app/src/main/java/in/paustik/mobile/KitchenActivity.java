@@ -32,6 +32,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   private NativeApi api;
   private PracticeStore practice;
   private JSONObject user, workspace;
+  private AlertDialog featurePreviewDialog;
   private LinearLayout body;
   private TextView notice;
   private boolean busy, practiceMode;
@@ -101,6 +102,12 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     out.putString("photoOrder", photoOrder);
     out.putString("photoStage", photoStage);
     super.onSaveInstanceState(out);
+  }
+
+  @Override
+  protected void onPause() {
+    if (featurePreviewDialog != null) featurePreviewDialog.dismiss();
+    super.onPause();
   }
 
   @Override
@@ -449,6 +456,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       button("Meal subscriptions", () -> browseMealMode(search, true));
       if (!practiceMode) button("Homemade products", () -> products());
     }
+    if (!practiceMode) button("Feature previews", this::featurePreviews);
     button("How local delivery works", this::deliveryInformation);
     button(practiceMode ? "Browse live kitchens" : "Try a practice order", () -> {
       practiceMode = !practiceMode;
@@ -491,6 +499,49 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       button("Explore our website", this::openWebsite);
       label("Choose a city to browse live kitchens, or try a practice order offline.", 15, false);
     }
+  }
+
+  private void featurePreviews() {
+    page("Feature previews");
+    button("Meal subscriptions", () -> playFeaturePreview(t("Meal subscriptions"), "meal-plans"));
+    button("One-time meals", () -> playFeaturePreview(t("One-time meals"), "order-a-meal"));
+    button("Mother Kitchens", () -> playFeaturePreview(t("Mother Kitchens"), "mother-kitchens"));
+    button("Homemade products", () -> playFeaturePreview(t("Homemade products"), "homemade-foods"));
+    button("Delivery partners", () -> playFeaturePreview(t("Delivery partners"), "delivery-partners"));
+    button("Orders & tracking", () -> playFeaturePreview(t("Orders & tracking"), "orders-and-tracking"));
+  }
+
+  private void playFeaturePreview(String title, String slug) {
+    String clipLanguage = "hi".equals(language) || "or".equals(language) ? language : "en";
+    VideoView video = new VideoView(this);
+    video.setContentDescription(title);
+    FrameLayout frame = new FrameLayout(this);
+    frame.setBackgroundColor(Color.BLACK);
+    frame.setMinimumHeight(dp(210));
+    frame.addView(video, new FrameLayout.LayoutParams(-1, dp(210), Gravity.CENTER));
+    MediaController controls = new MediaController(this);
+    video.setMediaController(controls);
+    featurePreviewDialog = new AlertDialog.Builder(this)
+        .setTitle(title)
+        .setView(frame)
+        .setPositiveButton(t("Close"), null)
+        .create();
+    featurePreviewDialog.setOnDismissListener(dialog -> {
+      controls.hide();
+      video.stopPlayback();
+      featurePreviewDialog = null;
+    });
+    video.setOnErrorListener((player, error, detail) -> {
+      if (featurePreviewDialog != null) featurePreviewDialog.dismiss();
+      info("This video is unavailable right now. Try again later.");
+      return true;
+    });
+    featurePreviewDialog.show();
+    Uri clip = Uri.parse(BuildConfig.API_BASE_URL).buildUpon()
+        .appendPath("media").appendPath("feature-previews")
+        .appendPath(slug + "-" + clipLanguage + ".mp4").build();
+    video.setVideoURI(clip);
+    video.start();
   }
 
 
