@@ -296,4 +296,19 @@
   .browse-bottom-nav a:not([aria-current]) {
     color: #faf1e5;
   }
+  .browse-app {
+    color: var(--brown);
+  }
+
+  .browse-app :is(.browse-location h2, .browse-results h2, .browse-practice summary) {
+    color: var(--brown);
+  }
+
+  .browse-app :is(.browse-location small, .browse-results header p, .browse-practice p) {
+    color: var(--muted);
+  }
+
+  .browse-app :is(.browse-location > div > svg, .browse-results header > a, .browse-practice a) {
+    color: #a6ddbb;
+  }
 }
