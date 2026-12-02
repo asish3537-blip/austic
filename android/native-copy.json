@@ -1,4 +1,12 @@
 {
+  "Feature previews": {
+    "hi": "फ़ीचर के वीडियो",
+    "or": "ସୁବିଧାଗୁଡ଼ିକର ଭିଡିଓ"
+  },
+  "This video is unavailable right now. Try again later.": {
+    "hi": "यह वीडियो अभी उपलब्ध नहीं है। बाद में फिर कोशिश करें।",
+    "or": "ଏହି ଭିଡିଓ ବର୍ତ୍ତମାନ ଉପଲବ୍ଧ ନାହିଁ। ପରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
+  },
   "Continue with Google": {
     "hi": "Google से जारी रखें",
     "or": "Google ସହ ଆଗକୁ ବଢ଼ନ୍ତୁ"
