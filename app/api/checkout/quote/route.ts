@@ -1,3 +1,4 @@
+import { deliveryCoverageMessage, isSupportedDeliveryPin } from "@/lib/delivery-pin-coverage";
 import { ensurePilotWallet } from "@/lib/pilot-wallet";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -22,6 +23,7 @@ export async function POST(request: Request) {
     const menus = x.menuIds ? await prisma.menu.findMany({ where: { id: { in: x.menuIds } }, include: { meal: true, kitchen: true }, orderBy: { serviceDate: "asc" } }) : [];
     const product = x.productRequestId ? await prisma.productRequest.findFirst({ where: { id: x.productRequestId, customerId: user.id }, include: { address: true, product: { include: { meal: { include: { kitchen: true } } } } } }) : null;
     const destination = product?.address ?? address;
+    if (destination && !isSupportedDeliveryPin(destination.pinCode)) throw new CheckoutError(deliveryCoverageMessage);
     const kitchen = product?.product.meal.kitchen ?? menus[0]?.kitchen;
     if (!destination || !kitchen || destination.latitude === null || destination.longitude === null || kitchen.latitude === null || kitchen.longitude === null) throw new CheckoutError("Save a delivery pin and choose an available kitchen first.");
     if (x.menuIds && (menus.length !== x.menuIds.length || menus.some(menu => menu.kitchenId !== kitchen.id))) throw new CheckoutError("Choose available menus from one kitchen.");
