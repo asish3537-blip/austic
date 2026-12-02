@@ -35,7 +35,7 @@
     color: inherit;
   }
 
-  :is(.text-link, .app-download-account, .app-download-section #app-download-title em) {
+  .text-link {
     color: #a6ddbb;
   }
 
@@ -176,14 +176,18 @@
     color: #fff8ef;
   }
 
-  .paustik-footer.footer-refined :is(.footer-care-note, .footer-visible-disclaimer,
+  .paustik-footer.footer-refined {
+    --footer-disclaimer-color: #eee5d8;
+    --footer-legal-color: #bce6ca;
+  }
+
+  .paustik-footer.footer-refined :is(.footer-care-note,
       .paustik-footer-bottom > small, .phonepe-appstore-pending > strong,
       .phonepe-appstore-pending > small) {
     color: #eee5d8;
   }
 
   .paustik-footer.footer-refined .footer-visible-legal a {
-    color: #bce6ca;
     text-decoration-color: currentColor;
   }
 

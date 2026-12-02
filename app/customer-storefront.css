@@ -200,3 +200,13 @@
 }
 body:has(.catalog-detail-dialog[open], .scoofoo-install-dialog[open]) { overflow: hidden; }
 .kitchen-order-modes { display: flex; flex-wrap: wrap; gap: 10px; margin-block: 16px; }
+
+.kitchen-menu-grid .kitchen-dish > .text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 6px 10px;
+  margin: 6px 0;
+  margin-inline-start: 4px;
+}
