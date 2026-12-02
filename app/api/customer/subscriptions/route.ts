@@ -1,3 +1,4 @@
+import { deliveryCoverageMessage, isSupportedDeliveryPin } from "@/lib/delivery-pin-coverage";
 import { CheckoutError, priceCheckout, previousCheckout, redeemCoupon, saveCheckout } from "@/lib/checkout-pricing";
 import {hasOnlineCourier,NO_COURIER_MESSAGE} from "@/lib/delivery-availability";
 import {slotAllowed,componentsAllowed,DELIVERY_WINDOW_POLICY} from "@/lib/service-windows";
@@ -37,6 +38,7 @@ export async function POST(request: Request) {
       prisma.menu.findMany({ where: { id: { in: parsed.data.menuIds } }, include: { meal: true, cycle: true, kitchen: { include: { mother: { include: { user: true } } } } } }),
     ]);
     if (!address) return NextResponse.json({ error: "Add a delivery address before selecting a weekly meal plan." }, { status: 409 });
+    if (!isSupportedDeliveryPin(address.pinCode)) return NextResponse.json({ error: deliveryCoverageMessage }, { status: 409 });
     if (address.latitude === null || address.longitude === null) return NextResponse.json({ error: "Set your delivery pin before choosing a meal plan." }, { status: 409 });
     if (menus.length !== parsed.data.menuIds.length) return NextResponse.json({ error: "One of those menu days is no longer available. Refresh and choose again." }, { status: 409 });
     const kitchenId = menus[0]?.kitchenId;

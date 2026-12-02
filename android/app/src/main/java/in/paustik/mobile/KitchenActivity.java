@@ -496,6 +496,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
   private void deliveryInformation() {
     page("How local delivery works");
+    label("Bhubaneswar delivery PIN codes: 751002 and 751006", 16, true);
     addArtwork(body, R.drawable.paustik_delivery, 128);
     label("Made nearby. Delivered locally.", 24, true);
     label("Choose a delivery time that fits your day", 20, true);
@@ -1229,6 +1230,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       gpsListener =
           new LocationListener() {
             public void onLocationChanged(Location l) {
+              if (gpsListener != this) return;
               if (latitudeInput != null && longitudeInput != null) {
                 latitudeInput.setText(String.valueOf(l.getLatitude()));
                 longitudeInput.setText(String.valueOf(l.getLongitude()));
@@ -1243,14 +1245,32 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
             public void onProviderDisabled(String p) {}
           };
-      String provider =
-          manager.isProviderEnabled(LocationManager.GPS_PROVIDER)
-              ? LocationManager.GPS_PROVIDER
-              : LocationManager.NETWORK_PROVIDER;
-      manager.requestSingleUpdate(provider, gpsListener, getMainLooper());
+      boolean requested = false;
+      for (String provider : manager.getProviders(true)) {
+        if (!provider.equals(LocationManager.GPS_PROVIDER)
+            && !provider.equals(LocationManager.NETWORK_PROVIDER)) continue;
+        try {
+          manager.requestSingleUpdate(provider, gpsListener, getMainLooper());
+          requested = true;
+        } catch (SecurityException | IllegalArgumentException unavailable) {
+          // Try the other enabled provider if this one cannot be used.
+        }
+      }
+      if (!requested) {
+        stopGps();
+        info("Location unavailable. Turn on device location and try again.");
+        return;
+      }
+      LocationListener activeRequest = gpsListener;
+      new android.os.Handler(getMainLooper()).postDelayed(() -> {
+        if (gpsListener != activeRequest) return;
+        stopGps();
+        info("Could not get your current location. Try again with device location turned on.");
+      }, 15000);
       info("Waiting for location…");
     } catch (Exception e) {
-      info("Location unavailable. You can enter a delivery pin manually.");
+      stopGps();
+      info("Location unavailable. Turn on device location and try again.");
     }
   }
 
@@ -2493,7 +2513,10 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
             info("Email paustikdelivery@gmail.com for help.");
           }
         });
+    label("Refund & Cancellation Policy", 20, true);
     label("Real meal cancellation closes five hours before delivery and is available only before preparation. Eligible paid value less the ₹5 fee is credited to the Paustik wallet. Test refunds return through Razorpay Test Mode; no real money moves.", 15, false);
+    TextView refundPolicy = label("Full ordering, delivery & refund policy: https://paustik.in/help#ordering-policies", 14, false);
+    refundPolicy.setAutoLinkMask(android.text.util.Linkify.WEB_URLS);
     TextView policy = label("Privacy Policy: https://paustik.in/privacy", 14, false);
     policy.setAutoLinkMask(android.text.util.Linkify.WEB_URLS);
     label("Paustik " + BuildConfig.VERSION_NAME, 13, false);
