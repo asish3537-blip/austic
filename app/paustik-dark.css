@@ -311,4 +311,7 @@
   .browse-app :is(.browse-location > div > svg, .browse-results header > a, .browse-practice a) {
     color: #a6ddbb;
   }
+  .editorial-home .duo-detail-screen .duo-preview-transition > :is(h3, p, small) {
+    color: #244b3b;
+  }
 }
