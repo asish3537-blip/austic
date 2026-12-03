@@ -8,8 +8,8 @@ android {
         applicationId 'in.paustik.mobile'
         minSdk 24
         targetSdk 36
-        versionCode 20
-        versionName '2.0.3'
+        versionCode 21
+        versionName '2.0.4'
     }
     signingConfigs {
         release {
@@ -35,6 +35,11 @@ android {
             applicationIdSuffix '.debug'
             versionNameSuffix '-fullscreen'
             buildConfigField 'String', 'API_BASE_URL', '"https://paustik.in"'
+        }
+        website {
+            initWith release
+            applicationIdSuffix '.website'
+            matchingFallbacks = ['release']
         }
         qa {
             initWith release

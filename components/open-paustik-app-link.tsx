@@ -5,7 +5,7 @@ import Link from "next/link";
 import { UiText } from "@/components/ui-language";
 
 const androidFallback = "https://paustik.in/app?from=download";
-const androidApp = "intent://paustik.in/app#Intent;scheme=https;package=in.paustik.mobile.debug;S.browser_fallback_url="
+const androidApp = "intent://paustik.in/app#Intent;scheme=https;package=in.paustik.mobile.website;S.browser_fallback_url="
   + encodeURIComponent(androidFallback) + ";end";
 
 export function OpenPaustikAppLink({ className, href }: { className: string; href: string }) {
