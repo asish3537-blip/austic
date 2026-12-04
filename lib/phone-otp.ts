@@ -1,4 +1,7 @@
 import { normalizePhoneNumber } from "@/lib/phone-number";
+import { checkMetaWhatsappOtp, isMetaWhatsappOtpConfigured, sendMetaWhatsappOtp, type PhoneOtpPurpose } from "@/lib/meta-whatsapp-otp";
+import { isLocalAuthMode } from "@/lib/local-auth-mode";
+import { isDemoAuthEnabled } from "@/lib/demo-auth";
 
 type TwilioResponse = { status?: string; code?: number; message?: string };
 
@@ -34,11 +37,24 @@ async function callVerify(path: "Verifications" | "VerificationCheck", values: R
   return { response, payload };
 }
 
-export function isPhoneOtpConfigured() {
-  return config() !== null;
+export function isPhoneOtpConfigured(channel?: PhoneOtpChannel) {
+  const sms = process.env.PAUSTIK_TWILIO_SMS_ENABLED === "true" && config() !== null;
+  if (channel === "whatsapp") return isMetaWhatsappOtpConfigured();
+  if (channel === "sms") return sms;
+  return isMetaWhatsappOtpConfigured() || sms;
 }
 
-export async function sendPhoneOtp(phone: string, channel: PhoneOtpChannel = "sms") {
+export function phoneOtpChannels(): PhoneOtpChannel[] {
+  if (isLocalAuthMode() || isDemoAuthEnabled()) return ["whatsapp", "sms"];
+  return (["whatsapp", "sms"] as const).filter((channel) => isPhoneOtpConfigured(channel));
+}
+
+export async function sendPhoneOtp(phone: string, channel: PhoneOtpChannel = "sms", purpose: PhoneOtpPurpose = "login") {
+  if (!isPhoneOtpConfigured(channel)) throw new Error("Phone verification is not configured.");
+  if (channel === "whatsapp") {
+    await sendMetaWhatsappOtp(phone, purpose);
+    return;
+  }
   const { response, payload } = await callVerify("Verifications", { To: phone, Channel: channel });
   if (!response.ok || payload?.status !== "pending") {
     const error = new Error("Phone verification could not send a code.") as Error & { twilioCode?: number };
@@ -47,7 +63,9 @@ export async function sendPhoneOtp(phone: string, channel: PhoneOtpChannel = "sm
   }
 }
 
-export async function checkPhoneOtp(phone: string, code: string) {
+export async function checkPhoneOtp(phone: string, code: string, channel: PhoneOtpChannel = "sms", purpose: PhoneOtpPurpose = "login") {
+  if (!isPhoneOtpConfigured(channel)) return false;
+  if (channel === "whatsapp") return checkMetaWhatsappOtp(phone, purpose, code);
   const { response, payload } = await callVerify("VerificationCheck", { To: phone, Code: code });
   // Twilio removes expired verifications and those that hit the attempt limit.
   if (response.status === 404) return false;

@@ -13,6 +13,7 @@ export const registrationSchema = z.object({
   email: z.string().trim().email().max(254),
   phone: z.string().trim().min(7).max(24),
   otp: z.string().trim().regex(/^\d{6}$/).optional(),
+  channel: z.enum(["sms", "whatsapp"]).default("sms"),
   password: passwordSchema.optional(),
   role: z.enum(["CUSTOMER", "MOTHER", "DELIVERY_AGENT"]),
   addressLine1: z.string().trim().min(3).max(160),
@@ -48,6 +49,7 @@ export const registrationSchema = z.object({
 export const loginSchema = z.object({
   phone: z.string().trim().min(7).max(24),
   otp: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code sent to your phone."),
+  channel: z.enum(["sms", "whatsapp"]).default("sms"),
 });
 
 const adminUsernameSchema = z.string().trim()
@@ -72,6 +74,7 @@ export const otpRequestSchema = z.object({
   phone: z.string().trim().min(7).max(24),
   purpose: z.enum(["signup", "login"]),
   channel: z.enum(["sms", "whatsapp"]).default("sms"),
+  role: z.enum(["CUSTOMER", "MOTHER", "DELIVERY_AGENT"]).optional(),
 });
 
 export const resetPasswordSchema = z.object({

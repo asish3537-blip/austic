@@ -38,14 +38,16 @@ export async function POST(request: Request) {
   const input = parsed.data;
   const emailSignup = input.password !== undefined;
   const demoAuth = !emailSignup && !localAuth && isDemoAuthEnabled();
-  if ((emailSignup && localAuth) || (!demoAuth && (emailSignup || !localAuth) && !isEmailConfigured())) {
+  const phoneCustomerSignup = !emailSignup && input.role === "CUSTOMER";
+  const requiresEmailDelivery = emailSignup || input.role !== "CUSTOMER";
+  if ((emailSignup && localAuth) || (!demoAuth && !localAuth && requiresEmailDelivery && !isEmailConfigured())) {
     return NextResponse.json({ error: "Email registration is temporarily unavailable. Please try again later." }, { status: 503 });
   }
   const phone = normalizePhoneNumber(input.phone);
   if (!phone) return NextResponse.json({ error: "Enter a valid phone number with your country code. Indian numbers can use 10 digits or +91." }, { status: 400 });
   const candidates = phoneLookupCandidates(input.phone, phone);
   const email = input.email.toLowerCase();
-  const verificationToken = demoAuth ? null : randomBytes(32).toString("base64url");
+  const verificationToken = demoAuth || phoneCustomerSignup ? null : randomBytes(32).toString("base64url");
 
   if (localAuth) {
     try {
@@ -121,7 +123,7 @@ export async function POST(request: Request) {
 
       const approved = demoAuth
         ? verifyDemoOtp(request, phone, "signup", input.otp!)
-        : await checkPhoneOtp(phone, input.otp!);
+        : await checkPhoneOtp(phone, input.otp!, input.channel, "signup");
       if (!approved) {
         await prisma.failedLoginAttempt.create({ data: { identifierHash } });
         return NextResponse.json({ error: "That code is incorrect or expired. Request a new code and try again." }, { status: 401 });
@@ -132,7 +134,11 @@ export async function POST(request: Request) {
     const status = input.role === "CUSTOMER" ? "ACTIVE" : "PENDING";
     const user = await prisma.$transaction(async (tx) => {
       const created = await tx.user.create({
-        data: { name: input.name, email, phone: emailSignup ? null : phone, passwordHash, role: input.role, status },
+        data: {
+          name: input.name, email, phone: emailSignup ? null : phone,
+          phoneVerifiedAt: emailSignup || demoAuth ? null : new Date(),
+          passwordHash, role: input.role, status,
+        },
       });
       await tx.address.create({
         data: {
@@ -191,6 +197,15 @@ export async function POST(request: Request) {
       }, { status: 201, headers: { "Cache-Control": "no-store" } });
       clearDemoOtpCookie(response);
       return response;
+    }
+    if (phoneCustomerSignup) {
+      await createSession(user.id);
+      return NextResponse.json({
+        created: true,
+        status: user.status,
+        destination: roleHome({ role: user.role, status: user.status }),
+        message: "Your account is ready. You can sign in with your verified mobile number.",
+      }, { status: 201, headers: { "Cache-Control": "no-store" } });
     }
     const emailSent = verificationToken ? await sendAuthEmail(email, "verify", verificationToken, new URL(request.url).origin) : false;
     const developmentLink = process.env.NODE_ENV !== "production" && !emailSent && verificationToken

@@ -17,14 +17,14 @@ export async function POST(request: Request) {
   const localAuth = isLocalAuthMode();
   const demoAuth = !localAuth && isDemoAuthEnabled();
   if (!localAuth && (!process.env.DATABASE_URL || !process.env.AUTH_SECRET)) return serviceUnavailable();
-  if (!localAuth && !demoAuth && !isPhoneOtpConfigured()) {
-    return NextResponse.json({ error: "Phone sign-in is not connected yet. Paustik needs its SMS verification service configured." }, { status: 503 });
-  }
 
   let body: unknown;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Enter your phone number and verification code." }, { status: 400 }); }
   const parsed = loginSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || "Enter a valid phone number and 6-digit code." }, { status: 400 });
+  if (!localAuth && !demoAuth && !isPhoneOtpConfigured(parsed.data.channel)) {
+    return NextResponse.json({ error: "This sign-in code option is not connected yet. Please choose another method or contact Paustik support." }, { status: 503 });
+  }
 
   const phone = normalizePhoneNumber(parsed.data.phone);
   if (!phone) return NextResponse.json({ error: "Enter a valid phone number with your country code. Indian numbers can use 10 digits or +91." }, { status: 400 });
@@ -58,13 +58,13 @@ export async function POST(request: Request) {
     }
     const approved = demoAuth
       ? verifyDemoOtp(request, phone, "login", parsed.data.otp)
-      : await checkPhoneOtp(phone, parsed.data.otp);
+      : await checkPhoneOtp(phone, parsed.data.otp, parsed.data.channel, "login");
     if (!approved) {
       await prisma.failedLoginAttempt.create({ data: { identifierHash } });
       return NextResponse.json({ error: "That code is incorrect or expired. Request a new code and try again." }, { status: 401 });
     }
-    if (!demoAuth && !user.emailVerifiedAt) {
-      return NextResponse.json({ error: "Your phone code was accepted, but your email still needs confirmation. Open the email link or request a fresh link below. After confirming, request a new phone code to sign in." }, { status: 403 });
+    if (!demoAuth && !user.emailVerifiedAt && !(user.role === "CUSTOMER" && user.phoneVerifiedAt)) {
+      return NextResponse.json({ error: "Confirm your email before signing in with your phone." }, { status: 403 });
     }
 
     await prisma.$transaction([

@@ -266,6 +266,23 @@ enum PaymentCategory {
   @@schema("paustik_marketplace")
 }
 
+model PhoneOtpChallenge {
+  id        String    @id @default(uuid()) @db.Uuid
+  phoneHash String    @map("phone_hash") @db.Char(64)
+  purpose   String
+  codeHash  String    @map("code_hash") @db.Char(64)
+  attempts  Int       @default(0)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([phoneHash, purpose])
+  @@index([expiresAt])
+  @@map("phone_otp_challenges")
+  @@schema("paustik_marketplace")
+}
+
 model User {
   googleSubject String? @unique @map("google_subject")
   emailLoginCodes EmailLoginCode[]
@@ -283,6 +300,7 @@ model User {
   role                 UserRole
   status               AccountStatus            @default(PENDING)
   emailVerifiedAt      DateTime?                @map("email_verified_at") @db.Timestamptz(6)
+  phoneVerifiedAt      DateTime?                @map("phone_verified_at") @db.Timestamptz(6)
   lastLoginAt          DateTime?                @map("last_login_at") @db.Timestamptz(6)
   createdAt            DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt            DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
