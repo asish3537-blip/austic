@@ -1,5 +1,6 @@
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { prisma } from "@/lib/prisma";
+import { normalizePhoneNumber } from "@/lib/phone-number";
 
 export type PhoneOtpPurpose = "login" | "signup";
 
@@ -23,6 +24,15 @@ export function isMetaWhatsappOtpConfigured() {
   return config() !== null;
 }
 
+export function isMetaWhatsappTestMode() {
+  return Boolean(process.env.META_WHATSAPP_TEST_PHONE?.trim());
+}
+
+export function canUseMetaWhatsappPhone(phone: string) {
+  const testPhone = process.env.META_WHATSAPP_TEST_PHONE?.trim();
+  return !testPhone || normalizePhoneNumber(testPhone) === phone;
+}
+
 function phoneHash(phone: string, secret: string) {
   return createHmac("sha256", secret).update(`meta-whatsapp-otp-phone:${phone}`).digest("hex");
 }
@@ -40,7 +50,7 @@ export class MetaWhatsAppOtpError extends Error {
 
 export async function sendMetaWhatsappOtp(phone: string, purpose: PhoneOtpPurpose) {
   const settings = config();
-  if (!settings) throw new MetaWhatsAppOtpError();
+  if (!settings || !canUseMetaWhatsappPhone(phone)) throw new MetaWhatsAppOtpError();
 
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   const hashedPhone = phoneHash(phone, settings.secret);
@@ -85,6 +95,7 @@ export async function sendMetaWhatsappOtp(phone: string, purpose: PhoneOtpPurpos
 export async function checkMetaWhatsappOtp(phone: string, purpose: PhoneOtpPurpose, code: string) {
   const settings = config();
   if (!settings) throw new MetaWhatsAppOtpError();
+  if (!canUseMetaWhatsappPhone(phone)) return false;
   const hashedPhone = phoneHash(phone, settings.secret);
   const challenge = await prisma.phoneOtpChallenge.findUnique({ where: { phoneHash_purpose: { phoneHash: hashedPhone, purpose } } });
   const now = new Date();

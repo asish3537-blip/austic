@@ -7,18 +7,24 @@ import { emailConfig } from "@/lib/email";
 import { SignInForm } from "@/components/auth-forms";
 import { UiText } from "@/components/ui-language";
 import { phoneOtpChannels } from "@/lib/phone-otp";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
-export default async function SignInPage({ searchParams }: { searchParams: Promise<{ kitchen?: string | string[] }> }) {
-  const kitchen = kitchenId((await searchParams).kitchen);
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ kitchen?: string | string[]; whatsapp?: string }> }) {
+  const params = await searchParams;
+  const kitchen = kitchenId(params.kitchen);
   const googleEnabled = Boolean(googleClientId());
   const emailEnabled = Boolean(emailConfig());
-  const channels = phoneOtpChannels();
+  const whatsappTest = params.whatsapp === "test";
+  const channels = phoneOtpChannels(whatsappTest);
   const hasQuickSignIn = channels.length > 0 || googleEnabled || emailEnabled;
   return (
     <AuthPanel eyebrow="Secure account access" title="Sign in to Paustik" description="" foodVideo>
       {channels.length > 0 && <SignInForm kitchen={kitchen} channels={channels} />}
+      {whatsappTest && (channels.includes("whatsapp")
+        ? <p className="form-note"><Link className="text-link" href="/sign-up?whatsapp=test">Create an account with a WhatsApp test code</Link></p>
+        : <p className="form-note" role="status">WhatsApp test delivery is waiting for its Meta sender.</p>)}
       {(emailEnabled || googleEnabled) && <EasySignIn googleEnabled={googleEnabled} emailEnabled={emailEnabled} kitchen={kitchen} emailFirst />}
       {hasQuickSignIn ? (
         <details><summary><UiText text="Use email and password" /></summary><PasswordSignInForm kitchen={kitchen} /></details>
