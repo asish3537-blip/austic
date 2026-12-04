@@ -9,10 +9,11 @@ import {useUiLanguage} from "@/components/ui-language";
 type GoogleIdentity = { initialize(options: { client_id: string; nonce: string; callback: (result: { credential: string }) => void }): void; renderButton(node: HTMLElement, options: Record<string, unknown>): void };
 declare global { interface Window { google?: { accounts: { id: GoogleIdentity } } } }
 
-export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError, registration = false, scoofoo = false }: { googleEnabled: boolean; emailEnabled: boolean; kitchen?: string; initialError?: string; registration?: boolean; scoofoo?: boolean }) {
+export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError, registration = false, scoofoo = false, emailFirst = false }: { googleEnabled: boolean; emailEnabled: boolean; kitchen?: string; initialError?: string; registration?: boolean; scoofoo?: boolean; emailFirst?: boolean }) {
   const {t,language}=useUiLanguage();
   const googleButton = useRef<HTMLDivElement>(null);
   const codeInput=useRef<HTMLInputElement>(null);
+  const verifying = useRef(false);
   const [ready, setReady] = useState(false);
   const [googleAttempt, setGoogleAttempt] = useState(0);
   const [email, setEmail] = useState("");
@@ -66,29 +67,40 @@ export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError,
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!sent) { await requestCode(); return; }
+    await verifyCode(code);
+  }
+  async function verifyCode(value: string) {
+    if (verifying.current || busy || !/^\d{6}$/.test(value)) return;
+    verifying.current = true;
     setBusy(true); setError("");
     try {
-      const response = await fetch("/api/auth/email-code/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, code }) });
+      const response = await fetch("/api/auth/email-code/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, code: value }) });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error);
       window.location.assign(afterSignIn(body.destination, kitchen, scoofoo));
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not sign in. Try again."); setBusy(false); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not sign in. Try again."); verifying.current = false; setBusy(false); }
   }
+  const googleOption = googleEnabled && <div className="easy-sign-in-google"><Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" onReady={() => setReady(true)} onError={() => setError("Google could not load. Use email instead.")} /><div className="easy-google-button" ref={googleButton} aria-label={t("Continue with Google")} /><p className="sign-in-method-note">{t("Google can create your customer account or reopen your existing account.")}</p></div>;
   return <section className="easy-sign-in" aria-label={t("Quick sign-in")} aria-busy={busy}>
     <h2>{t(registration ? "Get started with Google" : "Sign in with ease")}</h2><p>{t("Choose the sign-in method that suits you.")}</p>
-    {googleEnabled && <><Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" onReady={() => setReady(true)} onError={() => setError("Google could not load. Use email instead.")} /><div className="easy-google-button" ref={googleButton} aria-label={t("Continue with Google")} /><p className="sign-in-method-note">{t("Google can create your customer account or reopen your existing account.")}</p></>}
-    {googleEnabled&&emailEnabled&&<div className="sign-in-separator">{t("or continue with email")}</div>}
+    {!emailFirst && googleOption}
+    {!emailFirst && googleEnabled && emailEnabled && <div className="sign-in-separator">{t("or continue with email")}</div>}
     {error && <p className="form-alert" role="alert">{t(error)}</p>}
     {googleEnabled && /Google|Sign-in expired/.test(error) && <button type="button" className="sign-in-resend" disabled={busy} onClick={() => { setError(""); setGoogleAttempt(attempt => attempt + 1); }}>{t("Refresh Google sign-in")}</button>}
     {error === "Use your existing email sign-in for this account." && <p className="form-footer"><Link href="/admin-sign-in">{t("Administrator? Use admin sign-in")}</Link></p>}
     {emailEnabled && <form onSubmit={submit}>
       <p id="quick-email-help" className="sign-in-method-note">{t("Already have an account? Get a code by email. No password needed.")}</p>
       <div className="field"><label htmlFor="quick-email">{t("Email address")}</label><input id="quick-email" type="email" autoComplete="email" aria-describedby="quick-email-help" required maxLength={254} disabled={busy} value={email} onChange={event => { setEmail(event.target.value); setSent(false); setCode(""); setMessage("");setError("");setResendAt(0); }} /></div>
-      {sent && <div className="field"><label htmlFor="quick-code">{t("Six-digit email code")}</label><input ref={codeInput} id="quick-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={busy} value={code} onChange={event => setCode(event.target.value.replace(/\D/g,""))} /><small>{t("Enter the code here. Never share it in chat.")}</small></div>}
+      {sent && <div className="field"><label htmlFor="quick-code">{t("Six-digit email code")}</label><input ref={codeInput} id="quick-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={busy} value={code} onChange={event => {
+        const value = event.target.value.replace(/\D/g, "").slice(0, 6);
+        setCode(value);
+        if (value.length === 6) void verifyCode(value);
+      }} /><small>{t("Enter the code here. Never share it in chat.")}</small></div>}
       {message && <p className="form-success" role="status">{t(message)}</p>}
       <button className="button form-submit" disabled={busy}>{t(busy ? "Please wait…" : sent ? "Sign in with code" : "Email me a code")}</button>
       {sent && <button type="button" className="sign-in-resend" disabled={busy||remaining>0} onClick={() => { if (Date.now() < resendAt) return; void requestCode(); }}>{remaining>0?t("Send again in {seconds}s",{seconds:remaining}):t("Send a new code")}</button>}
     </form>}
+    {emailFirst && googleOption}
     {!registration && <p className="form-footer">{t("New here?")} <Link href="/sign-up">{t("Create an account with email")}</Link></p>}
   </section>;
 }
