@@ -13,10 +13,17 @@ export function HeroFoodVideo({service="food",clips:customClips,showControl=true
  const [index,setIndex]=useState(0),[userPaused,setUserPaused]=useState(false);
  useEffect(()=>{
   const preference=window.matchMedia("(prefers-reduced-motion: reduce)");
-  const connection=(navigator as Navigator&{connection?:{saveData?:boolean}}).connection;
-  const update=()=>setMotion(!preference.matches&&!connection?.saveData);
+  const connection=(navigator as Navigator&{connection?:EventTarget&{saveData?:boolean;effectiveType?:string}}).connection;
+  const update = () => {
+   const onSlowConnection = ["slow-2g", "2g"].includes(connection?.effectiveType ?? "");
+   setMotion(!preference.matches && !connection?.saveData && !onSlowConnection);
+  };
   update();preference.addEventListener("change",update);
-  return()=>preference.removeEventListener("change",update);
+  connection?.addEventListener("change", update);
+  return () => {
+   preference.removeEventListener("change", update);
+   connection?.removeEventListener("change", update);
+  };
  },[]);
  useEffect(()=>{
   const visible=()=>{const element=video.current;if(!element)return;if(document.hidden)element.pause();else if(motion&&!userPaused)void element.play().catch(()=>setPlaying(false));};

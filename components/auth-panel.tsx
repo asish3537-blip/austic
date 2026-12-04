@@ -6,9 +6,10 @@ import { HeroFoodVideo } from "@/components/hero-food-video";
 export function AuthPanel({ children, title, foodVideo = false }: { eyebrow: string; title: string; description: string; children: React.ReactNode; foodVideo?: boolean }) {
   return (
     <main className={foodVideo ? "simple-auth paustik-auth-scene" : "simple-auth"}>
-      {foodVideo && <HeroFoodVideo showControl={false} />}
+      {foodVideo && <HeroFoodVideo />}
       <h1 className="visually-hidden"><UiText text={title}/></h1>
       <section className="auth-panel account-phone">
+        {foodVideo && <div className="account-phone-indicator" aria-hidden="true" />}
         {!foodVideo && <div className="account-phone-cover" aria-hidden="true" />}
         <Link href="/browse" className="browse-sign-in-back"><span aria-hidden="true">←</span><UiText text="Browse kitchens first"/></Link>
         {children}
