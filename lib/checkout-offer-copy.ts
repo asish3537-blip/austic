@@ -1,4 +1,8 @@
 export const checkoutOfferCopy:Record<string,[string,string]>={
+"View bill & coupons":["बिल और कूपन देखें","ବିଲ୍ ଓ କୁପନ୍ ଦେଖନ୍ତୁ"],
+"{amount} due":["{amount} देय","{amount} ବାକି"],
+"Scheduled delivery":["तय डिलीवरी","ନିର୍ଦ୍ଧାରିତ ଡେଲିଭରି"],
+"Scheduled in {minutes} min":["{minutes} मिनट में तय है","{minutes} ମିନିଟ୍‌ରେ ନିର୍ଦ୍ଧାରିତ"],
 "Practice coupons & payment offers":["अभ्यास कूपन और भुगतान ऑफ़र","ଅଭ୍ୟାସ କୁପନ୍ ଓ ଦେୟ ଅଫର୍"],
 "Test-only offers. They do not apply to real orders.":["केवल टेस्ट ऑफ़र। ये वास्तविक ऑर्डर पर लागू नहीं होते।","କେବଳ ଟେଷ୍ଟ ଅଫର୍। ପ୍ରକୃତ ଅର୍ଡର୍ ପାଇଁ ପ୍ରଯୁଜ୍ୟ ନୁହେଁ।"],
 "Practice 10% off food · up to ₹100":["अभ्यास में भोजन पर 10% छूट · अधिकतम ₹100","ଅଭ୍ୟାସରେ ଖାଦ୍ୟରେ 10% ରିହାତି · ସର୍ବାଧିକ ₹100"],

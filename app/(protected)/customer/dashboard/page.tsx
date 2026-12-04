@@ -10,6 +10,7 @@ import {CustomerPaySummary} from "@/components/customer-pay-summary";
 import {CustomerHighlights} from "@/components/customer-highlights";
 import {loadCustomerKitchenDiscovery,sampleCustomerKitchens} from "@/lib/customer-kitchens";
 import {OrdersRefresh} from "@/components/orders-refresh";
+import { CustomerOrderTime } from "@/components/customer-order-time";
 import {AppIcon} from "@/components/app-icon";
 import {UiText} from "@/components/ui-language";
 export default async function CustomerDashboard({searchParams}:{searchParams:Promise<{mode?:string|string[];q?:string|string[]}>}){
@@ -41,15 +42,36 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
       <Link href="/customer/marketplace"><AppIcon name="shop"/><UiText text="Homemade products"/></Link>
     </nav>
   </header>
-  <CustomerHighlights key={mode} mode={mode}/>
   {(orders.length>0||recent.status==="rejected")&&<>
   <section className="customer-recent-orders customer-order-status" id="order-history"><div className="kitchen-section-heading"><div><h2><UiText text="Active orders"/></h2></div><Link className="text-link" href="/customer/orders"><UiText text="All orders & history"/> →</Link><OrdersRefresh active={orders.some(o=>!["DELIVERED","CANCELLED","FAILED"].includes(o.status))}/></div>
-   {recent.status==="rejected"?<p role="status"><UiText text="Orders could not load."/><Link href="/customer/orders"><UiText text="Open your orders to retry →"/></Link></p>:orders.length?<ul>{orders.slice(0,2).map(o=><li key={o.id}><div><strong>{o.kitchen.name}</strong><p>{o.items.map(i=>i.quantity+" × "+i.mealName).join(", ")}</p><small>{o.orderNumber} · {o.scheduledFor.toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"short"})}</small></div><div><span className="customer-status"><UiText text={o.status.toLowerCase().replaceAll("_"," ")}/></span><Link className="text-link" href={(o.productRequest?"/customer/purchases#order-":"/customer/orders#order-")+o.id}><UiText text={o.paymentStatus==="PENDING"?"Pay & track":"Track order"}/> →</Link></div></li>)}</ul>:<p><UiText text="Your first order will appear here."/></p>}
+   {recent.status === "rejected" ? (
+     <p role="status"><UiText text="Orders could not load." /> <Link href="/customer/orders"><UiText text="Open your orders to retry →" /></Link></p>
+   ) : (
+     <ul>
+       {orders.slice(0, 2).map(order => (
+         <li key={order.id}>
+           <div>
+             <strong>{order.kitchen.name}</strong>
+             <p>{order.items.map(item => item.quantity + " × " + item.mealName).join(", ")}</p>
+             <small>{order.orderNumber}</small>
+             <CustomerOrderTime scheduledFor={order.scheduledFor.toISOString()} />
+           </div>
+           <div>
+             <span className="customer-status"><UiText text={order.status.toLowerCase().replaceAll("_", " ")} /></span>
+             <Link className="text-link" href={(order.productRequest ? "/customer/purchases#order-" : "/customer/orders#order-") + order.id}>
+               <UiText text={order.paymentStatus === "PENDING" ? "Pay & track" : "Track order"} /> →
+             </Link>
+           </div>
+         </li>
+       ))}
+     </ul>
+   )}
   </section>
   </>}
 
 
 
+  <CustomerHighlights key={mode} mode={mode}/>
   {!discovery.hasDeliveryPin&&<CustomerDeliveryPin/>}
   <KitchenDiscovery initialQuery={query} key={JSON.stringify([mode,query])} initialMode={mode} kitchens={discovery.kitchens} sampleKitchens={sampleCustomerKitchens()} hasDeliveryPin={discovery.hasDeliveryPin} deliveryArea={discovery.deliveryArea} available={discovery.available}/>
   <PilotCatalogSection compact/>
