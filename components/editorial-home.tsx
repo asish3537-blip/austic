@@ -19,7 +19,7 @@ const mealWays=[
  {image:"/assets/paustik-homemade-poster-v2.webp",tag:"Find your flavour",name:"Homemade products",copy:"Homemade sattu, sweets, pickles and more, from Mother Kitchens near your saved delivery address.",cta:"Homemade products",href:"/customer/marketplace"},
 ];
 export function EditorialHome(){return <main className="editorial-home">
- <div className="home-opening"><HeroFoodVideo showControl={false}/><section className="eh-hero eh-container" aria-label="Paustik for customers, kitchens and delivery partners">
+ <div className="home-opening"><HeroFoodVideo/><section className="eh-hero eh-container" aria-label="Paustik for customers, kitchens and delivery partners">
   <HomeRoleCarousel/>
 
  </section>

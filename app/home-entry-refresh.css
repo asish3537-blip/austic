@@ -181,3 +181,59 @@ body:has(.editorial-home) .home-opening .eh-hero{min-height:0!important;height:a
 .local-delivery-steps li:nth-child(3) {
   --card-photo: url("/assets/paustik-local-delivery-poster-v1.png");
 }
+
+/* The opening video continues behind both panes of the foldable preview. */
+.home-opening .duo-device {
+  background: #21392d58;
+  border-color: #1e352beb;
+}
+
+.home-opening .duo-screens {
+  background: transparent;
+}
+
+.home-opening .duo-menu-screen {
+  background: linear-gradient(155deg, #f3f8e9c7, #fff4e4a3);
+  color: #26382d;
+}
+
+.home-opening .duo-detail-screen {
+  background: #fffaf0d6;
+}
+
+.home-opening .duo-menu-screen :is(.duo-intro, small) {
+  color: #293b30;
+}
+
+.home-opening .duo-menu-screen .duo-menu-hint {
+  color: #862020 !important;
+}
+
+.home-opening .duo-app-grid button {
+  background: linear-gradient(155deg, #fffdf7f7, #fcfff2d9);
+  border-color: #fcfff5dc;
+  box-shadow: 0 5px 15px #203a2b30, inset 0 1px 0 #ffffffed;
+  color: #183d2e;
+}
+
+.home-opening .duo-app-grid button:hover {
+  box-shadow: 0 9px 20px #203a2b50, inset 0 1px 0 #ffffffed;
+}
+
+.home-opening .duo-app-grid button[aria-pressed="true"] {
+  background: #e4f5e4f5;
+  border-color: #42865b;
+  box-shadow: 0 0 0 2px #245d44, 0 7px 16px #203a2b3d;
+}
+
+.home-opening > .hero-video-toggle,
+.paustik-auth-scene > .hero-video-toggle {
+  inset: auto 16px 12px auto;
+  background: #19392ff0;
+  width: 44px;
+  min-height: 44px;
+}
+
+.home-opening > .hero-video-toggle {
+  inset: 12px 16px auto auto;
+}
