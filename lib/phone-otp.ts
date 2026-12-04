@@ -1,5 +1,5 @@
 import { normalizePhoneNumber } from "@/lib/phone-number";
-import { checkMetaWhatsappOtp, isMetaWhatsappOtpConfigured, sendMetaWhatsappOtp, type PhoneOtpPurpose } from "@/lib/meta-whatsapp-otp";
+import { checkMetaWhatsappOtp, isMetaWhatsappOtpConfigured, isMetaWhatsappTestMode, sendMetaWhatsappOtp, type PhoneOtpPurpose } from "@/lib/meta-whatsapp-otp";
 import { isLocalAuthMode } from "@/lib/local-auth-mode";
 import { isDemoAuthEnabled } from "@/lib/demo-auth";
 
@@ -44,9 +44,11 @@ export function isPhoneOtpConfigured(channel?: PhoneOtpChannel) {
   return isMetaWhatsappOtpConfigured() || sms;
 }
 
-export function phoneOtpChannels(): PhoneOtpChannel[] {
+export function phoneOtpChannels(showWhatsappTest = false): PhoneOtpChannel[] {
   if (isLocalAuthMode() || isDemoAuthEnabled()) return ["whatsapp", "sms"];
-  return (["whatsapp", "sms"] as const).filter((channel) => isPhoneOtpConfigured(channel));
+  return (["whatsapp", "sms"] as const).filter((channel) =>
+    isPhoneOtpConfigured(channel) && (channel !== "whatsapp" || showWhatsappTest || !isMetaWhatsappTestMode()),
+  );
 }
 
 export async function sendPhoneOtp(phone: string, channel: PhoneOtpChannel = "sms", purpose: PhoneOtpPurpose = "login") {

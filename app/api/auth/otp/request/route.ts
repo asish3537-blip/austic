@@ -8,6 +8,7 @@ import { isLocalAuthMode } from "@/lib/local-auth-mode";
 import { isEmailConfigured } from "@/lib/email";
 import { attachDemoOtpCookie, createDemoOtp, isDemoAuthEnabled } from "@/lib/demo-auth";
 import { AdminAuthError, reserveAdminAttempt } from "@/lib/admin-authenticator";
+import { canUseMetaWhatsappPhone } from "@/lib/meta-whatsapp-otp";
 
 export const runtime = "nodejs";
 
@@ -32,6 +33,9 @@ export async function POST(request: Request) {
   }
   const phone = normalizePhoneNumber(parsed.data.phone);
   if (!phone) return NextResponse.json({ error: "Enter a valid phone number with your country code. Indian numbers can use 10 digits or +91." }, { status: 400 });
+  if (!localAuth && !demoAuth && parsed.data.channel === "whatsapp" && !canUseMetaWhatsappPhone(phone)) {
+    return NextResponse.json({ error: "This WhatsApp trial is available only to the approved test number." }, { status: 403 });
+  }
 
   if (localAuth) {
     try {
