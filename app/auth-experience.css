@@ -36,7 +36,7 @@ body:has(.paustik-auth-scene)::before {
   pointer-events: none;
 }
 
-.paustik-auth-scene .auth-panel {
+.simple-auth.paustik-auth-scene .auth-panel.account-phone {
   position: relative;
   z-index: 1;
   width: min(100%, 620px);
@@ -108,7 +108,7 @@ body:has(.paustik-auth-scene)::before {
     padding: 14px 12px max(68px, env(safe-area-inset-bottom));
   }
 
-  .paustik-auth-scene .auth-panel {
+  .simple-auth.paustik-auth-scene .auth-panel.account-phone {
     border-width: 5px;
     border-radius: 27px;
     padding: 24px 18px;
