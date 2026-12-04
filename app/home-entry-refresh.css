@@ -184,11 +184,13 @@ body:has(.editorial-home) .home-opening .eh-hero{min-height:0!important;height:a
 
 /* The opening video continues behind both panes of the foldable preview. */
 .home-opening .duo-device {
+  max-width: 980px;
   background: #21392d58;
   border-color: #1e352beb;
 }
 
 .home-opening .duo-screens {
+  min-height: 550px;
   background: transparent;
 }
 
@@ -236,4 +238,16 @@ body:has(.editorial-home) .home-opening .eh-hero{min-height:0!important;height:a
 
 .home-opening > .hero-video-toggle {
   inset: 12px 16px auto auto;
+}
+
+@media (max-width: 720px) {
+  .home-opening .duo-screens {
+    min-height: 0;
+  }
+
+  .home-opening .duo-app-grid button {
+    grid-template-rows: 36px minmax(28px, auto);
+    min-height: 88px;
+    row-gap: 4px;
+  }
 }
