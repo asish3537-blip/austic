@@ -1,0 +1,56 @@
+.workspace-video-scene {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+}
+
+.workspace-video-scene .workspace-video-media > .hero-food-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: #dbe8d9;
+}
+
+/* A light wash keeps existing order and menu text readable over every clip. */
+.workspace-video-scene .workspace-video-media > .hero-food-backdrop::after {
+  content: "";
+  background: linear-gradient(145deg, #eff7e7a8, #fff8e8b5);
+}
+
+.workspace-video-scene .workspace-video-media > .hero-video-toggle {
+  position: fixed;
+  inset: auto auto 16px max(14px, env(safe-area-inset-left));
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  justify-content: center;
+  z-index: 6;
+  background: #1a4135f2;
+  border-color: #fffdf3;
+  box-shadow: 0 4px 12px #102f2666;
+  color: #fffdf3;
+}
+
+.workspace-video-scene .workspace-video-media > .hero-video-toggle:focus-visible {
+  outline: 2px solid #204c3b;
+  outline-offset: 2px;
+}
+
+@media (max-width: 1023px) {
+  .workspace-video-scene .workspace-video-media > .hero-video-toggle {
+    bottom: calc(100px + env(safe-area-inset-bottom));
+  }
+
+  /* Reserve the lower corners for the meal checkout toolbar when it is shown. */
+  .workspace-video-scene:has(.kitchen-plan-mobile-review) .workspace-video-media > .hero-video-toggle {
+    bottom: calc(170px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-video-scene .workspace-video-media video {
+    display: none;
+  }
+}
