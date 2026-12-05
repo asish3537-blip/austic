@@ -48,6 +48,9 @@
 
 /* The footer is in page flow. Only its lower edge needs room for mobile navigation. */
 body:has(.workspace-video-scene) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
   padding-bottom: 0;
 }
 
@@ -57,6 +60,7 @@ body:has(.workspace-video-scene) {
 }
 
 body:has(.workspace-video-scene) > .paustik-footer.footer-refined {
+  flex: 1 0 auto;
   padding-bottom: 24px;
 }
 
