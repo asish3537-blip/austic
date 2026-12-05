@@ -1,12 +1,19 @@
 .workspace-video-scene {
   position: relative;
   isolation: isolate;
-  min-height: 100svh;
+}
+
+/* Let short workspaces end at their content and keep tall ones covered as they scroll. */
+.workspace-video-scene .workspace-video-media {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
 .workspace-video-scene .workspace-video-media > .hero-food-backdrop {
-  position: fixed;
-  inset: 0;
+  position: sticky;
+  inset: 0 auto auto;
+  height: min(100%, 100svh);
   z-index: -1;
   pointer-events: none;
   background: #dbe8d9;
@@ -26,6 +33,7 @@
   min-height: 44px;
   padding: 0;
   justify-content: center;
+  pointer-events: auto;
   z-index: 6;
   background: #1a4135f2;
   border-color: #fffdf3;
@@ -38,7 +46,25 @@
   outline-offset: 2px;
 }
 
+/* The footer is in page flow. Only its lower edge needs room for mobile navigation. */
+body:has(.workspace-video-scene) {
+  padding-bottom: 0;
+}
+
+.workspace-video-scene .dashboard-shell {
+  min-height: 0;
+  padding-bottom: 24px;
+}
+
+body:has(.workspace-video-scene) > .paustik-footer.footer-refined {
+  padding-bottom: 24px;
+}
+
 @media (max-width: 1023px) {
+  body:has(.workspace-video-scene) > .paustik-footer.footer-refined {
+    padding-bottom: calc(104px + env(safe-area-inset-bottom));
+  }
+
   .workspace-video-scene .workspace-video-media > .hero-video-toggle {
     bottom: calc(100px + env(safe-area-inset-bottom));
   }
