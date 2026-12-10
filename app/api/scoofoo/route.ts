@@ -1,3 +1,4 @@
+import { ASAP_CARRYING_STATES } from "@/lib/asap-rules";
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -117,6 +118,7 @@ export async function POST(request:Request){
     const courier=await tx.deliveryAgentProfile.findUnique({where:{id:x.courierId},include:{user:true}});
     if(!courier||courier.verificationStatus!=="APPROVED"||courier.user.status!=="ACTIVE")throw new ScoofooError("Choose an approved active courier.");
     if(await tx.delivery.count({where:{agentId:courier.id,status:{notIn:["DELIVERED","FAILED","CANCELLED"]}}}))throw new ScoofooError("This courier has an active Paustik delivery. Use a dedicated available school courier.");
+    if (await tx.asapShipment.count({where:{courierId:courier.id,status:{in:ASAP_CARRYING_STATES}}})) throw new ScoofooError("Choose a courier without an active ASAP shipment.");
     const other=await tx.scoofooBooking.findMany({where:{courierId:courier.id,id:{not:b.id},status:{in:["CONFIRMED","READY","PICKED_UP","AT_SCHOOL","EXCEPTION"]}}});
     if(other.some(o=>o.schoolId!==b.schoolId||o.serviceDate!==b.serviceDate))throw new ScoofooError("School batches must serve one school on one day.");
     if(other.some(o=>["PICKED_UP","AT_SCHOOL","EXCEPTION"].includes(o.status))||other.length>=3||other.reduce((n,o)=>n+o.boxCount,0)+b.boxCount>courier.mealCapacity)throw new ScoofooError("A school batch can contain up to three home pickups within the courier's carrying capacity; assign it before collections start and resolve any return exceptions.");
