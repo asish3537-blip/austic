@@ -3,8 +3,19 @@ import { NextResponse } from "next/server";
 import { expireOverdueOrders } from "@/lib/overdue-orders";
 import { flagLateSchoolTiffins } from "@/lib/scoofoo";
 import { prisma } from "@/lib/prisma";
+import { receiveWhatsappSupportWebhook, verifyWhatsappSupportWebhook } from "@/lib/whatsapp-support-webhook";
+
+function isWhatsappWebhook(request: Request) {
+  return new URL(request.url).searchParams.get("handler") === "whatsapp-support";
+}
+
+export async function POST(request: Request) {
+  if (isWhatsappWebhook(request)) return receiveWhatsappSupportWebhook(request);
+  return new Response(null, {status:405,headers:{Allow:"GET"}});
+}
 
 export async function GET(request: Request) {
+  if (isWhatsappWebhook(request)) return verifyWhatsappSupportWebhook(request);
   const expected = process.env.CRON_SECRET;
   if (!expected) return NextResponse.json({ error: "Scheduled cleanup needs CRON_SECRET." }, { status: 503 });
   const actual = request.headers.get("authorization") ?? "";
