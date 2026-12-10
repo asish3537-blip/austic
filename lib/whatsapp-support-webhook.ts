@@ -3,8 +3,6 @@ import {z} from "zod";
 import {prisma} from "@/lib/prisma";
 import {whatsappSupportReply} from "@/lib/whatsapp-support-replies";
 
-export const runtime = "nodejs";
-export const maxDuration = 20;
 const maxBytes = 256 * 1024;
 const textMessage = z.object({
   id:z.string().min(8).max(256), from:z.string().regex(/^\d{7,15}$/),
@@ -42,7 +40,7 @@ function config() {
   return {appSecret,verifyToken,accessToken,phone,waba,version};
 }
 
-export function GET(request: Request) {
+export function verifyWhatsappSupportWebhook(request: Request) {
   const settings=config();
   if (!settings) return respond("Unavailable",404);
   const query=new URL(request.url).searchParams;
@@ -66,7 +64,7 @@ async function rawBody(request: Request) {
   }
 }
 
-export async function POST(request: Request) {
+export async function receiveWhatsappSupportWebhook(request: Request) {
   const settings=config();
   if (!settings) return respond("Unavailable",404);
   const signature=request.headers.get("x-hub-signature-256")??"";
