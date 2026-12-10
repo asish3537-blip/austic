@@ -1367,3 +1367,12 @@ model AsapShipment {
   @@map("asap_shipments")
   @@schema("paustik_marketplace")
 }
+
+model WhatsappSupportReceipt {
+  messageHash String   @id @map("message_hash")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([createdAt])
+  @@map("whatsapp_support_receipts")
+  @@schema("paustik_marketplace")
+}
