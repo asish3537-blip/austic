@@ -6,7 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { receiveWhatsappSupportWebhook, verifyWhatsappSupportWebhook } from "@/lib/whatsapp-support-webhook";
 
 function isWhatsappWebhook(request: Request) {
-  return new URL(request.url).searchParams.get("handler") === "whatsapp-support";
+  const url = new URL(request.url);
+  return url.pathname === "/api/whatsapp/support" || url.searchParams.get("handler") === "whatsapp-support";
 }
 
 export async function POST(request: Request) {
