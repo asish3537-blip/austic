@@ -1,0 +1,155 @@
+"use client";
+
+import Link from "next/link";
+import {useCallback, useEffect, useRef, useState, type FormEvent} from "react";
+import {incomeMoney} from "@/lib/earnings-estimates";
+import {ASAP_INITIAL_RUPEES, ASAP_MAX_RUPEES, asapParcelFits} from "@/lib/asap-rules";
+
+type Shipment = {
+  id: string; version: number; status: string; offerEndsAt: string; category: string;
+  pickup: string; dropoff: string; distanceMeters: number; payoutRupees: number; grams: number; sizeCm: number[];
+  description?: string; pickupCode?: string; deliveryCode?: string; pickupNavigation?: string; dropoffNavigation?: string;
+};
+type Address = {id: string; label: string; locality: string; city: string};
+type Dispatch = {shipments?: Shipment[]; available?: Shipment[]; assigned?: Shipment[]; addresses?: Address[]};
+const statusLabel: Record<string,string> = {
+  OFFERED:"Waiting for a rider", UNCLAIMED:"No rider accepted", ACCEPTED:"Rider accepted",
+  PICKED_UP:"Picked up", DELIVERED:"Delivered", CANCELLED:"Cancelled"
+};
+
+export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
+  const [data,setData] = useState<Dispatch>({});
+  const [error,setError] = useState("");
+  const [busy,setBusy] = useState(false);
+  const [sound,setSound] = useState(false);
+  const audio = useRef<AudioContext|null>(null);
+  const refreshing = useRef(false);
+  const rider = mode === "courier";
+  const refresh = useCallback(async () => {
+    if (refreshing.current) return;
+    refreshing.current = true;
+    try {
+      const response = await fetch("/api/asap",{cache:"no-store"});
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      setData(result);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not load ASAP deliveries.");
+    } finally { refreshing.current = false; }
+  }, []);
+  useEffect(() => {
+    const first = setTimeout(() => void refresh(),0);
+    const timer = setInterval(() => { if (!document.hidden) void refresh(); },rider ? 5000 : 10000);
+    return () => {clearTimeout(first);clearInterval(timer);};
+  }, [refresh,rider]);
+  useEffect(() => () => { if (audio.current) void audio.current.close(); }, []);
+  const [offerId, offerVersion, offerDeadline] = [data.available?.[0]?.id, data.available?.[0]?.version, data.available?.[0]?.offerEndsAt];
+  useEffect(() => {
+    if (!sound || !offerId || !offerDeadline || !audio.current) return;
+    const context = audio.current;
+    let playing: OscillatorNode | null = null;
+    const ring = () => {
+      if (context.state !== "running" || Date.now() >= new Date(offerDeadline).getTime()) return;
+      const t = context.currentTime;
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.frequency.setValueAtTime(750,t);
+      oscillator.frequency.setValueAtTime(950,t+.2);
+      gain.gain.setValueAtTime(.14,t);
+      gain.gain.exponentialRampToValueAtTime(.001,t+.37);
+      oscillator.connect(gain).connect(context.destination);
+      oscillator.onended = () => {oscillator.disconnect();gain.disconnect();if(playing===oscillator)playing=null;};
+      playing=oscillator;
+      oscillator.start();
+      oscillator.stop(t+.4);
+    };
+    ring();
+    const timer=setInterval(ring,2300);
+    return () => {clearInterval(timer);playing?.stop();};
+  },[sound,offerId,offerVersion,offerDeadline]);
+
+  async function save(body: Record<string,unknown>) {
+    setBusy(true);setError("");
+    try {
+      const response=await fetch("/api/asap",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+      const result=await response.json();
+      if (!response.ok) throw new Error(result.error);
+      await refresh();
+      return true;
+    } catch(cause) {
+      setError(cause instanceof Error ? cause.message : "Could not update ASAP delivery.");
+      return false;
+    } finally {setBusy(false);}
+  }
+
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form=event.currentTarget;
+    const f=new FormData(form);
+    const sizeCm=["length","width","height"].map(key=>Number(f.get(key)));
+    const grams=Math.round(Number(f.get("kg"))*1000);
+    if (!asapParcelFits(sizeCm,grams)) {
+      setError("This package exceeds 30 × 25 × 20 cm or 5 kg. Use a larger vehicle service.");
+      return;
+    }
+    if (await save({action:"create",pickupAddressId:f.get("pickup"),dropoff:f.get("dropoff"),dropoffArea:f.get("area"),
+      latitude:Number(f.get("latitude")),longitude:Number(f.get("longitude")),category:f.get("category"),
+      description:f.get("description"),sizeCm,grams,packed:f.get("packed")==="on",cashAtPickup:f.get("cash")==="on"})) form.reset();
+  }
+
+  const rows=rider ? [...(data.available??[]),...(data.assigned??[])] : data.shipments??[];
+  return <section id="asap-deliveries" className="sf-workspace">
+    {rider&&<><h2>ASAP local delivery</h2><button className="button button-quiet" type="button" aria-pressed={sound} onClick={async()=>{
+      if(sound){setSound(false);return;}
+      try {audio.current??=new AudioContext();await audio.current.resume();setSound(true);}
+      catch {setError("Offer sound is unavailable in this browser.");}
+    }}>{sound?"Mute ASAP offers":"Enable ASAP offer ringing"}</button></>}
+    {error&&<p role="alert" className="sf-error">{error}</p>}
+    {mode==="sender"&&data.addresses&&(!data.addresses.length
+      ? <p><Link href="/account/settings#delivery-address">Save a pickup address with a map pin</Link> to start.</p>
+      : <details className="sf-card" open={!rows.some(row=>["OFFERED","UNCLAIMED","ACCEPTED","PICKED_UP"].includes(row.status))}>
+        <summary>New food or small-item delivery</summary>
+        <p>One sealed package up to 30 × 25 × 20 cm and 5 kg. Drop-off must be within 5 km straight line.</p>
+        <form className="workspace-form" onSubmit={send}>
+          <label>Pickup address<select name="pickup" required>{data.addresses.map(a=><option key={a.id} value={a.id}>{a.label} · {a.locality}, {a.city}</option>)}</select></label>
+          <label>Drop-off address<input name="dropoff" maxLength={240} minLength={8} required/></label>
+          <label>Drop-off locality and city<input name="area" maxLength={100} minLength={3} required/></label>
+          <label>Drop-off latitude<input name="latitude" type="number" step="any" min={-90} max={90} required/></label>
+          <label>Drop-off longitude<input name="longitude" type="number" step="any" min={-180} max={180} required/></label>
+          <label>Package type<select name="category"><option value="FOOD">Packed food</option><option value="SMALL_ITEM">Small everyday item</option></select></label>
+          <label>Package contents<input name="description" maxLength={140} minLength={3} required/></label>
+          {["Length","Width","Height"].map(field=><label key={field}>{field} (cm)<input name={field.toLowerCase()} type="number" min={1} max={30} required/></label>)}
+          <label>Weight (kg)<input name="kg" type="number" min={.001} max={5} step=".001" required/></label>
+          <label><input type="checkbox" name="packed" required/> The package is sealed and contains no hazardous, fragile or restricted items.</label>
+          <label><input type="checkbox" name="cash" required/> I agree to pay the rider {incomeMoney(ASAP_INITIAL_RUPEES)} in cash at pickup.</label>
+          <button className="button" disabled={busy}>Request delivery</button>
+        </form>
+      </details>)}
+    <div aria-live="polite">{!rows.length&&<p>{rider?"No ASAP offers or assigned packages.":"No ASAP delivery requests."}</p>}
+    {rows.map(row=><article className="sf-card" key={row.id}>
+      <h3>{row.category==="FOOD"?"Packed food":"Small item"} · {statusLabel[row.status]??row.status}</h3>
+      <p>Pickup <strong>{row.pickup}</strong><br/>Drop-off <strong>{row.dropoff}</strong></p>
+      <p>{(row.distanceMeters/1000).toFixed(1)} km straight line · {row.sizeCm.join(" × ")} cm · {row.grams/1000} kg</p>
+      <p><strong>{incomeMoney(row.payoutRupees)}</strong> · Cash at pickup</p>
+      {row.pickupNavigation&&<p><a href={row.pickupNavigation}>Directions to pickup</a> · <a href={row.dropoffNavigation}>Directions to drop-off</a></p>}
+      {row.pickupCode&&<p>Pickup code <strong>{row.pickupCode}</strong> · Give this to the rider at handover.</p>}
+      {row.deliveryCode&&<p>Drop-off code <strong>{row.deliveryCode}</strong> · Share this privately with the recipient.</p>}
+      {rider&&row.status==="OFFERED"&&<div className="sf-actions">
+        <button className="button" disabled={busy} onClick={()=>void save({action:"accept",id:row.id,version:row.version})}>Accept delivery</button>
+        <button className="button button-quiet" disabled={busy} onClick={()=>void save({action:"decline",id:row.id,version:row.version})}>Decline</button>
+      </div>}
+      {rider&&["ACCEPTED","PICKED_UP"].includes(row.status)&&<form className="workspace-form" onSubmit={event=>{
+        event.preventDefault();const otp=new FormData(event.currentTarget).get("otp");
+        void save({action:row.status==="ACCEPTED"?"pickup":"deliver",id:row.id,version:row.version,otp});
+      }}><label>{row.status==="ACCEPTED"?"Sender’s pickup code":"Recipient’s drop-off code"}<input name="otp" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required/></label>
+        <button className="button" disabled={busy}>{row.status==="ACCEPTED"?"Confirm pickup":"Confirm delivery"}</button></form>}
+      {mode==="sender"&&row.status==="UNCLAIMED"&&<form className="workspace-form" onSubmit={event=>{
+        event.preventDefault();const extra=Number(new FormData(event.currentTarget).get("extra"));
+        if(window.confirm(`Offer ${incomeMoney(row.payoutRupees+extra)} total, payable in cash at pickup?`))void save({action:"reoffer",id:row.id,version:row.version,extra});
+      }}><label>Extra rider pay (₹)<input name="extra" type="number" min={0} max={ASAP_MAX_RUPEES-row.payoutRupees} defaultValue={0} required/></label>
+        <button className="button" disabled={busy}>Review and send new offer</button></form>}
+      {!rider&&["OFFERED","UNCLAIMED","ACCEPTED"].includes(row.status)&&<button className="button button-quiet" disabled={busy}
+        onClick={()=>{if(window.confirm("Cancel this request before pickup?"))void save({action:"cancel",id:row.id,version:row.version});}}>Cancel request</button>}
+    </article>)}</div>
+  </section>;
+}

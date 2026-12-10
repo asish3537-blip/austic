@@ -1,0 +1,248 @@
+import { randomUUID } from "node:crypto";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import type { AsapShipment, Prisma } from "@/app/generated/prisma/client";
+import { getCurrentUser } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { rejectCrossOrigin, serviceUnavailable } from "@/lib/http";
+import { lockCourier } from "@/lib/delivery-batches";
+import { courierCovers } from "@/lib/courier-area";
+import { deliveryHandoverCode, matchesHandoverCode, newHandoverNonce } from "@/lib/delivery-handover";
+import { ACTIVE_DELIVERY_STATES } from "@/lib/dispatch-rules";
+import { distanceMeters } from "@/lib/marketplace-rules";
+import { indiaSchoolDate } from "@/lib/scoofoo-rules";
+import { scheduleEntityPush } from "@/lib/web-push";
+import {
+  ASAP_CARRYING_STATES, ASAP_INITIAL_RUPEES, ASAP_MAX_METERS, ASAP_MAX_RUPEES,
+  ASAP_OFFER_MS, asapParcelFits, asapVehicleAllowed
+} from "@/lib/asap-rules";
+
+const create = z.object({
+  action: z.literal("create"),
+  pickupAddressId: z.uuid(),
+  dropoff: z.string().trim().min(8).max(240),
+  dropoffArea: z.string().trim().min(3).max(100),
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+  category: z.enum(["FOOD", "SMALL_ITEM"]),
+  description: z.string().trim().min(3).max(140),
+  sizeCm: z.tuple([z.number().int(), z.number().int(), z.number().int()]),
+  grams: z.number().int(),
+  packed: z.literal(true),
+  cashAtPickup: z.literal(true)
+});
+const change = z.object({
+  action: z.enum(["accept", "decline", "pickup", "deliver", "cancel", "reoffer"]),
+  id: z.uuid(), version: z.number().int().positive(),
+  extra: z.number().int().min(0).max(250).optional(),
+  otp: z.string().regex(/^\d{6}$/).optional()
+});
+class AsapError extends Error {
+  constructor(message: string, public status = 409) { super(message); }
+}
+const reply = (data: unknown, status = 200) =>
+  NextResponse.json(data, { status, headers: {"Cache-Control": "private, no-store"} });
+const senderRole = (role: string) => role === "CUSTOMER" || role === "MOTHER";
+const handoverId = (id: string, action: string) => `asap:${id}:${action}`;
+const approvedAgent = (userId: string) => prisma.deliveryAgentProfile.findFirst({
+  where: {userId, verificationStatus: "APPROVED", user: {status: "ACTIVE"}}
+});
+const pickupPin = (shipment: AsapShipment) =>
+  ({city: "", latitude: shipment.pickupLatitude, longitude: shipment.pickupLongitude});
+
+async function courierBusy(db: Prisma.TransactionClient, agentId: string) {
+  const [meal, school, local] = await Promise.all([
+    db.delivery.findFirst({where: {agentId, status: {in: [...ACTIVE_DELIVERY_STATES]}}, select:{id:true}}),
+    db.scoofooBooking.findFirst({where: {courierId: agentId, serviceDate: {lte: indiaSchoolDate()},
+      status: {in: ["CONFIRMED", "READY", "PICKED_UP", "AT_SCHOOL", "EXCEPTION"]}}, select:{id:true}}),
+    db.asapShipment.findFirst({where: {courierId: agentId, status: {in: ASAP_CARRYING_STATES}}, select:{id:true}})
+  ]);
+  return Boolean(meal || school || local);
+}
+
+function project(row: AsapShipment, access: "owner" | "offer" | "courier" | "admin") {
+  const open = row.status === "OFFERED" && row.offerEndsAt.getTime() > Date.now();
+  const privateRoute = access !== "offer";
+  return {
+    id: row.id, version: row.version, status: row.status === "OFFERED" && !open ? "UNCLAIMED" : row.status,
+    offerEndsAt: row.offerEndsAt, category: row.category, sizeCm: row.sizeCm, grams: row.grams,
+    distanceMeters: row.distanceMeters, payoutRupees: row.payoutRupees,
+    pickup: privateRoute ? row.pickup : row.pickupArea,
+    dropoff: privateRoute ? row.dropoff : row.dropoffArea,
+    ...(privateRoute && {description: row.description}),
+    ...(access === "courier" && {
+      pickupNavigation: `https://www.google.com/maps/dir/?api=1&destination=${row.pickupLatitude},${row.pickupLongitude}`,
+      dropoffNavigation: `https://www.google.com/maps/dir/?api=1&destination=${row.dropoffLatitude},${row.dropoffLongitude}`
+    }),
+    ...(access === "owner" && row.status === "ACCEPTED" && {
+      pickupCode: deliveryHandoverCode(handoverId(row.id, "pickup"), row.handoverNonce)
+    }),
+    ...(access === "owner" && row.status === "PICKED_UP" && {
+      deliveryCode: deliveryHandoverCode(handoverId(row.id, "deliver"), row.handoverNonce)
+    })
+  };
+}
+
+async function notifyOffer(tx: Prisma.TransactionClient, shipment: AsapShipment) {
+  const agents = await tx.deliveryAgentProfile.findMany({
+    where: {verificationStatus: "APPROVED", isAvailable: true, user: {status: "ACTIVE"},
+      vehicleType: {in:["Motorcycle", "Scooter", "Bike", "Motorbike"], mode: "insensitive"},
+      serviceLatitude: {not:null}, serviceLongitude:{not:null},
+      asapShipments:{none:{status:{in:ASAP_CARRYING_STATES}}},
+      deliveries:{none:{status:{in:[...ACTIVE_DELIVERY_STATES]}}}},
+    take: 100
+  });
+  const recipients = agents.filter(agent => courierCovers(agent, pickupPin(shipment)));
+  if (!recipients.length) return;
+  await tx.notification.createMany({data: recipients.map(agent => ({
+    userId: agent.userId, kind: "DELIVERY", entityId: shipment.id, title: "ASAP delivery offer",
+    body: "A nearby request is available. Open Paustik ASAP Delivery to review the offer."
+  }))});
+}
+
+export async function GET() {
+  const user = await getCurrentUser();
+  if (!user || user.status !== "ACTIVE") return reply({error:"Sign in with an active Paustik account."}, 401);
+  try {
+    if (senderRole(user.role)) {
+      const [rows, addresses] = await Promise.all([
+        prisma.asapShipment.findMany({where:{senderId:user.id}, orderBy:{createdAt:"desc"}, take:30}),
+        prisma.address.findMany({where:{userId:user.id, latitude:{not:null}, longitude:{not:null}},
+          select:{id:true, label:true, locality:true, city:true}, orderBy:{isDefault:"desc"}})
+      ]);
+      return reply({shipments:rows.map(row => project(row, "owner")), addresses});
+    }
+    if (user.role === "ADMIN") {
+      const rows = await prisma.asapShipment.findMany({orderBy:{createdAt:"desc"}, take:50});
+      return reply({shipments:rows.map(row => project(row,"admin"))});
+    }
+    if (user.role !== "DELIVERY_AGENT") return reply({error:"Account cannot access dispatch."},403);
+    const agent = await approvedAgent(user.id);
+    if (!agent) return reply({available:[], assigned:[]});
+    const assigned = await prisma.asapShipment.findMany({
+      where:{courierId:agent.id, status:{in:ASAP_CARRYING_STATES}}, orderBy:{createdAt:"desc"}
+    });
+    const available = agent.isAvailable && asapVehicleAllowed(agent.vehicleType) && !await courierBusy(prisma, agent.id)
+      ? await prisma.asapShipment.findMany({
+          where:{status:"OFFERED", offerEndsAt:{gt:new Date()}, senderId:{not:user.id},
+            NOT:{declinedBy:{has:agent.id}}},
+          orderBy:{offerEndsAt:"asc"}, take:150
+        }) : [];
+    return reply({
+      assigned: assigned.map(row => project(row,"courier")),
+      available:available.filter(row => courierCovers(agent,pickupPin(row))).map(row => project(row,"offer"))
+    });
+  } catch (error) {
+    console.error("ASAP dispatch read failed", error instanceof Error ? error.name : "Unknown error");
+    return serviceUnavailable();
+  }
+}
+
+export async function POST(request: Request) {
+  const blocked = rejectCrossOrigin(request);
+  if (blocked) return blocked;
+  const user = await getCurrentUser();
+  if (!user || user.status !== "ACTIVE") return reply({error:"Sign in with an active Paustik account."}, 401);
+  const parsed = z.discriminatedUnion("action", [create, change]).safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return reply({error:"Check the request details and try again."},400);
+  const input = parsed.data;
+  try {
+    if (input.action === "create") {
+      if (!senderRole(user.role)) throw new AsapError("Use a Paustik customer or kitchen account.",403);
+      if (!asapParcelFits(input.sizeCm,input.grams)) {
+        throw new AsapError("This package exceeds the scooter limit of 30 × 25 × 20 cm or 5 kg. Use a larger vehicle service.",400);
+      }
+      const result = await prisma.$transaction(async tx => {
+        await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"asap-sender:" + user.id},0))`;
+        const existing = await tx.asapShipment.findFirst({where:{senderId:user.id, status:{in:["OFFERED",...ASAP_CARRYING_STATES]}}});
+        if (existing) throw new AsapError("Complete, re-offer or cancel your existing ASAP request first.");
+        const address = await tx.address.findFirst({where:{id:input.pickupAddressId,userId:user.id}});
+        if (address?.latitude == null || address.longitude == null) throw new AsapError("Choose a saved pickup address with a map pin.",400);
+        const start = {latitude:Number(address.latitude),longitude:Number(address.longitude)};
+        const meters = Math.round(distanceMeters(start,input));
+        if (meters < 20 || meters > ASAP_MAX_METERS) throw new AsapError("Choose a different drop-off within 5 km straight-line distance.",400);
+        const row = await tx.asapShipment.create({data:{
+          id:randomUUID(), senderId:user.id,
+          pickup:[address.addressLine1,address.addressLine2,address.locality,address.city,address.pinCode].filter(Boolean).join(", "),
+          pickupArea:[address.locality,address.city].join(", "), dropoff:input.dropoff, dropoffArea:input.dropoffArea,
+          pickupLatitude:start.latitude,pickupLongitude:start.longitude,
+          dropoffLatitude:input.latitude,dropoffLongitude:input.longitude,
+          category:input.category,description:input.description,sizeCm:input.sizeCm,grams:input.grams,
+          distanceMeters:meters,payoutRupees:ASAP_INITIAL_RUPEES,
+          offerEndsAt:new Date(Date.now()+ASAP_OFFER_MS), handoverNonce:newHandoverNonce()
+        }});
+        await notifyOffer(tx,row);
+        return row;
+      });
+      scheduleEntityPush([result.id]);
+      return reply({id:result.id},201);
+    }
+    const agent = user.role === "DELIVERY_AGENT" ? await approvedAgent(user.id) : null;
+    const result = await prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"asap:" + input.id},0))`;
+      const row = await tx.asapShipment.findUnique({where:{id:input.id}});
+      if (!row) throw new AsapError("Request is unavailable.",404);
+      const action = input.action;
+      if (action === "reoffer" || action === "cancel") {
+        if (row.senderId !== user.id && !(action === "cancel" && user.role === "ADMIN")) throw new AsapError("Request is unavailable.",404);
+        if (row.version !== input.version) throw new AsapError("This offer changed. Refresh first.");
+        if (action === "cancel") {
+          if (!["OFFERED","ACCEPTED"].includes(row.status)) throw new AsapError("Cancel is only available before pickup.");
+          if (row.courierId) await lockCourier(tx,row.courierId);
+          await tx.asapShipment.update({where:{id:row.id},data:{status:"CANCELLED"}});
+          return {changed:true};
+        }
+        if (row.status !== "OFFERED" || row.offerEndsAt.getTime() > Date.now()) throw new AsapError("Wait for the current offer to expire.");
+        const payoutRupees = row.payoutRupees + (input.extra ?? 0);
+        if (payoutRupees > ASAP_MAX_RUPEES) throw new AsapError("The pilot payout cannot exceed ₹299.");
+        const renewed = await tx.asapShipment.update({where:{id:row.id},data:{
+          payoutRupees, version:{increment:1}, declinedBy:[], offerEndsAt:new Date(Date.now()+ASAP_OFFER_MS)
+        }});
+        await notifyOffer(tx,renewed);
+        return {changed:true, notify:row.id};
+      }
+      if (!agent) throw new AsapError("Approved Paustik courier access required.",403);
+      await lockCourier(tx,agent.id);
+      if (row.version !== input.version) throw new AsapError("This offer changed. Refresh first.");
+      if (action === "accept" || action === "decline") {
+        const currentAgent = await tx.deliveryAgentProfile.findFirst({
+          where:{id:agent.id, verificationStatus:"APPROVED", user:{status:"ACTIVE"}}
+        });
+        if (!currentAgent || !asapVehicleAllowed(currentAgent.vehicleType) ||
+            !courierCovers(currentAgent,pickupPin(row))) throw new AsapError("Go online with an eligible vehicle and coverage to respond.",403);
+        if (row.status !== "OFFERED" || row.offerEndsAt.getTime() <= Date.now() ||
+            row.declinedBy.includes(agent.id)) throw new AsapError("This offer is no longer available.");
+        if (action === "decline") {
+          await tx.asapShipment.update({where:{id:row.id},data:{declinedBy:{push:agent.id}}});
+          return {changed:true};
+        }
+        if (await courierBusy(tx,agent.id)) throw new AsapError("Finish your active route before accepting an ASAP package.");
+        await tx.asapShipment.update({where:{id:row.id},data:{status:"ACCEPTED",courierId:agent.id}});
+        return {changed:true};
+      }
+      if (row.courierId !== agent.id) throw new AsapError("Request is unavailable.",404);
+      const expected = action === "pickup" ? "ACCEPTED" : "PICKED_UP";
+      if (row.status !== expected) throw new AsapError("Complete the current delivery step first.");
+      if (row.lockedUntil && row.lockedUntil.getTime() > Date.now()) {
+        return {error:"Too many incorrect codes. Try again in 15 minutes.",status:429};
+      }
+      if (!matchesHandoverCode(handoverId(row.id,action),row.handoverNonce,input.otp ?? "")) {
+        const failedAttempts = row.lockedUntil ? 1 : row.failedAttempts + 1;
+        await tx.asapShipment.update({where:{id:row.id},data:{failedAttempts,lockedUntil:failedAttempts >= 5 ? new Date(Date.now()+900_000) : null}});
+        return {error:"Incorrect handover code.",status:failedAttempts >= 5 ? 429 : 400};
+      }
+      await tx.asapShipment.update({where:{id:row.id},data:{
+        status:action === "pickup" ? "PICKED_UP" : "DELIVERED",failedAttempts:0,lockedUntil:null
+      }});
+      if (action === "deliver") await tx.deliveryAgentProfile.update({where:{id:agent.id},data:{completedDeliveries:{increment:1}}});
+      return {changed:true};
+    });
+    if (result.error) return reply({error:result.error},result.status);
+    if (result.notify) scheduleEntityPush([result.notify]);
+    return reply({changed:true});
+  } catch (error) {
+    if (error instanceof AsapError) return reply({error:error.message},error.status);
+    console.error("ASAP dispatch update failed", error instanceof Error ? error.name : "Unknown error");
+    return serviceUnavailable();
+  }
+}

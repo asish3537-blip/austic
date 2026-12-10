@@ -8,7 +8,7 @@ import { UiText,useUiLanguage } from "@/components/ui-language";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type DeliveryJob = {
-  estimatedPay:number;routeDistanceKm:number|null;alertAt:string;isUpcoming?:boolean;
+  service?:string;estimatedPay:number;routeDistanceKm:number|null;alertAt:string;isUpcoming?:boolean;
   deliveryId: string; orderId: string; orderNumber: string; deliveryStatus: string; orderStatus: string;
   trackingReference: string | null; pickup: string; dropoff: string; items: string[]; scheduledFor: string;
   pickupPinned: boolean; dropoffPinned: boolean; isSharingLocation: boolean;
@@ -256,7 +256,7 @@ export function DeliveryWorkspace() {
       <span className="eyebrow"><UiText text={offer.isUpcoming?"New nearby order":"Ready for pickup"}/></span>
       <h2 id="delivery-offer-title"><UiText text={offer.isUpcoming?"An upcoming delivery nearby":"New delivery request"}/></h2>
       <strong className="offer-pay">{incomeMoney(offer.estimatedPay)}<small><UiText text="estimated courier pay"/></small></strong>
-      <p>{offer.pickup}</p><small><UiText text="Drop-off area:"/>{offer.dropoff}</small>
+      {offer.service&&<p>{offer.service}</p>}<p>{offer.pickup}</p><small><UiText text="Drop-off area:"/>{offer.dropoff}</small>
       <p>{new Date(offer.scheduledFor).toLocaleString(language==="or"?"or-IN":language==="hi"?"hi-IN":"en-IN",{timeZone:"Asia/Kolkata"})} <UiText text="IST"/></p>
       <small>{offer.routeDistanceKm===null?copy("Distance not available","दूरी उपलब्ध नहीं","ଦୂରତା ଉପଲବ୍ଧ ନାହିଁ"):offer.routeDistanceKm.toFixed(1)+copy(" km straight-line estimate"," किमी सीधी दूरी का अनुमान"," କିମି ସିଧା ଦୂରତା ଆକଳନ")}<UiText text=". Final route and settlement can differ."/></small>
       {offer.isUpcoming&&<p><UiText text="The kitchen is confirming or preparing this order. You can accept once it is ready."/></p>}

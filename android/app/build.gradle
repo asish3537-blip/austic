@@ -6,10 +6,12 @@ android {
     buildFeatures { buildConfig true }
     defaultConfig {
         applicationId 'in.paustik.mobile'
+        manifestPlaceholders = [appLabel: 'Paustik']
         minSdk 24
         targetSdk 36
         versionCode 21
         versionName '2.0.4'
+        buildConfigField 'boolean', 'RIDER_ONLY', 'false'
     }
     signingConfigs {
         release {
@@ -35,6 +37,14 @@ android {
             applicationIdSuffix '.debug'
             versionNameSuffix '-fullscreen'
             buildConfigField 'String', 'API_BASE_URL', '"https://paustik.in"'
+        }
+        riderTest {
+            initWith debug
+            applicationIdSuffix '.asap.test'
+            versionNameSuffix '-asap-test'
+            buildConfigField 'boolean', 'RIDER_ONLY', 'true'
+            matchingFallbacks = ['debug']
+            manifestPlaceholders = [appLabel: 'Paustik ASAP Delivery']
         }
         website {
             initWith release

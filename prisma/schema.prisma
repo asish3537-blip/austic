@@ -284,6 +284,7 @@ model PhoneOtpChallenge {
 }
 
 model User {
+  asapShipments AsapShipment[]
   googleSubject String? @unique @map("google_subject")
   emailLoginCodes EmailLoginCode[]
   avatarImage String? @map("avatar_image") @db.Text
@@ -372,6 +373,7 @@ model MotherProfile {
 }
 
 model DeliveryAgentProfile {
+  asapShipments AsapShipment[]
   mealCapacity Int @default(6) @map("meal_capacity")
   serviceCity String? @map("service_city")
   serviceLatitude Decimal? @map("service_latitude") @db.Decimal(10,7)
@@ -1326,5 +1328,42 @@ model PilotOrder {
   @@unique([workspaceId,requestKey])
   @@index([workspaceId,createdAt])
   @@map("pilot_orders")
+  @@schema("paustik_marketplace")
+}
+
+model AsapShipment {
+  id               String                @id @default(uuid()) @db.Uuid
+  senderId         String                @map("sender_id") @db.Uuid
+  courierId        String?               @map("courier_id") @db.Uuid
+  pickup           String
+  dropoff          String
+  pickupArea       String                @map("pickup_area")
+  dropoffArea      String                @map("dropoff_area")
+  pickupLatitude   Float                 @map("pickup_latitude")
+  pickupLongitude  Float                 @map("pickup_longitude")
+  dropoffLatitude  Float                 @map("dropoff_latitude")
+  dropoffLongitude Float                 @map("dropoff_longitude")
+  category         String
+  description      String
+  sizeCm           Int[]                 @map("size_cm")
+  grams            Int
+  distanceMeters   Int                   @map("distance_meters")
+  payoutRupees     Int                   @map("payout_rupees")
+  version          Int                   @default(1)
+  status           String                @default("OFFERED")
+  declinedBy       String[]              @default([]) @map("declined_by") @db.Uuid
+  offerEndsAt      DateTime              @map("offer_ends_at") @db.Timestamptz(6)
+  handoverNonce    String                @map("handover_nonce")
+  failedAttempts   Int                   @default(0) @map("failed_attempts")
+  lockedUntil      DateTime?             @map("locked_until") @db.Timestamptz(6)
+  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  sender           User                  @relation(fields: [senderId], references: [id], onDelete: Restrict)
+  courier          DeliveryAgentProfile? @relation(fields: [courierId], references: [id], onDelete: Restrict)
+
+  @@index([senderId, createdAt])
+  @@index([courierId, status])
+  @@index([status, offerEndsAt])
+  @@map("asap_shipments")
   @@schema("paustik_marketplace")
 }

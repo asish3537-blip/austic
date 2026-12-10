@@ -1,3 +1,4 @@
+import { ASAP_CARRYING_STATES } from "@/lib/asap-rules";
 import type { Prisma } from "@/app/generated/prisma/client";
 import { ACTIVE_DELIVERY_STATES, batchProblem, type DeliveryStop, type DispatchSettings } from "@/lib/dispatch-rules";
 import { indiaSchoolDate } from "@/lib/scoofoo-rules";
@@ -16,6 +17,7 @@ export async function lockCourier(tx: Prisma.TransactionClient, agentId: string)
 }
 
 export async function assertBatchCapacity(tx: Prisma.TransactionClient, agentId: string, candidates: { id: string; order: OrderStop }[], capacity: number, policy: DispatchSettings) {
+  if (await tx.asapShipment.count({where:{courierId:agentId,status:{in:ASAP_CARRYING_STATES}}})) throw new DispatchError("Finish your active ASAP shipment first.");
   if(await tx.scoofooBooking.count({where:{courierId:agentId,serviceDate:{lte:indiaSchoolDate()},status:{in:["CONFIRMED","READY","PICKED_UP","AT_SCHOOL","EXCEPTION"]}}}))throw new DispatchError("Complete your dedicated ScooFoo school route before accepting Paustik deliveries.");
   const active = await tx.delivery.findMany({ where: { agentId, status: { in: [...ACTIVE_DELIVERY_STATES] } }, include: { order: { include: { kitchen: true, address: true, items: true, bulkDeliveryRequest: true } } } });
   if (active.some(delivery => delivery.order.bulkDeliveryRequest)) throw new DispatchError("Complete your arranged bulk delivery before taking local orders.");

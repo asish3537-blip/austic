@@ -1,3 +1,4 @@
+import { ASAP_CARRYING_STATES } from "@/lib/asap-rules";
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -98,6 +99,7 @@ export async function POST(request: Request) {
         if (!admin || !row.orderId || status !== "BOOKED" || !row.agentId || row.courierPay === null) throw new DispatchError("Only operations can dispatch a confirmed bulk booking.");
         await lockWallet(tx, row.customerId);
         await lockCourier(tx, row.agentId);
+        if (await tx.asapShipment.count({where:{courierId:row.agentId,status:{in:ASAP_CARRYING_STATES}}})) throw new DispatchError("Finish the courier’s active ASAP shipment before bulk dispatch.");
         const agent = await tx.deliveryAgentProfile.findFirst({ where: { id: row.agentId, verificationStatus: "APPROVED", user: { status: "ACTIVE" } } });
         if(await tx.scoofooBooking.count({where:{courierId:row.agentId,status:{in:["CONFIRMED","READY","PICKED_UP","AT_SCHOOL","EXCEPTION"]}}}))throw new DispatchError("Complete the dedicated ScooFoo school route before bulk dispatch.");
         if (!agent || await tx.delivery.count({ where: { agentId: row.agentId, status: { notIn: ["DELIVERED", "CANCELLED", "FAILED"] } } })) throw new DispatchError("The arranged courier must be approved and free of other active deliveries.");

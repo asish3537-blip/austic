@@ -16,3 +16,10 @@ minimumReleaseAgeExclude:
   - '@next/swc-win32-x64-msvc@16.3.7'
   - eslint-config-next@16.3.7
   - next@16.3.7
+overrides:
+  cross-spawn: 7.1.1
+  deepmerge-ts: 8.0.0
+  effect: 3.22.1
+  fast-uri: 3.1.9
+  mysql2: 3.23.1
+  source-map-js: 1.2.2

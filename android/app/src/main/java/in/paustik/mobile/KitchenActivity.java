@@ -32,7 +32,22 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   private NativeApi api;
   private PracticeStore practice;
   private JSONObject user, workspace;
-  private AlertDialog featurePreviewDialog;
+  private AlertDialog featurePreviewDialog, riderOfferDialog;
+  private final Handler riderHandler = new Handler(Looper.getMainLooper());
+  private android.media.ToneGenerator offerTone;
+  private boolean riderPolling;
+  private final Runnable riderPoll = this::pollRiderOffer;
+  private final Runnable riderRing = new Runnable() {
+    @Override public void run() {
+      if (riderOfferDialog == null || !riderOfferDialog.isShowing()) return;
+      if (offerTone == null) {
+        try { offerTone = new android.media.ToneGenerator(android.media.AudioManager.STREAM_NOTIFICATION, 85); }
+        catch (RuntimeException ignored) { return; }
+      }
+      offerTone.startTone(android.media.ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 700);
+      riderHandler.postDelayed(this, 2400);
+    }
+  };
   private LinearLayout body;
   private TextView notice;
   private boolean busy, practiceMode;
@@ -105,7 +120,14 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   }
 
   @Override
+  protected void onResume() {
+    super.onResume();
+    if ("Paustik ASAP Delivery".equals(screen)) riderHandler.post(riderPoll);
+  }
+
+  @Override
   protected void onPause() {
+    stopRiderAlert();
     if (featurePreviewDialog != null) featurePreviewDialog.dismiss();
     super.onPause();
   }
@@ -203,6 +225,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   }
 
   private void page(String title) {
+    stopRiderAlert();
     stopGps();
     screen = title.equals("Home") ? "home" : title;
     LinearLayout root = new LinearLayout(this);
@@ -279,11 +302,16 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     LinearLayout nav = new LinearLayout(this);
     nav.setPadding(dp(6), dp(6), dp(6), dp(6));
     nav.setBackgroundColor(0xffedf2e8);
-    navButton(nav, "Home", () -> home());
-    navButton(nav, "Orders", () -> orders());
-    navButton(nav, "Food shop", () -> products());
-    navButton(nav, "Account", () -> account());
-    if (user == null || role().equals("CUSTOMER")) navButton(nav, "ScooFoo", () -> scoofoo());
+    if (BuildConfig.RIDER_ONLY) {
+      navButton(nav, "Deliveries", this::home);
+      navButton(nav, "Account", this::account);
+    } else {
+      navButton(nav, "Home", this::home);
+      navButton(nav, "Orders", this::orders);
+      navButton(nav, "Food shop", this::products);
+      navButton(nav, "Account", this::account);
+      if (user == null || role().equals("CUSTOMER")) navButton(nav, "ScooFoo", this::scoofoo);
+    }
     root.addView(nav);
     setContentView(root);
   }
@@ -432,6 +460,13 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
   private void home() {
     if (busy) return;
+    if (BuildConfig.RIDER_ONLY && !role().equals("DELIVERY_AGENT")) {
+      page("Paustik ASAP Delivery sign-in");
+      label("Use your existing Paustik delivery-agent account.", 17, false);
+      if (user == null) button("Sign in", this::signIn);
+      else button("Switch account", this::account);
+      return;
+    }
     if (!practiceMode && role().equals("MOTHER")) {
       mother();
       return;
@@ -1179,6 +1214,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
                     home();
                   }));
     }
+    if (BuildConfig.RIDER_ONLY) return;
     button(
         practiceMode ? "Browse live kitchens" : "Try a practice order",
         () -> {
@@ -2227,11 +2263,15 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   }
 
   private void courier() {
-    page("Your deliveries");
+    page("Paustik ASAP Delivery");
+    button("ASAP food and small items", this::asapParcels);
+    button("ScooFoo school deliveries", this::riderSchool);
+    riderHandler.post(riderPoll);
     addArtwork(body, R.drawable.paustik_delivery, 128);
     button("How local delivery works", () -> deliveryInformation());
     button("Refresh deliveries", () -> courier());
     button("Service area", () -> courierArea());
+    label("One-time and subscription meals", 21, true);
     request(
         () -> api.get("/api/delivery/jobs"),
         d -> {
@@ -2282,7 +2322,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
             for (int i = 0; rows != null && i < rows.length(); i++) {
               JSONObject job = rows.getJSONObject(i);
               divider();
-              label(job.optString("orderNumber"), 18, true);
+              label(job.optString("orderNumber") + " · " + job.optString("service", "Meal delivery"), 18, true);
               label(job.optString("pickup") + " → " + job.optString("dropoff"), 15, false);
               label(
                   t("Scheduled for") + ": " + displaySchedule(job.optString("scheduledFor")),
@@ -2332,6 +2372,189 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
             }
           }
         });
+  }
+
+  private void stopRiderAlert() {
+    riderHandler.removeCallbacks(riderPoll);
+    riderHandler.removeCallbacks(riderRing);
+    if (riderOfferDialog != null) riderOfferDialog.dismiss();
+    if (offerTone != null) {
+      offerTone.release();
+      offerTone = null;
+    }
+  }
+
+  private void pollRiderOffer() {
+    riderHandler.removeCallbacks(riderPoll);
+    if (!"Paustik ASAP Delivery".equals(screen) || !role().equals("DELIVERY_AGENT") || isFinishing()) return;
+    riderHandler.postDelayed(riderPoll, 8000);
+    if (busy || riderPolling) return;
+    riderPolling = true;
+    worker.execute(() -> {
+      try {
+        JSONObject local;
+        try { local = api.get("/api/asap"); }
+        catch (Exception e) { local = new JSONObject(); }
+        JSONArray parcels = local.optJSONArray("available");
+        if (parcels != null && parcels.length() > 0) {
+          JSONObject offer = parcels.getJSONObject(0);
+          runOnUiThread(() -> offerPopup(offer, "asap"));
+        } else {
+          JSONObject meals = api.get("/api/delivery/jobs");
+          JSONArray offers = meals.optJSONArray("available");
+          JSONObject area = meals.optJSONObject("area");
+          if (offers != null && offers.length() > 0 && area != null && area.optBoolean("online")
+              && area.optBoolean("pickupsOpen", true)) {
+            JSONObject offer = offers.getJSONObject(0);
+            runOnUiThread(() -> offerPopup(offer, "meal"));
+          } else {
+            JSONArray schools = api.get("/api/scoofoo").optJSONArray("bookings");
+            if (schools != null) for (int i = 0; i < schools.length(); i++) {
+              JSONObject school = schools.getJSONObject(i);
+              String status = school.optString("status");
+              if (school.isNull("courierAcceptedAt") && ("CONFIRMED".equals(status) || "READY".equals(status))) {
+                runOnUiThread(() -> offerPopup(school, "school"));
+                break;
+              }
+            }
+          }
+        }
+      } catch (Exception ignored) {
+        // The manual refresh button surfaces API errors.
+      } finally {
+        runOnUiThread(() -> riderPolling = false);
+      }
+    });
+  }
+
+  private void offerPopup(JSONObject offer, String source) {
+    if (!"Paustik ASAP Delivery".equals(screen) || !hasWindowFocus() || isFinishing()
+        || riderOfferDialog != null) return;
+    boolean parcel = "asap".equals(source), school = "school".equals(source);
+    String pickup = school ? "Home pickup · exact address after acceptance" : offer.optString("pickup");
+    String dropoff = school ? offer.optString("schoolName") : offer.optString("dropoff");
+    String pay = school ? "School route · payout handled by operations"
+        : money(offer.optDouble(parcel ? "payoutRupees" : "estimatedPay"))
+            + (parcel ? " · cash at pickup" : " estimated");
+    riderOfferDialog = new AlertDialog.Builder(this)
+        .setTitle(school ? "ScooFoo school pickup" : parcel ? "New ASAP package" : offer.optString("service", "Meal delivery"))
+        .setMessage(pickup + "\n→ " + dropoff + "\n" + pay)
+        .setPositiveButton("Accept", (dialog, which) -> respondToRiderOffer(offer, source, true))
+        .setNegativeButton("Decline", (dialog, which) -> respondToRiderOffer(offer, source, false))
+        .setCancelable(false).create();
+    riderOfferDialog.setOnDismissListener(dialog -> {
+      riderHandler.removeCallbacks(riderRing);
+      if (offerTone != null) offerTone.stopTone();
+      riderOfferDialog = null;
+    });
+    riderOfferDialog.show();
+    riderHandler.post(riderRing);
+    AlertDialog displayed = riderOfferDialog;
+    long deadline = System.currentTimeMillis() + 120000;
+    if (parcel || school) {
+      try { deadline = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.US)
+          .parse(offer.getString(parcel ? "offerEndsAt" : "pickupDeadline")).getTime(); }
+      catch (Exception ignored) { }
+    }
+    riderHandler.postDelayed(() -> { if (riderOfferDialog == displayed) displayed.dismiss(); },
+        Math.max(0, deadline - System.currentTimeMillis()));
+  }
+
+  private void respondToRiderOffer(JSONObject row, String source, boolean accept) {
+    String action = accept ? "accept" : "decline";
+    if ("asap".equals(source)) {
+      request(() -> api.post("/api/asap", j("action", action, "id", row.optString("id"),
+          "version", row.optInt("version"))), data -> { if (accept) asapParcels(); else courier(); });
+    } else if ("school".equals(source)) {
+      request(() -> api.post("/api/scoofoo", j("action", action, "bookingId", row.optString("id"))),
+          data -> riderSchool());
+    } else if (accept) {
+      request(() -> api.post("/api/delivery/jobs", j("deliveryId", row.optString("deliveryId"))), data -> courier());
+    } else {
+      request(() -> api.post("/api/delivery/offers/decline", j("orderId", row.optString("orderId"))), data -> courier());
+    }
+  }
+
+  private void asapParcels() {
+    page("ASAP food and small items");
+    button("Back to deliveries", this::courier);
+    button("Refresh offers", this::asapParcels);
+    request(() -> api.get("/api/asap"), data -> {
+      for (String group : new String[]{"assigned", "available"}) {
+        label(group.equals("assigned") ? "Your ASAP deliveries" : "New ASAP offers", 20, true);
+        JSONArray rows = data.optJSONArray(group);
+        if (rows == null || rows.length() == 0) label("No deliveries here yet.", 15, false);
+        for (int i = 0; rows != null && i < rows.length(); i++) {
+          JSONObject row = rows.getJSONObject(i);
+          divider();
+          label(row.optString("pickup") + " → " + row.optString("dropoff"), 17, true);
+          label(money(row.optDouble("payoutRupees")) + " · cash at pickup", 17, true);
+          label(String.format(Locale.US, "%.1f km straight line", row.optInt("distanceMeters") / 1000.0), 14, false);
+          if (group.equals("available")) {
+            button("Accept delivery", () -> respondToRiderOffer(row, "asap", true));
+            button("Decline", () -> respondToRiderOffer(row, "asap", false));
+          } else {
+            button("Pickup directions", () -> openRiderMap(row.optString("pickupNavigation")));
+            button("Drop-off directions", () -> openRiderMap(row.optString("dropoffNavigation")));
+            boolean pickup = row.optString("status").equals("ACCEPTED");
+            button(pickup ? "Confirm pickup" : "Confirm drop-off", () -> riderHandover(
+                pickup ? "Sender’s pickup code" : "Recipient’s drop-off code",
+                code -> api.post("/api/asap", j("action", pickup ? "pickup" : "deliver",
+                    "id", row.optString("id"), "version", row.optInt("version"), "otp", code)),
+                this::asapParcels));
+          }
+        }
+      }
+    });
+  }
+
+  private void openRiderMap(String url) {
+    if (!url.startsWith("https://www.google.com/maps/")) return;
+    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+    catch (ActivityNotFoundException e) { info("Open the address in your maps app."); }
+  }
+
+  interface RiderHandover { JSONObject send(String code) throws Exception; }
+
+  private void riderHandover(String title, RiderHandover action, Runnable refresh) {
+    EditText input = new EditText(this);
+    input.setInputType(InputType.TYPE_CLASS_NUMBER);
+    new AlertDialog.Builder(this).setTitle(title).setView(input)
+        .setNegativeButton("Back", null).setPositiveButton("Confirm", (dialog, which) -> {
+          String code = input.getText().toString();
+          if (!code.matches("[0-9]{6}")) { info("Enter the six-digit handover code."); return; }
+          request(() -> action.send(code), data -> refresh.run());
+        }).show();
+  }
+
+  private void riderSchool() {
+    page("ScooFoo school deliveries");
+    button("Back to deliveries", this::courier);
+    button("Refresh school deliveries", this::riderSchool);
+    request(() -> api.get("/api/scoofoo"), data -> {
+      JSONArray rows = data.optJSONArray("bookings");
+      if (rows == null || rows.length() == 0) label("No school deliveries assigned.", 15, false);
+      for (int i = 0; rows != null && i < rows.length(); i++) {
+        JSONObject row = rows.getJSONObject(i);
+        String status = row.optString("status"), id = row.optString("id");
+        divider();
+        label(row.optString("reference") + " · " + row.optString("schoolName"), 19, true);
+        label(row.optString("serviceDate") + " · " + status.replace('_', ' '), 15, false);
+        JSONObject pickup = row.optJSONObject("pickupSnapshot"), school = row.optJSONObject("schoolSnapshot");
+        if (pickup != null) label("Pickup · " + pickup.optString("address"), 15, false);
+        if (school != null) label("Reception · " + school.optString("address"), 15, false);
+        if (("CONFIRMED".equals(status) || "READY".equals(status)) && row.isNull("courierAcceptedAt")) {
+          button("Accept school pickup", () -> respondToRiderOffer(row, "school", true));
+          button("Decline school pickup", () -> respondToRiderOffer(row, "school", false));
+        } else if ("READY".equals(status)) {
+          button("Confirm home pickup", () -> riderHandover("Parent’s pickup code",
+              code -> api.post("/api/scoofoo", j("action", "pickup", "bookingId", id, "otp", code)), this::riderSchool));
+        } else if ("PICKED_UP".equals(status)) {
+          button("At school reception", () -> request(
+              () -> api.post("/api/scoofoo", j("action", "arrive", "bookingId", id)), d -> riderSchool()));
+        }
+      }
+    });
   }
 
   private void courierStep(String id, String next) {
