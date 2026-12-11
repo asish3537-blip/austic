@@ -1,0 +1,32 @@
+.asap-service-card {
+  display: grid;
+  grid-template-columns: minmax(90px, 120px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  margin: 16px 0;
+  color: #2d1b2c;
+  background: #fff4ef;
+  border: 1px solid #eac0b5;
+  border-radius: 14px;
+}
+.asap-service-card h2 { margin: 0 0 4px; color: inherit; font-size: 1.3rem; }
+.asap-service-card p { margin: 0; color: inherit; line-height: 1.45; }
+.asap-service-card .button { text-align: center; }
+.asap-wordmark { display: block; width: 100%; height: auto; border-radius: 7px; }
+.asap-brand-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; flex-shrink: 0; }
+.asap-brand-link .asap-wordmark { width: 46px; }
+#asap-delivery { scroll-margin-top: 90px; }
+.asap-page-mark { width: min(144px, 36%); margin-bottom: 8px; }
+@media (max-width: 680px) {
+  .asap-service-card { grid-template-columns: 78px 1fr; gap: 10px; }
+  .asap-service-card .button { grid-column: 2; justify-self: start; }
+  .customer-app-header .asap-brand-link span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .customer-app-header .asap-brand-link .asap-wordmark { width: 37px; }
+}

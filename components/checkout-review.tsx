@@ -59,7 +59,7 @@ export function CheckoutReview({ review }: { review: ReturnType<typeof useChecko
           <dl>
             <div><dt><UiText text="Food subtotal" /></dt><dd>{incomeMoney(q.subtotal)}</dd></div>
             <div>
-              <dt>{q.feeRule?.firstDeliveryFree ? <UiText text="Delivery · first delivery free" /> : <UiText text="Delivery · {distance} km estimate" values={{ distance: q.distanceKm.toFixed(1) }} />}</dt>
+              <dt>{q.feeRule?.firstDeliveryFree ? <UiText text="ASAP Delivery · first delivery free" /> : <UiText text="ASAP Delivery · {distance} km estimate" values={{ distance: q.distanceKm.toFixed(1) }} />}</dt>
               <dd>{incomeMoney(q.deliveryFee)}</dd>
             </div>
             {q.discount > 0 && <div className="checkout-saving">

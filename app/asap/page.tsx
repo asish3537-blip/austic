@@ -1,3 +1,4 @@
+import {AsapWordmark} from "@/components/asap-delivery-brand";
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { UiText } from "@/components/ui-language";
@@ -6,7 +7,7 @@ import { AsapWorkspace } from "@/components/asap-workspace";
 export default async function AsapPage() {
   const user = await getCurrentUser();
   return <main className="dashboard-shell">
-    <div className="dashboard-head"><div><span className="eyebrow">Local deliveries</span><h1>Paustik ASAP Delivery</h1>
+    <div className="dashboard-head"><div><span className="eyebrow">Local deliveries</span><div className="asap-page-mark"><AsapWordmark/></div><h1><UiText text="ASAP Delivery"/></h1>
       <p><UiText text="Order and track meals in Paustik. ASAP riders handle pickup and drop-off."/></p></div></div>
     <section className="dashboard-card" aria-label="Meal delivery">
       <h2><UiText text="Meal delivery"/></h2>
@@ -17,7 +18,7 @@ export default async function AsapPage() {
     <p><UiText text="Request a local pickup for packed food or one small item."/></p>
     {user?.status === "ACTIVE" && ["CUSTOMER","MOTHER"].includes(user.role) ? <AsapWorkspace mode="sender"/> :
       <p><Link className="button" href={user?.role === "DELIVERY_AGENT" ? "/delivery/dashboard" : "/sign-in"}>
-        {user?.role === "DELIVERY_AGENT" ? "Open rider workspace" : "Sign in to send a package"}
+        <UiText text={user?.role === "DELIVERY_AGENT" ? "Open rider workspace" : "Sign in to send a package"}/>
       </Link></p>}
   </main>;
 }

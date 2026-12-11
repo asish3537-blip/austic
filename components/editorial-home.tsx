@@ -1,3 +1,4 @@
+import {AsapDeliveryCard} from "@/components/asap-delivery-brand";
 import { AppDownloadSection } from "@/components/app-download-section";
 import {HomeRoleCarousel} from "@/components/home-role-carousel";
 import {HomepageRoles,LocalDeliveryStory} from "@/components/local-delivery-story";
@@ -23,14 +24,8 @@ export function EditorialHome(){return <main className="editorial-home">
   <HomeRoleCarousel/>
 
  </section>
+ <div className="eh-container asap-home-slot"><AsapDeliveryCard role="home"/></div>
  <AppFeatureShowcase/></div>
- <section className="eh-partner-invitation eh-container" id="asap-delivery" aria-labelledby="asap-delivery-title">
-  <div><span className="eh-eyebrow"><UiText text="Local pickup and drop-off"/></span>
-   <h2 id="asap-delivery-title"><UiText text="ASAP Delivery"/></h2>
-   <p><UiText text="Order meals in Paustik. When the kitchen marks your meal ready, it becomes available to eligible ASAP riders for pickup. Track your delivery in Paustik."/></p>
-  </div>
-  <div className="eh-partner-links"><Link className="button" href="/browse"><UiText text="Browse meals"/></Link><Link className="eh-text-link" href="/asap"><UiText text="Explore ASAP Delivery"/></Link></div>
- </section>
  <HomepageRoles/><LocalDeliveryStory/>
  <section className="eh-partner-invitation eh-container" id="for-mothers"><div><span className="eh-eyebrow"><UiText text="Mother-led kitchens"/></span><h2><UiText text="Start a food business from home."/></h2><p><UiText text="Cook from home, set your availability and reach nearby customers. Turn your cooking skills into an income opportunity with Paustik."/></p></div><div className="eh-partner-links"><Link className="button" href="/join/mother"><UiText text="Become a Mother Kitchen Partner"/> →</Link><Link className="eh-text-link" href="/mother-guide"><UiText text="Start your Mother Kitchen"/> →</Link><Link className="eh-text-link" href="/join/delivery"><UiText text="Become a Delivery Partner"/> →</Link></div></section>
  <section className="eh-meals eh-container" id="customers" aria-labelledby="eh-meals-title"><span id="meal-plans" className="eh-anchor"/><span className="eh-eyebrow"><UiText text="Your daily dose of comfort"/></span><div className="eh-section-heading"><h2 id="eh-meals-title"><UiText text="What feels like home today?"/></h2><p><UiText text="Choose your kitchen."/><br/><UiText text="Find your kind of food."/></p></div><div className="eh-meal-grid">{mealWays.map(m=><article className="eh-meal-card" key={m.name}><Link className="eh-meal-photo" href={m.href} aria-label={m.cta}><Image src={m.image} alt={m.name+" — food inspiration"} fill sizes="(max-width: 700px) 100vw, 33vw"/><span><UiText text={m.tag}/></span></Link><h3><UiText text={m.name}/></h3><p><UiText text={m.copy}/></p><Link href={m.href} className="eh-card-link"><UiText text={m.cta}/> ↗</Link></article>)}</div><p className="eh-photo-note"><UiText text="Meal inspiration pictured. Actual dishes and availability vary by kitchen."/></p><div className="eh-prices" aria-label="Starting meal prices"><div><span><UiText text="Simple, clear starting prices"/></span><p><UiText text="Find the menu that’s right for you."/></p></div><ul><li><span><UiText text="Base meal"/></span><strong>₹69<span>+</span></strong></li><li><span><UiText text="Egg meal"/></span><strong>₹79<span>+</span></strong></li><li><span><UiText text="Paneer meal"/></span><strong>₹89<span>+</span></strong></li><li><span><UiText text="Chicken meal"/></span><strong>₹99<span>+</span></strong></li></ul><small><UiText text="Food price per serving. Delivery and the total are shown in the app."/></small></div></section>
