@@ -1,4 +1,5 @@
 "use client";
+import {AsapWordmark} from "@/components/asap-delivery-brand";
 import {PwaInstallButton} from "@/components/pwa-runtime";
 import {useRef,useState} from "react";
 import {AppIcon} from "@/components/app-icon";
@@ -24,7 +25,7 @@ export function AppFeatureShowcase(){
  return <section className="app-feature-showcase eh-container duo-showcase" aria-labelledby="duo-showcase-title">
   <div className="duo-device"><div className="duo-device-status" aria-hidden="true"><span>9:41</span><i/><span>● ● ● ▰</span></div><div className="duo-screens">
    <div className="duo-menu-screen" ref={menuScreen}><h2 id="duo-showcase-title">{language==="hi"?"पौष्टिक ऐप में आपके लिए क्या है?":language==="or"?"ପୌଷ୍ଟିକ୍ ଆପ୍‌ରେ କ’ଣ ଅଛି?":"What’s waiting for you on the Paustik app?"}</h2><p className="duo-intro"><UiText text="Everyday meals, occasional cravings and homemade favourites, all close to home."/></p><p className="duo-menu-hint"><UiText text="Tap a feature to explore"/></p>
-    <div className="duo-app-grid" role="group" aria-label={t("Choose a feature")}>{features.map((item,index)=><button type="button" key={item.title} aria-pressed={selected===index} aria-controls="duo-preview-content" onClick={()=>show(index)}><span className="duo-app-icon" aria-hidden="true"><AppIcon name={item.icon}/></span><strong><UiText text={item.title}/></strong><span className="duo-choice-arrow" aria-hidden="true">→</span></button>)}</div><small><UiText text="Illustrative app preview"/></small>
+    <div className="duo-app-grid" role="group" aria-label={t("Choose a feature")}>{features.map((item,index)=><button type="button" key={item.title} aria-pressed={selected===index} aria-controls="duo-preview-content" onClick={()=>show(index)}><span className="duo-app-icon" aria-hidden="true"><AppIcon name={item.icon}/></span><strong>{item.href==="/asap"?<AsapWordmark/>:<UiText text={item.title}/>}</strong><span className="duo-choice-arrow" aria-hidden="true">→</span></button>)}</div><small><UiText text="Illustrative app preview"/></small>
    </div><div className="duo-fold" aria-hidden="true"/>
    <div className="duo-detail-screen" id="duo-preview-content" ref={detailScreen}><header><button type="button" className="duo-home-control" onClick={()=>show(null)} aria-label={t("Preview home")}><span aria-hidden="true">⌂</span><UiText text="Home"/></button><span><UiText text="Discover Paustik"/></span><span className="duo-screen-dot" aria-hidden="true"/></header>
     <div className="duo-preview-transition" key={selected??"home"} aria-live="polite" aria-atomic="true">
@@ -44,7 +45,7 @@ export function AppFeatureShowcase(){
        <Image src={feature?.poster??"/assets/home-find-meal-v2.webp"} alt={feature ? "" : t("Home-style meal inspiration")} fill sizes="(max-width:720px) 90vw, 500px"/>
       </div>
      )}
-     <h3><UiText text={feature?.title??"Find your next meal"}/></h3><p><UiText text={feature?.body??"Choose your kitchen."}/></p><Link className="button" href={feature?.href??"/browse"}><UiText text={selected===4?"Explore local delivery":selected===2?"For Mother Kitchens":selected===5?"Sign in":feature?.href==="/asap"?"Explore ASAP Delivery":"Open in Paustik"}/><span aria-hidden="true">→</span></Link><small><UiText text="Preview only. Continue in the app to see current availability."/></small>
+     <h3>{feature?.href==="/asap"?<AsapWordmark/>:<UiText text={feature?.title??"Find your next meal"}/>}</h3><p><UiText text={feature?.body??"Choose your kitchen."}/></p><Link className="button" href={feature?.href??"/browse"}><UiText text={selected===4?"Explore local delivery":selected===2?"For Mother Kitchens":selected===5?"Sign in":feature?.href==="/asap"?"Explore ASAP Delivery":"Open in Paustik"}/><span aria-hidden="true">→</span></Link><small><UiText text="Preview only. Continue in the app to see current availability."/></small>
     </div><div className="duo-home-indicator" aria-hidden="true"/>
    </div>
   </div></div>

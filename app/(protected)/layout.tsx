@@ -1,4 +1,4 @@
-import {AsapBrandLink} from "@/components/asap-delivery-brand";
+import { AsapDeliveryNote } from "@/components/asap-delivery-brand";
 import { requireAuthenticatedUser, roleHome } from "@/lib/auth";
 import { HeaderBrand } from "@/components/header-brand";
 import { AccountMenu } from "@/components/account-menu";
@@ -11,13 +11,14 @@ import "./workspace-video.css";
 export default async function ProtectedLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const user = await requireAuthenticatedUser();
   if (user.role === "ADMIN") return <>{children}<AppBottomNavigation role="ADMIN" /></>;
+  const asapRole = user.role === "CUSTOMER" ? "customer"
+    : user.role === "MOTHER" ? "mother" : user.role === "DELIVERY_AGENT" ? "rider" : null;
 
   return (
     <div className={`customer-app-shell role-app-shell workspace-video-scene role-${user.role.toLowerCase()}`}>
       <header className="customer-app-header">
         <HeaderBrand homeHref={roleHome(user)} compact />
         <div className="app-header-tools">
-          {["CUSTOMER", "MOTHER", "DELIVERY_AGENT"].includes(user.role) && <AsapBrandLink rider={user.role === "DELIVERY_AGENT"}/>}
           <LanguageSelector />
           <AppNotificationLink />
           <AccountMenu name={user.name} role={user.role} />
@@ -28,6 +29,7 @@ export default async function ProtectedLayout({ children }: Readonly<{ children:
         <HeroFoodVideo />
       </div>
       {children}
+      {asapRole && <div className="asap-role-footer"><AsapDeliveryNote role={asapRole}/></div>}
     </div>
   );
 }

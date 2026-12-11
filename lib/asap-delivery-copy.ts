@@ -1,4 +1,6 @@
 export const asapDeliveryCopy: Record<string, [string, string]> = {
+  "Follow meal pickup and drop-off in Paustik.": ["भोजन का पिकअप और ड्रॉप-ऑफ Paustik में देखें।", "Paustikରେ ଖାଦ୍ୟର ପିକଅପ୍ ଓ ଡ୍ରପ୍-ଅଫ୍ ଦେଖନ୍ତୁ।"],
+  "Mark packed meals Ready for Pickup to offer them to ASAP riders.": ["ASAP राइडरों को काम भेजने के लिए पैक भोजन को ‘पिकअप के लिए तैयार’ करें।", "ASAP ରାଇଡର୍‌ଙ୍କୁ କାମ ଦେବା ପାଇଁ ପ୍ୟାକ୍ ଖାଦ୍ୟକୁ ‘ପିକଅପ୍ ପାଇଁ ପ୍ରସ୍ତୁତ’ ଭାବେ ଚିହ୍ନିତ କରନ୍ତୁ।"],
   "ASAP Delivery": ["ASAP डिलीवरी", "ASAP ଡେଲିଭରି"],
   "Order meals from a Mother Kitchen in Paustik. When a paid order is ready, an eligible ASAP rider can pick it up and deliver it.": ["Paustik में मदर किचन से भोजन ऑर्डर करें। भुगतान किया गया ऑर्डर तैयार होने पर कोई पात्र ASAP राइडर उसे लेकर आप तक पहुँचा सकता है।", "Paustikରେ ମଦର କିଚେନ୍‌ରୁ ଖାଦ୍ୟ ଅର୍ଡର କରନ୍ତୁ। ଦେୟ ଦିଆଯାଇଥିବା ଅର୍ଡର ପ୍ରସ୍ତୁତ ହେଲେ ଜଣେ ଯୋଗ୍ୟ ASAP ରାଇଡର୍ ତାହା ନେଇ ଆପଣଙ୍କ ପାଖରେ ପହଞ୍ଚାଇପାରିବେ।"],
   "Order and pay here. After the kitchen packs your meal, follow your ASAP rider’s pickup and drop-off in Paustik Orders.": ["यहीं ऑर्डर और भुगतान करें। किचन में खाना पैक होने के बाद, Paustik के ऑर्डर सेक्शन में ASAP राइडर का पिकअप और ड्रॉप-ऑफ देखें।", "ଏଠାରେ ଅର୍ଡର କରି ଦେୟ ଦିଅନ୍ତୁ। କିଚେନ୍ ଖାଦ୍ୟ ପ୍ୟାକ୍ କଲେ Paustikର ଅର୍ଡର ବିଭାଗରେ ASAP ରାଇଡର୍‌ଙ୍କ ପିକଅପ୍ ଓ ଡ୍ରପ୍-ଅଫ୍ ଦେଖନ୍ତୁ।"],
