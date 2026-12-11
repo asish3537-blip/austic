@@ -1,32 +1,44 @@
-.asap-service-card {
-  display: grid;
-  grid-template-columns: minmax(90px, 120px) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 16px;
-  padding: 16px;
-  margin: 16px 0;
-  color: #2d1b2c;
-  background: #fff4ef;
-  border: 1px solid #eac0b5;
-  border-radius: 14px;
+.asap-wordmark {
+  display: inline-flex;
+  flex: none;
+  width: 72px;
+  vertical-align: middle;
 }
-.asap-service-card h2 { margin: 0 0 4px; color: inherit; font-size: 1.3rem; }
-.asap-service-card p { margin: 0; color: inherit; line-height: 1.45; }
-.asap-service-card .button { text-align: center; }
-.asap-wordmark { display: block; width: 100%; height: auto; border-radius: 7px; }
-.asap-brand-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; flex-shrink: 0; }
-.asap-brand-link .asap-wordmark { width: 46px; }
-#asap-delivery { scroll-margin-top: 90px; }
-.asap-page-mark { width: min(144px, 36%); margin-bottom: 8px; }
-@media (max-width: 680px) {
-  .asap-service-card { grid-template-columns: 78px 1fr; gap: 10px; }
-  .asap-service-card .button { grid-column: 2; justify-self: start; }
-  .customer-app-header .asap-brand-link span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-    overflow: hidden;
-  }
-  .customer-app-header .asap-brand-link .asap-wordmark { width: 37px; }
+.asap-wordmark img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.asap-delivery-note {
+  margin-block: 16px 0;
+  padding-block: 6px;
+  font-size: .875rem;
+}
+.asap-delivery-note a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+.asap-delivery-note a:hover .asap-note-copy,
+.asap-delivery-note a:focus-visible .asap-note-copy { text-decoration: underline; }
+.asap-delivery-note--home {
+  margin-block: 4px 0;
+  padding-block: 0;
+  color: #fff7f2;
+  scroll-margin-top: 90px;
+}
+.asap-delivery-note--home .asap-wordmark { width: 66px; }
+.asap-delivery-note--home a:focus-visible { outline-color: #fff7f2; }
+.asap-page-mark { margin-block-start: 12px; }
+.asap-page-mark .asap-wordmark { width: 92px; }
+.asap-role-footer {
+  width: min(1120px, calc(100% - 32px));
+  margin-inline: auto;
+}
+.asap-role-footer .asap-delivery-note {
+  margin-block: 0 12px;
+  padding-block: 0;
 }

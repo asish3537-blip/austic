@@ -1,4 +1,3 @@
-import {AsapDeliveryCard} from "@/components/asap-delivery-brand";
 import { AppDownloadSection } from "@/components/app-download-section";
 import {HomeRoleCarousel} from "@/components/home-role-carousel";
 import {HomepageRoles,LocalDeliveryStory} from "@/components/local-delivery-story";
@@ -24,7 +23,6 @@ export function EditorialHome(){return <main className="editorial-home">
   <HomeRoleCarousel/>
 
  </section>
- <div className="eh-container asap-home-slot"><AsapDeliveryCard role="home"/></div>
  <AppFeatureShowcase/></div>
  <HomepageRoles/><LocalDeliveryStory/>
  <section className="eh-partner-invitation eh-container" id="for-mothers"><div><span className="eh-eyebrow"><UiText text="Mother-led kitchens"/></span><h2><UiText text="Start a food business from home."/></h2><p><UiText text="Cook from home, set your availability and reach nearby customers. Turn your cooking skills into an income opportunity with Paustik."/></p></div><div className="eh-partner-links"><Link className="button" href="/join/mother"><UiText text="Become a Mother Kitchen Partner"/> →</Link><Link className="eh-text-link" href="/mother-guide"><UiText text="Start your Mother Kitchen"/> →</Link><Link className="eh-text-link" href="/join/delivery"><UiText text="Become a Delivery Partner"/> →</Link></div></section>

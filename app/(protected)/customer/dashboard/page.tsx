@@ -1,4 +1,3 @@
-import {AsapDeliveryCard} from "@/components/asap-delivery-brand";
 import {PilotCatalogSection} from "@/components/pilot-catalog-section";
 import { expireOverdueOrders } from "@/lib/overdue-orders";
 import Link from "next/link";
@@ -43,7 +42,6 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
       <Link href="/customer/marketplace"><AppIcon name="shop"/><UiText text="Homemade products"/></Link>
     </nav>
   </header>
-  <AsapDeliveryCard role="customer"/>
   {(orders.length>0||recent.status==="rejected")&&<>
   <section className="customer-recent-orders customer-order-status" id="order-history"><div className="kitchen-section-heading"><div><h2><UiText text="Active orders"/></h2></div><Link className="text-link" href="/customer/orders"><UiText text="All orders & history"/> →</Link><OrdersRefresh active={orders.some(o=>!["DELIVERED","CANCELLED","FAILED"].includes(o.status))}/></div>
    {recent.status === "rejected" ? (
