@@ -42,6 +42,10 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
       <Link href="/customer/marketplace"><AppIcon name="shop"/><UiText text="Homemade products"/></Link>
     </nav>
   </header>
+  <aside className="dashboard-banner" aria-label="ASAP Delivery">
+    <p><strong><UiText text="ASAP Delivery"/></strong> · <UiText text="Order here and follow rider pickup and drop-off in your orders."/></p>
+    <Link className="text-link" href="/asap"><UiText text="Explore ASAP Delivery"/></Link>
+  </aside>
   {(orders.length>0||recent.status==="rejected")&&<>
   <section className="customer-recent-orders customer-order-status" id="order-history"><div className="kitchen-section-heading"><div><h2><UiText text="Active orders"/></h2></div><Link className="text-link" href="/customer/orders"><UiText text="All orders & history"/> →</Link><OrdersRefresh active={orders.some(o=>!["DELIVERED","CANCELLED","FAILED"].includes(o.status))}/></div>
    {recent.status === "rejected" ? (

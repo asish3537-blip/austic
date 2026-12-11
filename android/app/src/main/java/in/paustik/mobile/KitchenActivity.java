@@ -491,7 +491,10 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       button("Meal subscriptions", () -> browseMealMode(search, true));
       if (!practiceMode) button("Homemade products", () -> products());
     }
-    if (!practiceMode) button("Feature previews", this::featurePreviews);
+    if (!practiceMode) {
+      button("ASAP Delivery", this::asapMealDelivery);
+      button("Feature previews", this::featurePreviews);
+    }
     button("How local delivery works", this::deliveryInformation);
     button(practiceMode ? "Browse live kitchens" : "Try a practice order", () -> {
       practiceMode = !practiceMode;
@@ -579,6 +582,18 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     video.start();
   }
 
+
+  private void asapMealDelivery() {
+    page("ASAP Delivery");
+    if (role().equals("MOTHER")) {
+      label("Mark a paid, packed meal Ready for Pickup. Eligible ASAP riders can then accept it.", 17, false);
+      button("Open incoming orders", this::mother);
+    } else {
+      label("Order meals in Paustik. ASAP riders handle pickup and drop-off.", 17, false);
+      if (user != null && role().equals("CUSTOMER")) button("Track meal orders", this::orders);
+      button("Browse meals", this::home);
+    }
+  }
 
   private void deliveryInformation() {
     page("How local delivery works");
@@ -935,6 +950,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     label(selectedMeal.optString("name"), 23, true);
     label(t("Food") + ": " + money(quote.optDouble("subtotal")), 17, false);
     label(t("Delivery") + ": " + money(quote.optDouble("deliveryFee")), 17, false);
+    label("ASAP riders handle delivery. Track pickup and drop-off in your Paustik orders.", 15, false);
     label(t("Discount") + ": " + money(quote.optDouble("discount")), 17, false);
     label(t("Total") + ": " + money(quote.optDouble("total")), 22, true);
     label(t("Wallet applied") + ": " + money(quote.optDouble("walletApplied")), 15, false);
@@ -1394,6 +1410,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       return;
     }
     page("Orders");
+    label("Track your ASAP rider’s pickup and delivery status here.", 15, false);
     request(
         () -> api.get("/api/mobile/workspace"),
         d -> {
@@ -2013,6 +2030,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     page("Your Mother Kitchen");
     addArtwork(body, R.drawable.paustik_kitchen, 128);
     button("How local delivery works", () -> deliveryInformation());
+    button("ASAP Delivery", this::asapMealDelivery);
     button("Refresh orders", () -> mother());
     button("Add a meal", () -> mealEditor(false));
     button("One-day special", () -> mealEditor(true));

@@ -9,6 +9,7 @@ import { lockCourier } from "@/lib/delivery-batches";
 import { courierCovers } from "@/lib/courier-area";
 import { deliveryHandoverCode, matchesHandoverCode, newHandoverNonce } from "@/lib/delivery-handover";
 import { ACTIVE_DELIVERY_STATES } from "@/lib/dispatch-rules";
+import { googleDirectionsUrl, googlePinFromUrl, validMapPoint } from "@/lib/google-maps";
 import { distanceMeters } from "@/lib/marketplace-rules";
 import { indiaSchoolDate } from "@/lib/scoofoo-rules";
 import { scheduleEntityPush } from "@/lib/web-push";
@@ -20,10 +21,11 @@ import {
 const create = z.object({
   action: z.literal("create"),
   pickupAddressId: z.uuid(),
-  dropoff: z.string().trim().min(8).max(240),
+  dropoff: z.string().trim().max(240),
   dropoffArea: z.string().trim().min(3).max(100),
-  latitude: z.number().min(-90).max(90),
-  longitude: z.number().min(-180).max(180),
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
+  mapLink: z.string().trim().max(2048).optional(),
   category: z.enum(["FOOD", "SMALL_ITEM"]),
   description: z.string().trim().min(3).max(140),
   sizeCm: z.tuple([z.number().int(), z.number().int(), z.number().int()]),
@@ -43,6 +45,48 @@ class AsapError extends Error {
 const reply = (data: unknown, status = 200) =>
   NextResponse.json(data, { status, headers: {"Cache-Control": "private, no-store"} });
 const senderRole = (role: string) => role === "CUSTOMER" || role === "MOTHER";
+async function resolveDropoff(input: z.infer<typeof create>) {
+  if (input.latitude !== undefined && input.longitude !== undefined) {
+    return {latitude:input.latitude, longitude:input.longitude};
+  }
+  if (input.mapLink) {
+    let pin = googlePinFromUrl(input.mapLink);
+    if (!pin && /^https:\/\/maps\.app\.goo\.gl\/[A-Za-z0-9]+(?:\?[^#]*)?$/.test(input.mapLink)) {
+      const shortLink = new URL(input.mapLink);
+      shortLink.search = "";
+      const response = await fetch(shortLink, {redirect:"manual",cache:"no-store",signal:AbortSignal.timeout(5000)})
+        .catch(() => null);
+      pin = googlePinFromUrl(response?.headers.get("location") ?? "");
+    }
+    if (pin) return pin;
+    throw new AsapError("Open the dropped pin in Google Maps and copy the full browser URL, or choose Use current location.", 400);
+  }
+  if (input.dropoff.length < 8) throw new AsapError("Enter a complete drop-off address, share current location, or add a Google Maps pin.", 400);
+  const key = process.env.GOOGLE_MAPS_GEOCODING_API_KEY;
+  if (!key) throw new AsapError("Add a Google Maps pin link or use current location at the drop-off to check delivery distance.", 400);
+  const parameters = new URLSearchParams({address:[input.dropoff,input.dropoffArea].join(", "),components:"country:IN",key});
+  try {
+    const response = await fetch(`https://maps.googleapis.com/maps/api/geocode/json?${parameters}`, {
+      cache:"no-store", signal:AbortSignal.timeout(5000)
+    });
+    if (!response.ok) throw new Error("Geocoding unavailable");
+    const result = await response.json() as {
+      status?: string;
+      results?: {partial_match?: boolean; geometry?: {location_type?: string; location?: {lat:number;lng:number}}}[];
+    };
+    if (result.status !== "OK" && result.status !== "ZERO_RESULTS") throw new Error("Geocoding unavailable");
+    const matches = (result.results ?? []).filter(entry => !entry.partial_match && ["ROOFTOP","RANGE_INTERPOLATED"].includes(entry.geometry?.location_type ?? ""));
+    const location = matches.length === 1 ? matches[0].geometry?.location : undefined;
+    if (location) {
+      const point = {latitude:location.lat,longitude:location.lng};
+      if (validMapPoint(point)) return point;
+    }
+  } catch {
+    throw new AsapError("Address lookup is temporarily unavailable. Add a Google Maps pin link or use current location.", 503);
+  }
+  throw new AsapError("We couldn’t identify one precise drop-off. Add a house number and PIN code, use a Google Maps pin link, or share current location.", 400);
+}
+
 const handoverId = (id: string, action: string) => `asap:${id}:${action}`;
 const approvedAgent = (userId: string) => prisma.deliveryAgentProfile.findFirst({
   where: {userId, verificationStatus: "APPROVED", user: {status: "ACTIVE"}}
@@ -71,8 +115,8 @@ function project(row: AsapShipment, access: "owner" | "offer" | "courier" | "adm
     dropoff: privateRoute ? row.dropoff : row.dropoffArea,
     ...(privateRoute && {description: row.description}),
     ...(access === "courier" && {
-      pickupNavigation: `https://www.google.com/maps/dir/?api=1&destination=${row.pickupLatitude},${row.pickupLongitude}`,
-      dropoffNavigation: `https://www.google.com/maps/dir/?api=1&destination=${row.dropoffLatitude},${row.dropoffLongitude}`
+      pickupNavigation: googleDirectionsUrl({latitude:Number(row.pickupLatitude),longitude:Number(row.pickupLongitude)}),
+      dropoffNavigation: googleDirectionsUrl({latitude:Number(row.dropoffLatitude),longitude:Number(row.dropoffLongitude)})
     }),
     ...(access === "owner" && row.status === "ACCEPTED" && {
       pickupCode: deliveryHandoverCode(handoverId(row.id, "pickup"), row.handoverNonce)
@@ -152,6 +196,7 @@ export async function POST(request: Request) {
       if (!asapParcelFits(input.sizeCm,input.grams)) {
         throw new AsapError("This package exceeds the scooter limit of 30 × 25 × 20 cm or 5 kg. Use a larger vehicle service.",400);
       }
+      const dropoffPin = await resolveDropoff(input);
       const result = await prisma.$transaction(async tx => {
         await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"asap-sender:" + user.id},0))`;
         const existing = await tx.asapShipment.findFirst({where:{senderId:user.id, status:{in:["OFFERED",...ASAP_CARRYING_STATES]}}});
@@ -159,14 +204,14 @@ export async function POST(request: Request) {
         const address = await tx.address.findFirst({where:{id:input.pickupAddressId,userId:user.id}});
         if (address?.latitude == null || address.longitude == null) throw new AsapError("Choose a saved pickup address with a map pin.",400);
         const start = {latitude:Number(address.latitude),longitude:Number(address.longitude)};
-        const meters = Math.round(distanceMeters(start,input));
+        const meters = Math.round(distanceMeters(start,dropoffPin));
         if (meters < 20 || meters > ASAP_MAX_METERS) throw new AsapError("Choose a different drop-off within 5 km straight-line distance.",400);
         const row = await tx.asapShipment.create({data:{
           id:randomUUID(), senderId:user.id,
           pickup:[address.addressLine1,address.addressLine2,address.locality,address.city,address.pinCode].filter(Boolean).join(", "),
-          pickupArea:[address.locality,address.city].join(", "), dropoff:input.dropoff, dropoffArea:input.dropoffArea,
+          pickupArea:[address.locality,address.city].join(", "), dropoff:[input.dropoff,input.dropoffArea].filter(Boolean).join(", "), dropoffArea:input.dropoffArea,
           pickupLatitude:start.latitude,pickupLongitude:start.longitude,
-          dropoffLatitude:input.latitude,dropoffLongitude:input.longitude,
+          dropoffLatitude:dropoffPin.latitude,dropoffLongitude:dropoffPin.longitude,
           category:input.category,description:input.description,sizeCm:input.sizeCm,grams:input.grams,
           distanceMeters:meters,payoutRupees:ASAP_INITIAL_RUPEES,
           offerEndsAt:new Date(Date.now()+ASAP_OFFER_MS), handoverNonce:newHandoverNonce()

@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import {useCallback, useEffect, useRef, useState, type FormEvent} from "react";
+import {googleAddressUrl, googleMapUrl, type MapPoint} from "@/lib/google-maps";
 import {incomeMoney} from "@/lib/earnings-estimates";
 import {ASAP_INITIAL_RUPEES, ASAP_MAX_RUPEES, asapParcelFits} from "@/lib/asap-rules";
 
 type Shipment = {
   id: string; version: number; status: string; offerEndsAt: string; category: string;
   pickup: string; dropoff: string; distanceMeters: number; payoutRupees: number; grams: number; sizeCm: number[];
-  description?: string; pickupCode?: string; deliveryCode?: string; pickupNavigation?: string; dropoffNavigation?: string;
+  description?: string; pickupCode?: string; deliveryCode?: string; pickupNavigation?: string|null; dropoffNavigation?: string|null;
 };
 type Address = {id: string; label: string; locality: string; city: string};
 type Dispatch = {shipments?: Shipment[]; available?: Shipment[]; assigned?: Shipment[]; addresses?: Address[]};
@@ -22,6 +23,11 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
   const [error,setError] = useState("");
   const [busy,setBusy] = useState(false);
   const [sound,setSound] = useState(false);
+  const [dropoff,setDropoff] = useState("");
+  const [area,setArea] = useState("");
+  const [location,setLocation] = useState<MapPoint|null>(null);
+  const [locationMessage,setLocationMessage] = useState("");
+  const [locating,setLocating] = useState(false);
   const audio = useRef<AudioContext|null>(null);
   const refreshing = useRef(false);
   const rider = mode === "courier";
@@ -82,6 +88,26 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
     } finally {setBusy(false);}
   }
 
+  function useLocation() {
+    if (!navigator.geolocation) {
+      setLocationMessage("Location is unavailable here. Enter the address or use a Google Maps pin link.");
+      return;
+    }
+    setLocating(true);
+    setLocationMessage("Getting your location…");
+    navigator.geolocation.getCurrentPosition(({coords}) => {
+      setLocation({latitude:coords.latitude,longitude:coords.longitude});
+      setLocationMessage("Location added. You can add an address or landmark for your rider.");
+      setLocating(false);
+    }, () => {
+      setLocationMessage("Could not get your location. Enter the address or use a Google Maps pin link.");
+      setLocating(false);
+    }, {enableHighAccuracy:true,timeout:12000});
+  }
+
+  const mapAddress = [dropoff.trim(),area.trim()].filter(Boolean).join(", ");
+  const mapPreview = location ? googleMapUrl(location) : mapAddress ? googleAddressUrl(mapAddress) : null;
+
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form=event.currentTarget;
@@ -93,8 +119,14 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
       return;
     }
     if (await save({action:"create",pickupAddressId:f.get("pickup"),dropoff:f.get("dropoff"),dropoffArea:f.get("area"),
-      latitude:Number(f.get("latitude")),longitude:Number(f.get("longitude")),category:f.get("category"),
-      description:f.get("description"),sizeCm,grams,packed:f.get("packed")==="on",cashAtPickup:f.get("cash")==="on"})) form.reset();
+      ...location,mapLink:f.get("mapLink")??undefined,category:f.get("category"),
+      description:f.get("description"),sizeCm,grams,packed:f.get("packed")==="on",cashAtPickup:f.get("cash")==="on"})) {
+      form.reset();
+      setDropoff("");
+      setArea("");
+      setLocation(null);
+      setLocationMessage("");
+    }
   }
 
   const rows=rider ? [...(data.available??[]),...(data.assigned??[])] : data.shipments??[];
@@ -112,17 +144,23 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
         <p>One sealed package up to 30 × 25 × 20 cm and 5 kg. Drop-off must be within 5 km straight line.</p>
         <form className="workspace-form" onSubmit={send}>
           <label>Pickup address<select name="pickup" required>{data.addresses.map(a=><option key={a.id} value={a.id}>{a.label} · {a.locality}, {a.city}</option>)}</select></label>
-          <label>Drop-off address<input name="dropoff" maxLength={240} minLength={8} required/></label>
-          <label>Drop-off locality and city<input name="area" maxLength={100} minLength={3} required/></label>
-          <label>Drop-off latitude<input name="latitude" type="number" step="any" min={-90} max={90} required/></label>
-          <label>Drop-off longitude<input name="longitude" type="number" step="any" min={-180} max={180} required/></label>
+          <p>Enter the address, share your current location at the drop-off, or paste a Google Maps pin.</p>
+          <label>Drop-off address or landmark<input name="dropoff" maxLength={240} value={dropoff} onChange={event=>setDropoff(event.target.value)} placeholder="House number, street and PIN code"/></label>
+          <label>Drop-off locality and city<input name="area" maxLength={100} minLength={3} required value={area} onChange={event=>setArea(event.target.value)}/></label>
+          <div className="sf-actions">
+            <button className="button button-quiet" type="button" disabled={locating||busy} onClick={useLocation}>Use current location</button>
+            {mapPreview&&<a href={mapPreview} target="_blank" rel="noopener noreferrer">Check in Google Maps</a>}
+            {location&&<button className="button button-quiet" type="button" disabled={locating||busy} onClick={()=>{setLocation(null);setLocationMessage("");}}>Remove location</button>}
+          </div>
+          {locationMessage&&<p role="status">{locationMessage}</p>}
+          {!location&&<label>Google Maps pin link (optional)<input name="mapLink" type="url" maxLength={2048} placeholder="Share link or full URL for a dropped pin"/></label>}
           <label>Package type<select name="category"><option value="FOOD">Packed food</option><option value="SMALL_ITEM">Small everyday item</option></select></label>
           <label>Package contents<input name="description" maxLength={140} minLength={3} required/></label>
           {["Length","Width","Height"].map(field=><label key={field}>{field} (cm)<input name={field.toLowerCase()} type="number" min={1} max={30} required/></label>)}
           <label>Weight (kg)<input name="kg" type="number" min={.001} max={5} step=".001" required/></label>
           <label><input type="checkbox" name="packed" required/> The package is sealed and contains no hazardous, fragile or restricted items.</label>
           <label><input type="checkbox" name="cash" required/> I agree to pay the rider {incomeMoney(ASAP_INITIAL_RUPEES)} in cash at pickup.</label>
-          <button className="button" disabled={busy}>Request delivery</button>
+          <button className="button" disabled={busy||locating}>Request delivery</button>
         </form>
       </details>)}
     <div aria-live="polite">{!rows.length&&<p>{rider?"No ASAP offers or assigned packages.":"No ASAP delivery requests."}</p>}
@@ -131,7 +169,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
       <p>Pickup <strong>{row.pickup}</strong><br/>Drop-off <strong>{row.dropoff}</strong></p>
       <p>{(row.distanceMeters/1000).toFixed(1)} km straight line · {row.sizeCm.join(" × ")} cm · {row.grams/1000} kg</p>
       <p><strong>{incomeMoney(row.payoutRupees)}</strong> · Cash at pickup</p>
-      {row.pickupNavigation&&<p><a href={row.pickupNavigation}>Directions to pickup</a> · <a href={row.dropoffNavigation}>Directions to drop-off</a></p>}
+      {row.pickupNavigation&&<p><a href={row.pickupNavigation}>Directions to pickup</a> · {row.dropoffNavigation&&<a href={row.dropoffNavigation}>Directions to drop-off</a>}</p>}
       {row.pickupCode&&<p>Pickup code <strong>{row.pickupCode}</strong> · Give this to the rider at handover.</p>}
       {row.deliveryCode&&<p>Drop-off code <strong>{row.deliveryCode}</strong> · Share this privately with the recipient.</p>}
       {rider&&row.status==="OFFERED"&&<div className="sf-actions">
