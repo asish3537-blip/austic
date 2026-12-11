@@ -48,6 +48,7 @@ export function CheckoutReview({ review }: { review: ReturnType<typeof useChecko
   const {t}=useUiLanguage();
   const q = review.quote;
   return <section className="checkout-review" aria-label="Review your payment">
+    {q && <p><UiText text="ASAP riders handle delivery. Track pickup and drop-off in your Paustik orders."/></p>}
     <details className="checkout-bill-details">
       <summary>
         <span><UiText text="View bill & coupons" /></span>
