@@ -1,4 +1,7 @@
+
 "use client";
+
+import {UiText} from "@/components/ui-language";
 
 import Link from "next/link";
 import {useCallback, useEffect, useRef, useState, type FormEvent} from "react";
@@ -131,11 +134,11 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
 
   const rows=rider ? [...(data.available??[]),...(data.assigned??[])] : data.shipments??[];
   return <section id="asap-deliveries" className="sf-workspace">
-    {rider&&<><h2>ASAP local delivery</h2><button className="button button-quiet" type="button" aria-pressed={sound} onClick={async()=>{
+    {rider&&<><h2><UiText text="ASAP parcel jobs"/></h2><button className="button button-quiet" type="button" aria-pressed={sound} onClick={async()=>{
       if(sound){setSound(false);return;}
       try {audio.current??=new AudioContext();await audio.current.resume();setSound(true);}
       catch {setError("Offer sound is unavailable in this browser.");}
-    }}>{sound?"Mute ASAP offers":"Enable ASAP offer ringing"}</button></>}
+    }}><UiText text={sound?"Mute ASAP offers":"Enable ASAP offer ringing"}/></button></>}
     {error&&<p role="alert" className="sf-error">{error}</p>}
     {mode==="sender"&&data.addresses&&(!data.addresses.length
       ? <p><Link href="/account/settings#delivery-address">Save a pickup address with a map pin</Link> to start.</p>

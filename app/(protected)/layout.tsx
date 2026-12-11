@@ -1,3 +1,4 @@
+import {AsapBrandLink} from "@/components/asap-delivery-brand";
 import { requireAuthenticatedUser, roleHome } from "@/lib/auth";
 import { HeaderBrand } from "@/components/header-brand";
 import { AccountMenu } from "@/components/account-menu";
@@ -16,6 +17,7 @@ export default async function ProtectedLayout({ children }: Readonly<{ children:
       <header className="customer-app-header">
         <HeaderBrand homeHref={roleHome(user)} compact />
         <div className="app-header-tools">
+          {["CUSTOMER", "MOTHER", "DELIVERY_AGENT"].includes(user.role) && <AsapBrandLink rider={user.role === "DELIVERY_AGENT"}/>}
           <LanguageSelector />
           <AppNotificationLink />
           <AccountMenu name={user.name} role={user.role} />
