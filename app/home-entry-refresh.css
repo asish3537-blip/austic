@@ -167,19 +167,16 @@ body:has(.editorial-home) .home-opening .eh-hero{min-height:0!important;height:a
   margin-top: 14px;
 }
 
-.home-menu-role:nth-child(1),
 .homepage-role-grid article:nth-child(1),
 .local-delivery-steps li:nth-child(1) {
   --card-photo: url("/assets/home-thali.avif");
 }
 
-.home-menu-role:nth-child(2),
 .homepage-role-grid article:nth-child(2),
 .local-delivery-steps li:nth-child(2) {
   --card-photo: url("/assets/paustik-kitchen-poster-v2.webp");
 }
 
-.home-menu-role:nth-child(3),
 .homepage-role-grid article:nth-child(3),
 .local-delivery-steps li:nth-child(3) {
   --card-photo: url("/assets/paustik-local-delivery-poster-v1.png");
@@ -255,7 +252,7 @@ body:has(.editorial-home) .home-opening .eh-hero{min-height:0!important;height:a
   }
 }
 
-/* The menu and the role section use the same photos and order. */
+/* Public menu */
 .site-header .mobile-nav .home-menu {
   width: min(790px, calc(100vw - 48px));
   max-height: calc(100dvh - 100px);
@@ -264,17 +261,26 @@ body:has(.editorial-home) .home-opening .eh-hero{min-height:0!important;height:a
   padding: 16px;
   gap: 14px;
   border-radius: 20px;
-  background: #fffaf4;
+  background: #fffcf7;
   color: #392d29;
   box-shadow: 0 14px 42px #2a101935;
 }
 .home-menu-roles { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
-.home-menu-role { padding: 12px; border: 1px solid #e4d6cd; border-radius: 14px; background: #fff5f1; }
-.home-menu-role:nth-child(2) { background: #f1f6eb; border-color: #d2dfc9; }
-.home-menu-role:nth-child(3) { background: #fff6e9; border-color: #ebdac2; }
-.home-menu-role::before { content: ""; display: block; height: 90px; border-radius: 9px; background: var(--card-photo) center / cover; }
-.home-menu-role strong { display: flex; align-items: center; gap: 8px; margin: 12px 0 6px; font-size: 16px; line-height: 1.35; }
-.home-menu-role svg { color: #b52c2e; width: 20px; flex: none; }
+.home-menu-auth { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.site-header .home-menu .home-menu-auth a {
+  background: var(--account-fill); color: white; box-shadow: none; border-radius: 10px;
+  line-height: 1.35; font-size: 14px; padding: 8px; white-space: normal;
+}
+.site-header .home-menu .home-menu-auth a:hover { filter: brightness(.92); }
+.home-menu-role {
+  --accent: 160 37 55;
+  padding: 12px; border: 1px solid rgb(var(--accent) / .2); border-radius: 14px;
+  background: linear-gradient(125deg,rgb(var(--accent) / .13),rgb(var(--accent) / .025));
+}
+.home-menu-role:nth-child(2) { --accent: 21 102 73; }
+.home-menu-role:nth-child(3) { --accent: 34 84 142; }
+.home-menu-role strong { display: flex; align-items: center; gap: 8px; margin: 2px 4px 6px; color: rgb(var(--accent)); font-size: 16px; line-height: 1.35; }
+.home-menu-role svg { width: 20px; flex: none; }
 .site-header .home-menu-role a, .site-header .home-menu .home-menu-account a {
   display: flex; align-items: center; min-height: 44px; padding: 6px 4px;
   font-size: 14px; line-height: 1.4; font-weight: 500; color: #352c29;
@@ -282,7 +288,7 @@ body:has(.editorial-home) .home-opening .eh-hero{min-height:0!important;height:a
   background: transparent; white-space: normal; text-decoration: none;
 }
 .site-header .home-menu-role a { justify-content: space-between; gap: 6px; }
-.home-menu-role a::after { content: "→"; color: #aa282a; }
+.home-menu-role a::after { content: "→"; color: rgb(var(--accent)); }
 .site-header .home-menu .home-menu-role a:is(:hover,:focus-visible),
 .site-header .home-menu .home-menu-account a:is(:hover,:focus-visible) { background: #8327210d; color: #962225; }
 .home-menu-account, .home-menu-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-around; gap: 6px; }
@@ -291,10 +297,10 @@ body:has(.editorial-home) .home-opening .eh-hero{min-height:0!important;height:a
 @media(max-width: 850px) {
   .site-header .mobile-nav .home-menu { width: min(400px,calc(100vw - 36px)); padding: 10px; gap: 10px; }
   .home-menu-roles { grid-template-columns: 1fr; gap: 8px; }
-  .home-menu-role { display: grid; grid-template-columns: 25% 1fr; column-gap: 10px; padding: 8px; }
-  .home-menu-role::before { grid-row: 1 / 4; height: auto; min-height: 80px; }
-  .home-menu-role:first-child::before { grid-row: 1 / 6; }
-  .home-menu-role:nth-child(3)::before { background-size: auto 225%; background-position: center 54%; }
+  .home-menu-role { padding: 8px 10px 4px; }
+  .home-menu-role:first-child { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 12px; }
+  .home-menu-role:first-child strong { grid-column: 1 / -1; }
+  .site-header .home-menu-role a { padding: 5px 0; }
   .home-menu-role strong { margin: 3px 0; gap: 5px; font-size: 15px; }
   .home-menu-role svg { width: 17px; }
   .home-menu-account, .home-menu-tools { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; }
@@ -334,4 +340,38 @@ body:has(.customer-intro) .paustik-footer a[href="/delivery/dashboard"] {display
   .customer-services .start-kitchen img { width: 40px; height: 40px; }
   .home-opening .customer-intro .home-account-links a { padding: 9px 12px; font-size: 14px; }
   .partner-hero > img { grid-row: 1; height: 160px; }
+}
+
+/* Partner dashboard shortcuts and feature banners */
+.partner-kitchen-name { margin: 0 0 14px; font-size: clamp(22px, 3vw, 30px); overflow-wrap: anywhere; }
+.partner-highlights { min-width: 0; margin-bottom: 18px; }
+.partner-feature-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 8px; margin-bottom: 16px; }
+.partner-feature-tabs button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+  padding: 12px 6px; min-height: 80px; border-radius: 14px; background: #fffdf6ee;
+  border: 1px solid #31544042; color: #1e4034; font-size: 15px; line-height: 1.35;
+  font-weight: 600; cursor: pointer; overflow-wrap: anywhere;
+}
+.partner-feature-tabs button[aria-pressed=true] { background: #e1ebda; border-color: #284c3b; }
+.partner-feature-tabs button:focus-visible { outline: 3px solid #287452; outline-offset: 2px; }
+.partner-feature-tabs svg, .partner-highlights .feature-school-action svg { width: 23px; height: 23px; flex: none; }
+.partner-highlights .feature-school-action { cursor: pointer; white-space: normal; line-height: 1.45; }
+.partner-highlights .hero-food-backdrop img { object-fit: cover; }
+.partner-highlights .customer-highlights.customer-home-hero:after { background: linear-gradient(100deg,#52101bf5,#731826d9 55%,#64162466); }
+.partner-highlights .highlight-content { min-width: 0; overflow-wrap: anywhere; }
+.partner-highlights .feature-carousel-controls button { padding: 4px; }
+:is(.mother-dashboard,.delivery-dashboard) :is(#asap-deliveries,#meal-deliveries,#school-deliveries,#incoming-orders,#weekly-menu) { scroll-margin-top: 100px; }
+@media(max-width: 640px) {
+  .mother-welcome .partner-feature-tabs { grid-auto-flow: row; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .partner-feature-tabs button { font-size: 14px; padding: 9px 4px; min-height: 66px; }
+  .partner-highlights section.customer-home-hero { padding: 22px 16px 14px; border-radius: 17px; }
+  .partner-highlights .feature-carousel-controls { gap: 4px; }
+  .partner-highlights .feature-carousel-controls > div button { min-width: 26px; }
+  .partner-highlights .customer-highlights.customer-home-hero:after { background: linear-gradient(105deg,#51101af5,#741c28bf); }
+}
+/* Keep the central handover photo, excluding the poster's printed header and footer. */
+.partner-highlights .hero-food-backdrop[data-parcel=true] img {
+  object-position: 50% 54%;
+  transform-origin: 50% 54%;
+  transform: scale(1.95);
 }

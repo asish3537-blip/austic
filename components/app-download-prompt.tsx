@@ -25,8 +25,8 @@ export function AppDownloadPrompt(){
   const schedule=()=>{if(!stopped)timer=setTimeout(show,delay);};
   const show=()=>{
    if(stopped||recorded()||installed()||readImpressions()>=3){stop();return;}
-   const excluded=/\/(checkout|payment|install|sign-in|signin|login|auth|admin|mother|courier|scoofoo)(\/|$)/i.test(location.pathname);
-   if(document.visibilityState!=="visible"||excluded||document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')){schedule();return;}
+   const excluded=/\/(checkout|payment|install|sign-in|signin|login|auth|admin|mother|delivery|courier|scoofoo)(\/|$)/i.test(location.pathname);
+   if(document.visibilityState!=="visible"||excluded||document.querySelector('.mobile-nav[open], dialog[open], [role="dialog"][aria-modal="true"]')){schedule();return;}
    element.showModal();
    impressions=readImpressions()+1;
    try{localStorage.setItem(impressionsKey,String(impressions));}catch{}
