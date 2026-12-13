@@ -1,7 +1,9 @@
 
 "use client";
 
-import {UiText} from "@/components/ui-language";
+import {PhotoDisclosure,SharePhotos} from "@/components/asap-photos";
+import {resizePhoto} from "@/components/order-photos";
+import {UiText,useUiLanguage} from "@/components/ui-language";
 
 import Link from "next/link";
 import {useCallback, useEffect, useRef, useState, type FormEvent} from "react";
@@ -10,7 +12,7 @@ import {incomeMoney} from "@/lib/earnings-estimates";
 import {ASAP_INITIAL_RUPEES, ASAP_MAX_RUPEES, asapParcelFits} from "@/lib/asap-rules";
 
 type Shipment = {
-  id: string; version: number; status: string; offerEndsAt: string; category: string;
+  photoKey?:string|null; id: string; version: number; status: string; offerEndsAt: string; category: string;
   pickup: string; dropoff: string; distanceMeters: number; payoutRupees: number; grams: number; sizeCm: number[];
   description?: string; pickupCode?: string; deliveryCode?: string; pickupNavigation?: string|null; dropoffNavigation?: string|null;
 };
@@ -22,6 +24,7 @@ const statusLabel: Record<string,string> = {
 };
 
 export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
+  const {t}=useUiLanguage();
   const [data,setData] = useState<Dispatch>({});
   const [error,setError] = useState("");
   const [busy,setBusy] = useState(false);
@@ -77,9 +80,10 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
     return () => {clearInterval(timer);playing?.stop();};
   },[sound,offerId,offerVersion,offerDeadline]);
 
-  async function save(body: Record<string,unknown>) {
+  async function save(body: Record<string,unknown>, image?:FormDataEntryValue|null) {
     setBusy(true);setError("");
     try {
+      if(image instanceof File)body.photo=await resizePhoto(image);
       const response=await fetch("/api/asap",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
       const result=await response.json();
       if (!response.ok) throw new Error(result.error);
@@ -123,7 +127,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
     }
     if (await save({action:"create",pickupAddressId:f.get("pickup"),dropoff:f.get("dropoff"),dropoffArea:f.get("area"),
       ...location,mapLink:f.get("mapLink")??undefined,category:f.get("category"),
-      description:f.get("description"),sizeCm,grams,packed:f.get("packed")==="on",cashAtPickup:f.get("cash")==="on"})) {
+      description:f.get("description"),sizeCm,grams,packed:f.get("packed")==="on",cashAtPickup:f.get("cash")==="on"},f.get("photo"))) {
       form.reset();
       setDropoff("");
       setArea("");
@@ -139,51 +143,61 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
       try {audio.current??=new AudioContext();await audio.current.resume();setSound(true);}
       catch {setError("Offer sound is unavailable in this browser.");}
     }}><UiText text={sound?"Mute ASAP offers":"Enable ASAP offer ringing"}/></button></>}
-    {error&&<p role="alert" className="sf-error">{error}</p>}
+    {error&&<p role="alert" className="sf-error">{t(error)}</p>}
     {mode==="sender"&&data.addresses&&(!data.addresses.length
       ? <p><Link href="/account/settings#delivery-address">Save a pickup address with a map pin</Link> to start.</p>
       : <details className="sf-card" open={!rows.some(row=>["OFFERED","UNCLAIMED","ACCEPTED","PICKED_UP"].includes(row.status))}>
-        <summary>New food or small-item delivery</summary>
-        <p>One sealed package up to 30 × 25 × 20 cm and 5 kg. Drop-off must be within 5 km straight line.</p>
+        <summary>{t("New food or small-item delivery")}</summary>
         <form className="workspace-form" onSubmit={send}>
-          <label>Pickup address<select name="pickup" required>{data.addresses.map(a=><option key={a.id} value={a.id}>{a.label} · {a.locality}, {a.city}</option>)}</select></label>
-          <p>Enter the address, share your current location at the drop-off, or paste a Google Maps pin.</p>
-          <label>Drop-off address or landmark<input name="dropoff" maxLength={240} value={dropoff} onChange={event=>setDropoff(event.target.value)} placeholder="House number, street and PIN code"/></label>
-          <label>Drop-off locality and city<input name="area" maxLength={100} minLength={3} required value={area} onChange={event=>setArea(event.target.value)}/></label>
+          <fieldset className="asap-types"><legend>{t("Package type")}</legend>
+            <label><input type="radio" name="category" value="FOOD" required/>{t("Tiffin")}</label>
+            <label><input type="radio" name="category" value="SMALL_ITEM" required/>{t("Small product")}</label>
+          </fieldset>
+          <label>{t("Parcel photo")}<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required/></label>
+          <small>{t("Show the sealed parcel only. Avoid faces and address labels.")}</small>
+          <label>{t("Package contents")}<input name="description" maxLength={140} minLength={3} required/></label>
+          <label>{t("Pickup address")}<select name="pickup" required>{data.addresses.map(a=><option key={a.id} value={a.id}>{a.label} · {a.locality}, {a.city}</option>)}</select></label>
+          <p>{t("Enter the address, share your current location at the drop-off, or paste a Google Maps pin.")}</p>
+          <label>{t("Drop-off address or landmark")}<input name="dropoff" maxLength={240} value={dropoff} onChange={event=>setDropoff(event.target.value)} placeholder="House number, street and PIN code"/></label>
+          <label>{t("Drop-off locality and city")}<input name="area" maxLength={100} minLength={3} required value={area} onChange={event=>setArea(event.target.value)}/></label>
           <div className="sf-actions">
-            <button className="button button-quiet" type="button" disabled={locating||busy} onClick={useLocation}>Use current location</button>
+            <button className="button button-quiet" type="button" disabled={locating||busy} onClick={useLocation}>{t("Use current location")}</button>
             {mapPreview&&<a href={mapPreview} target="_blank" rel="noopener noreferrer">Check in Google Maps</a>}
             {location&&<button className="button button-quiet" type="button" disabled={locating||busy} onClick={()=>{setLocation(null);setLocationMessage("");}}>Remove location</button>}
           </div>
           {locationMessage&&<p role="status">{locationMessage}</p>}
-          {!location&&<label>Google Maps pin link (optional)<input name="mapLink" type="url" maxLength={2048} placeholder="Share link or full URL for a dropped pin"/></label>}
-          <label>Package type<select name="category"><option value="FOOD">Packed food</option><option value="SMALL_ITEM">Small everyday item</option></select></label>
-          <label>Package contents<input name="description" maxLength={140} minLength={3} required/></label>
-          {["Length","Width","Height"].map(field=><label key={field}>{field} (cm)<input name={field.toLowerCase()} type="number" min={1} max={30} required/></label>)}
-          <label>Weight (kg)<input name="kg" type="number" min={.001} max={5} step=".001" required/></label>
-          <label><input type="checkbox" name="packed" required/> The package is sealed and contains no hazardous, fragile or restricted items.</label>
-          <label><input type="checkbox" name="cash" required/> I agree to pay the rider {incomeMoney(ASAP_INITIAL_RUPEES)} in cash at pickup.</label>
-          <button className="button" disabled={busy||locating}>Request delivery</button>
+          {!location&&<label>{t("Google Maps pin link (optional)")}<input name="mapLink" type="url" maxLength={2048} placeholder="Share link or full URL for a dropped pin"/></label>}
+          {["Length","Width","Height"].map(field=><label key={field}>{t(field)} (cm)<input name={field.toLowerCase()} type="number" min={1} max={30} required/></label>)}
+          <label>{t("Weight (kg)")}<input name="kg" type="number" min={.001} max={5} step=".001" required/></label>
+          <label><input type="checkbox" name="packed" required/> {t("The package is sealed and contains no hazardous, fragile or restricted items.")}</label>
+          <label><input type="checkbox" name="cash" required/> {t("I agree to pay the rider {amount} in cash at pickup.",{amount:incomeMoney(ASAP_INITIAL_RUPEES)})}</label>
+          <button className="button" disabled={busy||locating}>{t("Request delivery")}</button>
         </form>
       </details>)}
-    <div aria-live="polite">{!rows.length&&<p>{rider?"No ASAP offers or assigned packages.":"No ASAP delivery requests."}</p>}
+    <div aria-live="polite">{!rows.length&&<p>{t(rider?"No ASAP offers or assigned packages.":"No ASAP delivery requests.")}</p>}
     {rows.map(row=><article className="sf-card" key={row.id}>
-      <h3>{row.category==="FOOD"?"Packed food":"Small item"} · {statusLabel[row.status]??row.status}</h3>
+      <h3>{t(row.category==="FOOD"?"Tiffin":"Small product")} · {t(statusLabel[row.status]??row.status)}</h3>
+      {row.description&&<p>{row.description}</p>}
+      {mode!=="admin" && row.status!=="CANCELLED" && (!rider || row.status!=="OFFERED") &&
+        <PhotoDisclosure key={"photos-"+row.status} id={row.id}/>}
+      {row.photoKey&&<SharePhotos id={row.id} photoKey={row.photoKey}/>}
       <p>Pickup <strong>{row.pickup}</strong><br/>Drop-off <strong>{row.dropoff}</strong></p>
       <p>{(row.distanceMeters/1000).toFixed(1)} km straight line · {row.sizeCm.join(" × ")} cm · {row.grams/1000} kg</p>
       <p><strong>{incomeMoney(row.payoutRupees)}</strong> · Cash at pickup</p>
       {row.pickupNavigation&&<p><a href={row.pickupNavigation}>Directions to pickup</a> · {row.dropoffNavigation&&<a href={row.dropoffNavigation}>Directions to drop-off</a>}</p>}
-      {row.pickupCode&&<p>Pickup code <strong>{row.pickupCode}</strong> · Give this to the rider at handover.</p>}
-      {row.deliveryCode&&<p>Drop-off code <strong>{row.deliveryCode}</strong> · Share this privately with the recipient.</p>}
+      {row.pickupCode&&<p>{t("Pickup code")} <strong>{row.pickupCode}</strong> · {t("Give this to the rider at handover.")}</p>}
+      {row.deliveryCode&&<p>{t("Receiving code")} <strong>{row.deliveryCode}</strong> · {t("Share this privately with the recipient.")}</p>}
       {rider&&row.status==="OFFERED"&&<div className="sf-actions">
-        <button className="button" disabled={busy} onClick={()=>void save({action:"accept",id:row.id,version:row.version})}>Accept delivery</button>
-        <button className="button button-quiet" disabled={busy} onClick={()=>void save({action:"decline",id:row.id,version:row.version})}>Decline</button>
+        <button className="button" disabled={busy} onClick={()=>void save({action:"accept",id:row.id,version:row.version})}>{t("Accept delivery")}</button>
+        <button className="button button-quiet" disabled={busy} onClick={()=>void save({action:"decline",id:row.id,version:row.version})}>{t("Decline")}</button>
       </div>}
-      {rider&&["ACCEPTED","PICKED_UP"].includes(row.status)&&<form className="workspace-form" onSubmit={event=>{
-        event.preventDefault();const otp=new FormData(event.currentTarget).get("otp");
-        void save({action:row.status==="ACCEPTED"?"pickup":"deliver",id:row.id,version:row.version,otp});
-      }}><label>{row.status==="ACCEPTED"?"Sender’s pickup code":"Recipient’s drop-off code"}<input name="otp" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required/></label>
-        <button className="button" disabled={busy}>{row.status==="ACCEPTED"?"Confirm pickup":"Confirm delivery"}</button></form>}
+      {rider&&["ACCEPTED","PICKED_UP"].includes(row.status)&&<form key={row.status} className="workspace-form" onSubmit={event=>{
+        event.preventDefault();const form=new FormData(event.currentTarget);const otp=form.get("otp");
+        void save({action:row.status==="ACCEPTED"?"pickup":"deliver",id:row.id,version:row.version,otp},form.get("photo"));
+      }}>
+        {row.status==="PICKED_UP"&&<label>{t("Take a new delivery photo.")}<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" capture="environment" required/><small>{t("Show the sealed parcel only. Avoid faces and address labels.")}</small></label>}
+        <label>{t(row.status==="ACCEPTED"?"Pickup code":"Receiving code")}<input name="otp" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required/></label>
+        <button className="button" disabled={busy}>{t(row.status==="ACCEPTED"?"Confirm pickup":"Confirm delivery")}</button></form>}
       {mode==="sender"&&row.status==="UNCLAIMED"&&<form className="workspace-form" onSubmit={event=>{
         event.preventDefault();const extra=Number(new FormData(event.currentTarget).get("extra"));
         if(window.confirm(`Offer ${incomeMoney(row.payoutRupees+extra)} total, payable in cash at pickup?`))void save({action:"reoffer",id:row.id,version:row.version,extra});

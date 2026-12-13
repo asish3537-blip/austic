@@ -6,7 +6,7 @@ import {ORDER_PHOTO_STAGES,type OrderPhotoStage} from "@/lib/order-photo-policy"
 type Photo={stage:OrderPhotoStage;createdAt:string;url:string};
 type PhotoData={photos:Photo[];allowed:Record<OrderPhotoStage,boolean>};
 
-async function resizePhoto(file:File){
+export async function resizePhoto(file:File){
  if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)throw new Error("Choose a JPG, PNG or WebP under 5 MB.");
  const bitmap=await createImageBitmap(file);
  try{let dimension=640;while(dimension>=160){const scale=Math.min(1,dimension/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext("2d");if(!ctx)throw new Error("Photo upload is unavailable on this device.");ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);const image=canvas.toDataURL("image/png");if(image.length<=260000)return image;dimension=Math.floor(dimension*.8);}throw new Error("Choose a smaller photo.");}finally{bitmap.close();}

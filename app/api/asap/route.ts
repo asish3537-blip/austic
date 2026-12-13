@@ -18,8 +18,18 @@ import {
   ASAP_OFFER_MS, asapParcelFits, asapVehicleAllowed
 } from "@/lib/asap-rules";
 
+import {normalizeKitchenImage} from "@/lib/kitchen-branding";
+import {photoKey} from "@/lib/asap-evidence";
+
+function checkedPhoto(value?:string) {
+  if(!value)throw new AsapError("Add a parcel photo.",400);
+  try {return normalizeKitchenImage(value,{maxLength:280000,maxDimension:640,maxChunk:210000});}
+  catch {throw new AsapError("Choose a valid JPG, PNG or WebP with the photo picker.",400);}
+}
+
 const create = z.object({
   action: z.literal("create"),
+  photo: z.string().max(280000),
   pickupAddressId: z.uuid(),
   dropoff: z.string().trim().max(240),
   dropoffArea: z.string().trim().min(3).max(100),
@@ -36,6 +46,7 @@ const create = z.object({
 const change = z.object({
   action: z.enum(["accept", "decline", "pickup", "deliver", "cancel", "reoffer"]),
   id: z.uuid(), version: z.number().int().positive(),
+  photo: z.string().max(280000).optional(),
   extra: z.number().int().min(0).max(250).optional(),
   otp: z.string().regex(/^\d{6}$/).optional()
 });
@@ -106,7 +117,7 @@ async function courierBusy(db: Prisma.TransactionClient, agentId: string) {
 
 function project(row: AsapShipment, access: "owner" | "offer" | "courier" | "admin") {
   const open = row.status === "OFFERED" && row.offerEndsAt.getTime() > Date.now();
-  const privateRoute = access !== "offer";
+  const privateRoute = access !== "offer" && !(access === "courier" && row.status==="DELIVERED");
   return {
     id: row.id, version: row.version, status: row.status === "OFFERED" && !open ? "UNCLAIMED" : row.status,
     offerEndsAt: row.offerEndsAt, category: row.category, sizeCm: row.sizeCm, grams: row.grams,
@@ -114,10 +125,11 @@ function project(row: AsapShipment, access: "owner" | "offer" | "courier" | "adm
     pickup: privateRoute ? row.pickup : row.pickupArea,
     dropoff: privateRoute ? row.dropoff : row.dropoffArea,
     ...(privateRoute && {description: row.description}),
-    ...(access === "courier" && {
+    ...(access === "courier" && row.status!=="DELIVERED" && {
       pickupNavigation: googleDirectionsUrl({latitude:Number(row.pickupLatitude),longitude:Number(row.pickupLongitude)}),
       dropoffNavigation: googleDirectionsUrl({latitude:Number(row.dropoffLatitude),longitude:Number(row.dropoffLongitude)})
     }),
+    ...(access === "owner" && {photoKey:photoKey(row)}),
     ...(access === "owner" && row.status === "ACCEPTED" && {
       pickupCode: deliveryHandoverCode(handoverId(row.id, "pickup"), row.handoverNonce)
     }),
@@ -164,7 +176,7 @@ export async function GET() {
     const agent = await approvedAgent(user.id);
     if (!agent) return reply({available:[], assigned:[]});
     const assigned = await prisma.asapShipment.findMany({
-      where:{courierId:agent.id, status:{in:ASAP_CARRYING_STATES}}, orderBy:{createdAt:"desc"}
+      where:{courierId:agent.id, status:{in:[...ASAP_CARRYING_STATES,"DELIVERED"]}}, orderBy:{updatedAt:"desc"}, take:10
     });
     const available = agent.isAvailable && asapVehicleAllowed(agent.vehicleType) && !await courierBusy(prisma, agent.id)
       ? await prisma.asapShipment.findMany({
@@ -196,6 +208,7 @@ export async function POST(request: Request) {
       if (!asapParcelFits(input.sizeCm,input.grams)) {
         throw new AsapError("This package exceeds the scooter limit of 30 × 25 × 20 cm or 5 kg. Use a larger vehicle service.",400);
       }
+      const reference=checkedPhoto(input.photo);
       const dropoffPin = await resolveDropoff(input);
       const result = await prisma.$transaction(async tx => {
         await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"asap-sender:" + user.id},0))`;
@@ -207,7 +220,7 @@ export async function POST(request: Request) {
         const meters = Math.round(distanceMeters(start,dropoffPin));
         if (meters < 20 || meters > ASAP_MAX_METERS) throw new AsapError("Choose a different drop-off within 5 km straight-line distance.",400);
         const row = await tx.asapShipment.create({data:{
-          id:randomUUID(), senderId:user.id,
+          id:randomUUID(), senderId:user.id, evidence:{create:{reference}},
           pickup:[address.addressLine1,address.addressLine2,address.locality,address.city,address.pinCode].filter(Boolean).join(", "),
           pickupArea:[address.locality,address.city].join(", "), dropoff:[input.dropoff,input.dropoffArea].filter(Boolean).join(", "), dropoffArea:input.dropoffArea,
           pickupLatitude:start.latitude,pickupLongitude:start.longitude,
@@ -275,6 +288,13 @@ export async function POST(request: Request) {
         const failedAttempts = row.lockedUntil ? 1 : row.failedAttempts + 1;
         await tx.asapShipment.update({where:{id:row.id},data:{failedAttempts,lockedUntil:failedAttempts >= 5 ? new Date(Date.now()+900_000) : null}});
         return {error:"Incorrect handover code.",status:failedAttempts >= 5 ? 429 : 400};
+      }
+      if(action==="deliver"){
+        const delivered=checkedPhoto(input.photo);
+        const prior=await tx.asapEvidence.findUnique({where:{shipmentId:row.id}, select:{reference:true}});
+        if(prior?.reference===delivered)throw new AsapError("Take a new delivery photo.",400);
+        // Older shipments may have been created before reference photos were required.
+        await tx.asapEvidence.upsert({where:{shipmentId:row.id},create:{shipmentId:row.id,delivered},update:{delivered}});
       }
       await tx.asapShipment.update({where:{id:row.id},data:{
         status:action === "pickup" ? "PICKED_UP" : "DELIVERED",failedAttempts:0,lockedUntil:null

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { isSchoolRoute } from "@/lib/service-brand";
 import { UiText } from "@/components/ui-language";
 
@@ -77,11 +78,12 @@ export function PwaInstallButton({ app = "Paustik" }: { app?: "Paustik" | "ScooF
   const [helpOpen, setHelpOpen] = useState(false);
   const helpId = useId();
 
+  const pathname = usePathname();
+  if (app === "Paustik" && isSchoolRoute(pathname ?? "")) {
+    return <div className="pwa-install-control"><Link className="button button-warm" href="/install"><UiText text="Install Paustik app"/> ↗</Link></div>;
+  }
+
   async function install() {
-    if (app === "Paustik" && isSchoolRoute(window.location.pathname)) {
-      window.location.assign("/install");
-      return;
-    }
     if (current.installed || state.prompting) return;
     if (!deferredPrompt) {
       setHelpOpen((open) => !open);

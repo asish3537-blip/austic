@@ -1331,7 +1331,18 @@ model PilotOrder {
   @@schema("paustik_marketplace")
 }
 
+model AsapEvidence {
+  shipmentId String @id @map("shipment_id") @db.Uuid
+  reference  String?
+  delivered  String?
+  shipment   AsapShipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@map("asap_evidence")
+  @@schema("paustik_marketplace")
+}
+
 model AsapShipment {
+  evidence         AsapEvidence?
   id               String                @id @default(uuid()) @db.Uuid
   senderId         String                @map("sender_id") @db.Uuid
   courierId        String?               @map("courier_id") @db.Uuid

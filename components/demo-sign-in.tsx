@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useUiLanguage, UiText } from "@/components/ui-language";
 import { AppDemo } from "@/components/app-demo";
 
 type DemoRole = "customer" | "mother" | "courier";
@@ -12,6 +13,7 @@ const profiles: Record<DemoRole, string> = {
 };
 
 export function DemoSignIn() {
+  const {t} = useUiLanguage();
   const [role, setRole] = useState<DemoRole>("customer");
   const [challenge, setChallenge] = useState<{ code: string; expires: number; attempts: number } | null>(null);
   const [code, setCode] = useState("");
@@ -39,23 +41,23 @@ export function DemoSignIn() {
   }
 
   return <main className="app-demo-page">
-    <div className="app-demo-hero"><div><span className="eyebrow">Separate demo profiles</span><h1>Try Paustik without SMS.</h1><p>Use a sample customer, mother or delivery profile. No phone number or email is needed.</p></div></div>
+    <div className="app-demo-hero"><div><span className="eyebrow"><UiText text="Separate demo profiles"/></span><h1><UiText text="Try Paustik without SMS."/></h1><p><UiText text="Use a sample customer, mother or delivery profile. No phone number or email is needed."/></p></div></div>
     <div className="app-demo-layout">
-      <section className="app-demo-guide" aria-label="Demo sign-in">
-        <div className="preview-label">TEST MODE · SAMPLE DATA ONLY</div>
-        <h2>{signedIn ? "Your demo is ready" : "Choose your demo profile"}</h2>
-        <p>This is a browser-only sign-in simulation. It does not verify identity or create a real account. Sample changes reset when you leave or reload; no real orders, payments or messages are created.</p>
-        {signedIn ? <><p role="status">Signed into the {profiles[role].split(" — ")[0].toLowerCase()} demo.</p><button className="button" type="button" onClick={reset}>Leave demo / change role</button></> : <form onSubmit={submit}>
-          <div className="field"><label htmlFor="demo-role">Demo profile</label><select id="demo-role" value={role} onChange={(event) => { reset(); setRole(event.target.value as DemoRole); }}>{Object.entries(profiles).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></div>
-          <button className="button form-submit" type="button" onClick={showCode}>{challenge ? "Generate a new test code" : "Show test code"}</button>
-          {challenge && <><div className="form-success" role="status">Your test code is <strong>{challenge.code}</strong>. Valid for 5 minutes. No SMS was sent.</div><div className="field"><label htmlFor="demo-code">Enter the test code</label><input id="demo-code" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required autoComplete="off" /></div><button className="button form-submit" type="submit">Open demo workspace →</button></>}
-          {error && <p className="form-alert" role="alert">{error}</p>}
+      <section className="app-demo-guide" aria-label={t("Demo sign-in")}>
+        <div className="preview-label"><UiText text="TEST MODE · SAMPLE DATA ONLY"/></div>
+        <h2><UiText text={signedIn ? "Your demo is ready" : "Choose your demo profile"}/></h2>
+        <p><UiText text="This is a browser-only sign-in simulation. It does not verify identity or create a real account. Sample changes reset when you leave or reload; no real orders, payments or messages are created."/></p>
+        {signedIn ? <><p role="status">{t("Demo active")} · {t(profiles[role])}</p><button className="button" type="button" onClick={reset}><UiText text="Leave demo / change role"/></button></> : <form onSubmit={submit}>
+          <div className="field"><label htmlFor="demo-role"><UiText text="Demo profile"/></label><select id="demo-role" value={role} onChange={(event) => { reset(); setRole(event.target.value as DemoRole); }}>{Object.entries(profiles).map(([value, label]) => <option value={value} key={value}>{t(label)}</option>)}</select></div>
+          <button className="button form-submit" type="button" onClick={showCode}><UiText text={challenge ? "Generate a new test code" : "Show test code"}/></button>
+          {challenge && <><div className="form-success" role="status"><UiText text="Your test code is"/> <strong>{challenge.code}</strong><UiText text=". Valid for 5 minutes. No SMS was sent."/></div><div className="field"><label htmlFor="demo-code"><UiText text="Enter the test code"/></label><input id="demo-code" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required autoComplete="off" /></div><button className="button form-submit" type="submit"><UiText text="Open demo workspace →"/></button></>}
+          {error && <p className="form-alert" role="alert">{t(error)}</p>}
         </form>}
-        <p className="form-footer"><Link className="text-link" href="/sign-in">Real account sign in</Link> · <Link className="text-link" href="/admin-sign-in">Protected admin sign in</Link></p>
-        <p>Admin accounts remain password and authenticator protected. Demo codes never provide access to existing accounts.</p>
-        <Link className="text-link" href="/">Go to website</Link>
+        <p className="form-footer"><Link className="text-link" href="/sign-in"><UiText text="Real account sign in"/></Link> · <Link className="text-link" href="/admin-sign-in"><UiText text="Protected admin sign in"/></Link></p>
+        <p><UiText text="Admin accounts remain password and authenticator protected. Demo codes never provide access to existing accounts."/></p>
+        <Link className="text-link" href="/"><UiText text="Go to website"/></Link>
       </section>
-      {signedIn ? <AppDemo key={role} demoRole={role} /> : <section className="app-demo-guide"><h2>What you can try</h2><ul><li>Customer: sample meals, basket and wallet screens.</li><li>Mother: add dishes to a sample menu and review sample earnings.</li><li>Delivery agent: move a sample delivery through its stages.</li></ul><p>Live database, payment and messaging tests still require a real account.</p></section>}
+      {signedIn ? <AppDemo key={role} demoRole={role} /> : <section className="app-demo-guide"><h2><UiText text="What you can try"/></h2><ul><li><UiText text="Customer: sample meals, basket and wallet screens."/></li><li><UiText text="Mother: add dishes to a sample menu and review sample earnings."/></li><li><UiText text="Delivery agent: move a sample delivery through its stages."/></li></ul><p><UiText text="Live database, payment and messaging tests still require a real account."/></p></section>}
     </div>
   </main>;
 }

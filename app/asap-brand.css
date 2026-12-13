@@ -42,3 +42,51 @@
   margin-block: 0 12px;
   padding-block: 0;
 }
+
+.asap-banner, .asap-delivery-note > a {
+  background: linear-gradient(105deg, rgba(215,31,41,.19), rgba(241,64,48,.09) 66%, rgba(245,56,44,.035));
+  border: 1px solid rgba(193,36,45,.22);
+  border-radius: 16px;
+  padding: 16px 20px;
+  color: inherit;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.asap-banner h1 { margin: 0; font-size: clamp(1.15rem, 3vw, 1.7rem); }
+.asap-delivery-note--home {color:inherit}
+.asap-delivery-note > a::after {content:"→"; margin-left:auto}
+.asap-types {display:flex;flex-wrap:wrap;gap:12px;border:0;padding:0;margin:0;min-width:0}
+.asap-types legend {padding-block:8px}
+.sf-workspace .asap-types label {display:flex;flex-direction:row;align-items:center;gap:8px;border:1px solid var(--line);padding:12px;border-radius:12px;cursor:pointer}
+.sf-workspace .asap-types label:has(:checked) {background:#df262514;border-color:#bd2828}
+.sf-workspace .asap-types input[type=radio] {width:18px;min-height:18px;margin:0;accent-color:#bd2828}
+.asap-photos {display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-block:12px}
+.asap-photos figure {width:min(100%,320px);margin:0}
+.asap-photos img {width:100%;height:auto;border-radius:12px}
+.sf-workspace input[type=file] {max-width:100%;min-width:0;width:100%}
+.asap-banner { margin-block-end: 18px; }
+.asap-banner p { margin: 6px 0 0; }
+.asap-banner + .sf-workspace .asap-types input[type="radio"] { flex: 0 0 18px; }
+@media (max-width:760px) {
+  body:has(.asap-banner + .sf-workspace, .asap-banner ~ .auth-free-contact) .pausstik-assistant-launcher[aria-expanded="false"] {display:none!important}
+}
+
+.home-opening .home-asap { max-width: 1040px; padding-block: 12px; }
+.home-asap .asap-delivery-note--home { margin: 0; }
+.home-asap .asap-delivery-note--home > a {
+  background: linear-gradient(105deg,rgba(115,13,28,.94),rgba(168,24,34,.87) 62%,rgba(129,12,25,.78));
+  color: #fffaf5;
+  border: 1px solid #ffcdbe70;
+  padding: 14px 22px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.home-asap .asap-wordmark { width: 86px; filter: brightness(0) invert(1); }
+.home-asap .asap-delivery-note > a::after { font-size: 22px; }
+@media (max-width: 700px) {
+  .home-opening .home-asap { padding-block: 8px; }
+  .home-asap .asap-delivery-note--home > a { gap: 10px; padding: 12px; font-size: 14px; }
+  .home-asap .asap-wordmark { width: 62px; }
+}

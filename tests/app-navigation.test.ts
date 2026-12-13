@@ -7,4 +7,14 @@ test("courier route selection and compact navigation labels remain role-specific
 test("food detail routes stay highlighted in Food shop without selecting unrelated pages",()=>{assert.equal(activeNavigationIndex("CUSTOMER","/customer/marketplace/products/example"),3);assert.equal(activeNavigationIndex("CUSTOMER","/notifications"),-1);});
 test("every customer navigation destination is translated in Hindi and Odia",()=>{for(const language of ["hi","or"] as const)for(const item of appNavigation.CUSTOMER.filter(item=>item.label!=="ScooFoo"))assert.notEqual(translated(item.label,language),item.label);});
 
-test("ScooFoo is a direct destination for all three service roles",()=>{for(const role of ["CUSTOMER","MOTHER","DELIVERY_AGENT"] as const){const index=activeNavigationIndex(role,"/school-tiffins");assert(index>=0);assert.equal(appNavigation[role][index].label,"ScooFoo");}});
+test("ScooFoo opens the correct workspace for each role", () => {
+  for (const role of ["CUSTOMER", "MOTHER", "DELIVERY_AGENT"] as const) {
+    const [path, hash] = role === "DELIVERY_AGENT"
+      ? ["/delivery/dashboard", "#school-deliveries"]
+      : ["/school-tiffins", ""];
+    const index = activeNavigationIndex(role, path, hash);
+    assert(index >= 0);
+    assert.equal(appNavigation[role][index].label, "ScooFoo");
+    assert.equal(appNavigation[role][index].href, path + hash);
+  }
+});

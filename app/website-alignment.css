@@ -175,3 +175,17 @@ section.customer-feature-carousel.customer-home-hero{padding:26px 28px 18px;min-
 .editorial-home .eh-hero .eh-actions>a.button,.editorial-home .eh-hero .eh-actions>a.button:visited,.editorial-home .eh-hero .eh-actions>a.button:hover,.editorial-home .eh-hero .eh-actions>a.button:focus-visible{color:#fff!important;background:#b52c2e;border-color:#b52c2e;opacity:1}.editorial-home .eh-hero .eh-actions>a.button>*{color:inherit;opacity:1}.editorial-home .eh-hero .eh-actions>a.button:hover{background:#94222b;border-color:#94222b}
 .editorial-home .hero-platform-links{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px;color:#fff4ec;font-size:13px}.editorial-home .hero-platform-links>a{display:inline-flex;align-items:center;min-height:36px;color:#fff4ec!important;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#ffffff88;font-weight:600}.editorial-home .hero-platform-links>a:hover{color:white!important;text-decoration-color:white}.editorial-home .hero-platform-links>a:focus-visible{outline-color:white;outline-offset:3px}
 .income-completed-summary{margin:10px 0 0;padding:10px 12px;border-radius:8px;background:#eaf3e9;color:#24583d;font-size:13px;line-height:1.5}.income-completed-summary strong{white-space:nowrap;margin-left:5px}.income-completed-summary small{display:block;color:#5d6957;font-size:11px}
+
+/* Keep the back link and form heading on separate lines in every locale. */
+.simple-auth .auth-panel .auth-back-row { display: flow-root; width: 100%; margin-bottom: 12px; }
+.editorial-home .home-preview-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 24px; padding-block: 18px; }
+.editorial-home .home-preview-links .auth-free-contact { margin: 0; }
+@media (max-width: 760px) {
+  /* Use the in-flow help button on the landing page to keep the cards clear. */
+  body:has(.editorial-home) .pausstik-assistant-launcher[aria-expanded="false"] { display: none !important; }
+  .editorial-home .home-account-links { gap: 8px; flex-wrap: wrap; }
+  .editorial-home .home-account-links a { min-height: 44px; }
+}
+
+.site-header .home-primary a { font-weight: 600; text-decoration: none; }
+.site-header .home-primary a:is(:hover,:focus-visible) { text-decoration: underline; text-underline-offset: 5px; }
