@@ -1,4 +1,12 @@
 export const localDeliveryCopy:Record<string,[string,string]>={
+"Start a Mother Kitchen":["अपनी रसोई शुरू करें", "ନିଜ ରୋଷେଇଘର ଆରମ୍ଭ କରନ୍ତୁ"],
+"Join as a Mother Kitchen":["माँ की रसोई के रूप में जुड़ें", "ମା’ଙ୍କ ରୋଷେଇଘର ଭାବେ ଯୋଗ ଦିଅନ୍ତୁ"],
+"Join as a delivery partner":["डिलीवरी पार्टनर बनें", "ଡେଲିଭରି ସାଥୀ ଭାବେ ଯୋଗ ଦିଅନ୍ତୁ"],
+"Deliver with Paustik":["Paustik के साथ डिलीवरी करें", "Paustik ସହ ଡେଲିଭରି କରନ୍ତୁ"],
+"Local delivery":["स्थानीय डिलीवरी", "ସ୍ଥାନୀୟ ଡେଲିଭରି"],
+"School tiffins":["स्कूल टिफ़िन", "ସ୍କୁଲ୍ ଟିଫିନ୍"],
+"Open kitchen guide":["रसोई गाइड देखें", "ରୋଷେଇଘର ଗାଇଡ୍ ଦେଖନ୍ତୁ"],
+"Open delivery guide":["डिलीवरी गाइड देखें", "ଡେଲିଭରି ଗାଇଡ୍ ଦେଖନ୍ତୁ"],
 "Find nearby Mother Kitchens, choose a meal and delivery time, then follow your order.":["पास की माँ की रसोई खोजें, भोजन और डिलीवरी समय चुनें, फिर ऑर्डर की स्थिति देखें।","ପାଖରେ ମା’ଙ୍କ ରୋଷେଇଘର ଖୋଜନ୍ତୁ, ଭୋଜନ ଓ ଡେଲିଭରି ସମୟ ବାଛି ଅର୍ଡର୍ ସ୍ଥିତି ଦେଖନ୍ତୁ।"],
 "Share a little home. Cook nearby.":["घर का स्वाद बाँटें। पास में पकाएँ।","ଘରର ସ୍ୱାଦ ବାଣ୍ଟନ୍ତୁ। ପାଖରେ ରାନ୍ଧନ୍ତୁ।"],
 "Share your menu, set portions and preparation times, then prepare orders for your neighbourhood.":["मेन्यू साझा करें, मात्रा और तैयारी का समय तय करें, फिर पड़ोस के ऑर्डर बनाएँ।","ମେନୁ ଦିଅନ୍ତୁ, ପରିମାଣ ଓ ପ୍ରସ୍ତୁତି ସମୟ ଧାର୍ଯ୍ୟ କରି ପଡ଼ୋଶର ଅର୍ଡର୍ ପ୍ରସ୍ତୁତ କରନ୍ତୁ।"],
