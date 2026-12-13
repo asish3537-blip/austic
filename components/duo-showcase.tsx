@@ -24,7 +24,7 @@ export function AppFeatureShowcase(){
  const feature=selected===null?null:features[selected];
  function show(index:number|null){setSelected(index);if(window.matchMedia("(max-width:720px)").matches)requestAnimationFrame(()=>{(index===null?menuScreen:detailScreen).current?.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});});}
  return <section className="app-feature-showcase eh-container duo-showcase" aria-labelledby="duo-showcase-title">
-  <div className="duo-device"><div className="duo-device-status" aria-hidden="true"><span>9:41</span><i/><span>● ● ● ▰</span></div><div className="duo-screens">
+  <div className="duo-device"><div className="duo-device-status" aria-hidden="true"><span>11:11</span><i/><span>● ● ● ▰</span></div><div className="duo-screens">
    <div className="duo-menu-screen" ref={menuScreen}><h2 id="duo-showcase-title"><UiText text="Discover Paustik"/></h2>
     <div className="duo-app-grid" role="group" aria-label={t("Choose a feature")}>{features.map((item,index)=><button type="button" key={item.title} aria-pressed={selected===index} aria-controls="duo-preview-content" onClick={()=>show(index)}><span className="duo-app-icon" aria-hidden="true">{item.icon==="direction"
       ? <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M3 10 21 3l-7 18-3-8Z"/></svg>
