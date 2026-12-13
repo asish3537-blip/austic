@@ -23,6 +23,10 @@ export function SiteNavigation({mobile=false}:{mobile?:boolean}){
      {icon:"jobs", title:"For delivery partners", links:[["How local delivery works","/delivery-guide"],["Join as a delivery partner","/join/delivery"]]}
    ] as const;
    return <nav className="mobile-nav-panel home-menu" aria-label={t("Menu")}>
+     <div className="home-menu-auth">
+       <Link href="/sign-in">{t("Sign in")}</Link>
+       <Link href="/sign-up">{t("Create your account")}</Link>
+     </div>
      <div className="home-menu-roles">
        {roles.map(role=><div className="home-menu-role" key={role.icon}>
          <strong><AppIcon name={role.icon}/>{t(role.title)}</strong>
@@ -30,8 +34,6 @@ export function SiteNavigation({mobile=false}:{mobile?:boolean}){
        </div>)}
      </div>
      <div className="home-menu-account">
-       <Link href="/sign-in">{t("Sign in")}</Link>
-       <Link href="/sign-up">{t("Create your account")}</Link>
        <Link href="/help">{t("Help & support")}</Link>
        <Link href="/admin-sign-in">{t("Admin sign in")}</Link>
      </div>
