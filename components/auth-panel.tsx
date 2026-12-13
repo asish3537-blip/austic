@@ -11,7 +11,7 @@ export function AuthPanel({ children, title, foodVideo = false }: { eyebrow: str
       <section className="auth-panel account-phone">
         {foodVideo && <div className="account-phone-indicator" aria-hidden="true" />}
         {!foodVideo && <div className="account-phone-cover" aria-hidden="true" />}
-        <Link href="/browse" className="browse-sign-in-back"><span aria-hidden="true">←</span><UiText text="Browse kitchens first"/></Link>
+        <div className="auth-back-row"><Link href="/browse" className="browse-sign-in-back"><span aria-hidden="true">←</span><UiText text="Browse kitchens first"/></Link></div>
         {children}
         <SupportLinks showWhatsApp={false} />
       </section>

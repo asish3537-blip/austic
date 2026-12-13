@@ -32,5 +32,6 @@ export function AsapDeliveryNote({role}:{role: keyof typeof copy}) {
   const {description,href}=copy[role];
   return <div className={`asap-delivery-note asap-delivery-note--${role}`} id={role==="home" ? "asap-delivery" : undefined}>
     <Link href={href}><AsapWordmark/><span className="asap-note-copy"><UiText text={description}/></span></Link>
+    {(role==="mother"||role==="customer")&&<Link href="/asap"><UiText text="Send a tiffin or small product"/></Link>}
   </div>;
 }

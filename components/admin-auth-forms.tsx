@@ -46,19 +46,19 @@ export function AdminSignInForm() {
   }
 
   return <>
-    <span className="eyebrow">Paustik operations</span><h2><UiText text="Admin sign in"/></h2>
-    <p className="auth-intro">Enter your username or email and password.</p>
-    {error && <Notice>{error}</Notice>}
+    <span className="eyebrow"><UiText text="Paustik operations"/></span><h2><UiText text="Admin sign in"/></h2>
+    <p className="auth-intro"><UiText text="Enter your username or email and password."/></p>
+    {error && <Notice><UiText text={error}/></Notice>}
     <form method="post" onSubmit={submit} aria-busy={busy}>
       <div className="form-grid">
-        <div className="field full"><label htmlFor="admin-username">Username or email</label><input id="admin-username" name="username" autoComplete="username" minLength={3} maxLength={254} required disabled={busy} onChange={() => { setRequiresAuthenticator(false); setError(""); }} /></div>
-        <div className="field full"><label htmlFor="admin-password"><UiText text="Password"/></label><input id="admin-password" name="password" type="password" autoComplete="current-password" minLength={8} maxLength={72} required disabled={busy} /><small>Use at least 8 characters.</small></div>
-        <div className="field full"><label htmlFor="admin-authenticator-code">Authenticator or recovery code{!requiresAuthenticator && " (if linked)"}</label><input id="admin-authenticator-code" name="authenticatorCode" type="text" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} minLength={6} maxLength={64} required={requiresAuthenticator} disabled={busy} aria-describedby="admin-authenticator-help" /><small id="admin-authenticator-help">Your authenticator app creates a new six-digit code every 30 seconds. You can also enter an unused recovery code.</small></div>
+        <div className="field full"><label htmlFor="admin-username"><UiText text="Username or email"/></label><input id="admin-username" name="username" autoComplete="username" minLength={3} maxLength={254} required disabled={busy} onChange={() => { setRequiresAuthenticator(false); setError(""); }} /></div>
+        <div className="field full"><label htmlFor="admin-password"><UiText text="Password"/></label><input id="admin-password" name="password" type="password" autoComplete="current-password" minLength={8} maxLength={72} required disabled={busy} /><small><UiText text="Use at least 8 characters."/></small></div>
+        <div className="field full"><label htmlFor="admin-authenticator-code"><UiText text={requiresAuthenticator ? "Authenticator or recovery code" : "Authenticator or recovery code (if linked)"}/></label><input id="admin-authenticator-code" name="authenticatorCode" type="text" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false} minLength={6} maxLength={64} required={requiresAuthenticator} disabled={busy} aria-describedby="admin-authenticator-help" /><small id="admin-authenticator-help"><UiText text="Your authenticator app creates a new six-digit code every 30 seconds. You can also enter an unused recovery code."/></small></div>
       </div>
-      <button className="button form-submit" type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in as admin"}<span aria-hidden="true">→</span></button>
+      <button className="button form-submit" type="submit" disabled={busy}><UiText text={busy ? "Signing in…" : "Sign in as admin"}/><span aria-hidden="true">→</span></button>
     </form>
-    <p className="form-footer"><Link className="text-link" href="/forgot-password">Forgot admin password?</Link></p>
-    <p className="form-footer">First-time recovery? <Link className="text-link" href="/admin-setup">Create owner admin account</Link></p>
-    <p className="form-footer"><Link className="text-link" href="/sign-in">Back to customer and partner sign in</Link></p>
+    <p className="form-footer"><Link className="text-link" href="/forgot-password"><UiText text="Forgot admin password?"/></Link></p>
+    <p className="form-footer"><UiText text="First-time recovery?"/> <Link className="text-link" href="/admin-setup"><UiText text="Create owner admin account"/></Link></p>
+    <p className="form-footer"><Link className="text-link" href="/sign-in"><UiText text="Back to customer and partner sign in"/></Link></p>
   </>;
 }
