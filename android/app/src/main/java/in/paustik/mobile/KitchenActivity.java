@@ -254,6 +254,15 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
     logo.setScaleType(ImageView.ScaleType.FIT_START);
     header.addView(logo, new LinearLayout.LayoutParams(0, dp(48), 1));
+    if ("Home".equals(title) && !practiceMode) {
+      Button menu = new Button(this);
+      menu.setText(t("Menu"));
+      menu.setAllCaps(false);
+      menu.setMinWidth(0);
+      menu.setMinimumWidth(0);
+      menu.setOnClickListener(v -> homeMenu());
+      header.addView(menu);
+    }
     Button lang = new Button(this);
     lang.setText(language.equals("or") ? "ଓଡ଼ିଆ" : language.equals("hi") ? "हिन्दी" : "English");
     lang.setAllCaps(false);
@@ -482,7 +491,6 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       label("Find Mother Kitchens, choose your meals and follow your order.", 16, false);
       button("Sign in", () -> signIn());
       button("Create your account", () -> register());
-      addRoleCarousel();
     }
     if (user != null || practiceMode) {
       EditText search = field("Search kitchens or meals", kitchenSearch, InputType.TYPE_CLASS_TEXT);
@@ -492,11 +500,10 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       if (!practiceMode) button("Homemade products", () -> products());
     }
     if (!practiceMode) {
-      button("ASAP Delivery", this::asapMealDelivery);
+      homeServices();
       button("Feature previews", this::featurePreviews);
     }
-    button("How local delivery works", this::deliveryInformation);
-    button(practiceMode ? "Browse live kitchens" : "Try a practice order", () -> {
+    if (practiceMode) button("Browse live kitchens", () -> {
       practiceMode = !practiceMode;
       kitchenSearch = "";
       subscriptionMode = false;
@@ -534,7 +541,6 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
                 () -> api.get("/api/mobile/kitchens?city=" + Uri.encode(city)),
                 d -> showKitchens(d.optJSONArray("kitchens")));
           });
-      button("Explore our website", this::openWebsite);
       label("Choose a city to browse live kitchens, or try a practice order offline.", 15, false);
     }
   }
@@ -543,10 +549,11 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     page("Feature previews");
     button("Meal subscriptions", () -> playFeaturePreview(t("Meal subscriptions"), "meal-plans"));
     button("One-time meals", () -> playFeaturePreview(t("One-time meals"), "order-a-meal"));
-    button("Mother Kitchens", () -> playFeaturePreview(t("Mother Kitchens"), "mother-kitchens"));
+    button("Find kitchens", this::home);
     button("Homemade products", () -> playFeaturePreview(t("Homemade products"), "homemade-foods"));
-    button("Delivery partners", () -> playFeaturePreview(t("Delivery partners"), "delivery-partners"));
+    button("Local delivery", this::deliveryInformation);
     button("Orders & tracking", () -> playFeaturePreview(t("Orders & tracking"), "orders-and-tracking"));
+    homeServices();
   }
 
   private void playFeaturePreview(String title, String slug) {
@@ -585,6 +592,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
   private void asapMealDelivery() {
     page("ASAP Delivery");
+    button("ASAP food and small items", () -> openPaustikPage("asap"));
     if (role().equals("MOTHER")) {
       label("Mark a paid, packed meal Ready for Pickup. Eligible ASAP riders can then accept it.", 17, false);
       button("Open incoming orders", this::mother);
@@ -626,25 +634,63 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     parent.addView(artwork, size);
   }
 
-  private void addRoleCarousel() {
-    ViewFlipper slides = new ViewFlipper(this);
-    slides.setFlipInterval(7000);
-    slides.setInAnimation(this, android.R.anim.fade_in);
-    slides.setOutAnimation(this, android.R.anim.fade_out);
-    String[] titles={"For customers","For Mother Kitchens","For delivery partners"};
-    String[] descriptions={"Find meals and homemade foods, choose a delivery time and follow your order.","Publish menus, set portions and preparation times, receive orders and hand packed food to a delivery partner.","Deliver locally when you are available. Partner approval and service-area coverage are required; available jobs vary."};
-    int[] images = {R.drawable.paustik_meal, R.drawable.paustik_kitchen, R.drawable.paustik_delivery};
-    for(int i=0;i<titles.length;i++) {
-      LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(dp(16),dp(14),dp(16),dp(14));
-      GradientDrawable background=new GradientDrawable();background.setColor(0xffedf3e9);background.setCornerRadius(dp(18));card.setBackground(background);
-      addArtwork(card, images[i], 116);
-      TextView title=new TextView(this);title.setText(t(titles[i]));title.setTextSize(23);title.setTextColor(GREEN);title.setTypeface(font(true));card.addView(title);
-      TextView copy=new TextView(this);copy.setText(t(descriptions[i]));copy.setTextSize(17);copy.setTextColor(INK);copy.setTypeface(font(false));copy.setPadding(0,dp(10),0,dp(6));card.addView(copy);slides.addView(card);
+  private void homeMenu() {
+    String[] options = {t("Browse meals"), t("School tiffins"), t("How local delivery works"),
+        t("Open kitchen guide"), t("Join as a Mother Kitchen"), t("Open delivery guide"),
+        t("Join as a delivery partner"), t("Try a practice order")};
+    new AlertDialog.Builder(this).setTitle(t("Menu")).setItems(options, (dialog, index) -> {
+      switch (index) {
+        case 0: home(); break;
+        case 1: scoofoo(); break;
+        case 2: deliveryInformation(); break;
+        case 3: openPaustikPage("mother-guide"); break;
+        case 4: openPaustikPage("join/mother"); break;
+        case 5: openPaustikPage("delivery-guide"); break;
+        case 6: openPaustikPage("join/delivery"); break;
+        case 7:
+          practiceMode = true;
+          kitchenSearch = "";
+          subscriptionMode = false;
+          home();
+          break;
+      }
+    }).show();
+  }
+
+  private void homeServices() {
+    serviceLink(t("ASAP Delivery"), 0, this::asapMealDelivery);
+    serviceLink(t("Start a Mother Kitchen"), R.drawable.paustik_kitchen,
+        () -> openPaustikPage("mother-guide"));
+  }
+
+  private void serviceLink(String title, int artwork, Runnable action) {
+    LinearLayout row = new LinearLayout(this);
+    row.setGravity(Gravity.CENTER_VERTICAL);
+    row.setPadding(dp(14), dp(10), dp(14), dp(10));
+    row.setMinimumHeight(dp(54));
+    GradientDrawable background = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+        artwork == 0 ? new int[]{0xff8e1524, 0xebad2226} : new int[]{0xff114d39, 0xff246348});
+    background.setCornerRadius(dp(16));
+    row.setBackground(background);
+    if (artwork != 0) {
+      ImageView photo = new ImageView(this);
+      photo.setImageResource(artwork);
+      photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+      row.addView(photo, new LinearLayout.LayoutParams(dp(42), dp(42)));
     }
-    slides.setMeasureAllChildren(true);
-    body.addView(slides,new LinearLayout.LayoutParams(-1,-2));
-    if(Build.VERSION.SDK_INT < 26 || android.animation.ValueAnimator.areAnimatorsEnabled()){slides.setAutoStart(true);slides.startFlipping();}
-    slides.setOnTouchListener((view,event)->{if(event.getAction()==MotionEvent.ACTION_DOWN)slides.stopFlipping();return false;});
+    TextView text = new TextView(this);
+    text.setText(artwork == 0 ? "↗  " + title : title);
+    text.setPadding(dp(8), 0, 0, 0);
+    text.setTextSize(17);
+    text.setTypeface(font(true));
+    text.setTextColor(0xffffffff);
+    row.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
+    row.setContentDescription(title);
+    row.setFocusable(true);
+    row.setOnClickListener(v -> action.run());
+    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+    params.setMargins(0, dp(8), 0, dp(4));
+    body.addView(row, params);
   }
 
   private void browseMealMode(EditText search, boolean subscription) {
@@ -654,9 +700,13 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   }
 
   private void openWebsite() {
+    openPaustikPage("");
+  }
+
+  private void openPaustikPage(String path) {
     if (paymentInProgress) return;
     try {
-      startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://paustik.in/")));
+      startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://paustik.in/" + path)));
     } catch (ActivityNotFoundException unavailable) {
       info("Open paustik.in in your browser.");
     }

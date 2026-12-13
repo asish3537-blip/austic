@@ -554,5 +554,29 @@
   "No live payments or real orders": {
     "hi": "वास्तविक भुगतान या ऑर्डर उपलब्ध नहीं हैं",
     "or": "ପ୍ରକୃତ ପେମେଣ୍ଟ କିମ୍ବା ଅର୍ଡର ଉପଲବ୍ଧ ନାହିଁ"
+  },
+  "Browse live kitchens": {
+    "hi": "उपलब्ध रसोइयाँ देखें",
+    "or": "ଉପଲବ୍ଧ ରୋଷେଇଘର ଦେଖନ୍ତୁ"
+  },
+  "ASAP food and small items": {
+    "hi": "ASAP से खाना और छोटी चीज़ें भेजें",
+    "or": "ASAP ରେ ଖାଦ୍ୟ ଓ ଛୋଟ ଜିନିଷ ପଠାନ୍ତୁ"
+  },
+  "Order meals in Paustik. ASAP riders handle pickup and drop-off.": {
+    "hi": "Paustik पर खाना ऑर्डर करें। ASAP राइडर खाना लेकर आप तक पहुँचाते हैं।",
+    "or": "Paustik ରେ ଖାଦ୍ୟ ଅର୍ଡର କରନ୍ତୁ। ASAP ରାଇଡର ଖାଦ୍ୟ ଆଣି ଆପଣଙ୍କୁ ଦେବେ।"
+  },
+  "Mark a paid, packed meal Ready for Pickup. Eligible ASAP riders can then accept it.": {
+    "hi": "भुगतान हो जाने पर खाना पैक करके पिकअप के लिए तैयार चिह्नित करें। फिर योग्य ASAP राइडर इसे स्वीकार कर सकते हैं।",
+    "or": "ଦେୟ ମିଳିବା ପରେ ଖାଦ୍ୟ ପ୍ୟାକ୍ କରି ପିକଅପ୍ ପାଇଁ ପ୍ରସ୍ତୁତ ବୋଲି ଚିହ୍ନଟ କରନ୍ତୁ। ତା’ପରେ ଯୋଗ୍ୟ ASAP ରାଇଡର ଏହାକୁ ଗ୍ରହଣ କରିପାରିବେ।"
+  },
+  "Track your ASAP rider’s pickup and delivery status here.": {
+    "hi": "यहाँ अपने ASAP राइडर की पिकअप और डिलीवरी की स्थिति देखें।",
+    "or": "ଏଠାରେ ଆପଣଙ୍କ ASAP ରାଇଡରଙ୍କ ପିକଅପ୍ ଓ ଡେଲିଭରି ସ୍ଥିତି ଦେଖନ୍ତୁ।"
+  },
+  "One-time and subscription meals": {
+    "hi": "एक बार और सदस्यता वाले भोजन",
+    "or": "ଥରକର ଓ ସଦସ୍ୟତା ଭୋଜନ"
   }
 }

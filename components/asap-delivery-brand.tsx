@@ -4,7 +4,7 @@ import {UiText} from "@/components/ui-language";
 
 const copy = {
   home: {
-    description: "Follow meal pickup and drop-off in Paustik.",
+    description: "Send a tiffin or small product",
     href: "/asap",
   },
   customer: {
