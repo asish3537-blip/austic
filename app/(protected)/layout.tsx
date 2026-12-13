@@ -1,5 +1,5 @@
 import { AsapDeliveryNote } from "@/components/asap-delivery-brand";
-import { requireAuthenticatedUser, roleHome } from "@/lib/auth";
+import { requireAuthenticatedUser } from "@/lib/auth";
 import { HeaderBrand } from "@/components/header-brand";
 import { AccountMenu } from "@/components/account-menu";
 import { LanguageSelector } from "@/components/ui-language";
@@ -17,7 +17,7 @@ export default async function ProtectedLayout({ children }: Readonly<{ children:
   return (
     <div className={`customer-app-shell role-app-shell workspace-video-scene role-${user.role.toLowerCase()}`}>
       <header className="customer-app-header">
-        <HeaderBrand homeHref={roleHome(user)} compact />
+        <HeaderBrand compact />
         <div className="app-header-tools">
           <LanguageSelector />
           <AppNotificationLink />
