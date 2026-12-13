@@ -179,8 +179,6 @@ section.customer-feature-carousel.customer-home-hero{padding:26px 28px 18px;min-
 /* Keep the back link and form heading on separate lines in every locale. */
 .simple-auth .auth-panel .auth-back-row { display: flow-root; width: 100%; margin-bottom: 12px; }
 .editorial-home .home-preview-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 24px; padding-block: 18px; }
-.editorial-home .home-preview-links .asap-delivery-note a,
-.editorial-home .home-preview-links .asap-note-copy { color: inherit !important; text-shadow: none; }
 .editorial-home .home-preview-links .auth-free-contact { margin: 0; }
 @media (max-width: 760px) {
   /* Use the in-flow help button on the landing page to keep the cards clear. */
@@ -191,9 +189,3 @@ section.customer-feature-carousel.customer-home-hero{padding:26px 28px 18px;min-
 
 .site-header .home-primary a { font-weight: 600; text-decoration: none; }
 .site-header .home-primary a:is(:hover,:focus-visible) { text-decoration: underline; text-underline-offset: 5px; }
-.site-header .home-menu { width: min(300px, calc(100vw - 40px)); padding: 4px 16px; gap: 0; overscroll-behavior: contain; }
-.home-menu-group { display: grid; gap: 0; padding: 12px 0 8px; }
-.home-menu-group + .home-menu-group { border-top: 1px solid var(--line); }
-.home-menu-group strong { padding: 0 10px 4px; font-size: 12px; line-height: 1.6; color: var(--green-deep); }
-.site-header .home-menu .home-menu-group a { display: flex; align-items: center; min-height: 44px; padding: 8px 10px; font-size: 15px; font-weight: 500; line-height: 1.45; }
-.home-menu-group .button { width: 100%; margin-block: 4px; }

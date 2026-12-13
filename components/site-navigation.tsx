@@ -1,4 +1,5 @@
 "use client";
+import {AppIcon} from "@/components/app-icon";
 import {PwaInstallButton} from "@/components/pwa-runtime";
 import {AppUpdateControl} from "@/components/app-update-control";
 import Link from "next/link";
@@ -10,23 +11,31 @@ export function SiteNavigation({mobile=false}:{mobile?:boolean}){
  const school=isSchoolRoute(path);
  const {t}=useUiLanguage();
  if(path==="/"){
-   const groups=[
-     {title:"Explore",items:[["Browse meals","/browse"],["Meal Plans","/#meal-plans"],["ASAP Delivery","/asap"],["ScooFoo school tiffins","/scoofoo"]]},
-     {title:"Join Paustik",items:[["Mother Kitchens","/join/mother"],["Delivery partners","/join/delivery"]]},
-     {title:"Account",items:[["Sign in","/sign-in"],["Create your account","/sign-up"],["Help & support","/help"],["Admin sign in","/admin-sign-in"]]}
-   ];
    if(!mobile)return <nav className="header-nav home-primary" aria-label={t("Main navigation")}>
      <Link href="/browse">{t("Browse meals")}</Link>
      <Link href="/asap">{t("ASAP Delivery")}</Link>
      <Link href="/#for-mothers">{t("Join Paustik")}</Link>
      <Link href="/scoofoo" aria-label={t("ScooFoo school tiffins")}>ScooFoo</Link>
    </nav>;
+   const roles = [
+     {icon:"meal", title:"For customers", links:[["Browse meals","/browse"],["Meal Plans","/#meal-plans"],["ScooFoo school tiffins","/scoofoo"]]},
+     {icon:"home", title:"For Mother Kitchens", links:[["Start your kitchen","/join/mother"],["Mother Kitchens","/#role-mother"]]},
+     {icon:"jobs", title:"For delivery partners", links:[["Join local delivery","/join/delivery"],["ASAP Delivery","/asap"]]}
+   ] as const;
    return <nav className="mobile-nav-panel home-menu" aria-label={t("Menu")}>
-     {groups.map(group=><div className="home-menu-group" key={group.title}>
-       <strong>{t(group.title)}</strong>
-       {group.items.map(([label,href])=><Link key={href} href={href}>{t(label)}</Link>)}
-     </div>)}
-     <div className="home-menu-group"><strong>{t("Get the app")}</strong><PwaInstallButton/><AppUpdateControl/></div>
+     <div className="home-menu-roles">
+       {roles.map(role=><div className="home-menu-role" key={role.icon}>
+         <strong><AppIcon name={role.icon}/>{t(role.title)}</strong>
+         {role.links.map(([label,href])=><Link key={href} href={href}>{t(label)}</Link>)}
+       </div>)}
+     </div>
+     <div className="home-menu-account">
+       <Link href="/sign-in">{t("Sign in")}</Link>
+       <Link href="/sign-up">{t("Create your account")}</Link>
+       <Link href="/help">{t("Help & support")}</Link>
+       <Link href="/admin-sign-in">{t("Admin sign in")}</Link>
+     </div>
+     <div className="home-menu-tools"><PwaInstallButton/><AppUpdateControl/></div>
    </nav>;
  }
  if(school)return <nav className={mobile?"mobile-nav-panel school-service-nav":"header-nav school-service-nav"} aria-label={mobile?"Mobile navigation":"Main navigation"}><Link href="/school-tiffins"><UiText text="School tiffins"/></Link><Link href="/school-desk"><UiText text="School reception"/></Link><Link href="/"><UiText text="Paustik meals"/></Link><Link href="/help"><UiText text="Help"/></Link>{mobile&&<AppUpdateControl/>}{mobile&&<Link href="/admin-sign-in"><UiText text="Admin sign in"/></Link>}</nav>;

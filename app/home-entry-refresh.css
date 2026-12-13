@@ -167,16 +167,19 @@ body:has(.editorial-home) .home-opening .eh-hero{min-height:0!important;height:a
   margin-top: 14px;
 }
 
+.home-menu-role:nth-child(1),
 .homepage-role-grid article:nth-child(1),
 .local-delivery-steps li:nth-child(1) {
   --card-photo: url("/assets/home-thali.avif");
 }
 
+.home-menu-role:nth-child(2),
 .homepage-role-grid article:nth-child(2),
 .local-delivery-steps li:nth-child(2) {
   --card-photo: url("/assets/paustik-kitchen-poster-v2.webp");
 }
 
+.home-menu-role:nth-child(3),
 .homepage-role-grid article:nth-child(3),
 .local-delivery-steps li:nth-child(3) {
   --card-photo: url("/assets/paustik-local-delivery-poster-v1.png");
@@ -250,4 +253,50 @@ body:has(.editorial-home) .home-opening .eh-hero{min-height:0!important;height:a
     min-height: 88px;
     row-gap: 4px;
   }
+}
+
+/* The menu and the role section use the same photos and order. */
+.site-header .mobile-nav .home-menu {
+  width: min(790px, calc(100vw - 48px));
+  max-height: calc(100dvh - 100px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+  gap: 14px;
+  border-radius: 20px;
+  background: #fffaf4;
+  color: #392d29;
+  box-shadow: 0 14px 42px #2a101935;
+}
+.home-menu-roles { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.home-menu-role { padding: 12px; border: 1px solid #e4d6cd; border-radius: 14px; background: #fff5f1; }
+.home-menu-role:nth-child(2) { background: #f1f6eb; border-color: #d2dfc9; }
+.home-menu-role:nth-child(3) { background: #fff6e9; border-color: #ebdac2; }
+.home-menu-role::before { content: ""; display: block; height: 90px; border-radius: 9px; background: var(--card-photo) center / cover; }
+.home-menu-role strong { display: flex; align-items: center; gap: 8px; margin: 12px 0 6px; font-size: 16px; line-height: 1.35; }
+.home-menu-role svg { color: #b52c2e; width: 20px; flex: none; }
+.site-header .home-menu-role a, .site-header .home-menu .home-menu-account a {
+  display: flex; align-items: center; min-height: 44px; padding: 6px 4px;
+  font-size: 14px; line-height: 1.4; font-weight: 500; color: #352c29;
+  border: 0; border-radius: 6px; text-shadow: none; box-shadow: none;
+  background: transparent; white-space: normal; text-decoration: none;
+}
+.site-header .home-menu-role a { justify-content: space-between; gap: 6px; }
+.home-menu-role a::after { content: "→"; color: #aa282a; }
+.site-header .home-menu .home-menu-role a:is(:hover,:focus-visible),
+.site-header .home-menu .home-menu-account a:is(:hover,:focus-visible) { background: #8327210d; color: #962225; }
+.home-menu-account, .home-menu-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-around; gap: 6px; }
+.home-menu-tools { border-top: 1px solid #e2d7ce; padding-top: 12px; justify-content: center; gap: 16px; }
+.site-header .home-menu-tools .button { min-height: 44px; font-size: 14px; border-radius: 10px; margin: 0; }
+@media(max-width: 850px) {
+  .site-header .mobile-nav .home-menu { width: min(400px,calc(100vw - 36px)); padding: 10px; gap: 10px; }
+  .home-menu-roles { grid-template-columns: 1fr; gap: 8px; }
+  .home-menu-role { display: grid; grid-template-columns: 25% 1fr; column-gap: 10px; padding: 8px; }
+  .home-menu-role::before { grid-row: 1 / 5; height: auto; min-height: 80px; }
+  .home-menu-role:nth-child(3)::before { background-size: auto 225%; background-position: center 54%; }
+  .home-menu-role strong { margin: 3px 0; gap: 5px; font-size: 15px; }
+  .home-menu-role svg { width: 17px; }
+  .home-menu-account, .home-menu-tools { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; }
+  .site-header .home-menu-account a { justify-content: center; text-align: center; }
+  .site-header .home-menu-tools .button { width: 100%; white-space: normal; padding: 8px; line-height: 1.35; font-size: 13px; }
 }

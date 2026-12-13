@@ -71,3 +71,22 @@
 @media (max-width:760px) {
   body:has(.asap-banner + .sf-workspace, .asap-banner ~ .auth-free-contact) .pausstik-assistant-launcher[aria-expanded="false"] {display:none!important}
 }
+
+.home-opening .home-asap { max-width: 1040px; padding-block: 12px; }
+.home-asap .asap-delivery-note--home { margin: 0; }
+.home-asap .asap-delivery-note--home > a {
+  background: linear-gradient(105deg,rgba(115,13,28,.94),rgba(168,24,34,.87) 62%,rgba(129,12,25,.78));
+  color: #fffaf5;
+  border: 1px solid #ffcdbe70;
+  padding: 14px 22px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.home-asap .asap-wordmark { width: 86px; filter: brightness(0) invert(1); }
+.home-asap .asap-delivery-note > a::after { font-size: 22px; }
+@media (max-width: 700px) {
+  .home-opening .home-asap { padding-block: 8px; }
+  .home-asap .asap-delivery-note--home > a { gap: 10px; padding: 12px; font-size: 14px; }
+  .home-asap .asap-wordmark { width: 62px; }
+}
