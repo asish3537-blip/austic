@@ -4,9 +4,11 @@ import { afterSignIn, kitchenId } from "@/lib/kitchen-handoff";
 import { AuthPanel } from "@/components/auth-panel";
 import { PasswordSignInForm } from "@/components/recovery-forms";
 
-export default async function PasswordSignInPage({ searchParams }: { searchParams: Promise<{ kitchen?: string | string[] }> }) {
-  const kitchen = kitchenId((await searchParams).kitchen);
+export default async function PasswordSignInPage({ searchParams }: { searchParams: Promise<{ kitchen?: string | string[]; asap?: string }> }) {
+  const params = await searchParams;
+  const kitchen = kitchenId(params.kitchen);
+  const asap = params.asap === "1";
   const user = await getCurrentUser();
-  if (user) redirect(afterSignIn(roleHome(user), kitchen));
-  return <AuthPanel eyebrow="Secure account access" title="Welcome back to Paustik." description="Sign in to your neighbourhood food account with the email and password you set." foodVideo><PasswordSignInForm kitchen={kitchen} /></AuthPanel>;
+  if (user) redirect(afterSignIn(roleHome(user), kitchen, false, asap));
+  return <AuthPanel eyebrow="Secure account access" title="Welcome back to Paustik." description="Sign in to your neighbourhood food account with the email and password you set." foodVideo><PasswordSignInForm kitchen={kitchen} asap={asap} /></AuthPanel>;
 }

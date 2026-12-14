@@ -39,7 +39,7 @@ function useSmsOtpAutofill(enabled: boolean, onCode: (code: string) => void) {
   }, [enabled, onCode]);
 }
 
-export function SignInForm({ kitchen, channels = [] }: { kitchen?: string; channels?: VerificationChannel[] }) {
+export function SignInForm({ kitchen, asap = false, channels = [] }: { kitchen?: string; asap?: boolean; channels?: VerificationChannel[] }) {
   const [busy, setBusy] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -74,11 +74,11 @@ export function SignInForm({ kitchen, channels = [] }: { kitchen?: string; chann
       const response = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone: phoneValue, otp: codeValue, channel }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not sign in.");
-      window.location.assign(afterSignIn(result.destination, kitchen));
+      window.location.assign(afterSignIn(result.destination, kitchen, false, asap));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not sign in. Please try again."); setBusy(false); submittingCode.current = false;
     }
-  }, [channel, codeSent, kitchen]);
+  }, [channel, codeSent, kitchen, asap]);
   const handleCodeChange = useCallback((next: string) => {
     const cleanCode = next.replace(/\D/g, "").slice(0, 6);
     setCode(cleanCode);
@@ -113,7 +113,7 @@ export function SignInForm({ kitchen, channels = [] }: { kitchen?: string; chann
     
 
 
-    <p className="form-footer"><UiText text={"New to Paustik?"}/>{" "}<Link className="text-link" href="/sign-up"><UiText text={"Create an account"}/></Link></p>
+    <p className="form-footer"><UiText text={"New to Paustik?"}/>{" "}<Link className="text-link" href={asap ? "/sign-up?asap=1" : "/sign-up"}><UiText text={"Create an account"}/></Link></p>
   </>;
 }
 
@@ -151,7 +151,7 @@ export function ResendVerificationForm({ initialEmail = "" }: { initialEmail?: s
   </form>;
 }
 
-export function SignUpForm({ initialRole = "CUSTOMER", channels = [] }: { initialRole?: Role; channels?: VerificationChannel[] }) {
+export function SignUpForm({ initialRole = "CUSTOMER", channels = [], asap = false }: { initialRole?: Role; asap?: boolean; channels?: VerificationChannel[] }) {
   const role = initialRole;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -194,7 +194,7 @@ export function SignUpForm({ initialRole = "CUSTOMER", channels = [] }: { initia
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not create your account.");
       if (result.destination) {
-        window.location.assign(result.destination);
+        window.location.assign(afterSignIn(result.destination, undefined, false, asap));
         return;
       }
       setSuccess({
@@ -212,7 +212,7 @@ export function SignUpForm({ initialRole = "CUSTOMER", channels = [] }: { initia
   return <>
     <span className="eyebrow"><UiText text={"Join the neighbourhood table"}/></span><h2><UiText text={role==="MOTHER"?"Create a Mother account":role==="DELIVERY_AGENT"?"Become a Delivery Partner":"Create your account"}/></h2>
     {error && <Alert><UiText text={error}/></Alert>}
-    {success && <><Alert success><UiText text={success.message}/>{success.verificationUrl && <><br /><Link href={success.verificationUrl}><UiText text={"Verify this development email"}/></Link></>}</Alert>{!success.verificationUrl && <><p className="form-note"><UiText text={"Check your inbox and spam folder at"}/>{" "}<strong>{success.email}</strong><UiText text={". If no email arrives, request another link below."}/></p><ResendVerificationForm initialEmail={success.email} /></>}<p className="form-footer"><UiText text={"After confirming your email,"}/>{" "}<Link className="text-link" href="/sign-in"><UiText text={"sign in with your password"}/></Link></p></>}
+    {success && <><Alert success><UiText text={success.message}/>{success.verificationUrl && <><br /><Link href={success.verificationUrl}><UiText text={"Verify this development email"}/></Link></>}</Alert>{!success.verificationUrl && <><p className="form-note"><UiText text={"Check your inbox and spam folder at"}/>{" "}<strong>{success.email}</strong><UiText text={". If no email arrives, request another link below."}/></p><ResendVerificationForm initialEmail={success.email} /></>}<p className="form-footer"><UiText text={"After confirming your email,"}/>{" "}<Link className="text-link" href={asap ? "/sign-in?asap=1" : "/sign-in"}><UiText text={"sign in with your password"}/></Link></p></>}
     {!success && channels.length > 0 && <button type="button" className="plain-button" disabled={sending || busy} onClick={() => { setUsePhoneCode(!usePhoneCode); setCodeSent(false); setCode(""); setError(""); }}><UiText text={usePhoneCode ? "Use email and password" : "Use a mobile code"}/></button>}{!success && <form method="post" onSubmit={submit}>
       <div className="form-grid" style={{ marginTop: 16 }}>
         <div className="field"><label htmlFor="signup-name"><UiText text="Full name"/></label><input id="signup-name" name="name" autoComplete="name" required minLength={2} maxLength={100} /></div>
@@ -231,6 +231,6 @@ export function SignUpForm({ initialRole = "CUSTOMER", channels = [] }: { initia
       <p className="form-note"><Link href="/privacy" target="_blank" rel="noopener noreferrer"><UiText text="Privacy notice"/> ↗</Link></p>
       <button className="button form-submit" type="submit" disabled={busy || (usePhoneCode && (!codeSent || code.length !== 6))}>{busy ? "Creating account…" : <UiText text="Create account"/>}<span aria-hidden="true">→</span></button>
     </form>}
-    <p className="form-footer"><UiText text={"Already registered?"}/>{" "}<Link className="text-link" href="/sign-in"><UiText text="Sign in"/></Link></p>
+    <p className="form-footer"><UiText text={"Already registered?"}/>{" "}<Link className="text-link" href={asap ? "/sign-in?asap=1" : "/sign-in"}><UiText text="Sign in"/></Link></p>
   </>;
 }

@@ -10,7 +10,8 @@ export function signInLink(path: "/sign-in" | "/password-sign-in", value?: strin
   return id ? `${path}?kitchen=${encodeURIComponent(id)}` : path;
 }
 
-export function afterSignIn(destination: string, value?: string, scoofoo = false) {
+export function afterSignIn(destination: string, value?: string, scoofoo = false, asap = false) {
+  if (asap && (destination === "/customer/dashboard" || destination === "/mother/dashboard")) return "/asap#asap-deliveries";
   if (scoofoo && ["/customer/dashboard", "/mother/dashboard", "/delivery/dashboard"].includes(destination)) return "/scoofoo/app";
   const id = kitchenId(value);
   return destination === "/customer/dashboard" && id ? `/customer/kitchens/${id}` : destination;

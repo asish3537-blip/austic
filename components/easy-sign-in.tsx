@@ -9,7 +9,7 @@ import {useUiLanguage} from "@/components/ui-language";
 type GoogleIdentity = { initialize(options: { client_id: string; nonce: string; callback: (result: { credential: string }) => void }): void; renderButton(node: HTMLElement, options: Record<string, unknown>): void };
 declare global { interface Window { google?: { accounts: { id: GoogleIdentity } } } }
 
-export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError, registration = false, scoofoo = false, emailFirst = false }: { googleEnabled: boolean; emailEnabled: boolean; kitchen?: string; initialError?: string; registration?: boolean; scoofoo?: boolean; emailFirst?: boolean }) {
+export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError, registration = false, scoofoo = false, asap = false, emailFirst = false }: { googleEnabled: boolean; emailEnabled: boolean; kitchen?: string; initialError?: string; registration?: boolean; scoofoo?: boolean; asap?: boolean; emailFirst?: boolean }) {
   const {t,language}=useUiLanguage();
   const googleButton = useRef<HTMLDivElement>(null);
   const codeInput=useRef<HTMLInputElement>(null);
@@ -43,7 +43,7 @@ export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError,
             const result = await fetch("/api/auth/google/token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ credential }) });
             const body = await result.json();
             if (!result.ok) throw new Error(body.error);
-            window.location.assign(afterSignIn(body.destination, kitchen, scoofoo));
+            window.location.assign(afterSignIn(body.destination, kitchen, scoofoo, asap));
           } catch (cause) { setError(cause instanceof Error ? cause.message : "Google sign-in failed. Reload to try again, or use email."); setBusy(false); }
         } });
         googleButton.current.replaceChildren();
@@ -52,7 +52,7 @@ export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError,
     }
     void initialize();
     return () => { cancelled = true; };
-  }, [ready, googleEnabled, kitchen,language,googleAttempt, scoofoo]);
+  }, [ready, googleEnabled, kitchen,language,googleAttempt, scoofoo, asap]);
 
   async function requestCode() {
     setBusy(true); setError(""); setMessage("");
@@ -77,7 +77,7 @@ export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError,
       const response = await fetch("/api/auth/email-code/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, code: value }) });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error);
-      window.location.assign(afterSignIn(body.destination, kitchen, scoofoo));
+      window.location.assign(afterSignIn(body.destination, kitchen, scoofoo, asap));
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not sign in. Try again."); verifying.current = false; setBusy(false); }
   }
   const googleOption = googleEnabled && <div className="easy-sign-in-google"><Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" onReady={() => setReady(true)} onError={() => setError("Google could not load. Use email instead.")} /><div className="easy-google-button" ref={googleButton} aria-label={t("Continue with Google")} /><p className="sign-in-method-note">{t("Google can create your customer account or reopen your existing account.")}</p></div>;
@@ -101,6 +101,6 @@ export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError,
       {sent && <button type="button" className="sign-in-resend" disabled={busy||remaining>0} onClick={() => { if (Date.now() < resendAt) return; void requestCode(); }}>{remaining>0?t("Send again in {seconds}s",{seconds:remaining}):t("Send a new code")}</button>}
     </form>}
     {emailFirst && googleOption}
-    {!registration && <p className="form-footer">{t("New here?")} <Link href="/sign-up">{t("Create an account with email")}</Link></p>}
+    {!registration && <p className="form-footer">{t("New here?")} <Link href={asap ? "/sign-up?asap=1" : "/sign-up"}>{t("Create an account with email")}</Link></p>}
   </section>;
 }
