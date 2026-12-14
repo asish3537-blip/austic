@@ -146,7 +146,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
     {error&&<p role="alert" className="sf-error">{t(error)}</p>}
     {mode==="sender"&&data.addresses&&(!data.addresses.length
       ? <p><Link href="/account/settings#delivery-address">Save a pickup address with a map pin</Link> to start.</p>
-      : <details className="sf-card" open={!rows.some(row=>["OFFERED","UNCLAIMED","ACCEPTED","PICKED_UP"].includes(row.status))}>
+      : <details className="sf-card asap-request" open={!rows.some(row=>["OFFERED","UNCLAIMED","ACCEPTED","PICKED_UP"].includes(row.status))}>
         <summary>{t("New food or small-item delivery")}</summary>
         <form className="workspace-form" onSubmit={send}>
           <fieldset className="asap-types"><legend>{t("Package type")}</legend>
@@ -156,6 +156,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
           <label>{t("Parcel photo")}<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required/></label>
           <small>{t("Show the sealed parcel only. Avoid faces and address labels.")}</small>
           <label>{t("Package contents")}<input name="description" maxLength={140} minLength={3} required/></label>
+          <h3>{t("Pickup and drop-off")}</h3>
           <label>{t("Pickup address")}<select name="pickup" required>{data.addresses.map(a=><option key={a.id} value={a.id}>{a.label} · {a.locality}, {a.city}</option>)}</select></label>
           <p>{t("Enter the address, share your current location at the drop-off, or paste a Google Maps pin.")}</p>
           <label>{t("Drop-off address or landmark")}<input name="dropoff" maxLength={240} value={dropoff} onChange={event=>setDropoff(event.target.value)} placeholder="House number, street and PIN code"/></label>
@@ -167,10 +168,29 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
           </div>
           {locationMessage&&<p role="status">{locationMessage}</p>}
           {!location&&<label>{t("Google Maps pin link (optional)")}<input name="mapLink" type="url" maxLength={2048} placeholder="Share link or full URL for a dropped pin"/></label>}
-          {["Length","Width","Height"].map(field=><label key={field}>{t(field)} (cm)<input name={field.toLowerCase()} type="number" min={1} max={30} required/></label>)}
-          <label>{t("Weight (kg)")}<input name="kg" type="number" min={.001} max={5} step=".001" required/></label>
-          <label><input type="checkbox" name="packed" required/> {t("The package is sealed and contains no hazardous, fragile or restricted items.")}</label>
-          <label><input type="checkbox" name="cash" required/> {t("I agree to pay the rider {amount} in cash at pickup.",{amount:incomeMoney(ASAP_INITIAL_RUPEES)})}</label>
+          <h3>{t("Size and weight")}</h3>
+          <div className="asap-measurements">
+            {["Length", "Width", "Height"].map(field => (
+              <label key={field}>
+                {t(field)} (cm)
+                <input name={field.toLowerCase()} type="number" inputMode="numeric" min={1} max={30} required/>
+              </label>
+            ))}
+            <label>
+              {t("Weight (kg)")}
+              <input name="kg" type="number" inputMode="decimal" min={.001} max={5} step=".001" required/>
+            </label>
+          </div>
+          <div className="asap-confirmations">
+            <label>
+              <input type="checkbox" name="packed" required/>
+              <span>{t("The package is sealed and contains no hazardous, fragile or restricted items.")}</span>
+            </label>
+            <label>
+              <input type="checkbox" name="cash" required/>
+              <span>{t("I agree to pay the rider {amount} in cash at pickup.", {amount: incomeMoney(ASAP_INITIAL_RUPEES)})}</span>
+            </label>
+          </div>
           <button className="button" disabled={busy||locating}>{t("Request delivery")}</button>
         </form>
       </details>)}
