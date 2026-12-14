@@ -29,7 +29,7 @@ body:has(.tw) :is(.site-header,.customer-app-header,.app-bottom-nav,.paustik-foo
 .tw :is(.tw-top,.tw-row,.tw-search) {display:flex;gap:10px;align-items:center;justify-content:space-between}
 .tw-top {padding:12px 0}
 .tw-top div,.tw-row div {flex:1;min-width:0}
-.tw-top img {object-fit:contain;display:block}
+.tw-top img {display:block}
 .tw .tw-top button,.tw .tw-heart {background:white;width:42px;display:grid;place-items:center;border-radius:50%}
 .tw-strip {font-size:12px;text-align:center;padding:6px;background:#dcebe2;color:#205345;border-radius:12px;font-weight:650}
 .tw-search {position:sticky;top:0;z-index:3;padding:12px 0;background:#f5f6f3}
@@ -45,6 +45,7 @@ body:has(.tw) :is(.site-header,.customer-app-header,.app-bottom-nav,.paustik-foo
 .tw-scroll {display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding:3px 0}
 .tw-scroll button {scroll-snap-align:start}
 .tw img {object-fit:cover;display:block}
+.tw .tw-top img {object-fit:contain}
 .tw-categories button {padding:3px;font-size:12px;flex:none}
 .tw-categories img {border-radius:50%;margin:0 auto 6px;border:3px solid #fff}
 .tw-categories [aria-pressed=true] img {border-color:var(--berry)}
