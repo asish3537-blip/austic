@@ -1,0 +1,6 @@
+.gradle/
+.gradle-local/
+.private-signing/
+build/
+release/
+local.properties

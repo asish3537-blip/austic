@@ -12,6 +12,10 @@ export function GET() {
     start_url: "/app",
     scope: "/",
     display: "standalone",
+    related_applications: [
+      { platform: "play", id: "in.paustik.mobile.web", url: "https://paustik.in/downloads/Paustik-2.0.5-Android.apk" },
+      { platform: "webapp", url: "https://paustik.in/manifest.webmanifest" },
+    ],
     background_color: "#fff8ed",
     theme_color: "#b52c2e",
     categories: ["food", "lifestyle", "shopping"],
