@@ -18,8 +18,9 @@ export function AppDownloadPrompt(){
  const {language}=useUiLanguage();
  const copy=language==="hi"?{title:"पौष्टिक, अब आपके फोन पर",body:"घर के खाने से लेकर आपके अगले ऑर्डर तक — ऐप में सब एक जगह।",close:"अभी बंद करें",note:"ऐप का अनुभव लें"}:language==="or"?{title:"ପୌଷ୍ଟିକ୍, ଏବେ ଆପଣଙ୍କ ଫୋନ୍‌ରେ",body:"ଘର ରନ୍ଧା ଖାଦ୍ୟରୁ ଆପଣଙ୍କ ପରବର୍ତ୍ତୀ ଅର୍ଡର୍ ପର୍ଯ୍ୟନ୍ତ — ସବୁ ଗୋଟିଏ ଆପ୍‌ରେ।",close:"ଏବେ ବନ୍ଦ କରନ୍ତୁ",note:"ଆପ୍‌ର ଅନୁଭବ ନିଅନ୍ତୁ"}:{title:"A little closer to home.",body:"Homemade meals and your next order, together in the Paustik app.",close:"Dismiss app download",note:"Experience the app"};
  useEffect(() => {
-  const element = dialog.current;
-  if (!element) return;
+  const currentDialog = dialog.current;
+  if (!currentDialog) return;
+  const element: HTMLDialogElement = currentDialog;
   const installNavigator = navigator as InstallNavigator;
   const standalone = window.matchMedia("(display-mode: standalone)");
   let disposed = false;
