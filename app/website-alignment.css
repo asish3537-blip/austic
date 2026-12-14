@@ -272,3 +272,22 @@ body:has(.app-bottom-nav) .paustik-footer{
     font-size:clamp(7.5px,2.4vw,9px);
   }
 }
+
+/* Keep the carousel tint on the photo so it fades across the full card. */
+.customer-discovery-home .customer-feature-carousel.customer-home-hero::after {
+  background: linear-gradient(90deg, #102d27f5 0%, #102d27dd 34%, #102d2780 61%, #102d271a 86%);
+}
+
+.customer-discovery-home .customer-feature-carousel .highlight-content {
+  background: transparent;
+}
+
+.customer-discovery-home .storefront-entry {
+  padding-block: clamp(14px, 1.6vw, 20px);
+}
+
+@media (max-width: 700px) {
+  .customer-discovery-home .customer-feature-carousel.customer-home-hero::after {
+    background: linear-gradient(90deg, #102d27f5 0%, #102d27d9 47%, #102d2773 79%, #102d2733 100%);
+  }
+}
