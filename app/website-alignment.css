@@ -189,3 +189,86 @@ section.customer-feature-carousel.customer-home-hero{padding:26px 28px 18px;min-
 
 .site-header .home-primary a { font-weight: 600; text-decoration: none; }
 .site-header .home-primary a:is(:hover,:focus-visible) { text-decoration: underline; text-underline-offset: 5px; }
+
+/* More visible food photography and a smaller, aligned five-item app dock. */
+.customer-discovery-home .customer-feature-carousel.customer-home-hero::after{
+  background:linear-gradient(90deg,rgba(72,19,28,.9) 0%,rgba(91,28,37,.72) 40%,rgba(91,34,39,.34) 68%,rgba(55,31,25,.12) 100%),linear-gradient(0deg,rgba(31,20,18,.18),transparent 48%);
+}
+.customer-discovery-home .customer-feature-carousel .hero-food-backdrop img{
+  object-position:66% 55%;
+  filter:brightness(1.05) saturate(1.08);
+}
+body:has(.app-bottom-nav) .app-bottom-nav.app-navigation-refresh{
+  width:min(680px,calc(100% - 24px));
+  bottom:calc(8px + env(safe-area-inset-bottom));
+  padding:5px 7px calc(5px + env(safe-area-inset-bottom));
+  gap:4px;
+  backdrop-filter:blur(14px);
+}
+body:has(.app-bottom-nav) .app-bottom-nav.app-navigation-refresh>a{
+  min-height:52px;
+  gap:2px;
+  padding:3px 1px;
+  border-radius:11px;
+}
+body:has(.app-bottom-nav) .app-bottom-nav.app-navigation-refresh .app-nav-icon{
+  width:32px;
+  height:27px;
+  border-radius:9px;
+}
+body:has(.app-bottom-nav) .app-bottom-nav.app-navigation-refresh .app-nav-icon svg{
+  width:21px;
+  height:21px;
+}
+body:has(.app-bottom-nav) .app-bottom-nav.app-navigation-refresh .app-nav-label{
+  max-width:100%;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:clip;
+  font-size:clamp(8px,2.5vw,10px);
+  line-height:1.15;
+}
+body:has(.app-bottom-nav) .customer-app-shell .dashboard-shell,
+body:has(.app-bottom-nav) .paustik-footer{
+  padding-bottom:100px;
+}
+@media(max-width:700px){
+  .customer-discovery-home .customer-feature-carousel.customer-home-hero{
+    min-height:0;
+    padding:20px 18px 12px;
+    border-radius:18px;
+  }
+  .customer-discovery-home .customer-feature-carousel.customer-home-hero::after{
+    background:linear-gradient(90deg,rgba(66,19,27,.88) 0%,rgba(82,25,34,.68) 46%,rgba(88,34,38,.34) 74%,rgba(54,31,26,.16) 100%),linear-gradient(0deg,rgba(35,22,19,.22),transparent 52%);
+  }
+  .customer-discovery-home .customer-feature-carousel .hero-food-backdrop img{
+    object-position:62% center;
+  }
+  .customer-discovery-home .customer-feature-carousel .feature-slide-copy{
+    min-height:0;
+  }
+  .customer-discovery-home .customer-feature-carousel .highlight-content h2{
+    margin:8px 0;
+    font-size:24px;
+    line-height:1.18;
+  }
+  .customer-discovery-home .customer-feature-carousel .highlight-content p{
+    margin-bottom:10px;
+    font-size:13px;
+    line-height:1.45;
+  }
+  .customer-discovery-home .customer-feature-carousel .feature-carousel-controls{
+    margin-top:8px;
+    padding-right:56px;
+  }
+}
+@media(max-width:380px){
+  body:has(.app-bottom-nav) .app-bottom-nav.app-navigation-refresh{
+    width:calc(100% - 16px);
+    padding-inline:5px;
+    gap:2px;
+  }
+  body:has(.app-bottom-nav) .app-bottom-nav.app-navigation-refresh .app-nav-label{
+    font-size:clamp(7.5px,2.4vw,9px);
+  }
+}
