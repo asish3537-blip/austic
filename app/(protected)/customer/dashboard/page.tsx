@@ -1,3 +1,4 @@
+import {TastingInvite} from "@/components/tasting-invite";
 import {PilotCatalogSection} from "@/components/pilot-catalog-section";
 import { expireOverdueOrders } from "@/lib/overdue-orders";
 import Link from "next/link";
@@ -71,6 +72,7 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
 
 
 
+  <TastingInvite/>
   <CustomerHighlights key={mode} mode={mode}/>
   {!discovery.hasDeliveryPin&&<CustomerDeliveryPin/>}
   <KitchenDiscovery initialQuery={query} key={JSON.stringify([mode,query])} initialMode={mode} kitchens={discovery.kitchens} sampleKitchens={sampleCustomerKitchens()} hasDeliveryPin={discovery.hasDeliveryPin} deliveryArea={discovery.deliveryArea} available={discovery.available}/>

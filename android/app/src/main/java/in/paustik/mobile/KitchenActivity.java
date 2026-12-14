@@ -220,7 +220,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   private GradientDrawable shape(int fill) {
     GradientDrawable d = new GradientDrawable();
     d.setColor(fill);
-    d.setCornerRadius(dp(9));
+    d.setCornerRadius(dp(17));
     return d;
   }
 
@@ -230,7 +230,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     screen = title.equals("Home") ? "home" : title;
     LinearLayout root = new LinearLayout(this);
     root.setOrientation(1);
-    root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xffffefeb, PAPER, 0xffedf3e8}));
+    root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xfff5f7f9, 0xffffffff, 0xfff1f4f6}));
     root.setOnApplyWindowInsetsListener(
         (v, i) -> {
           if (Build.VERSION.SDK_INT >= 30) {
@@ -310,7 +310,8 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     notice.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
     LinearLayout nav = new LinearLayout(this);
     nav.setPadding(dp(6), dp(6), dp(6), dp(6));
-    nav.setBackgroundColor(0xffedf2e8);
+    nav.setBackground(shape(0xffffffff));
+    nav.setElevation(dp(7));
     if (BuildConfig.RIDER_ONLY) {
       navButton(nav, "Deliveries", this::home);
       navButton(nav, "Account", this::account);
@@ -321,7 +322,9 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       navButton(nav, "Account", this::account);
       if (user == null || role().equals("CUSTOMER")) navButton(nav, "ScooFoo", this::scoofoo);
     }
-    root.addView(nav);
+    LinearLayout.LayoutParams bar = new LinearLayout.LayoutParams(-1, -2);
+    bar.setMargins(dp(8), dp(5), dp(8), dp(9));
+    root.addView(nav, bar);
     setContentView(root);
   }
 
@@ -485,7 +488,10 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       return;
     }
     page("Home");
-    addArtwork(body, R.drawable.paustik_meal, 176);
+    addArtwork(body, R.drawable.paustik_meal, 132);
+    long now = System.currentTimeMillis();
+    if (!practiceMode && now >= 1797186600000L && now < 1797834600000L)
+      button("Tasting week · 10 test kitchens ↗", () -> openPaustikPage("pilot/week"));
     label(user == null ? "A little home. In every meal." : "Your neighbourhood", 29, true);
     if (!practiceMode && user == null) {
       label("Find Mother Kitchens, choose your meals and follow your order.", 16, false);
@@ -752,13 +758,24 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       }
       if (count == 0 && (subscriptionMode || !query.isEmpty())) continue;
       shown++;
-      divider();
+      LinearLayout feed = body;
+      LinearLayout card = new LinearLayout(this);
+      card.setOrientation(LinearLayout.VERTICAL);
+      card.setBackground(shape(0xffffffff));
+      card.setElevation(dp(2));
+      card.setPadding(dp(12), dp(12), dp(12), dp(8));
+      LinearLayout.LayoutParams row = new LinearLayout.LayoutParams(-1, -2);
+      row.setMargins(dp(2), dp(9), dp(2), dp(9));
+      feed.addView(card, row);
+      body = card;
+      if (meals != null && meals.optJSONObject(0) != null) foodImage(meals.optJSONObject(0));
       label(k.optString("name"), 21, true);
       label(k.optString("locality", k.optString("area")) + " · " + k.optString("cuisine", city), 14, false);
-      if (practiceMode && meals != null && meals.length() > 0) foodImage(meals.optJSONObject(0));
+      if (!practiceMode && count > 0) label("Illustrative photo", 12, false);
       label(count + " " + t("available meals"), 13, false);
       boolean plan = subscriptionMode;
       button(plan ? "View subscription menu" : "View menu", () -> menu(k, 0, plan, kitchenMatches ? "" : query));
+      body = feed;
     }
     if (shown == 0) label("No kitchens match these filters", 16, false);
   }
@@ -791,6 +808,8 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       view.setImageBitmap(BitmapFactory.decodeStream(in));
       in.close();
       view.setScaleType(ImageView.ScaleType.CENTER_CROP);
+      view.setBackground(shape(-1));
+      view.setClipToOutline(true);
       view.setContentDescription(meal.optString("name"));
       body.addView(view, new LinearLayout.LayoutParams(-1, dp(155)));
     } catch (Exception ignored) {
@@ -1262,9 +1281,11 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       button("Sign in", () -> signIn());
       button("Create your account", () -> register());
     } else {
-      label(user.optString("name"), 24, true);
-      label(user.optString("email"), 15, false);
-      label(role(), 14, false);
+      TextView identity = label("", 18, true);
+      identity.setText(user.optString("name") + "\n" + user.optString("email") + "\n" + t(role()));
+      identity.setTextColor(0xffffedc4);
+      identity.setPadding(dp(20), dp(24), dp(20), dp(24));
+      identity.setBackground(shape(0xff1d3431));
       if (role().equals("CUSTOMER")) button("Delivery address", () -> address());
       button(
           "Sign out",

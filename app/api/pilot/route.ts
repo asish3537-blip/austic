@@ -1,3 +1,5 @@
+import { tastingAccount } from "@/lib/tasting-account";
+import { tastingOpen, weekEnd } from "@/lib/tasting-week";
 import {MEAL_PRICE_TIERS} from "@/lib/marketplace-rules";
 import {randomInt,randomUUID,timingSafeEqual} from "node:crypto";
 import {NextResponse} from "next/server";
@@ -26,20 +28,36 @@ const input=z.discriminatedUnion("action",[
 async function workspace(ownerId:string){return prisma.pilotWorkspace.upsert({where:{ownerId},create:{ownerId},update:{}});}
 export async function GET(request:Request){
  if(!publicPilotEnabled())return NextResponse.json({error:"Public pilot is closed."},{status:403,headers});
- const user=await getCurrentUser();if(!user||user.status!=="ACTIVE")return NextResponse.json({error:"Sign in to use your private practice workspace."},{status:403,headers});
+ const params = new URL(request.url).searchParams;
+ const week = params.get("week") === "1";
+ const member = await getCurrentUser();
+ if (week && !tastingOpen()) return NextResponse.json({error:"Tasting week has ended."},{status:410,headers});
+ const user = week ? await tastingAccount(false, member?.id) : member?.status === "ACTIVE" ? member : null;
+ if (week && !user) return NextResponse.json({startRequired:true},{headers});
+ if(!user)return NextResponse.json({error:"Sign in to use your private practice workspace."},{status:403,headers});
  try{const w=await workspace(user.id),role=new URL(request.url).searchParams.get("role")||"customer";
   const orders=await prisma.pilotOrder.findMany({where:{workspaceId:w.id},orderBy:{createdAt:"desc"},take:60});
-  return NextResponse.json({kitchens:pilotMenus(w.menus),checkoutReady:Boolean(pilotRazorpayConfig()),mode:"test",workspace:"Personal practice workspace; roles here do not change your real account.",orders:orders.map(o=>({id:o.id,status:o.status,paymentStatus:o.paymentStatus,quantity:o.quantity,amountPaise:o.amountPaise,snapshot:publicPilotSnapshot(o.snapshot),events:o.events,createdAt:o.createdAt,...(role==="mother"?{pickupCode:o.pickupCode}:{}),...(role==="customer"?{deliveryCode:o.deliveryCode}:{})}))},{headers});
+  return NextResponse.json({kitchens:pilotMenus(w.menus),checkoutReady:week || Boolean(pilotRazorpayConfig()),mode:"test",workspace:"Personal practice workspace; roles here do not change your real account.",orders:orders.map(o=>({id:o.id,status:o.status,paymentStatus:o.paymentStatus,quantity:o.quantity,amountPaise:o.amountPaise,snapshot:publicPilotSnapshot(o.snapshot),events:o.events,createdAt:o.createdAt,...(role==="mother"?{pickupCode:o.pickupCode}:{}),...(role==="customer"?{deliveryCode:o.deliveryCode}:{})}))},{headers});
  }catch{return NextResponse.json({error:"Your practice workspace could not load."},{status:503,headers});}
 }
 export async function POST(request:Request){
  const denied=rejectCrossOrigin(request);if(denied)return denied;
  if(!publicPilotEnabled())return NextResponse.json({error:"Public pilot is closed."},{status:403,headers});
- const user=await getCurrentUser();if(!user||user.status!=="ACTIVE")return NextResponse.json({error:"Sign in to use your private practice workspace."},{status:403,headers});
+ const params = new URL(request.url).searchParams;
+ const week = params.get("week") === "1";
+ const member = await getCurrentUser();
+ if (week && !tastingOpen()) return NextResponse.json({error:"Tasting week has ended."},{status:410,headers});
+ const start = week && params.get("start") === "1";
+ const user = week ? await tastingAccount(start, member?.id) : member?.status === "ACTIVE" ? member : null;
+ if (start && user) return NextResponse.json({started:true},{headers});
+ if(!user)return NextResponse.json({error:"Sign in to use your private practice workspace."},{status:403,headers});
  const raw=await request.text();if(raw.length>12000)return NextResponse.json({error:"Request too large."},{status:413,headers});
  let body:unknown;try{body=JSON.parse(raw);}catch{return NextResponse.json({error:"Check the practice request."},{status:400,headers});}
  const parsed=input.safeParse(body);if(!parsed.success)return NextResponse.json({error:parsed.error.issues[0]?.message||"Check the practice request."},{status:400,headers});
  const data=parsed.data;
+ if (week && !["saveMeal","checkout","advance"].includes(data.action)) {
+   return NextResponse.json({error:"Only simulated orders are available."},{status:400,headers});
+ }
  try{
   const w=await workspace(user.id);
   if(data.action==="refund")return NextResponse.json(await refundPilotOrder(data.orderId,w.id),{headers});
@@ -61,7 +79,7 @@ export async function POST(request:Request){
     await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"pilot-order:"+data.orderId},0))`;
     const order=await tx.pilotOrder.findFirst({where:{id:data.orderId,workspaceId:w.id}});if(!order)throw Error("Practice order not found.");
     const cancelPending=data.role==="customer"&&data.status==="CANCELLED"&&order.status==="PAYMENT_PENDING";
-    if(!cancelPending&&!pilotTransition(data.role,order.status,data.status,order.paymentStatus==="CAPTURED"))throw Error("Complete the previous practice step first.");
+    if(!cancelPending&&!pilotTransition(data.role,order.status,data.status,week ? order.paymentStatus==="SIMULATED" : order.paymentStatus==="CAPTURED"))throw Error("Complete the previous practice step first.");
     if(data.status==="DELIVERY_ASSIGNED"&&await tx.pilotOrder.count({where:{workspaceId:w.id,status:{in:["DELIVERY_ASSIGNED","PICKED_UP","OUT_FOR_DELIVERY"]}}})>=3)throw Error("Practice courier capacity is three active orders.");
     if(["PICKED_UP","DELIVERED"].includes(data.status)){
      if(order.lockedUntil&&order.lockedUntil>new Date())throw Error("Too many incorrect codes. Try again in ten minutes.");
@@ -78,8 +96,9 @@ export async function POST(request:Request){
    }
    return NextResponse.json(outcome,{status:"error" in outcome?400:200,headers});
   }
-  const config=pilotRazorpayConfig();if(!config)return NextResponse.json({error:"Pilot Razorpay Test keys are not configured. No Live checkout is offered for sample kitchens."},{status:503,headers});
+  const config=week ? null : pilotRazorpayConfig();if(!week && !config)return NextResponse.json({error:"Pilot Razorpay Test keys are not configured. No Live checkout is offered for sample kitchens."},{status:503,headers});
   if(data.action==="confirm"||data.action==="reconcile"){
+   if(!config)throw Error("Test gateway unavailable.");
    const order=await prisma.pilotOrder.findFirst({where:{id:data.orderId,workspaceId:w.id}});if(!order?.providerOrderId)throw Error("Practice payment not found.");
    if(data.action==="reconcile"&&order.status==="CANCELLED"&&["CAPTURED","REFUND_PENDING","REFUNDED"].includes(order.paymentStatus))return NextResponse.json(await refundPilotOrder(order.id,w.id),{headers});
    if(data.action==="confirm"){
@@ -97,14 +116,28 @@ export async function POST(request:Request){
    if(data.serviceDate<first||data.serviceDate>last.toISOString().slice(0,10))throw Error("Choose a serving date within the next seven days.");
    const dates=Array.from({length:data.days},(_,i)=>{const d=new Date(data.serviceDate+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+i);return d.toISOString().slice(0,10);});
    if(dates.at(-1)!>last.toISOString().slice(0,10))throw Error("Keep all plan dates within the next seven days.");
+   if (week && dates.at(-1)! > indiaDate(weekEnd)) throw Error("Choose dates within tasting week.");
    const pricing=pilotCheckoutPrice(dish.price,data.quantity,data.days,data.couponCode);
    let order=await tx.pilotOrder.findUnique({where:{workspaceId_requestKey:{workspaceId:w.id,requestKey:data.requestKey}}});
+   if (week && order) return {orderId:order.id, simulated:true};
    if(!order){if(await tx.pilotOrder.count({where:{workspaceId:w.id,createdAt:{gte:new Date(Date.now()-86400000)}}})>=60)throw Error("Your practice workspace has reached its daily order limit.");
+    if (week) {
+      const created = await tx.pilotOrder.create({data:{
+        workspaceId:w.id,requestKey:data.requestKey,quantity:data.quantity,amountPaise:pricing.totalPaise,
+        status:"ORDER_PLACED",paymentStatus:"SIMULATED",
+        snapshot:{...pricing,kitchenId:kitchen.id,kitchenName:kitchen.name,area:kitchen.area,
+          mealId:dish.id,mealName:dish.name,foodPrice:dish.price,days:data.days,dates,pilot:true},
+        pickupCode:String(randomInt(1000,10000)),deliveryCode:String(randomInt(1000,10000)),
+        events:[{status:"ORDER_PLACED",detail:"Simulated checkout",at:new Date().toISOString()}]
+      }});
+      return {orderId:created.id, simulated:true};
+    }
     order=await tx.pilotOrder.create({data:{workspaceId:w.id,requestKey:data.requestKey,quantity:data.quantity,amountPaise:pricing.totalPaise,snapshot:{...pricing,kitchenId:kitchen.id,kitchenName:kitchen.name,area:kitchen.area,mealId:dish.id,mealName:dish.name,foodPrice:dish.price,days:data.days,dates,deliveryPerDay:9,pilot:true},pickupCode:String(randomInt(1000,10000)),deliveryCode:String(randomInt(1000,10000)),events:[{status:"PAYMENT_PENDING",detail:"Practice order created. Razorpay Test only; no real charge or food delivery.",at:new Date().toISOString()}]}});
    }
    if(String((order.snapshot as Record<string,unknown>).couponCode??"")!==pricing.couponCode)throw Error("This practice checkout used another coupon. Start a fresh checkout.");
    if(order.paymentStatus==="CAPTURED")return{paid:true,orderId:order.id};
    if(order.status!=="PAYMENT_PENDING")throw Error("This practice checkout is closed.");
+   if(!config)throw Error("Test gateway unavailable.");
    let providerOrderId=order.providerOrderId;
    if(!providerOrderId){const remote=await pilotGateway("orders",{amount:order.amountPaise,currency:"INR",receipt:order.id,partial_payment:false,notes:{purpose:"paustik_pilot_test_only"}});if(!/^order_[A-Za-z0-9]+$/.test(remote.id)||remote.amount!==order.amountPaise||remote.currency!=="INR")throw Error("Test checkout did not match the practice order.");providerOrderId=remote.id;await tx.pilotOrder.update({where:{id:order.id},data:{providerOrderId}});}
    return{orderId:order.id,key:config.id,providerOrderId,amount:order.amountPaise,currency:"INR",mode:"test",localFixture:process.env.PAUSTIK_LOCAL_PILOT==="true"&&process.env.DATABASE_URL?.startsWith("postgresql://pilot:local-fixture-only@127.0.0.1:55490/"),description:"Paustik pilot — no food delivery"};

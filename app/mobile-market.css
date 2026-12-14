@@ -1,0 +1,33 @@
+a.tasting-invite {
+ display:flex; align-items:center; gap:12px; margin:14px auto; width:min(94%,840px);
+ padding:15px 18px; border-radius:20px; background:linear-gradient(112deg,#133e34,#216354);
+ box-shadow:0 6px 16px #19332413; text-align:left; text-decoration:none;
+}
+a.tasting-invite,a.tasting-invite * {color:#fff!important}
+.tasting-invite strong,.tasting-invite small {display:block;line-height:1.45}
+.tasting-invite small {opacity:.85;font-size:13px}
+.tasting-invite span:last-child {margin-left:auto;font-size:22px}
+.market-profile {display:flex;align-items:center;gap:16px;background:radial-gradient(circle at top right,#36544c,#1b2129 72%);padding:26px 18px;border-radius:24px;margin:14px 0}
+.market-profile b {background:#fff1ca;border-radius:50%;padding:12px;font-size:26px;min-width:60px;color:#203531;text-align:center}
+.market-profile strong,.market-profile small {display:block;color:white;overflow-wrap:anywhere}
+.market-profile strong {font-size:23px}
+.market-profile div {min-width:0}
+.order-price-breakdown .market-bill div {display:flex;justify-content:space-between;gap:8px;padding:6px 0;font-variant-numeric:tabular-nums}
+.market-bill dd {margin:0}
+.market-bill div:last-child {border-top:1px dashed #80988c66;font-weight:750}
+.kitchen-result-main>.catalog-meal-photo,.browse-kitchen-card>.catalog-meal-photo {position:relative;width:100%;height:clamp(140px,42vw,212px);border-radius:16px;grid-column:1/-1;overflow:hidden;margin:0 0 10px}
+.kitchen-result-main>.catalog-meal-photo img,.browse-kitchen-card>.catalog-meal-photo img {object-fit:cover;width:100%;height:100%}
+.kitchen-compact-card .kitchen-result-main {display:grid;grid-template-columns:44px minmax(0,1fr);align-items:start;gap:8px;height:auto}
+.kitchen-compact-card .kitchen-compact-copy .kitchen-result-rating {background:#146148;color:white;border-radius:9px;padding:4px 8px}
+@media(max-width:760px) {
+ body:has(.customer-dashboard,.browse-app,.account-settings-page) {background-color:#f5f6f8}
+ .browse-app .browse-intro {padding:14px;border-radius:18px}
+ .browse-app .browse-intro h1 {font-size:24px;line-height:1.15}
+ .browse-app .browse-filters input,.kitchen-filters .kitchen-search input {border-radius:16px;font-size:16px;box-shadow:0 3px 10px #122e2410;min-height:46px}
+ .browse-app .browse-kitchen-card,article.kitchen-result-card.kitchen-compact-card,.customer-compact-orders .customer-record,.account-settings-page section {padding:12px;border:1px solid #87958d35;border-radius:22px;box-shadow:0 5px 15px #11291a0a}
+ .customer-record-main>strong:first-child {font-size:18px}
+ .customer-record-main>small {display:block;margin-block:4px}
+ body .app-bottom-nav.app-navigation-refresh {border-radius:32px;box-shadow:0 6px 26px #18272426;bottom:calc(8px + env(safe-area-inset-bottom));width:calc(100% - 16px);margin-inline:auto}
+ .app-bottom-nav.app-navigation-refresh a[aria-current=page] {border-radius:26px;background:#153e36;color:white}
+ .app-bottom-nav.app-navigation-refresh a[aria-current=page] * {color:inherit}
+}
