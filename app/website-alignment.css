@@ -322,3 +322,21 @@ body:has(.app-bottom-nav) .paustik-footer{
   outline: 3px solid #215740;
   outline-offset: 3px;
 }
+
+.mother-welcome .customer-feature-carousel.customer-home-hero::after {
+  background: linear-gradient(90deg, #102d27f5 0%, #102d27dd 35%, #102d2770 66%, #102d271a 90%);
+}
+
+.mother-welcome .customer-feature-carousel .highlight-content {
+  background: transparent !important;
+}
+
+.mother-welcome .customer-feature-carousel .feature-slide-copy {
+  min-height: 0;
+}
+
+@media (max-width: 700px) {
+  .mother-welcome .customer-feature-carousel.customer-home-hero::after {
+    background: linear-gradient(90deg, #102d27f5 0%, #102d27d9 48%, #102d2773 79%, #102d2733 100%);
+  }
+}
