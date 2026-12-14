@@ -64,7 +64,7 @@ export function useDeliveryChime() {
 }
 
 export function DeliveryChimeControl({ chime }: { chime: ReturnType<typeof useDeliveryChime> }) {
-  return <div>
+  return <div className="delivery-chime-control">
     <button type="button" className="button button-small" aria-pressed={chime.enabled} onClick={() => void chime.toggle()}>
       <UiText text={chime.enabled ? "Mute delivery sound" : "Enable delivery sound"}/>
     </button>
