@@ -9,8 +9,8 @@ android {
         manifestPlaceholders = [appLabel: 'Paustik']
         minSdk 24
         targetSdk 36
-        versionCode 21
-        versionName '2.0.4'
+        versionCode 22
+        versionName '2.0.5'
         buildConfigField 'boolean', 'RIDER_ONLY', 'false'
     }
     signingConfigs {
@@ -61,6 +61,7 @@ android {
     testOptions { unitTests.includeAndroidResources = true }
 }
 dependencies {
+    websiteImplementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
     debugImplementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
     implementation 'androidx.credentials:credentials:1.5.0'
     implementation 'androidx.credentials:credentials-play-services-auth:1.5.0'
