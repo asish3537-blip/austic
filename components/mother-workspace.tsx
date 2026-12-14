@@ -217,6 +217,7 @@ export function MotherWorkspace() {
         {!workspace.kitchen.approved && <p className="mother-gate-note"><UiText text="Paustik must approve your kitchen before customers can order. You can save meal drafts now."/></p>}
         {workspace.kitchen.approved && !workspace.kitchen.hasLocation && <p className="mother-gate-note"><UiText text="Set your pickup pin before menu publishing. Pickup geofencing needs this verified location."/></p>}
         <p className="mother-menu-publish-note"><UiText text="Save and publish is one step when your kitchen is approved and its pickup pin is saved."/></p>
+        <SavedMealScheduler onSaved={refresh} revision={workspace.menus.length}/>
         <p className="mother-menu-steps"><UiText text="1. Meal and price"/> <span>→</span> <UiText text="2. Date and servings"/> <span>→</span> <UiText text="3. Save your menu"/></p>
         {editing&&<p className="mother-gate-note"><UiText text="Dish details apply to its scheduled dates. Servings and time apply to this date."/></p>}
         <form className="workspace-form mother-simple-menu-form" key={editing?.id || "new-meal-"+newMealVersion} onSubmit={saveMenu}>
@@ -229,7 +230,6 @@ export function MotherWorkspace() {
           <div className="workspace-form-actions"><button className="button button-warm" type="submit" disabled={busyId==="menu"}><UiText text={busyId==="menu"?"Saving…":editing?"Save changes":workspace.kitchen.approved&&workspace.kitchen.hasLocation&&workspace.kitchen.acceptingOrders?"Save and publish meal":"Save draft"}/></button>{editing&&<button className="button button-quiet" type="button" onClick={()=>setEditing(null)}><UiText text="Cancel edit"/></button>}</div>
           <p className="mother-menu-support"><UiText text="Timing or delivery problem?"/> <Link href="/help"><UiText text="Help & support"/> →</Link></p>
         </form>
-        <SavedMealScheduler onSaved={refresh} revision={workspace.menus.length}/>
       </article>
 
 
