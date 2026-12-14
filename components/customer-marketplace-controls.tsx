@@ -63,9 +63,9 @@ export function CustomerDeliveryPin({ initialPinned = false, manage = false }: {
   </aside>;
 }
 
-export function PlaceOrderButton({ menuId, servings,mealName,serviceDate }: { menuId: string; servings: number;mealName?:string;serviceDate?:string }) {
+export function PlaceOrderButton({ menuId, quantity,mealName,serviceDate,onOrdered }: { menuId: string; quantity:number;onOrdered:()=>void;mealName?:string;serviceDate?:string }) {
   const router = useRouter();
-  const [quantity, setQuantity] = useState(1);
+
   const [deliveryRetry,setDeliveryRetry]=useState(0);
   const [delivery,setDelivery]=useState<{available:boolean;message:string}|null>(null);
   useEffect(()=>{let active=true;const refresh=async()=>{try{const r=await fetch("/api/marketplace/delivery-availability?menuId="+encodeURIComponent(menuId),{cache:"no-store"});const d=await r.json();if(active)setDelivery(r.ok?d:{available:false,message:d.error||"Could not check delivery availability."});}catch{if(active)setDelivery({available:false,message:"Could not check delivery availability. Please refresh."});}};void refresh();const timer=setInterval(()=>{if(document.visibilityState==="visible")void refresh();},30000);return()=>{active=false;clearInterval(timer);};},[menuId,deliveryRetry]);
@@ -92,6 +92,7 @@ export function PlaceOrderButton({ menuId, servings,mealName,serviceDate }: { me
       if (!response.ok) throw new Error(data.error || "Could not place this order.");
       setMessage(data.amountDue > 0 ? "Order " + data.orderNumber + " saved. ₹" + data.amountDue + " remains due; no payment was taken." : "Order " + data.orderNumber + " saved using wallet credit.");
       window.dispatchEvent(new Event("paustik-wallet-updated"));
+      onOrdered();
       router.push("/customer/orders#order-history");
       router.refresh();
     } catch (cause) {
@@ -104,12 +105,9 @@ export function PlaceOrderButton({ menuId, servings,mealName,serviceDate }: { me
 
   return <div className="customer-order-action">
     <dialog ref={checkoutDialog} className="meal-checkout-panel" aria-labelledby={"single-checkout-"+menuId} onCancel={()=>setCheckoutOpen(false)} onClose={()=>setCheckoutOpen(false)}><h2 id={"single-checkout-"+menuId}><UiText text="Single meal checkout"/></h2><p><UiText text="One delivery date · No subscription"/></p><p><strong>{mealName}</strong>{serviceDate&&<> · {serviceDate}</>} · {quantity} <UiText text={quantity===1?"serving":"servings"}/></p>{checkoutOpen&&<CheckoutReview review={review}/>}<div className="customer-order-controls"><button type="button" className="button button-light" disabled={busy} onClick={()=>setCheckoutOpen(false)} autoFocus><UiText text="Back to menu"/></button><button type="button" className="button" disabled={busy||!delivery?.available||!review.quote} onClick={()=>void placeOrder()}><UiText text={busy?"Saving…":"Place order"}/></button></div><p role="status"><UiText text={delivery?.message??"Checking delivery partners…"}/></p>{message&&<p role="alert">{message}</p>}</dialog>
-    <div className="customer-order-controls">
-      <label><UiText text="Servings"/><select aria-label="Servings" value={quantity} onChange={(event) => setQuantity(Number(event.target.value))}>
-        {Array.from({ length: Math.min(8, servings) }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}
-      </select></label>
-      <button type="button" className="button button-small" onClick={()=>{setMessage("");setCheckoutOpen(true);}} disabled={busy || servings < 1 || (checkoutOpen&&(!delivery?.available || !review.quote))}>{busy ? "Saving…" : <UiText text={"Order one meal"}/>}</button>
-    </div>
+    <button type="button" className="button" onClick={()=>{setMessage("");setCheckoutOpen(true);}} disabled={busy||!delivery?.available}>
+      <UiText text="Review order"/> →
+    </button>
     {<p className="customer-order-message" role="status"><UiText text={delivery?.message??"Checking delivery partners…"}/></p>}
     {delivery&&!delivery.available&&<div className="delivery-empty-actions"><p><UiText text="Delivery is not confirmed yet. Check again or choose another menu time or kitchen."/></p><button type="button" className="plain-button" onClick={()=>setDeliveryRetry(n=>n+1)}><UiText text="Check delivery again"/></button><a className="text-link" href="/customer/dashboard#customer-discover"><UiText text="Explore kitchens"/> →</a></div>}
     {message && <p className={"customer-order-message " + (error ? "is-error" : "")}><UiText text={message}/></p>}
