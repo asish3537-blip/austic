@@ -221,7 +221,7 @@ export function TastingApp(){
   return <main className="tw">
     <div className="tw-top">
       <Link href="/" aria-label="Paustik home"><Image src="/assets/paustik-green-k-wordmark.png" alt="Paustik" width={94} height={46}/></Link>
-      <div><strong>Bhubaneswar</strong><small>Tasting week · 14–21 Dec</small></div>
+      <div className="tw-practice-title"><strong>Practice Kitchen</strong><small>Bhubaneswar · 14–21 Dec</small></div>
       <button aria-label="Test profile" onClick={()=>go("Profile")}><AppIcon name="people"/></button>
     </div>
     <div className="tw-strip">Test only · No charges or physical deliveries</div>
