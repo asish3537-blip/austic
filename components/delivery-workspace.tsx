@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { DeliveryChimeControl, useDeliveryChime } from "@/components/delivery-chime";
 import {AppIcon} from "@/components/app-icon";
 import { PartnerIncomePanel } from "@/components/partner-income-panel";
 import { incomeMoney, type EstimatePolicy } from "@/lib/earnings-estimates";
@@ -44,19 +45,30 @@ export function DeliveryWorkspace() {
   const watchId = useRef<number | null>(null);
   const lastSentAt = useRef(0);
 
+  const chime = useDeliveryChime();
+  const playChime = chime.play;
+  const lastAppliedRefresh = useRef(0);
+  const refreshSequence = useRef(0);
+
   const refresh = useCallback(async () => {
+    const sequence = ++refreshSequence.current;
     try {
       const response = await fetch("/api/delivery/jobs", { cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not load delivery jobs.");
+      if (sequence < lastAppliedRefresh.current) return;
+      lastAppliedRefresh.current = sequence;
       setJobs({...data,upcoming:data.upcoming||[]});
       assignedJobs.current=data.assigned||[];
       const offers=[...(data.available||[]),...(data.assigned||[]).filter((job:DeliveryJob)=>job.deliveryStatus==="ASSIGNED"),...(data.upcoming||[])];
       const requestedId=!requestedOfferHandled.current?new URLSearchParams(window.location.search).get("offer"):null;
       const requested=requestedId?offers.find((job:DeliveryJob)=>job.orderId===requestedId):null;
       requestedOfferHandled.current=true;
-      const fresh=offers.find((job:DeliveryJob)=>{const key=data.userScope+":"+job.deliveryId+":"+job.deliveryStatus+":"+(job.orderStatus==="READY_FOR_PICKUP"?"ready":"scheduled");let stored=false;try{stored=sessionStorage.getItem("paustik-offer:"+key)==="seen";}catch{}return !seen.current.has(key)&&!stored&&(!initialOffers.current||(data.asOf?new Date(data.asOf).getTime():Date.now())-new Date(job.alertAt).getTime()<600000);});
+      const newOffers=offers.filter((job:DeliveryJob)=>{const key=data.userScope+":"+job.deliveryId+":"+job.deliveryStatus+":"+(job.orderStatus==="READY_FOR_PICKUP"?"ready":"scheduled");let stored=false;try{stored=sessionStorage.getItem("paustik-offer:"+key)==="seen";}catch{}return !seen.current.has(key)&&!stored&&(!initialOffers.current||(data.asOf?new Date(data.asOf).getTime():Date.now())-new Date(job.alertAt).getTime()<600000);});
       for(const job of offers){const key=data.userScope+":"+job.deliveryId+":"+job.deliveryStatus+":"+(job.orderStatus==="READY_FOR_PICKUP"?"ready":"scheduled");seen.current.add(key);try{sessionStorage.setItem("paustik-offer:"+key,"seen");}catch{}}
+      const freshReady = newOffers.find((job: DeliveryJob) => job.orderStatus === "READY_FOR_PICKUP" && !job.isUpcoming);
+      const fresh = freshReady ?? newOffers[0];
+      if (freshReady) playChime();
       initialOffers.current=false;
       setOffer(current=>requested||(current?(offers.find((j:DeliveryJob)=>j.orderId===current.orderId)||fresh||null):(fresh||null)));
       setMessage("");
@@ -65,14 +77,17 @@ export function DeliveryWorkspace() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [playChime]);
 
   useEffect(() => {
     const firstLoad = window.setTimeout(() => { void refresh(); }, 0);
-    const timer = window.setInterval(() => { void refresh(); }, 20000);
+    const timer = window.setInterval(() => { if (!document.hidden) void refresh(); }, 8000);
+    const refreshVisible = () => { if (!document.hidden) void refresh(); };
+    document.addEventListener("visibilitychange", refreshVisible);
     return () => {
       window.clearTimeout(firstLoad);
       window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshVisible);
       if (watchId.current !== null && navigator.geolocation) navigator.geolocation.clearWatch(watchId.current);
     };
   }, [refresh]);
@@ -213,6 +228,7 @@ export function DeliveryWorkspace() {
   if (loading) return <div className="dashboard-banner"><UiText text="Loading delivery board…"/></div>;
   return <div className="delivery-workspace">{message && <p className="workspace-message" role="status"><UiText text={message}/></p>}
     <section className="courier-status-bar"><div><span className="courier-online-dot" data-online={jobs.area?.online?"true":"false"}/><strong><UiText text={areaBusy?"Updating…":jobs.area?.online?"Online for nearby offers":"Offline for new offers"}/></strong><small>{jobs.area?.pin?<>{jobs.area.city} · {jobs.area.radiusKm} <UiText text="km radius."/></>:copy("Save a pickup area in Settings.","सेटिंग्स में पिकअप क्षेत्र सहेजें।","ସେଟିଂସ୍‌ରେ ପିକ୍‌ଅପ୍ ଅଞ୍ଚଳ ସେଭ୍ କରନ୍ତୁ।")}</small></div><div className="courier-status-actions">{jobs.area?.online?<button type="button" className="button button-small" disabled={areaBusy} onClick={()=>void availability(false)}><UiText text="Go offline"/></button>:jobs.area?.pin?<button type="button" className="button button-small" disabled={areaBusy} onClick={()=>void availability(true)}>{copy("Go online","ऑनलाइन जाएँ","ଅନ୍‌ଲାଇନ୍ ହୁଅନ୍ତୁ")}</button>:null}<Link href="/account/settings#delivery-preferences"><UiText text="Settings"/> →</Link></div>{areaMessage&&<p role="status"><UiText text={areaMessage}/></p>}</section>
+    <DeliveryChimeControl chime={chime}/>
     <PartnerIncomePanel role="DELIVERY_AGENT" compact/><section className="delivery-jobs-grid" id="delivery-jobs">
       <article className="dashboard-card">
         <div className="workspace-section-heading"><div><span className="eyebrow"><UiText text="Your route"/></span><h2 id="delivery-route"><UiText text="Assigned deliveries"/></h2></div><span className="customer-count">{jobs.assigned.length}</span></div>

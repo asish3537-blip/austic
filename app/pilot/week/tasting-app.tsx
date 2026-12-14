@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { DeliveryChimeControl, useDeliveryChime } from "@/components/delivery-chime";
 import { AppIcon } from "@/components/app-icon";
 import { PILOT_KITCHENS, pilotMenus, type PilotMeal, type PilotKitchen } from "@/lib/pilot-catalog";
 import { weekMenus, weekEnd } from "@/lib/tasting-week";
@@ -77,19 +78,49 @@ export function TastingApp(){
   const maxDays=Math.min(7,1+Math.round((Date.parse(indiaDate(weekEnd))-Date.parse(date))/86400000));
   const [menuGroup,setMenuGroup]=useState("All");
   const [retry,setRetry]=useState(0);
-  useEffect(()=>{
-    let active=true;
-    async function load(){
-      setBusy(true);
+  const [newJob, setNewJob] = useState<Order | null>(null);
+  const mutationVersion = useRef(0);
+  const mutationPending = useRef(false);
+  const chime = useDeliveryChime();
+  const playChime = chime.play;
+  useEffect(() => {
+    let active = true;
+    let timer: number | undefined;
+    let readyJobs: Set<string> | undefined;
+    setNewJob(null);
+
+    async function load(initial = false) {
+      const version = mutationVersion.current;
+      if (initial) setBusy(true);
       try {
-        const data=await api("&role="+role);
-        if(active) setState(data.startRequired?{kitchens:catalogue,orders:[],startRequired:true}:data);
-      } catch { if(active) setMessage("Could not load the test account. Tap Refresh to retry."); }
-      finally { if(active) setBusy(false); }
+        if (mutationPending.current) return;
+        const data: State = await api("&role=" + role);
+        if (!active || version !== mutationVersion.current) return;
+        if (role === "courier") {
+          const ready = (data.orders ?? []).filter(order => order.status === "READY_FOR_PICKUP" && !order.snapshot.example);
+          const seen = readyJobs;
+          const fresh = seen && ready.find(order => !seen.has(order.id));
+          readyJobs = new Set(ready.map(order => order.id));
+          if (fresh) {
+            setNewJob(fresh);
+            playChime();
+          }
+        }
+        setState(data.startRequired ? { kitchens: catalogue, orders: [], startRequired: true } : data);
+      } catch {
+        if (active && initial) setMessage("Could not load the test account. Tap Refresh to retry.");
+      } finally {
+        if (active && initial) setBusy(false);
+        if (active && role === "courier") timer = window.setTimeout(() => void load(), 5000);
+      }
     }
-    void load();
-    return ()=>{active=false;};
-  },[role,retry]);
+
+    void load(true);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [role, retry, playChime]);
   useEffect(()=>{
     const timer = window.setTimeout(()=>{
     try {
@@ -134,7 +165,9 @@ export function TastingApp(){
     try { localStorage.setItem("tasting-saved",JSON.stringify(next)); } catch {}
   }
   async function run(payload?:object, success?:string){
-    if(busy)return;
+    if(busy || mutationPending.current)return;
+    mutationPending.current = true;
+    mutationVersion.current += 1;
     setBusy(true);
     setMessage("");
     try {
@@ -147,7 +180,10 @@ export function TastingApp(){
     } catch(error) {
       setMessage(error instanceof Error?error.message:"Please retry.");
       return false;
-    } finally {setBusy(false);}
+    } finally {
+      mutationPending.current = false;
+      setBusy(false);
+    }
   }
   async function checkout(){
     if(!dish)return;
@@ -299,6 +335,11 @@ export function TastingApp(){
     {["Kitchen","Orders","Rider"].includes(tab)&&<>
       <h2>{tab==="Kitchen"?"Incoming · all kitchens":tab==="Rider"?"Delivery jobs":"Your orders"}</h2>
       {access}
+      {tab === "Rider" && <>
+        <DeliveryChimeControl chime={chime}/>
+        {newJob && orders.some(order => order.id === newJob.id && order.status === "READY_FOR_PICKUP") &&
+          <p role="status" className="tw-note">New practice delivery · {newJob.snapshot.area} Kitchen</p>}
+      </>}
       {busy?<p role="status">Loading…</p>:checks.length?checks:<p>{tab==="Rider"?"Mark an order ready in Kitchen to see it here.":"Select a dish in Meals and place a test order."}</p>}
     </>}
     <nav aria-label="Test account views">{tabs.map(([label,icon])=><button key={label} disabled={busy} aria-current={tab===label?"page":undefined} onClick={()=>go(label)}><AppIcon name={icon}/>{label}</button>)}</nav>
