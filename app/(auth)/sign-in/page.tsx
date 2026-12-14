@@ -1,4 +1,6 @@
-import { kitchenId } from "@/lib/kitchen-handoff";
+import { redirect } from "next/navigation";
+import { getCurrentUser, roleHome } from "@/lib/auth";
+import { afterSignIn, kitchenId } from "@/lib/kitchen-handoff";
 import { AuthPanel } from "@/components/auth-panel";
 import { PasswordSignInForm } from "@/components/recovery-forms";
 import { EasySignIn } from "@/components/easy-sign-in";
@@ -14,6 +16,8 @@ export const dynamic = "force-dynamic";
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ kitchen?: string | string[]; whatsapp?: string }> }) {
   const params = await searchParams;
   const kitchen = kitchenId(params.kitchen);
+  const user = await getCurrentUser();
+  if (user) redirect(afterSignIn(roleHome(user), kitchen));
   const googleEnabled = Boolean(googleClientId());
   const emailEnabled = Boolean(emailConfig());
   const whatsappTest = params.whatsapp === "test";
