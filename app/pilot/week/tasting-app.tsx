@@ -9,7 +9,7 @@ import { PILOT_KITCHENS, pilotMenus, type PilotMeal, type PilotKitchen } from "@
 import { weekMenus, weekEnd } from "@/lib/tasting-week";
 import { indiaDate } from "@/lib/service-windows";
 import { PILOT_STEPS } from "@/lib/pilot-payment-policy";
-import { pilotCheckoutPrice } from "@/lib/pilot-checkout-price";
+import { tastingWeekCheckoutPrice } from "@/lib/pilot-checkout-price";
 
 const catalogue = pilotMenus(weekMenus);
 const tabs = [
@@ -21,7 +21,7 @@ type Order = {
   id:string; status:string; quantity:number; createdAt:string; amountPaise:number;
   pickupCode?:string; deliveryCode?:string;
   snapshot:{kitchenId:string; area:string; mealId:string; mealName:string; example?:boolean;
-    dates:string[]; foodPaise:number; deliveryPaise:number; discountPaise:number};
+    dates:string[]; foodPaise:number; deliveryPaise:number; platformFeePaise?:number; discountPaise:number};
 };
 type State = {kitchens:PilotKitchen[]; orders:Order[]; startRequired?:boolean};
 const pictures = Object.fromEntries(PILOT_KITCHENS.map(k => [k.meals[0].tier,k.image]));
@@ -73,7 +73,7 @@ export function TastingApp(){
   const role=tabs.find(item=>item[0]===tab)![2];
   const kitchen=state.kitchens.find(k=>k.id===selected) || state.kitchens[0];
   const dish=kitchen.meals.find(m=>m.id===dishId);
-  const bill=pilotCheckoutPrice(dish?.price||0,quantity,days,coupon);
+  const bill=tastingWeekCheckoutPrice(dish?.price||0,quantity,days,coupon);
   const [today]=useState(indiaDate);
   const maxDays=Math.min(7,1+Math.round((Date.parse(indiaDate(weekEnd))-Date.parse(date))/86400000));
   const [menuGroup,setMenuGroup]=useState("All");
@@ -240,7 +240,7 @@ export function TastingApp(){
         {step>=3&&step<7&&<button onClick={()=>go("Rider")}>Open Rider →</button>}
         {[0,1].includes(step)&&<button disabled={busy} onClick={()=>advance("CANCELLED")}>Cancel order</button>}
         <details><summary>Order details & bill</summary>
-          <p>Food · {money(item.foodPaise)}<br/>Delivery · {money(item.deliveryPaise)}<br/>Discount · −{money(item.discountPaise)}</p>
+          <p>Food · {money(item.foodPaise)}<br/>Delivery · {money(item.deliveryPaise)}{item.platformFeePaise !== undefined && <><br/>Platform fee · {money(item.platformFeePaise)}</>}<br/>Discount · −{money(item.discountPaise)}</p>
           <b>Simulated total · {money(o.amountPaise)}</b>
           <p>Test payment · Bhubaneswar<br/>{new Date(o.createdAt).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})}</p>
           <Link href="/help">Help & support →</Link>
@@ -365,7 +365,8 @@ export function TastingApp(){
         <label>Test offer<select value={coupon} onChange={e=>setCoupon(e.target.value)}><option value="">No offer</option><option value="TEST10">10% off food · up to ₹100</option><option value="TESTDELIVERY">Free delivery</option></select></label>
         <h2>Bill summary</h2>
         <p className="tw-row">Food <b>{money(bill.foodPaise)}</b></p>
-        <p className="tw-row">Delivery <b>{money(bill.deliveryPaise)}</b></p>
+        <p className="tw-row">Asep delivery <b>{money(bill.deliveryPaise)}</b></p>
+        <p className="tw-row">Platform fee <b>{money(bill.platformFeePaise)}</b></p>
         <p className="tw-row">Discount <b>−{money(bill.discountPaise)}</b></p>
         <p>Test account · No charge or physical delivery</p>
         <button className="tw-primary" disabled={busy||!date||date<today||date>indiaDate(weekEnd)} onClick={()=>void checkout()}>Place test order · {money(bill.totalPaise)}</button>
