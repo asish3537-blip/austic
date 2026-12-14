@@ -4,12 +4,16 @@ import {CatalogDetail} from "@/components/catalog-detail";
 import {CatalogMealFacts, MealCatalogPhoto} from "@/components/catalog-meal";
 import { BulkMealRequest } from "@/components/bulk-bookings";
 import { UiText,useUiLanguage } from "@/components/ui-language";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { selectMenuMeals } from "@/lib/menu-selection";
-import { PlaceOrderButton } from "@/components/customer-marketplace-controls";
+import { PlaceOrderButton, CustomerDeliveryPin } from "@/components/customer-marketplace-controls";
 import { kitchenMenuDate, kitchenMoney, mealCategoryLabel, type KitchenMeal } from "@/lib/customer-kitchen-types";
 
-export function KitchenMenu({ meals, sample, canOrder,initialQuery="" }: { initialQuery?:string;meals: KitchenMeal[]; sample: boolean; canOrder: boolean }) {
+function openCart(dialog:HTMLDialogElement|null){
+  if(dialog && !dialog.open)dialog.showModal();
+}
+
+export function KitchenMenu({ meals, sample, canOrder,cartKey,hasPin,initialQuery="" }: { cartKey:string; hasPin:boolean; initialQuery?:string;meals: KitchenMeal[]; sample: boolean; canOrder: boolean }) {
   const {locale,t}=useUiLanguage();
   const days = [...new Set(meals.map((meal) => meal.serviceDate))].sort();
   const [selectedDay, setSelectedDay] = useState(days[0] ?? "");
@@ -19,6 +23,37 @@ export function KitchenMenu({ meals, sample, canOrder,initialQuery="" }: { initi
   const resetFilters = () => { setDiet("all"); setPeriod("ALL"); setQuery(""); };
   const activeDay = days.includes(selectedDay) ? selectedDay : days[0];
   const dayMeals = selectMenuMeals(meals, { day: activeDay, query, period, diet });
+
+  const [item,setItem] = useState<{id:string;quantity:number}|null>(null);
+  const [cartOpen,setCartOpen] = useState(false);
+  const current = meals.find(meal=>meal.menuId && meal.menuId===item?.id);
+  useEffect(()=>{
+    try {
+      const saved=JSON.parse(sessionStorage.getItem(cartKey)||"null");
+      if(saved && typeof saved.id==="string" && Number.isInteger(saved.quantity) && saved.quantity>0 && saved.quantity<=8){
+        const timer=window.setTimeout(()=>setItem(saved),0);
+        return ()=>window.clearTimeout(timer);
+      }
+    } catch { /* The cart also works in memory. */ }
+  },[cartKey]);
+  function save(next:typeof item){
+    setItem(next);
+    try {
+      if(next)sessionStorage.setItem(cartKey,JSON.stringify(next));
+      else sessionStorage.removeItem(cartKey);
+    }catch { /* Device storage may be unavailable. */ }
+  }
+  function addButton(meal:KitchenMeal,close?:()=>void){
+    const id=meal.menuId;
+    if(sample||!id)return null;
+    const same=current?.menuId===id;
+    return <button type="button" className="button meal-add" disabled={meal.servings<1} onClick={()=>{
+      close?.();
+      if(!same)save({id,quantity:1});
+      setCartOpen(true);
+    }}><UiText text={meal.servings<1?"Sold out":same?"View cart":current?"Replace cart item":"Add to cart"}/></button>;
+  }
+  const quantity=Math.min(current?.servings??0,item?.quantity??1);
 
   return <section className="kitchen-menu-section" id="kitchen-menu" aria-labelledby="kitchen-menu-heading">
     <div className="kitchen-section-heading"><div><span className="eyebrow"><UiText text={"Cooked for your day"}/></span><h2 id="kitchen-menu-heading"><UiText text="One-time meals"/></h2><p><UiText text={"Pick a meal and delivery date for a single order."}/></p></div><label className="kitchen-diet-select"><UiText text="Meal preference"/><select value={diet} onChange={(event) => setDiet(event.target.value)}><option value="all"><UiText text={"All meals"}/></option><option value="veg"><UiText text={"Vegetarian"}/></option><option value="nonveg"><UiText text={"Non-vegetarian"}/></option></select></label></div>
@@ -31,9 +66,30 @@ export function KitchenMenu({ meals, sample, canOrder,initialQuery="" }: { initi
       <MealCatalogPhoto tier={meal.tier}/>
       <div className="kitchen-dish-heading"><span className={"kitchen-diet-badge " + (meal.category === "NON_VEGETARIAN" ? "is-nonveg" : "")}><UiText text={mealCategoryLabel(meal.category)}/></span><strong>{kitchenMoney(meal.price)}</strong></div>
       <h3>{meal.name}</h3>{meal.oneTimeOnly&&<span className="special-badge"><UiText text={"One-time special"}/></span>}<p className="kitchen-dish-slot">{meal.deliveryTime} IST · <UiText text={sample?"Sample availability":"{count} servings left"} values={{count:meal.servings}}/></p>
-      <CatalogDetail title={meal.name}>{()=> <CatalogMealFacts meal={meal} locale={locale} sample={sample}/>}</CatalogDetail>
-      {!sample && meal.menuId && canOrder && <><PlaceOrderButton menuId={meal.menuId} servings={meal.servings} mealName={meal.name} serviceDate={kitchenMenuDate(meal.serviceDate,locale)}/><BulkMealRequest menuId={meal.menuId} stock={meal.servings}/></>}{!sample&&!canOrder&&<a className="text-link" href="/account/settings#delivery-address"><UiText text={"Check delivery address to order →"}/></a>}
-
+      <CatalogDetail title={meal.name}>{close=><>
+        <CatalogMealFacts meal={meal} locale={locale} sample={sample}/>
+        <div className="meal-add-bar">{addButton(meal,close)}</div>
+      </>}</CatalogDetail>
+      {addButton(meal)}
+      {!sample && meal.menuId && canOrder && <BulkMealRequest menuId={meal.menuId} stock={meal.servings}/>}
     </article>)}</div> : <div className="kitchen-empty"><h3><UiText text={days.length?"No meals match that preference on this day":"No published meals yet"}/></h3><p><UiText text={days.length?"Choose another day or select “All meals”.":"Check another kitchen or return later for a newly published menu."}/></p>{days.length>0&&<button type="button" className="button" onClick={resetFilters}><UiText text="Clear filters"/></button>}<a className="text-link" href="/customer/dashboard#customer-discover"><UiText text="Explore kitchens"/> →</a></div>}
+    {!sample && current && item && <>
+      <button className="button cart-dock" type="button" onClick={()=>setCartOpen(true)}>
+        <UiText text="View cart"/> · {quantity} × {current.name} · {kitchenMoney(quantity*current.price)}
+      </button>
+      {cartOpen && <dialog ref={openCart} className="meal-checkout-panel cart-review" onClose={()=>setCartOpen(false)} aria-label={t("Cart")}>
+        <button type="button" className="plain-button" onClick={()=>setCartOpen(false)}>{t("Back to menu")}</button>
+        <h2>{t("Cart")}</h2><strong>{current.name}</strong>
+        <p>{kitchenMenuDate(current.serviceDate,locale)} · {current.deliveryTime} IST</p>
+        <label>{t("Servings")}<select value={quantity} onChange={e=>save({...item,quantity:Number(e.target.value)})}>
+          {Array.from({length:Math.min(8,current.servings)},(_,n)=><option key={n} value={n+1}>{n+1}</option>)}
+        </select></label>
+        <p>{t("Food")} · {kitchenMoney(current.price*quantity)}</p>
+        <button type="button" className="plain-button" onClick={()=>{save(null);setCartOpen(false);}}>{t("Remove")}</button>
+        {!canOrder && <CustomerDeliveryPin initialPinned={hasPin} manage/>}
+        <a className="text-link" href="/account/settings#delivery-address">{t("Delivery address")} →</a>
+        {canOrder && quantity>0 && <PlaceOrderButton key={item.id} menuId={item.id} quantity={quantity} mealName={current.name} serviceDate={kitchenMenuDate(current.serviceDate,locale)} onOrdered={()=>{save(null);setCartOpen(false);}}/>}
+      </dialog>}
+    </>}
   </section>;
 }

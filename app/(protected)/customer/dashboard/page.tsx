@@ -77,7 +77,7 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
   <MealShortcuts customer/>
   {!discovery.hasDeliveryPin&&<CustomerDeliveryPin/>}
   <KitchenDiscovery initialQuery={query} key={JSON.stringify([mode,query])} initialMode={mode} kitchens={discovery.kitchens} sampleKitchens={sampleCustomerKitchens()} hasDeliveryPin={discovery.hasDeliveryPin} deliveryArea={discovery.deliveryArea} available={discovery.available}/>
-  <TastingInvite/>
+  <TastingInvite signedIn/>
   <PilotCatalogSection compact/>
   <CustomerPaySummary/>
 

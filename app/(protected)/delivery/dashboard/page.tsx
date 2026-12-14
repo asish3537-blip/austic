@@ -8,10 +8,15 @@ import { DeliveryWorkspace } from "@/components/delivery-workspace";
 export default async function DeliveryDashboardPage() {
   await requireRole("DELIVERY_AGENT");
   return <main className="dashboard-shell delivery-dashboard">
-    <div className="dashboard-head"><div><h1><UiText text="Delivery partner workspace"/></h1></div></div>
+    <div className="dashboard-head"><div><h1>ASAP Delivery</h1></div></div>
+    <nav className="work-jumps" aria-label="ASAP Delivery">
+      <a href="#meal-deliveries"><UiText text="Paustik meals"/></a>
+      <a href="#school-deliveries">ScooFoo</a>
+      <a href="#asap-deliveries"><UiText text="Parcels"/></a>
+    </nav>
     <DeliveryHighlights/>
     <section id="meal-deliveries" aria-label="Meal deliveries"><DeliveryWorkspace /></section>
     <AsapWorkspace mode="courier"/>
-    <details id="school-deliveries"><summary>ScooFoo · <UiText text="School tiffins"/></summary><ScoofooWorkspace role="DELIVERY_AGENT"/></details>
+    <section id="school-deliveries"><h2>ScooFoo · <UiText text="School tiffins"/></h2><ScoofooWorkspace role="DELIVERY_AGENT"/></section>
   </main>;
 }

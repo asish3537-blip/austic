@@ -73,7 +73,7 @@ export function PwaRuntime() {
   return null;
 }
 
-export function PwaInstallButton({ app = "Paustik" }: { app?: "Paustik" | "ScooFoo" }) {
+export function PwaInstallButton({ app = "Paustik", tryApp }: { app?: "Paustik" | "ScooFoo"; tryApp?: string }) {
   const current = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const [helpOpen, setHelpOpen] = useState(false);
   const helpId = useId();
@@ -84,6 +84,10 @@ export function PwaInstallButton({ app = "Paustik" }: { app?: "Paustik" | "ScooF
   }
 
   async function install() {
+    if (tryApp && !deferredPrompt && !state.prompting) {
+      window.location.assign(tryApp);
+      return;
+    }
     if (current.installed || state.prompting) return;
     if (!deferredPrompt) {
       setHelpOpen((open) => !open);
@@ -96,18 +100,28 @@ export function PwaInstallButton({ app = "Paustik" }: { app?: "Paustik" | "ScooF
     try {
       await prompt.prompt();
       const choice = await prompt.userChoice;
+      if (tryApp && choice.outcome === "accepted") {
+        window.location.assign(tryApp);
+        return;
+      }
       if (!state.installed) {
         updateState({ message: choice.outcome === "accepted"
           ? "Installation requested. Finish any steps shown by your browser, then open the app from your device."
           : "Installation was dismissed. You can install later from your browser menu." });
       }
     } catch {
+      if (tryApp) { window.location.assign(tryApp); return; }
       updateState({ message: "The browser could not open installation. Use the instructions below, or continue in your browser." });
       setHelpOpen(true);
     } finally {
       updateState({ prompting: false });
     }
   }
+
+  if (tryApp && (pathname === tryApp || (pathname?.startsWith("/customer/") && !current.available))) return null;
+  if (tryApp) return <button type="button" className="try-paustik" disabled={current.prompting} onClick={install}>
+    <UiText text={current.prompting?"Opening installation…":current.installed?"Open Paustik":"Try the new Paustik app"}/> <span aria-hidden="true">→</span>
+  </button>;
 
   return <div className="pwa-install-control">
     <button className="button button-warm" type="button" onClick={install}

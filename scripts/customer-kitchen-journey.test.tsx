@@ -57,11 +57,19 @@ test("discovery starts with kitchens and keeps sample content separate", () => {
 
 test("one-time meal cards expose details and keep sample orders disabled", () => {
   const meals = [{ id: "sample-dal", name: "Dalma comfort meal", category: "VEGETARIAN", tier: "BASE", components: ["Rice", "Dalma", "Greens"], price: 69, serviceDate: "2026-10-19", deliveryTime: "12:30", servings: 8 }];
-  const html = renderToStaticMarkup(<KitchenMenu meals={meals} sample canOrder={false} />);
+  const html = renderToStaticMarkup(<KitchenMenu meals={meals} sample canOrder={false} hasPin={false} cartKey="sample" />);
   assert.match(html, /Dalma comfort meal/);
   assert.match(html, /aria-haspopup="dialog"[^>]*>View details/);
   assert.match(html, /Sample availability/);
-  assert.doesNotMatch(html, /Order one meal/);
+  assert.doesNotMatch(html, /Order one meal|Add to cart/);
+});
+
+test("15 December meals can be added before setting a delivery pin", () => {
+  const meal = { id:"dinner", menuId:"menu-15", name:"Paneer Roti Combo", category:"VEGETARIAN", tier:"BASE", components:["Paneer","Roti"], price:89, serviceDate:"2026-12-15", deliveryTime:"20:30", servings:10 };
+  const card = (servings:number)=>renderToStaticMarkup(<KitchenMenu meals={[{...meal,servings}]} sample={false} canOrder={false} hasPin={false} cartKey="test"/>);
+  assert.match(card(10), /Add to cart/);
+  assert.doesNotMatch(card(10), /Check delivery address to order/);
+  assert.match(card(0), /disabled=""[^>]*>Sold out/);
 });
 
 test("an available kitchen card opens its own menu without expanding dishes in discovery", () => {
