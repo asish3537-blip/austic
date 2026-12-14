@@ -1,25 +1,26 @@
 /* eslint-disable @next/next/no-img-element -- The reusable illustration is already a small, static AVIF. */
+import {mealPhotos} from "@/lib/pilot-catalog";
 import { UiText } from "@/components/ui-language";
 import { MealDetails } from "@/components/meal-details";
 import { kitchenMenuDate, kitchenMoney, mealCategoryLabel } from "@/lib/customer-kitchen-types";
 
-export function MealCatalogPhoto() {
+export function MealCatalogPhoto({tier}:{tier?:string}) {
   return <div className="catalog-meal-photo">
-    <img src="/assets/home-fresh.avif" alt="" width={540} height={270} loading="lazy"/>
+    <img src={tier && Object.hasOwn(mealPhotos,tier) ? mealPhotos[tier as keyof typeof mealPhotos] : "/assets/home-fresh.avif"} alt="" width={540} height={270} loading="lazy"/>
     <span><UiText text="Illustrative photo"/></span>
   </div>;
 }
 
 export function CatalogMealFacts({ meal, locale, sample }: {
   meal: {
-    price: number; category?: string; serviceDate: string; mealPeriod?: string; deliveryTime?: string;
+    tier?: string; price: number; category?: string; serviceDate: string; mealPeriod?: string; deliveryTime?: string;
     servings: number; description?: string | null; components?: string[]; ingredients?: string[]; allergens?: string[];
   };
   locale: string;
   sample: boolean;
 }) {
   return <div className="catalog-detail-content">
-    <MealCatalogPhoto/>
+    <MealCatalogPhoto tier={meal.tier}/>
     <div className="catalog-detail-body">
       <dl className="catalog-facts">
         <div><dt><UiText text="Price per serving"/></dt><dd>{kitchenMoney(meal.price)}</dd></div>

@@ -1,4 +1,5 @@
 
+import {TastingInvite} from "@/components/tasting-invite";
 import { getCurrentUser, roleHome } from "@/lib/auth";
 
 import {loadKitchenDirectory} from "@/lib/customer-kitchens";
@@ -14,5 +15,5 @@ export default async function BrowsePage({searchParams}:{searchParams:Promise<{c
   let kitchens:Awaited<ReturnType<typeof loadKitchenDirectory>>=[];
   let available=true;
   try{kitchens=await loadKitchenDirectory(city);}catch{available=false;}
-  return <PublicKitchenBrowser key={city} kitchens={kitchens} city={city} available={available} practiceEnabled={publicPilotEnabled()} accountHome={user?roleHome(user):undefined} customer={user?.role==="CUSTOMER"}/>;
+  return <PublicKitchenBrowser invite={<TastingInvite/>} key={city} kitchens={kitchens} city={city} available={available} practiceEnabled={publicPilotEnabled()} accountHome={user?roleHome(user):undefined} customer={user?.role==="CUSTOMER"}/>;
 }

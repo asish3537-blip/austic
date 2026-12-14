@@ -1,3 +1,4 @@
+import {TastingInvite} from "@/components/tasting-invite";
 import { getCurrentUser, roleHome } from "@/lib/auth";
 import Image from "next/image";
 import Link from "next/link";
@@ -31,6 +32,7 @@ export async function EditorialHome() {
           </div>
         </div>
       </section>
+      <TastingInvite/>
       <div className="eh-container home-asap customer-services">
         <AsapDeliveryNote role="home"/>
         <Link className="start-kitchen" href="/mother-guide" id="role-mother">
