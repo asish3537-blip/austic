@@ -76,7 +76,7 @@ export function DeliveryHighlights() {
   return <PartnerHighlights heading={t("Delivery partner workspace")} features={[
     { label: "ASAP parcel jobs", icon: "route", image: "/assets/paustik-local-delivery-poster-v1.png",
       title: "Pick up a parcel", body: "Check the route and confirm each handover with its code.", href: "#asap-deliveries" },
-    { label: "ASAP meal jobs", icon: "meal", image: "/assets/home-meal-plans-v2.webp",
+    { label: "ASAP meal jobs", icon: "meal", image: "/assets/odia-thali.webp",
       title: "Deliver a home-cooked meal", body: "Review available orders and collect packed meals from nearby kitchens.", href: "#meal-deliveries" },
     { label: "School tiffins", icon: "school", image: "/assets/scoofoo-school-poster-v2.webp",
       title: "School lunch with ScooFoo", body: "Collect tiffins from home and hand them to school reception.", href: "#school-deliveries" },
