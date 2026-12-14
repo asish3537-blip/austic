@@ -1,3 +1,4 @@
+import { getCurrentUser, roleHome } from "@/lib/auth";
 import Image from "next/image";
 import Link from "next/link";
 import {AppFeatureShowcase} from "@/components/app-feature-showcase";
@@ -8,7 +9,8 @@ import {HeroFoodVideo} from "@/components/hero-food-video";
 import {SupportLinks} from "@/components/support-links";
 import {UiText} from "@/components/ui-language";
 
-export function EditorialHome() {
+export async function EditorialHome() {
+  const user = await getCurrentUser();
   return <main className="editorial-home">
     <div className="home-opening">
       <HeroFoodVideo/>
@@ -18,8 +20,14 @@ export function EditorialHome() {
           <p><UiText text="Find nearby Mother Kitchens, choose a meal and delivery time, then follow your order."/></p>
           <div className="home-account-links">
             <Link className="button" href="/browse"><UiText text="Browse meals"/> →</Link>
-            <Link href="/sign-in"><UiText text="Sign in"/></Link>
-            <Link href="/sign-up"><UiText text="Create your account"/></Link>
+            {user ? (
+              <Link href={roleHome(user)}><UiText text="My account"/> →</Link>
+            ) : (
+              <>
+                <Link href="/sign-in"><UiText text="Sign in"/></Link>
+                <Link href="/sign-up"><UiText text="Create your account"/></Link>
+              </>
+            )}
           </div>
         </div>
       </section>

@@ -1,7 +1,7 @@
 import {SupportLinks} from "@/components/support-links";
 import {AsapWordmark} from "@/components/asap-delivery-brand";
 import Link from "next/link";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, roleHome } from "@/lib/auth";
 import { UiText } from "@/components/ui-language";
 import { AsapWorkspace } from "@/components/asap-workspace";
 
@@ -11,8 +11,8 @@ export default async function AsapPage() {
     <div className="asap-banner"><AsapWordmark/><div><h1><UiText text="Send a tiffin or small product"/></h1>
       <p><UiText text="One sealed package up to 30 × 25 × 20 cm and 5 kg. Drop-off must be within 5 km straight line."/></p></div></div>
     {user?.status === "ACTIVE" && ["CUSTOMER","MOTHER"].includes(user.role) ? <AsapWorkspace mode="sender"/> :
-      <p><Link className="button" href={user?.role === "DELIVERY_AGENT" ? "/delivery/dashboard" : "/sign-in"}>
-        <UiText text={user?.role === "DELIVERY_AGENT" ? "Open rider workspace" : "Sign in to send a package"}/>
+      <p><Link className="button" href={user ? roleHome(user) : "/sign-in"}>
+        <UiText text={!user ? "Sign in to send a package" : user.role === "DELIVERY_AGENT" ? "Open rider workspace" : "My account"}/>
       </Link></p>}
 
     {!user&&<nav className="sf-actions">

@@ -1,3 +1,5 @@
+import { getCurrentUser } from "@/lib/auth";
+import { SignedInWebsite } from "@/components/account-navigation";
 import "./scoofoo.css";
 import { SiteFooter } from "@/components/site-footer";
 import { PaustikHelp as PausstikAssistant } from "@/components/paustik-help";
@@ -71,32 +73,39 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const user = await getCurrentUser();
   return (
     <html lang="en" data-scroll-behavior="smooth">
       <body>
         <LanguageProvider>
         {process.env.PAUSTIK_LOCAL_PILOT==="true"&&<aside className="local-pilot-banner">LOCAL TEST ENVIRONMENT · Sample accounts and test wallet only · No real payments or physical deliveries</aside>}
-        <header className="site-header">
-          <div className="header-inner">
-            <HeaderBrand/>
-            <SiteNavigation/>
-            <div className="header-controls">
-              <LanguageSelector />
-              <HeaderAccountLink/>
-              <MobileNavigation>
-                <summary aria-label="Navigation menu"><span className="menu-icon" aria-hidden="true"><i></i><i></i><i></i></span><span><UiText text="Menu"/></span></summary>
-                <SiteNavigation mobile/>
-              </MobileNavigation>
-              <div className="header-actions">
-                <OpenServiceApp/>
-              </div>
-            </div>
-          </div>
-        </header>
         <PwaRuntime />
-        <AppDownloadPrompt />
-        {children}
+        {user ? (
+          <SignedInWebsite name={user.name} role={user.role}>{children}</SignedInWebsite>
+        ) : (
+          <>
+            <header className="site-header">
+              <div className="header-inner">
+                <HeaderBrand/>
+                <SiteNavigation/>
+                <div className="header-controls">
+                  <LanguageSelector />
+                  <HeaderAccountLink/>
+                  <MobileNavigation>
+                    <summary aria-label="Navigation menu"><span className="menu-icon" aria-hidden="true"><i></i><i></i><i></i></span><span><UiText text="Menu"/></span></summary>
+                    <SiteNavigation mobile/>
+                  </MobileNavigation>
+                  <div className="header-actions">
+                    <OpenServiceApp/>
+                  </div>
+                </div>
+              </div>
+            </header>
+            <AppDownloadPrompt />
+            {children}
+          </>
+        )}
         <PausstikAssistant />
         <SiteFooter />
         </LanguageProvider>
