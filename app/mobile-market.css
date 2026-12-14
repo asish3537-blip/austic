@@ -30,7 +30,7 @@ a.tasting-invite,a.tasting-invite * {color:#fff!important}
  body .app-bottom-nav.app-navigation-refresh {border-radius:32px;box-shadow:0 6px 26px #18272426;bottom:calc(8px + env(safe-area-inset-bottom));width:calc(100% - 16px);margin-inline:auto}
  .app-bottom-nav.app-navigation-refresh a[aria-current=page] {border-radius:26px;background:#153e36;color:white}
  .app-bottom-nav.app-navigation-refresh a[aria-current=page] * {color:inherit}
- .role-mother .app-bottom-nav.app-navigation-refresh {
+ :is(.role-mother, .role-delivery_agent) .app-bottom-nav.app-navigation-refresh {
    background: linear-gradient(145deg, #fffdf4eb, #fff8efc9);
    border: 1px solid #eed7cb;
    border-radius: 18px;
@@ -38,13 +38,13 @@ a.tasting-invite,a.tasting-invite * {color:#fff!important}
    backdrop-filter: blur(18px) saturate(1.05);
  }
 
- .role-mother .app-bottom-nav.app-navigation-refresh a[aria-current=page] {
+ :is(.role-mother, .role-delivery_agent) .app-bottom-nav.app-navigation-refresh a[aria-current=page] {
    background: #b928331c;
    border-radius: 11px;
    color: #8b2029;
  }
 
- .role-mother .app-bottom-nav.app-navigation-refresh a[aria-current=page] > .app-nav-icon {
+ :is(.role-mother, .role-delivery_agent) .app-bottom-nav.app-navigation-refresh a[aria-current=page] > .app-nav-icon {
    color: white;
  }
 
