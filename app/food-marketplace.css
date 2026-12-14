@@ -33,3 +33,23 @@
 .market-customer .market-filters label{min-width:0;font-size:12px;gap:4px}
 .market-customer .market-filters input,.market-customer .market-filters select{padding:10px}
 @media(max-width:640px){.market-shop-page{padding-top:14px}.market-shop-heading h1{font-size:22px}.market-customer .market-filters{grid-template-columns:minmax(0,1fr) 42px}.market-customer .market-filters>label:first-child{grid-column:1/-1}.market-customer .market-filters>label:nth-child(2){grid-row:2}.market-customer .market-filters>.plain-button{grid-column:2;grid-row:2;font-size:22px;padding:4px;min-height:40px}}
+
+#product-filters {
+  scroll-margin-top: 90px;
+}
+
+.market-results-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 14px;
+}
+
+.market-results-tools p {
+  margin: 0;
+}
+
+.market-mother .market-filters label {
+  min-width: min(100%, 150px);
+}
