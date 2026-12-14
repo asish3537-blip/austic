@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+pkg=in.paustik.mobile.website
+if adb shell pm path "$pkg" | grep -q package:; then echo "Expected a clean device"; exit 1; fi
+adb install Paustik-2.0.5-Android.apk
+adb shell dumpsys package "$pkg" | grep -F 'versionName=2.0.5'
+adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$pkg"
+trap 'adb exec-out screencap -p > launch-final.png' EXIT
+for i in {1..15}; do
+  sleep 3
+  adb shell uiautomator dump /sdcard/launch.xml >/dev/null || continue
+  adb exec-out cat /sdcard/launch.xml > launch.xml
+  if grep -qi 'Create your account' launch.xml && grep -qi 'Sign in' launch.xml && grep -qi 'In every meal' launch.xml; then
+    if grep -Eq 'id/(url_bar|custom_tabs_toolbar|location_bar|close_button)' launch.xml; then exit 1; fi
+    adb exec-out screencap -p > launch-home.png
+    adb shell input swipe 500 1550 500 350 500
+    sleep 2
+    adb shell uiautomator dump /sdcard/sections.xml
+    adb exec-out cat /sdcard/sections.xml > sections.xml
+    grep -qi 'ASAP Delivery' sections.xml
+    exit 0
+  fi
+done
+echo 'Full-screen homepage was not verified'
+exit 1
