@@ -13,7 +13,7 @@ import {pilotTransition} from "@/lib/pilot-payment-policy";
 import {capturePilotReceipt,pilotGateway,pilotRazorpayConfig,refundPilotOrder,validRazorpaySignature} from "@/lib/pilot-payments";
 import type {Prisma} from "@/app/generated/prisma/client";
 import {publicPilotSnapshot} from "@/lib/order-photo-policy";
-import {pilotCheckoutPrice} from "@/lib/pilot-checkout-price";
+import {pilotCheckoutPrice,tastingWeekCheckoutPrice} from "@/lib/pilot-checkout-price";
 export const runtime="nodejs";
 const headers={"Cache-Control":"private, no-store"};
 const meal=z.object({tier:z.enum(["BASE","EGG","CHEESE","CHICKEN","DESI_CHICKEN","MUTTON","MUSHROOM"]).default("BASE"),description:z.string().trim().min(3).max(800),id:z.string().min(1).max(80).optional(),name:z.string().trim().min(3).max(90),price:z.number().int().min(1).max(1000000),components:z.array(z.string().trim().min(1).max(70)).max(3).default([]),ingredients:z.string().max(500).default(""),allergens:z.string().max(300).default(""),servings:z.number().int().min(0).max(200),oneTimeOnly:z.boolean()}).refine(m=>m.oneTimeOnly||m.price>=MEAL_PRICE_TIERS[m.tier].startingPrice,{message:"Set a price from the selected meal starting price."});
@@ -117,7 +117,8 @@ export async function POST(request:Request){
    const dates=Array.from({length:data.days},(_,i)=>{const d=new Date(data.serviceDate+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+i);return d.toISOString().slice(0,10);});
    if(dates.at(-1)!>last.toISOString().slice(0,10))throw Error("Keep all plan dates within the next seven days.");
    if (week && dates.at(-1)! > indiaDate(weekEnd)) throw Error("Choose dates within tasting week.");
-   const pricing=pilotCheckoutPrice(dish.price,data.quantity,data.days,data.couponCode);
+   const priceOrder = week ? tastingWeekCheckoutPrice : pilotCheckoutPrice;
+   const pricing=priceOrder(dish.price,data.quantity,data.days,data.couponCode);
    let order=await tx.pilotOrder.findUnique({where:{workspaceId_requestKey:{workspaceId:w.id,requestKey:data.requestKey}}});
    if (week && order) return {orderId:order.id, simulated:true};
    if(!order){if(await tx.pilotOrder.count({where:{workspaceId:w.id,createdAt:{gte:new Date(Date.now()-86400000)}}})>=60)throw Error("Your practice workspace has reached its daily order limit.");
