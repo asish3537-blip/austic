@@ -1,0 +1,63 @@
+name: Android website fresh install
+on:
+  push:
+    branches: [android/web-home-205]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fresh-install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Compile website variant
+        working-directory: android
+        run: gradle :app:compileWebsiteJavaWithJavac :app:processWebsiteResources --no-daemon
+      - name: Sign and verify website APK
+        working-directory: android
+        env:
+          KEY_DATA: ${{ secrets.PAUSTIK_ANDROID_KEYSTORE_BASE64 }}
+          PAUSTIK_ANDROID_STORE_PASS: ${{ secrets.PAUSTIK_ANDROID_STORE_PASS }}
+        run: |
+          set -eu
+          : "${KEY_DATA:?Missing website signing keystore}"
+          : "${PAUSTIK_ANDROID_STORE_PASS:?Missing signing password}"
+          export PAUSTIK_ANDROID_KEYSTORE="$RUNNER_TEMP/website.jks"
+          trap 'rm -f "$PAUSTIK_ANDROID_KEYSTORE"' EXIT
+          umask 077
+          printf '%s' "$KEY_DATA" | base64 -d > "$PAUSTIK_ANDROID_KEYSTORE"
+          unset KEY_DATA
+          gradle :app:assembleWebsite --no-daemon
+          cp app/build/outputs/apk/website/*.apk ../Paustik-2.0.5-Android.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs ../Paustik-2.0.5-Android.apk | grep -Fi '09fb211f0eb826de1ee42f7bc41b1d742bc67ef9b383e55df68aace9759ff1a3'
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          script: bash android/verify-website-install.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: launch-evidence
+          path: launch-*.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: website-candidate
+          path: Paustik-2.0.5-Android.apk
