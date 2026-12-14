@@ -84,6 +84,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <SessionView identity={user?[user.id,user.role,user.status].join(":"):null}>
         {process.env.PAUSTIK_LOCAL_PILOT==="true"&&<aside className="local-pilot-banner">LOCAL TEST ENVIRONMENT · Sample accounts and test wallet only · No real payments or physical deliveries</aside>}
         <PwaRuntime />
+        <AppDownloadPrompt />
         {user ? (
           <SignedInWebsite name={user.name} role={user.role}>{children}</SignedInWebsite>
         ) : (
@@ -105,7 +106,6 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                 </div>
               </div>
             </header>
-            <AppDownloadPrompt />
             {children}
           </>
         )}
