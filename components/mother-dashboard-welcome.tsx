@@ -28,13 +28,13 @@ export function MotherDashboardWelcome({kitchenName,onAddMeal}:{kitchenName:stri
   return <section className="mother-welcome">
     <h1 className="partner-kitchen-name">{kitchenName}</h1>
     <PartnerHighlights heading={t("Your Mother Kitchen")} features={[
-      { label: "Add a meal", icon: "meal", image: "/assets/odia-thali.webp",
+      { label: "Add a meal", icon: "meal", image: "/assets/home-meal-plans-v2.webp",
         title: "Plan your menu", body: "Set the date, portions and price for your next meal.", action: () => onAddMeal(false) },
       { label: "One-day special", icon: "menu", image: "/assets/home-regional.avif",
         title: "Something special, whenever you can.", body: "List a one-day special on the days you choose to cook.", action: () => onAddMeal(true) },
       { label: "Homemade products", icon: "shop", image: "/assets/paustik-homemade-poster-v2.webp",
         title: "Made at home. Shared nearby.", body: "Turn your sattu, sweets and pickles into a homemade food shop.", href: "/mother/marketplace?add=product#product-editor" },
-      { label: "Incoming orders", icon: "orders", image: "/assets/home-meal-plans-v2.webp",
+      { label: "Incoming orders", icon: "orders", image: "/assets/odia-thali.webp",
         title: "Prepare your orders", body: "Confirm orders and mark packed meals ready for pickup.", href: "#incoming-orders" },
     ]}/>
     <nav className="mother-welcome-tools" aria-label={t("Kitchen tools")}><Link href="/help"><UiText text="Help & support"/> →</Link></nav>
