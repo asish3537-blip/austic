@@ -323,20 +323,36 @@ body:has(.app-bottom-nav) .paustik-footer{
   outline-offset: 3px;
 }
 
-.mother-welcome .partner-highlights section.customer-highlights.customer-feature-carousel.customer-home-hero::after {
+:is(.mother-welcome, .delivery-dashboard) .partner-highlights section.customer-highlights.customer-feature-carousel.customer-home-hero::after {
   background: linear-gradient(90deg, #102d27f5 0%, #102d27dd 35%, #102d2770 66%, #102d271a 90%) !important;
 }
 
-.mother-welcome .customer-feature-carousel .highlight-content {
+:is(.mother-welcome, .delivery-dashboard) .customer-feature-carousel .highlight-content {
   background: transparent !important;
 }
 
-.mother-welcome .customer-feature-carousel .feature-slide-copy {
+:is(.mother-welcome, .delivery-dashboard) .customer-feature-carousel .feature-slide-copy {
   min-height: 0;
 }
 
 @media (max-width: 700px) {
-  .mother-welcome .partner-highlights section.customer-highlights.customer-feature-carousel.customer-home-hero::after {
+  :is(.mother-welcome, .delivery-dashboard) .partner-highlights section.customer-highlights.customer-feature-carousel.customer-home-hero::after {
     background: linear-gradient(90deg, #102d27f5 0%, #102d27d9 48%, #102d2773 79%, #102d2733 100%) !important;
   }
+}
+
+.delivery-dashboard .delivery-chime-control,
+.delivery-dashboard .delivery-job-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.delivery-dashboard .delivery-chime-control {
+  margin-block: 8px 12px;
+}
+
+.delivery-dashboard .delivery-job-actions {
+  margin-top: 10px;
 }
