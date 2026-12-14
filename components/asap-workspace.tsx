@@ -46,7 +46,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
       if (!response.ok) throw new Error(result.error);
       setData(result);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not load Asep deliveries.");
+      setError(cause instanceof Error ? cause.message : "Could not load ASAP deliveries.");
     } finally { refreshing.current = false; }
   }, []);
   useEffect(() => {
@@ -90,7 +90,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
       await refresh();
       return true;
     } catch(cause) {
-      setError(cause instanceof Error ? cause.message : "Could not update Asep delivery.");
+      setError(cause instanceof Error ? cause.message : "Could not update ASAP delivery.");
       return false;
     } finally {setBusy(false);}
   }
@@ -138,11 +138,11 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
 
   const rows=rider ? [...(data.available??[]),...(data.assigned??[])] : data.shipments??[];
   return <section id="asap-deliveries" className="sf-workspace">
-    {rider&&<><h2><UiText text="Asep parcel jobs"/></h2><button className="button button-quiet" type="button" aria-pressed={sound} onClick={async()=>{
+    {rider&&<><h2><UiText text="ASAP parcel jobs"/></h2><button className="button button-quiet" type="button" aria-pressed={sound} onClick={async()=>{
       if(sound){setSound(false);return;}
       try {audio.current??=new AudioContext();await audio.current.resume();setSound(true);}
       catch {setError("Offer sound is unavailable in this browser.");}
-    }}><UiText text={sound?"Mute Asep offers":"Enable Asep parcel sound"}/></button></>}
+    }}><UiText text={sound?"Mute ASAP offers":"Enable ASAP parcel sound"}/></button></>}
     {error&&<p role="alert" className="sf-error">{t(error)}</p>}
     {mode==="sender"&&data.addresses&&(!data.addresses.length
       ? <p><Link href="/account/settings#delivery-address">Save a pickup address with a map pin</Link> to start.</p>
@@ -194,7 +194,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
           <button className="button" disabled={busy||locating}>{t("Request delivery")}</button>
         </form>
       </details>)}
-    <div aria-live="polite">{!rows.length&&<p>{t(rider?"No Asep offers or assigned packages.":"No Asep delivery requests.")}</p>}
+    <div aria-live="polite">{!rows.length&&<p>{t(rider?"No ASAP offers or assigned packages.":"No ASAP delivery requests.")}</p>}
     {rows.map(row=><article className="sf-card" key={row.id}>
       <h3>{t(row.category==="FOOD"?"Tiffin":"Small product")} · {t(statusLabel[row.status]??row.status)}</h3>
       {row.description&&<p>{row.description}</p>}

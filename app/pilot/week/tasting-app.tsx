@@ -365,7 +365,7 @@ export function TastingApp(){
         <label>Test offer<select value={coupon} onChange={e=>setCoupon(e.target.value)}><option value="">No offer</option><option value="TEST10">10% off food · up to ₹100</option><option value="TESTDELIVERY">Free delivery</option></select></label>
         <h2>Bill summary</h2>
         <p className="tw-row">Food <b>{money(bill.foodPaise)}</b></p>
-        <p className="tw-row">Asep delivery <b>{money(bill.deliveryPaise)}</b></p>
+        <p className="tw-row">ASAP delivery <b>{money(bill.deliveryPaise)}</b></p>
         <p className="tw-row">Platform fee <b>{money(bill.platformFeePaise)}</b></p>
         <p className="tw-row">Discount <b>−{money(bill.discountPaise)}</b></p>
         <p>Test account · No charge or physical delivery</p>
