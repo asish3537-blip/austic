@@ -6,7 +6,7 @@ import {resizePhoto} from "@/components/order-photos";
 import {UiText,useUiLanguage} from "@/components/ui-language";
 
 import Link from "next/link";
-import {useCallback, useEffect, useRef, useState, type FormEvent} from "react";
+import {useCallback, useEffect, useId, useRef, useState, type FormEvent} from "react";
 import {googleAddressUrl, googleMapUrl, type MapPoint} from "@/lib/google-maps";
 import {incomeMoney} from "@/lib/earnings-estimates";
 import {ASAP_INITIAL_RUPEES, ASAP_MAX_RUPEES, asapParcelFits} from "@/lib/asap-rules";
@@ -22,6 +22,29 @@ const statusLabel: Record<string,string> = {
   OFFERED:"Waiting for a rider", UNCLAIMED:"No rider accepted", ACCEPTED:"Rider accepted",
   PICKED_UP:"Picked up", DELIVERED:"Delivered", CANCELLED:"Cancelled"
 };
+
+function ParcelJobDetails({ parcel }: { parcel: Shipment }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  return <div className="sf-actions">
+    <button type="button" className="button button-quiet" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
+      <UiText text="View details"/>
+    </button>
+    <dialog ref={dialog} className="delivery-offer-dialog" aria-labelledby={titleId}>
+      <button type="button" className="offer-close" aria-label="Close parcel details" onClick={() => dialog.current?.close()}>×</button>
+      <h2 id={titleId}><UiText text="ASAP parcel details"/></h2>
+      <p><UiText text={parcel.category === "FOOD" ? "Tiffin" : "Small product"}/> · <UiText text={statusLabel[parcel.status] ?? parcel.status}/></p>
+      {parcel.description && <p>{parcel.description}</p>}
+      <dl>
+        <dt><UiText text="Pickup"/></dt><dd>{parcel.pickup}</dd>
+        <dt><UiText text="Drop-off"/></dt><dd>{parcel.dropoff}</dd>
+        <dt><UiText text="Straight-line distance"/></dt><dd>{(parcel.distanceMeters / 1000).toFixed(1)} km</dd>
+        <dt><UiText text="Size and weight"/></dt><dd>{parcel.sizeCm.join(" × ")} cm · {parcel.grams / 1000} kg</dd>
+        <dt><UiText text="Rider pay"/></dt><dd>{incomeMoney(parcel.payoutRupees)} · <UiText text="Cash at pickup"/></dd>
+      </dl>
+    </dialog>
+  </div>;
+}
 
 export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
   const {t}=useUiLanguage();
@@ -207,6 +230,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
       {row.pickupNavigation&&<p><a href={row.pickupNavigation}>Directions to pickup</a> · {row.dropoffNavigation&&<a href={row.dropoffNavigation}>Directions to drop-off</a>}</p>}
       {row.pickupCode&&<p>{t("Pickup code")} <strong>{row.pickupCode}</strong> · {t("Give this to the rider at handover.")}</p>}
       {row.deliveryCode&&<p>{t("Receiving code")} <strong>{row.deliveryCode}</strong> · {t("Share this privately with the recipient.")}</p>}
+      {rider && <ParcelJobDetails parcel={row}/>}
       {rider&&row.status==="OFFERED"&&<div className="sf-actions">
         <button className="button" disabled={busy} onClick={()=>void save({action:"accept",id:row.id,version:row.version})}>{t("Accept delivery")}</button>
         <button className="button button-quiet" disabled={busy} onClick={()=>void save({action:"decline",id:row.id,version:row.version})}>{t("Decline")}</button>
