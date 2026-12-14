@@ -3,6 +3,9 @@ on:
   push:
     branches: [android/web-home-205]
   workflow_dispatch:
+concurrency:
+  group: paustik-website-android-test
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -17,11 +20,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
-      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0'
       - name: Compile website variant
         working-directory: android
         run: gradle :app:compileWebsiteJavaWithJavac :app:processWebsiteResources --no-daemon
