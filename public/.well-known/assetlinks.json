@@ -22,5 +22,17 @@
         "09:FB:21:1F:0E:B8:26:DE:1E:E4:2F:7B:C4:1B:1D:74:2B:C6:7E:F9:B3:83:E5:5D:F6:8A:AC:E9:75:9F:F1:A3"
       ]
     }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "in.paustik.mobile.web",
+      "sha256_cert_fingerprints": [
+        "30:37:32:37:4A:58:E8:32:AE:4B:F5:AB:41:5C:AC:E3:79:2E:B9:EE:B0:A6:CF:01:2D:18:CB:50:91:9E:B8:2A"
+      ]
+    }
   }
 ]
