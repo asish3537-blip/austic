@@ -279,7 +279,7 @@ body:has(.app-bottom-nav) .paustik-footer{
 }
 
 .customer-discovery-home .customer-feature-carousel .highlight-content {
-  background: transparent;
+  background: transparent !important;
 }
 
 .customer-discovery-home .storefront-entry {
