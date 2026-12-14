@@ -14,9 +14,9 @@ import type {loadKitchenDirectory} from "@/lib/customer-kitchens";
 
 type Directory=Awaited<ReturnType<typeof loadKitchenDirectory>>;
 
-export function PublicKitchenBrowser({invite,kitchens,city,available,practiceEnabled,accountHome,customer=false}:{invite?:React.ReactNode;kitchens:Directory;city:string;available:boolean;practiceEnabled:boolean;accountHome?:string;customer?:boolean}){
+export function PublicKitchenBrowser({initialSearch="",invite,kitchens,city,available,practiceEnabled,accountHome,customer=false}:{initialSearch?:string;invite?:React.ReactNode;kitchens:Directory;city:string;available:boolean;practiceEnabled:boolean;accountHome?:string;customer?:boolean}){
  const {t,locale}=useUiLanguage();
- const [query,setQuery]=useState("");
+ const [query,setQuery]=useState(initialSearch);
  const [vegetarian,setVegetarian]=useState(false);
  const filtered=kitchens.filter(k=>[k.name,k.locality,k.cuisine,...k.meals.map(m=>m.name)].join(" ").toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())&&(!vegetarian||k.meals.some(m=>m.category!=="NON_VEGETARIAN")));
  return <main className="browse-app">{invite}

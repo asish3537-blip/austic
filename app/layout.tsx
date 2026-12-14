@@ -1,7 +1,7 @@
 import { getCurrentUser } from "@/lib/auth";
 import { SignedInWebsite } from "@/components/account-navigation";
 import "./scoofoo.css";
-import { SiteFooter } from "@/components/site-footer";
+import {SessionView} from "@/components/session-view";
 import { PaustikHelp as PausstikAssistant } from "@/components/paustik-help";
 import { UiText } from "@/components/ui-language";
 import type { Metadata, Viewport } from "next";
@@ -50,6 +50,7 @@ import "./paustik-dark.css";
 import "./auth-experience.css";
 import "./asap-brand.css";
 import "./mobile-market.css";
+import "./app-surface.css";
 import {HeaderAccountLink} from "@/components/header-account-link";
 
 export const metadata: Metadata = {
@@ -80,6 +81,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang="en" data-scroll-behavior="smooth">
       <body>
         <LanguageProvider>
+        <SessionView identity={user?[user.id,user.role,user.status].join(":"):null}>
         {process.env.PAUSTIK_LOCAL_PILOT==="true"&&<aside className="local-pilot-banner">LOCAL TEST ENVIRONMENT · Sample accounts and test wallet only · No real payments or physical deliveries</aside>}
         <PwaRuntime />
         {user ? (
@@ -108,7 +110,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           </>
         )}
         <PausstikAssistant />
-        <SiteFooter />
+        </SessionView>
         </LanguageProvider>
       </body>
     </html>

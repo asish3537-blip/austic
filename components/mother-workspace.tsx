@@ -1,4 +1,5 @@
 "use client";
+import {MealCatalogPhoto} from "@/components/catalog-meal";
 import Link from "next/link";
 import { KitchenPickupCode } from "@/components/kitchen-pickup-code";
 import {PartnerIncomePanel} from "@/components/partner-income-panel";
@@ -189,6 +190,7 @@ export function MotherWorkspace() {
     {problem && <p className="workspace-message is-error" role="alert"><UiText text={problem}/></p>}
     {!workspace.kitchen.approved&&<aside className="mother-approval-banner"><strong><UiText text="Waiting for Paustik approval"/></strong><span><UiText text="You can add meals and products as drafts while we review your kitchen."/></span><Link href="/mother/quality"><UiText text="View application status"/> →</Link></aside>}
     <MotherLicenceReminder kitchenId={workspace.kitchen.id} hasFssai={workspace.kitchen.hasFssai} fssaiReview={workspace.kitchen.fssaiReview}/>
+    <nav className="work-jumps"><Link href="#incoming-orders"><UiText text="Incoming orders"/> · {workspace.orders.filter(o=>o.status==="ORDER_PLACED").length}</Link><Link href="#weekly-menu"><UiText text="Weekly menu"/></Link><Link href="#scheduled-menu"><UiText text="Scheduled meals"/></Link></nav>
     <MotherDashboardWelcome kitchenName={workspace.kitchen.name} onAddMeal={addMeal}/>
     <PartnerIncomePanel role="MOTHER" compact/>
       <article className="dashboard-card mother-orders-panel">
@@ -236,7 +238,7 @@ export function MotherWorkspace() {
     <section className="dashboard-card mother-menu-list">
       <div className="workspace-section-heading"><div><span className="eyebrow"><UiText text="Your kitchen"/></span><h2 id="scheduled-menu"><UiText text="Scheduled meals"/></h2></div><span className="customer-count">{visibleMenus.length}</span></div>
       <div className="mother-menu-date-controls"><label><UiText text="Serving date"/><input type="date" value={menuDate} onChange={e=>{setMenuDate(e.target.value);setAllDates(false);}}/></label><button type="button" aria-pressed={allDates} onClick={()=>setAllDates(v=>!v)}><UiText text={allDates?"Show selected day":"Show all scheduled dates"}/></button></div>
-      {visibleMenus.length ? <div className="workspace-menu-list">{visibleMenus.map((item) => <article key={item.id}>
+      {visibleMenus.length ? <div className="workspace-menu-list">{visibleMenus.map((item) => <article key={item.id}><MealCatalogPhoto tier={item.tier}/>
         <div><span className="meal-type-mark">{item.oneTimeOnly?"ONE-TIME SPECIAL":item.mealPeriod??"LUNCH"} · {item.tier} · <UiText text={item.category === "NON_VEGETARIAN" ? "NON-VEG" : "VEG"}/></span><strong>{item.name}</strong><small>{dateLabel(item.serviceDate)} · {item.deliveryTime} · {item.servings} <UiText text="servings ·"/>{money(item.price, "INR")}</small></div>
         <span className={"customer-status " + (item.isPublished && item.isAvailable ? "customer-status-active" : "customer-status-pending")}><UiText text={item.isPublished && item.isAvailable ? "Live" : "Draft"}/></span>
         <div className="workspace-record-actions"><button type="button" onClick={() => editMeal(item)}><UiText text="Edit"/></button><button type="button" onClick={() => removeMenu(item)} disabled={busyId === item.id}><UiText text="Remove"/></button></div>

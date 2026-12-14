@@ -1,3 +1,4 @@
+import {getCurrentUser,roleHome} from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { LocalEmailNotice } from "@/components/local-email-notice";
@@ -9,6 +10,8 @@ import { googleClientId } from "@/lib/easy-sign-in";
 import { phoneOtpChannels } from "@/lib/phone-otp";
 export const dynamic = "force-dynamic";
 export default async function SignUpPage({searchParams}:{searchParams:Promise<{role?:string;whatsapp?:string}>}) {
+ const user=await getCurrentUser();
+ if(user)redirect(roleHome(user));
  const {role,whatsapp}=await searchParams;
  if(role==="MOTHER") redirect("/join/mother");
  if(role==="DELIVERY_AGENT") redirect("/join/delivery");

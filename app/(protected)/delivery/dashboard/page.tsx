@@ -10,8 +10,8 @@ export default async function DeliveryDashboardPage() {
   return <main className="dashboard-shell delivery-dashboard">
     <div className="dashboard-head"><div><h1><UiText text="Delivery partner workspace"/></h1></div></div>
     <DeliveryHighlights/>
-    <AsapWorkspace mode="courier"/>
     <section id="meal-deliveries" aria-label="Meal deliveries"><DeliveryWorkspace /></section>
+    <AsapWorkspace mode="courier"/>
     <details id="school-deliveries"><summary>ScooFoo · <UiText text="School tiffins"/></summary><ScoofooWorkspace role="DELIVERY_AGENT"/></details>
   </main>;
 }

@@ -23,8 +23,8 @@ import org.json.*;
 
 /** All core screens are Android views. No website is embedded in the application. */
 public final class KitchenActivity extends Activity implements PaymentResultWithDataListener {
-  private static final int RED = 0xffb52c2e,
-      GREEN = 0xff245a43,
+  private static final int RED = 0xffb12d38,
+      GREEN = 0xff114a3e,
       INK = 0xff402b2d,
       PAPER = 0xfffffaf0;
   private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -376,7 +376,8 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     b.setTextColor(-1);
     b.setAllCaps(false);
     b.setMinHeight(dp(48));
-    b.setBackground(shape(RED));
+    boolean secondary = text.startsWith("Create") || text.startsWith("Cancel") || text.startsWith("Sign out") || text.startsWith("Delete");
+    b.setBackground(shape(secondary ? RED : GREEN));
     LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
     p.setMargins(0, dp(7), 0, dp(7));
     body.addView(b, p);
@@ -488,7 +489,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       return;
     }
     page("Home");
-    addArtwork(body, R.drawable.paustik_meal, 132);
+    addArtwork(body, R.drawable.odia_thali, 154);
     long now = System.currentTimeMillis();
     if (!practiceMode && now >= 1797186600000L && now < 1797834600000L)
       button("Tasting week · 10 test kitchens ↗", () -> openPaustikPage("pilot/week"));
@@ -624,7 +625,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     label("Approved delivery partners go online, review eligible ready orders in their area, accept a pickup and bring it to the customer. Follow pickup and delivery in your account.", 17, false);
     label("Know who is cooking: explore the Mother Kitchen’s profile, menu and available details. Use order support for questions about your meal or delivery.", 17, false);
     button("Home", () -> home());
-    button("Sign in", () -> signIn());
+    if (user == null) button("Sign in", () -> signIn());
   }
 
   private void addArtwork(LinearLayout parent, int drawable, int heightDp) {
@@ -664,7 +665,24 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   }
 
   private void homeServices() {
-    serviceLink(t("ASAP Delivery"), 0, this::asapMealDelivery);
+    LinearLayout shortcuts = new LinearLayout(this);
+    shortcuts.setOrientation(LinearLayout.HORIZONTAL);
+    String[] labels = {t("ASAP Delivery"), "ScooFoo"};
+    for (int i=0; i<labels.length; i++) {
+      final boolean parcel = i==0;
+      Button shortcut = new Button(this);
+      shortcut.setAllCaps(false);
+      shortcut.setText(labels[i]);
+      shortcut.setTextColor(parcel ? 0xffbb431e : GREEN);
+      shortcut.setBackground(shape(parcel ? 0xffffede4 : 0xffe1f3e9));
+      shortcut.setTypeface(font(true));
+      shortcut.setMinHeight(dp(52));
+      shortcut.setOnClickListener(v -> { if (!busy && !paymentInProgress) { if (parcel) asapMealDelivery(); else scoofoo(); } });
+      LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(0, -2, 1);
+      cell.setMargins(dp(3),dp(6),dp(3),dp(6));
+      shortcuts.addView(shortcut,cell);
+    }
+    body.addView(shortcuts);
     serviceLink(t("Start a Mother Kitchen"), R.drawable.paustik_kitchen,
         () -> openPaustikPage("mother-guide"));
   }
@@ -1124,6 +1142,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   }
 
   private void signIn() {
+    if (user != null) { home(); return; }
     accountForm("Sign in");
     EditText email =
         field(
@@ -1221,6 +1240,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   }
 
   private void register() {
+    if (user != null) { home(); return; }
     accountForm("Create your account");
     EditText name = field("Your name", "", InputType.TYPE_CLASS_TEXT),
         email =
@@ -2100,12 +2120,12 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   private void mother() {
     page("Your Mother Kitchen");
     addArtwork(body, R.drawable.paustik_kitchen, 128);
-    button("How local delivery works", () -> deliveryInformation());
     button("ASAP Delivery", this::asapMealDelivery);
     button("Refresh orders", () -> mother());
     button("Add a meal", () -> mealEditor(false));
     button("One-day special", () -> mealEditor(true));
     button("Add homemade product", () -> motherProduct());
+    button("How local delivery works", this::deliveryInformation);
     request(
         () -> api.get("/api/mother/menu"),
         d -> {
