@@ -41,13 +41,15 @@ const create = z.object({
   sizeCm: z.tuple([z.number().int(), z.number().int(), z.number().int()]),
   grams: z.number().int(),
   packed: z.literal(true),
-  cashAtPickup: z.literal(true)
+  cashAtPickup: z.literal(true).optional(),
+  cashAtDropoff: z.literal(true).optional()
 });
 const change = z.object({
   action: z.enum(["accept", "decline", "pickup", "deliver", "cancel", "reoffer"]),
   id: z.uuid(), version: z.number().int().positive(),
   photo: z.string().max(280000).optional(),
   extra: z.number().int().min(0).max(250).optional(),
+  cashReceived: z.literal(true).optional(),
   otp: z.string().regex(/^\d{6}$/).optional()
 });
 class AsapError extends Error {
@@ -122,6 +124,7 @@ function project(row: AsapShipment, access: "owner" | "offer" | "courier" | "adm
     id: row.id, version: row.version, status: row.status === "OFFERED" && !open ? "UNCLAIMED" : row.status,
     offerEndsAt: row.offerEndsAt, category: row.category, sizeCm: row.sizeCm, grams: row.grams,
     distanceMeters: row.distanceMeters, payoutRupees: row.payoutRupees,
+    cashAtDropoff: row.cashAtDropoff, cashReceivedAt: row.cashReceivedAt,
     pickup: privateRoute ? row.pickup : row.pickupArea,
     dropoff: privateRoute ? row.dropoff : row.dropoffArea,
     ...(privateRoute && {description: row.description}),
@@ -205,6 +208,9 @@ export async function POST(request: Request) {
   try {
     if (input.action === "create") {
       if (!senderRole(user.role)) throw new AsapError("Use a Paustik customer or kitchen account.",403);
+      if (Boolean(input.cashAtPickup) === Boolean(input.cashAtDropoff)) {
+        throw new AsapError("Choose and confirm when the rider will receive cash.", 400);
+      }
       if (!asapParcelFits(input.sizeCm,input.grams)) {
         throw new AsapError("This package exceeds the scooter limit of 30 × 25 × 20 cm or 5 kg. Use a larger vehicle service.",400);
       }
@@ -227,6 +233,7 @@ export async function POST(request: Request) {
           dropoffLatitude:dropoffPin.latitude,dropoffLongitude:dropoffPin.longitude,
           category:input.category,description:input.description,sizeCm:input.sizeCm,grams:input.grams,
           distanceMeters:meters,payoutRupees:ASAP_INITIAL_RUPEES,
+          cashAtDropoff:input.cashAtDropoff === true,
           offerEndsAt:new Date(Date.now()+ASAP_OFFER_MS), handoverNonce:newHandoverNonce()
         }});
         await notifyOffer(tx,row);
@@ -281,6 +288,10 @@ export async function POST(request: Request) {
       if (row.courierId !== agent.id) throw new AsapError("Request is unavailable.",404);
       const expected = action === "pickup" ? "ACCEPTED" : "PICKED_UP";
       if (row.status !== expected) throw new AsapError("Complete the current delivery step first.");
+      const recordCashReceipt = action === "deliver" && row.cashAtDropoff;
+      if (recordCashReceipt && !input.cashReceived) {
+        throw new AsapError("Confirm cash received before completing this delivery.", 400);
+      }
       if (row.lockedUntil && row.lockedUntil.getTime() > Date.now()) {
         return {error:"Too many incorrect codes. Try again in 15 minutes.",status:429};
       }
@@ -297,7 +308,8 @@ export async function POST(request: Request) {
         await tx.asapEvidence.upsert({where:{shipmentId:row.id},create:{shipmentId:row.id,delivered},update:{delivered}});
       }
       await tx.asapShipment.update({where:{id:row.id},data:{
-        status:action === "pickup" ? "PICKED_UP" : "DELIVERED",failedAttempts:0,lockedUntil:null
+        status:action === "pickup" ? "PICKED_UP" : "DELIVERED",failedAttempts:0,lockedUntil:null,
+        ...(recordCashReceipt && {cashReceivedAt:new Date()})
       }});
       if (action === "deliver") await tx.deliveryAgentProfile.update({where:{id:agent.id},data:{completedDeliveries:{increment:1}}});
       return {changed:true};

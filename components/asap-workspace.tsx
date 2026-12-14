@@ -14,6 +14,7 @@ import {ASAP_INITIAL_RUPEES, ASAP_MAX_RUPEES, asapParcelFits} from "@/lib/asap-r
 type Shipment = {
   photoKey?:string|null; id: string; version: number; status: string; offerEndsAt: string; category: string;
   pickup: string; dropoff: string; distanceMeters: number; payoutRupees: number; grams: number; sizeCm: number[];
+  cashAtDropoff?: boolean; cashReceivedAt?: string | null;
   description?: string; pickupCode?: string; deliveryCode?: string; pickupNavigation?: string|null; dropoffNavigation?: string|null;
 };
 type Address = {id: string; label: string; locality: string; city: string};
@@ -22,6 +23,11 @@ const statusLabel: Record<string,string> = {
   OFFERED:"Waiting for a rider", UNCLAIMED:"No rider accepted", ACCEPTED:"Rider accepted",
   PICKED_UP:"Picked up", DELIVERED:"Delivered", CANCELLED:"Cancelled"
 };
+
+function ParcelCashStatus({ parcel }: { parcel: Shipment }) {
+  if (!parcel.cashAtDropoff) return <UiText text="Cash at pickup"/>;
+  return <><UiText text="Cash on Delivery"/> · <UiText text={parcel.cashReceivedAt ? "Cash received" : "Cash due at drop-off"}/></>;
+}
 
 function ParcelJobDetails({ parcel }: { parcel: Shipment }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -40,7 +46,7 @@ function ParcelJobDetails({ parcel }: { parcel: Shipment }) {
         <dt><UiText text="Drop-off"/></dt><dd>{parcel.dropoff}</dd>
         <dt><UiText text="Straight-line distance"/></dt><dd>{(parcel.distanceMeters / 1000).toFixed(1)} km</dd>
         <dt><UiText text="Size and weight"/></dt><dd>{parcel.sizeCm.join(" × ")} cm · {parcel.grams / 1000} kg</dd>
-        <dt><UiText text="Rider pay"/></dt><dd>{incomeMoney(parcel.payoutRupees)} · <UiText text="Cash at pickup"/></dd>
+        <dt><UiText text="Rider pay"/></dt><dd>{incomeMoney(parcel.payoutRupees)} · <ParcelCashStatus parcel={parcel}/></dd>
       </dl>
     </dialog>
   </div>;
@@ -53,6 +59,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
   const [busy,setBusy] = useState(false);
   const [sound,setSound] = useState(false);
   const [dropoff,setDropoff] = useState("");
+  const [cashTiming, setCashTiming] = useState<"pickup" | "dropoff">("pickup");
   const [area,setArea] = useState("");
   const [location,setLocation] = useState<MapPoint|null>(null);
   const [locationMessage,setLocationMessage] = useState("");
@@ -150,9 +157,11 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
     }
     if (await save({action:"create",pickupAddressId:f.get("pickup"),dropoff:f.get("dropoff"),dropoffArea:f.get("area"),
       ...location,mapLink:f.get("mapLink")??undefined,category:f.get("category"),
-      description:f.get("description"),sizeCm,grams,packed:f.get("packed")==="on",cashAtPickup:f.get("cash")==="on"},f.get("photo"))) {
+      description:f.get("description"),sizeCm,grams,packed:f.get("packed")==="on",
+      ...(cashTiming === "dropoff" ? {cashAtDropoff:f.get("cash")==="on"} : {cashAtPickup:f.get("cash")==="on"})},f.get("photo"))) {
       form.reset();
       setDropoff("");
+      setCashTiming("pickup");
       setArea("");
       setLocation(null);
       setLocationMessage("");
@@ -204,14 +213,19 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
               <input name="kg" type="number" inputMode="decimal" min={.001} max={5} step=".001" required/>
             </label>
           </div>
+          <fieldset className="asap-types">
+            <legend>{t("When will the rider receive cash?")}</legend>
+            <label><input type="radio" name="cash-timing" value="pickup" checked={cashTiming === "pickup"} onChange={()=>setCashTiming("pickup")}/>{t("Cash at pickup")}</label>
+            <label><input type="radio" name="cash-timing" value="dropoff" checked={cashTiming === "dropoff"} onChange={()=>setCashTiming("dropoff")}/>{t("Cash on Delivery")}</label>
+          </fieldset>
           <div className="asap-confirmations">
             <label>
               <input type="checkbox" name="packed" required/>
               <span>{t("The package is sealed and contains no hazardous, fragile or restricted items.")}</span>
             </label>
             <label>
-              <input type="checkbox" name="cash" required/>
-              <span>{t("I agree to pay the rider {amount} in cash at pickup.", {amount: incomeMoney(ASAP_INITIAL_RUPEES)})}</span>
+              <input key={cashTiming} type="checkbox" name="cash" required/>
+              <span>{t(cashTiming === "dropoff" ? "I agree to pay the rider {amount} in cash at drop-off." : "I agree to pay the rider {amount} in cash at pickup.", {amount: incomeMoney(ASAP_INITIAL_RUPEES)})}</span>
             </label>
           </div>
           <button className="button" disabled={busy||locating}>{t("Request delivery")}</button>
@@ -226,7 +240,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
       {row.photoKey&&<SharePhotos id={row.id} photoKey={row.photoKey}/>}
       <p>Pickup <strong>{row.pickup}</strong><br/>Drop-off <strong>{row.dropoff}</strong></p>
       <p>{(row.distanceMeters/1000).toFixed(1)} km straight line · {row.sizeCm.join(" × ")} cm · {row.grams/1000} kg</p>
-      <p><strong>{incomeMoney(row.payoutRupees)}</strong> · Cash at pickup</p>
+      <p><strong>{incomeMoney(row.payoutRupees)}</strong> · <ParcelCashStatus parcel={row}/></p>
       {row.pickupNavigation&&<p><a href={row.pickupNavigation}>Directions to pickup</a> · {row.dropoffNavigation&&<a href={row.dropoffNavigation}>Directions to drop-off</a>}</p>}
       {row.pickupCode&&<p>{t("Pickup code")} <strong>{row.pickupCode}</strong> · {t("Give this to the rider at handover.")}</p>}
       {row.deliveryCode&&<p>{t("Receiving code")} <strong>{row.deliveryCode}</strong> · {t("Share this privately with the recipient.")}</p>}
@@ -237,14 +251,20 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
       </div>}
       {rider&&["ACCEPTED","PICKED_UP"].includes(row.status)&&<form key={row.status} className="workspace-form" onSubmit={event=>{
         event.preventDefault();const form=new FormData(event.currentTarget);const otp=form.get("otp");
-        void save({action:row.status==="ACCEPTED"?"pickup":"deliver",id:row.id,version:row.version,otp},form.get("photo"));
+        void save({action:row.status==="ACCEPTED"?"pickup":"deliver",id:row.id,version:row.version,otp,
+          ...(row.status === "PICKED_UP" && row.cashAtDropoff && form.get("cash-received") === "on" ? {cashReceived:true} : {})
+        },form.get("photo"));
       }}>
         {row.status==="PICKED_UP"&&<label>{t("Take a new delivery photo.")}<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" capture="environment" required/><small>{t("Show the sealed parcel only. Avoid faces and address labels.")}</small></label>}
         <label>{t(row.status==="ACCEPTED"?"Pickup code":"Receiving code")}<input name="otp" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required/></label>
+        {row.status === "PICKED_UP" && row.cashAtDropoff && <label>
+          <input type="checkbox" name="cash-received" required/>
+          <span>{t("Cash received at drop-off")}: {incomeMoney(row.payoutRupees)}</span>
+        </label>}
         <button className="button" disabled={busy}>{t(row.status==="ACCEPTED"?"Confirm pickup":"Confirm delivery")}</button></form>}
       {mode==="sender"&&row.status==="UNCLAIMED"&&<form className="workspace-form" onSubmit={event=>{
         event.preventDefault();const extra=Number(new FormData(event.currentTarget).get("extra"));
-        if(window.confirm(`Offer ${incomeMoney(row.payoutRupees+extra)} total, payable in cash at pickup?`))void save({action:"reoffer",id:row.id,version:row.version,extra});
+        if(window.confirm(`Offer ${incomeMoney(row.payoutRupees+extra)} total, payable in cash at ${row.cashAtDropoff ? "drop-off" : "pickup"}?`))void save({action:"reoffer",id:row.id,version:row.version,extra});
       }}><label>Extra rider pay (₹)<input name="extra" type="number" min={0} max={ASAP_MAX_RUPEES-row.payoutRupees} defaultValue={0} required/></label>
         <button className="button" disabled={busy}>Review and send new offer</button></form>}
       {!rider&&["OFFERED","UNCLAIMED","ACCEPTED"].includes(row.status)&&<button className="button button-quiet" disabled={busy}

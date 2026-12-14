@@ -1360,6 +1360,8 @@ model AsapShipment {
   grams            Int
   distanceMeters   Int                   @map("distance_meters")
   payoutRupees     Int                   @map("payout_rupees")
+  cashAtDropoff    Boolean               @default(false) @map("cash_at_dropoff")
+  cashReceivedAt   DateTime?             @map("cash_received_at") @db.Timestamptz(6)
   version          Int                   @default(1)
   status           String                @default("OFFERED")
   declinedBy       String[]              @default([]) @map("declined_by") @db.Uuid
