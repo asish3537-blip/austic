@@ -90,3 +90,134 @@
   .home-asap .asap-delivery-note--home > a { gap: 10px; padding: 12px; font-size: 14px; }
   .home-asap .asap-wordmark { width: 62px; }
 }
+
+/* Keep the sender's glass panel separate from rider and tracking cards. */
+.sf-workspace:has(> .asap-request) {
+  min-width: 0;
+  container-type: inline-size;
+}
+.asap-request.sf-card {
+  position: relative;
+  isolation: isolate;
+  max-width: 760px;
+  margin-inline: auto;
+  padding: clamp(16px, 4cqi, 32px);
+  border: 1px solid #21543c30;
+  border-radius: 26px;
+  background: url("/assets/home-fresh.avif") center / cover;
+  box-shadow: 0 12px 36px #173a301a;
+}
+.asap-request::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(145deg, #eff9efeb, #fff9eef2 55%, #ffeadde6);
+  backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 0 white;
+}
+.asap-request summary {
+  cursor: pointer;
+  color: #174d3b;
+  font-size: clamp(18px, 4cqi, 23px);
+  font-weight: 750;
+  line-height: 1.35;
+}
+.asap-request .workspace-form {
+  margin-top: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.asap-request :is(h3, legend) {
+  margin: 0;
+  padding: 0 0 10px;
+  color: #174d3b;
+  font-size: 17px;
+  font-weight: 700;
+}
+.asap-request h3 {
+  padding: 18px 0 0;
+  border-top: 1px solid #174d3b29;
+}
+.asap-request .workspace-form :is(p, small) {
+  margin: -8px 0 0;
+  color: #48574e;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.asap-request .workspace-form label {
+  min-width: 0;
+  gap: 6px;
+  color: #253f34;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.asap-request .asap-types label {
+  flex: 1 1 112px;
+  background: #ffffff8c;
+  justify-content: center;
+}
+.asap-request .workspace-form :is(input:not([type=checkbox],[type=radio]), select) {
+  min-height: 46px;
+  padding: 11px 12px;
+  background: #ffffffbf;
+  border: 1px solid #385c4940;
+  border-radius: 13px;
+  color: #172f25;
+  font-size: 16px;
+}
+.asap-request .workspace-form :is(input, select):focus-visible {
+  outline: 2px solid #21654a;
+  outline-offset: 2px;
+}
+.asap-request input::placeholder { font-size: 14px; color: #59645d; }
+.asap-request input::file-selector-button {
+  border: none;
+  border-radius: 8px;
+  background: #dceee4;
+  color: #164f39;
+  padding: 8px 12px;
+  margin-right: 10px;
+  cursor: pointer;
+}
+.asap-measurements {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@container (min-width: 580px) {
+  .asap-measurements { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.asap-confirmations {
+  background: #ffffff94;
+  border: 1px solid #fff;
+  border-radius: 16px;
+}
+.asap-request .asap-confirmations label {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  cursor: pointer;
+  font-weight: 500;
+}
+.asap-confirmations label + label { border-top: 1px solid #174d3b21; }
+.asap-request .workspace-form :is(input[type=checkbox], input[type=radio]) {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  accent-color: #176044;
+}
+.asap-request .workspace-form > button {
+  min-height: 52px;
+  border-radius: 16px;
+  background: linear-gradient(110deg, #bd2932, #a21625);
+  box-shadow: 0 6px 16px #a2162526;
+  color: white;
+  font-size: 16px;
+}

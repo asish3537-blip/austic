@@ -58,6 +58,8 @@ export const asapDeliveryCopy: Record<string, [string, string]> = {
   "Drop-off locality and city": ["इलाका और शहर", "ଅଞ୍ଚଳ ଓ ସହର"],
   "Package contents": ["पार्सल में क्या है", "ପାର୍ସଲ୍‌ରେ କ’ଣ ଅଛି"],
   "Weight (kg)": ["वज़न (किलो)", "ଓଜନ (କିଲୋ)"],
+  "Pickup and drop-off": ["पिकअप और डिलीवरी का पता", "ପିକଅପ୍ ଓ ଡେଲିଭରି ଠିକଣା"],
+  "Size and weight": ["माप और वज़न", "ମାପ ଓ ଓଜନ"],
   "Length": ["लंबाई", "ଲମ୍ବ"],
   "Width": ["चौड़ाई", "ଓସାର"],
   "Height": ["ऊँचाई", "ଉଚ୍ଚତା"],
