@@ -346,12 +346,9 @@ dialog.workspace-delivery-panel {
 }
 
 
-.food-shortcut-rail { min-width: 0; }
-.food-shortcut-rail.has-arrows {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
-  align-items: center;
-  gap: 3px;
+.food-shortcut-rail {
+  position: relative;
+  min-width: 0;
 }
 .food-shortcut-rail.has-arrows .meal-rail {
   min-width: 0;
@@ -361,16 +358,29 @@ dialog.workspace-delivery-panel {
 }
 .food-shortcut-rail .meal-rail > a { scroll-snap-align: start; }
 .food-shortcut-arrow {
+  --shortcut-fade-direction: to right;
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 0;
+  z-index: 1;
   display: grid;
-  place-items: center;
+  place-items: center start;
   width: 44px;
   height: 44px;
-  padding: 0;
-  border: 1px solid #cedbd1;
-  border-radius: 50%;
-  background: #fffdf7;
-  color: #205344;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 4px;
+  background: linear-gradient(var(--shortcut-fade-direction),
+    color-mix(in srgb, var(--pa-paper) 90%, transparent), transparent 88%);
+  color: var(--pa-leaf);
+  transform: translateY(-50%);
   cursor: pointer;
 }
-.food-shortcut-arrow:disabled { opacity: .44; cursor: default; }
-.food-shortcut-arrow:focus-visible { outline: 2px solid #a3232e; outline-offset: 2px; }
+.food-shortcut-arrow:last-child {
+  --shortcut-fade-direction: to left;
+  inset-inline: auto 0;
+  justify-items: end;
+}
+.food-shortcut-arrow svg { filter: drop-shadow(0 0 2px var(--pa-paper)); }
+.food-shortcut-arrow:disabled { visibility: hidden; }
+.food-shortcut-arrow:focus-visible { outline: 2px solid var(--pa-red); outline-offset: -2px; }
