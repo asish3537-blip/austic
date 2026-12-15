@@ -3,6 +3,13 @@ export const ASAP_MAX_GRAMS = 5000;
 export const ASAP_MAX_METERS = 5000;
 export const ASAP_INITIAL_RUPEES = 49;
 export const ASAP_MAX_RUPEES = 299;
+export const ASAP_MIN_METERS = 20;
+
+export function asapDistanceAllowed(meters: number, mode: "live" | "practice" = "live") {
+  return Number.isFinite(meters) && meters >= ASAP_MIN_METERS &&
+    (mode === "practice" || meters <= ASAP_MAX_METERS);
+}
+
 export const ASAP_OFFER_MS = 120_000;
 export const ASAP_CARRYING_STATES = ["ACCEPTED", "PICKED_UP"];
 

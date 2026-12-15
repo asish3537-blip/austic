@@ -77,10 +77,15 @@ export function KitchenMenu({ meals, sample, canOrder,cartKey,hasPin,initialQuer
       <button className="button cart-dock" type="button" onClick={()=>setCartOpen(true)}>
         <UiText text="View cart"/> · {quantity} × {current.name} · {kitchenMoney(quantity*current.price)}
       </button>
-      {cartOpen && <dialog ref={openCart} className="meal-checkout-panel cart-review" onClose={()=>setCartOpen(false)} aria-label={t("Cart")}>
-        <button type="button" className="plain-button" onClick={()=>setCartOpen(false)}>{t("Back to menu")}</button>
-        <h2>{t("Cart")}</h2><strong>{current.name}</strong>
-        <p>{kitchenMenuDate(current.serviceDate,locale)} · {current.deliveryTime} IST</p>
+      {cartOpen && <dialog ref={openCart} className="meal-checkout-panel meal-order-modal cart-review" onClose={()=>setCartOpen(false)} aria-label={t("Cart")}>
+        <header className="meal-order-modal-header">
+          <h2>{t("Cart")}</h2>
+          <button type="button" className="meal-order-modal-back" onClick={()=>setCartOpen(false)}>{t("Back to menu")}</button>
+        </header>
+        <div className="meal-order-modal-body">
+        <div className="meal-order-item"><strong>{current.name}</strong>
+          <p>{kitchenMenuDate(current.serviceDate,locale)} · {current.deliveryTime} IST</p>
+        </div>
         <label>{t("Servings")}<select value={quantity} onChange={e=>save({...item,quantity:Number(e.target.value)})}>
           {Array.from({length:Math.min(8,current.servings)},(_,n)=><option key={n} value={n+1}>{n+1}</option>)}
         </select></label>
@@ -89,6 +94,7 @@ export function KitchenMenu({ meals, sample, canOrder,cartKey,hasPin,initialQuer
         {!canOrder && <CustomerDeliveryPin initialPinned={hasPin} manage/>}
         <a className="text-link" href="/account/settings#delivery-address">{t("Delivery address")} →</a>
         {canOrder && quantity>0 && <PlaceOrderButton key={item.id} menuId={item.id} quantity={quantity} mealName={current.name} serviceDate={kitchenMenuDate(current.serviceDate,locale)} onOrdered={()=>{save(null);setCartOpen(false);}}/>}
+        </div>
       </dialog>}
     </>}
   </section>;

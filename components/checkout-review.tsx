@@ -13,7 +13,7 @@ export function useCheckoutQuote(selection: CheckoutSelection | null) {
   const [appliedCode, setAppliedCode] = useState("");
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<CheckoutQuote | null>(null);
-  const [error, setError] = useState("");
+  const [failure, setFailure] = useState<{ selectionKey: string; message: string; addressBlocked: boolean } | null>(null);
   const selectionKey = JSON.stringify({ ...selection, couponCode: appliedCode });
   const enabled = selection !== null;
   useEffect(() => {
@@ -23,10 +23,16 @@ export function useCheckoutQuote(selection: CheckoutSelection | null) {
       try {
         const response = await fetch("/api/checkout/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: selectionKey, signal: controller.signal });
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Your total could not load.");
-        if (!controller.signal.aborted) { setResult({ ...data, selectionKey }); setError(""); }
+        if (controller.signal.aborted) return;
+        if (!response.ok) {
+          setResult(null);
+          setFailure({ selectionKey, message: data.error || "Your total could not load.", addressBlocked: data.code === "DELIVERY_ADDRESS_UNAVAILABLE" });
+          return;
+        }
+        setResult({ ...data, selectionKey });
+        setFailure(null);
       } catch (cause) {
-        if (!controller.signal.aborted) { setResult(null); setError(cause instanceof Error ? cause.message : "Your total could not load."); }
+        if (!controller.signal.aborted) { setResult(null); setFailure({ selectionKey, message: cause instanceof Error ? cause.message : "Your total could not load.", addressBlocked: false }); }
       }
     }
     const first = setTimeout(()=>void refresh(),0);
@@ -36,7 +42,8 @@ export function useCheckoutQuote(selection: CheckoutSelection | null) {
     return () => { controller.abort(); clearTimeout(first); clearInterval(timer); document.removeEventListener("visibilitychange",onVisibility); };
   }, [selectionKey, enabled, revision]);
   const quote = enabled && result?.selectionKey === selectionKey ? result : null;
-  return { quote, error, code, setCode, useOffer:(value:string)=>{setCode(value);setAppliedCode(value);setRevision(n=>n+1);}, apply: () => { setAppliedCode(code.trim().toUpperCase()); setRevision(n => n + 1); }, clear: () => { setCode(""); setAppliedCode(""); setRevision(n => n + 1); } };
+  const currentFailure = enabled && failure?.selectionKey === selectionKey ? failure : null;
+  return { quote, error: currentFailure?.message ?? "", addressBlocked: currentFailure?.addressBlocked ?? false, code, setCode, useOffer:(value:string)=>{setCode(value);setAppliedCode(value);setRevision(n=>n+1);}, apply: () => { setAppliedCode(code.trim().toUpperCase()); setRevision(n => n + 1); }, clear: () => { setCode(""); setAppliedCode(""); setRevision(n => n + 1); } };
 }
 
 export function AvailableCheckoutOffers({quote,onUse}:{quote:CheckoutQuote;onUse:(code:string)=>void}){
@@ -81,7 +88,9 @@ export function CheckoutReview({ review }: { review: ReturnType<typeof useChecko
         </div>
       </div>
     </details>
-    {review.error && <p role="alert"><UiText text={review.error} /> <button type="button" className="plain-button" onClick={review.apply}><UiText text="Retry" /></button></p>}
+    {review.error && <p className="checkout-review-error" role="alert"><UiText text={review.error} /> {review.addressBlocked ?
+      <a className="text-link" href="/account/settings#delivery-address"><UiText text="Edit delivery address"/> →</a> :
+      <button type="button" className="plain-button" onClick={review.apply}><UiText text="Retry" /></button>}</p>}
     {!q && !review.error && <p role="status"><UiText text="Calculating your delivery and total…" /></p>}
   </section>;
 }

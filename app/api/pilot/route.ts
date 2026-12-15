@@ -36,7 +36,7 @@ export async function GET(request:Request){
  if (week && !user) return NextResponse.json({startRequired:true},{headers});
  if(!user)return NextResponse.json({error:"Sign in to use your private practice workspace."},{status:403,headers});
  try{const w=await workspace(user.id),role=new URL(request.url).searchParams.get("role")||"customer";
-  const orders=await prisma.pilotOrder.findMany({where:{workspaceId:w.id},orderBy:{createdAt:"desc"},take:60});
+  const orders=await prisma.pilotOrder.findMany({where:{workspaceId:w.id,status:{not:"PRACTICE_PARCEL_PLACED"}},orderBy:{createdAt:"desc"},take:60});
   return NextResponse.json({kitchens:pilotMenus(w.menus),checkoutReady:week || Boolean(pilotRazorpayConfig()),mode:"test",workspace:"Personal practice workspace; roles here do not change your real account.",orders:orders.map(o=>({id:o.id,status:o.status,paymentStatus:o.paymentStatus,quantity:o.quantity,amountPaise:o.amountPaise,snapshot:publicPilotSnapshot(o.snapshot),events:o.events,createdAt:o.createdAt,...(role==="mother"?{pickupCode:o.pickupCode}:{}),...(role==="customer"?{deliveryCode:o.deliveryCode}:{})}))},{headers});
  }catch{return NextResponse.json({error:"Your practice workspace could not load."},{status:503,headers});}
 }

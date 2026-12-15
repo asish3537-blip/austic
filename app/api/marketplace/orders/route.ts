@@ -1,4 +1,3 @@
-import { deliveryCoverageMessage, isSupportedDeliveryPin } from "@/lib/delivery-pin-coverage";
 import { CheckoutError, priceCheckout, previousCheckout, redeemCoupon, saveCheckout } from "@/lib/checkout-pricing";
 import {hasOnlineCourier,NO_COURIER_MESSAGE} from "@/lib/delivery-availability";
 import {slotAllowed,componentsAllowed,DELIVERY_WINDOW_POLICY} from "@/lib/service-windows";
@@ -39,7 +38,6 @@ export async function POST(request: Request) {
       }),
     ]);
     if (!address) return NextResponse.json({ error: "Add a delivery address to your account before placing an order." }, { status: 409 });
-    if (!isSupportedDeliveryPin(address.pinCode)) return NextResponse.json({ error: deliveryCoverageMessage }, { status: 409 });
     if (!menu || !menu.isAvailable || !menu.meal.isAvailable || menu.stockCount < parsed.data.quantity || menu.cycle.status !== "PUBLISHED") {
       return NextResponse.json({ error: "That meal is no longer available. Refresh the menu and choose another serving." }, { status: 409 });
     }

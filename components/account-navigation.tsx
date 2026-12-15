@@ -12,7 +12,7 @@ type Account = { name: string; role: AppRole };
 
 export function AccountNavigation({ name, role }: Account) {
   return (
-    <>
+    <div className="account-navigation-shell">
       <header className="customer-app-header">
         <HeaderBrand compact />
         <div className="app-header-tools">
@@ -22,7 +22,7 @@ export function AccountNavigation({ name, role }: Account) {
         </div>
       </header>
       <AppBottomNavigation role={role} />
-    </>
+    </div>
   );
 }
 

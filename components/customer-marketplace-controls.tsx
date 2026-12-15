@@ -104,8 +104,22 @@ export function PlaceOrderButton({ menuId, quantity,mealName,serviceDate,onOrder
   }
 
   return <div className="customer-order-action">
-    <dialog ref={checkoutDialog} className="meal-checkout-panel" aria-labelledby={"single-checkout-"+menuId} onCancel={()=>setCheckoutOpen(false)} onClose={()=>setCheckoutOpen(false)}><h2 id={"single-checkout-"+menuId}><UiText text="Single meal checkout"/></h2><p><UiText text="One delivery date · No subscription"/></p><p><strong>{mealName}</strong>{serviceDate&&<> · {serviceDate}</>} · {quantity} <UiText text={quantity===1?"serving":"servings"}/></p>{checkoutOpen&&<CheckoutReview review={review}/>}<div className="customer-order-controls"><button type="button" className="button button-light" disabled={busy} onClick={()=>setCheckoutOpen(false)} autoFocus><UiText text="Back to menu"/></button><button type="button" className="button" disabled={busy||!delivery?.available||!review.quote} onClick={()=>void placeOrder()}><UiText text={busy?"Saving…":"Place order"}/></button></div><p role="status"><UiText text={delivery?.message??"Checking delivery partners…"}/></p>{message&&<p role="alert">{message}</p>}</dialog>
-    <button type="button" className="button" onClick={()=>{setMessage("");setCheckoutOpen(true);}} disabled={busy||!delivery?.available}>
+    <dialog ref={checkoutDialog} className="meal-checkout-panel meal-order-modal" aria-labelledby={"single-checkout-"+menuId} onCancel={()=>setCheckoutOpen(false)} onClose={()=>setCheckoutOpen(false)}>
+      <header className="meal-order-modal-header">
+        <div><h2 id={"single-checkout-"+menuId}><UiText text="Single meal checkout"/></h2><p><UiText text="One delivery date · No subscription"/></p></div>
+        <button type="button" className="meal-order-modal-back" disabled={busy} onClick={()=>setCheckoutOpen(false)} autoFocus><UiText text="Back to cart"/></button>
+      </header>
+      <div className="meal-order-modal-body">
+        <p className="meal-order-item"><strong>{mealName}</strong>{serviceDate&&<> · {serviceDate}</>} · {quantity} <UiText text={quantity===1?"serving":"servings"}/></p>
+        {checkoutOpen&&<CheckoutReview review={review}/>}
+        {!review.addressBlocked&&<p className="meal-delivery-status" role="status"><UiText text={delivery?.message??"Checking delivery partners…"}/></p>}
+        {message&&<p role="alert">{message}</p>}
+        <div className="customer-order-controls">
+          <button type="button" className="button" disabled={busy||!delivery?.available||!review.quote} onClick={()=>void placeOrder()}><UiText text={busy?"Saving…":"Place order"}/></button>
+        </div>
+      </div>
+    </dialog>
+    <button type="button" className="button" onClick={()=>{setMessage("");setCheckoutOpen(true);}} disabled={busy}>
       <UiText text="Review order"/> →
     </button>
     {<p className="customer-order-message" role="status"><UiText text={delivery?.message??"Checking delivery partners…"}/></p>}

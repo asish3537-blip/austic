@@ -14,8 +14,8 @@ import { distanceMeters } from "@/lib/marketplace-rules";
 import { indiaSchoolDate } from "@/lib/scoofoo-rules";
 import { scheduleEntityPush } from "@/lib/web-push";
 import {
-  ASAP_CARRYING_STATES, ASAP_INITIAL_RUPEES, ASAP_MAX_METERS, ASAP_MAX_RUPEES,
-  ASAP_OFFER_MS, asapParcelFits, asapVehicleAllowed
+  ASAP_CARRYING_STATES, ASAP_INITIAL_RUPEES, ASAP_MAX_RUPEES,
+  ASAP_OFFER_MS, asapDistanceAllowed, asapParcelFits, asapVehicleAllowed
 } from "@/lib/asap-rules";
 
 import {normalizeKitchenImage} from "@/lib/kitchen-branding";
@@ -224,7 +224,7 @@ export async function POST(request: Request) {
         if (address?.latitude == null || address.longitude == null) throw new AsapError("Choose a saved pickup address with a map pin.",400);
         const start = {latitude:Number(address.latitude),longitude:Number(address.longitude)};
         const meters = Math.round(distanceMeters(start,dropoffPin));
-        if (meters < 20 || meters > ASAP_MAX_METERS) throw new AsapError("Choose a different drop-off within 5 km straight-line distance.",400);
+        if (!asapDistanceAllowed(meters)) throw new AsapError("Choose a different drop-off within 5 km straight-line distance.",400);
         const row = await tx.asapShipment.create({data:{
           id:randomUUID(), senderId:user.id, evidence:{create:{reference}},
           pickup:[address.addressLine1,address.addressLine2,address.locality,address.city,address.pinCode].filter(Boolean).join(", "),

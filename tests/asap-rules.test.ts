@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {asapParcelFits, asapVehicleAllowed} from "../lib/asap-rules";
+import {asapDistanceAllowed, asapParcelFits, asapVehicleAllowed} from "../lib/asap-rules";
 
 test("ASAP limits apply to the sealed package in any orientation", () => {
   assert.equal(asapParcelFits([20,30,25],5000),true);
@@ -15,4 +15,12 @@ test("ASAP admits motorcycle and scooter profiles for the small-package pilot", 
   assert.equal(asapVehicleAllowed(" motorcycle "),true);
   assert.equal(asapVehicleAllowed("Bicycle"),false);
   assert.equal(asapVehicleAllowed("Other"),false);
+});
+
+test("only practice parcels can exceed the live delivery range", () => {
+  assert.equal(asapDistanceAllowed(5000), true);
+  assert.equal(asapDistanceAllowed(5001), false);
+  assert.equal(asapDistanceAllowed(19500, "practice"), true);
+  assert.equal(asapDistanceAllowed(19, "practice"), false);
+  assert.equal(asapDistanceAllowed(Infinity, "practice"), false);
 });
