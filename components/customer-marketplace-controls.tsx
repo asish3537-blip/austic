@@ -11,20 +11,22 @@ export { WeeklyPlanPicker } from "@/components/weekly-plan-picker";
 export function CustomerDeliveryPin({ initialPinned = false, manage = false }: { initialPinned?: boolean; manage?: boolean }) {
   const [state, setState] = useState<PinState>(initialPinned ? "ready" : "loading");
   const [message, setMessage] = useState("");
+  const [pinCode, setPinCode] = useState<string | null>(null);
   const router = useRouter();
 
   useEffect(() => {
-    if (initialPinned) return;
+    if (initialPinned && !manage) return;
     let active = true;
     fetch("/api/customer/address/location", { cache: "no-store" })
       .then(async (response) => ({ response, data: await response.json() }))
       .then(({ response, data }) => {
         if (!active) return;
         setState(response.ok && data.pinned ? "ready" : "missing");
+        if (manage && response.ok) setPinCode(data.pinCode ?? null);
       })
       .catch(() => { if (active) setState("missing"); });
     return () => { active = false; };
-  }, [initialPinned]);
+  }, [initialPinned, manage]);
 
   function savePin() {
     setMessage("");
@@ -45,7 +47,7 @@ export function CustomerDeliveryPin({ initialPinned = false, manage = false }: {
         setState("ready");
         setMessage(data.message);
         window.dispatchEvent(new Event("paustik-wallet-updated"));
-      router.refresh();
+        router.refresh();
       } catch (error) {
         setState("error");
         setMessage(error instanceof Error ? error.message : "Could not save the delivery pin.");
@@ -58,7 +60,7 @@ export function CustomerDeliveryPin({ initialPinned = false, manage = false }: {
 
   if(state === "ready" && !manage) return null;
   return <aside className={"customer-pin-card " + (state === "ready" ? "is-ready" : "")}>
-    <div><strong><UiText text={state === "ready" ? "Delivery location ready" : "Set your delivery pin"}/></strong><span><UiText text={message || (state === "ready" ? "Your drop-off pin is shared only with the courier assigned to your order." : "A precise drop-off pin lets the courier verify delivery at the right address." )}/></span></div>
+    <div><strong><UiText text={state === "ready" ? "Delivery location ready" : "Set your delivery pin"}/></strong><span><UiText text={message || (state === "ready" ? "Your drop-off pin is shared only with the courier assigned to your order." : "A precise drop-off pin lets the courier verify delivery at the right address." )}/></span>{manage && pinCode && <span><UiText text="Delivery PIN code"/> {pinCode}</span>}</div>
     <button type="button" className="button button-small" onClick={savePin} disabled={state === "loading" || state === "saving"}><UiText text={state === "saving" ? "Waiting for GPS…" : state === "ready" ? "Update location" : "Use my location"}/></button>
   </aside>;
 }

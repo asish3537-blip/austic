@@ -11,8 +11,8 @@ export async function GET() {
   const user = await getCurrentUser();
   if (!user || user.role !== "CUSTOMER" || user.status !== "ACTIVE") return NextResponse.json({ error: "An active customer account is required." }, { status: 403 });
   try {
-    const address = await prisma.address.findFirst({ where: { userId: user.id }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }], select: { id: true, latitude: true, longitude: true, locality: true, city: true } });
-    return NextResponse.json({ pinned: Boolean(address?.latitude !== null && address?.latitude !== undefined && address?.longitude !== null && address?.longitude !== undefined), address: address ? address.locality + ", " + address.city : null });
+    const address = await prisma.address.findFirst({ where: { userId: user.id }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }], select: { id: true, latitude: true, longitude: true, locality: true, city: true, pinCode: true } });
+    return NextResponse.json({ pinned: Boolean(address?.latitude !== null && address?.latitude !== undefined && address?.longitude !== null && address?.longitude !== undefined), address: address ? address.locality + ", " + address.city : null, pinCode: address?.pinCode ?? null }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     console.error("Paustik customer delivery pin could not load.", error instanceof Error ? error.name : "unknown error");
     return serviceUnavailable();
