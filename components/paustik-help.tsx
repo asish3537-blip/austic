@@ -55,7 +55,7 @@ export function PaustikHelp(){
  function clearChat(){stopVoice();setMessages([starter]);setDraft("");setError("");setVoiceNote("");}
  return <div className="pausstik-assistant">
   {open&&<section id="paustik-help-panel" className="pausstik-chat-panel" role="dialog" aria-label={t("Paustik help")}>
-   <header><span className="assistant-mark" aria-hidden="true"><Image src="/assets/paustik-helper.svg" width={38} height={38} alt=""/></span><div><strong><UiText text="Paustik help"/></strong><small><UiText text={aiReady?"OpenAI test · voice & text":"Guided help · voice & text"}/></small></div><button type="button" aria-label="Close Paustik help" onClick={close}>×</button></header>
+   <header><span className="assistant-mark" aria-hidden="true"><Image className="paustik-help-portrait" src="/assets/paustik-help-avatar.jpg" width={38} height={38} alt=""/></span><div><strong><UiText text="Paustik help"/></strong><small><UiText text={aiReady?"OpenAI test · voice & text":"Guided help · voice & text"}/></small></div><button type="button" aria-label="Close Paustik help" onClick={close}>×</button></header>
    <div className="pausstik-chat-messages" aria-live="polite">{messages.map((m,i)=><p key={i+"-"+m.role} className={"pausstik-chat-message "+m.role}><UiText text={m.content}/></p>)}<div ref={latest}/>{busy&&<p className="pausstik-chat-message assistant assistant-pending"><UiText text="Finding guidance…"/></p>}{error&&<p className="pausstik-chat-error" role="alert">{error}</p>}</div>
    {messages.length===1&&<div className="pausstik-chat-suggestions">{suggestions.map(s=><button type="button" key={s} onClick={()=>void send(undefined,s)} disabled={busy}><UiText text={s}/></button>)}</div>}
    <details className="paustik-help-link-menu"><summary><UiText text="Your workspace links"/></summary><nav className="paustik-help-actions">{links.map(link=><a key={link.href} href={link.href}><UiText text={link.label}/></a>)}</nav></details>
@@ -67,6 +67,6 @@ export function PaustikHelp(){
    <small className="pausstik-chat-footnote"><UiText text="App guidance only. Never share passwords, payment details or sign-in codes."/></small>
    <details className="paustik-help-privacy"><summary><UiText text="Voice and WhatsApp privacy"/></summary><p><UiText text="Voice starts only when you tap Talk. Your browser may process speech online. Review the words before sending. WhatsApp opens a chat; no message is sent automatically."/></p></details>
   </section>}
-  <button className="pausstik-assistant-launcher" type="button" aria-label={t(open?"Close help":"Paustik help")} aria-controls="paustik-help-panel" aria-expanded={open} onClick={()=>open?close():setOpen(true)}><Image src="/assets/paustik-helper.svg" width={44} height={44} alt=""/><span className="visually-hidden">{open?t("Close help"):t("Paustik help")}</span></button>
+  <button className="pausstik-assistant-launcher" type="button" aria-label={t(open?"Close help":"Paustik help")} aria-controls="paustik-help-panel" aria-expanded={open} onClick={()=>open?close():setOpen(true)}><Image className="paustik-help-portrait" src="/assets/paustik-help-avatar.jpg" width={44} height={44} alt=""/><span className="visually-hidden">{open?t("Close help"):t("Paustik help")}</span></button>
  </div>;
 }
