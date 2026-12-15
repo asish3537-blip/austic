@@ -1,4 +1,3 @@
-import {MealShortcuts} from "@/components/meal-shortcuts";
 import { expireOverdueOrders } from "@/lib/overdue-orders";
 import Link from "next/link";
 import {requireRole} from "@/lib/auth";
@@ -6,8 +5,6 @@ import {prisma} from "@/lib/prisma";
 import {isLocalAuthMode} from "@/lib/local-auth-mode";
 import {CustomerDeliveryPin} from "@/components/customer-marketplace-controls";
 import {KitchenDiscovery} from "@/components/kitchen-discovery";
-import {CustomerPaySummary} from "@/components/customer-pay-summary";
-import {CustomerHighlights} from "@/components/customer-highlights";
 import {loadCustomerKitchenDiscovery} from "@/lib/customer-kitchens";
 import {OrdersRefresh} from "@/components/orders-refresh";
 import { CustomerOrderTime } from "@/components/customer-order-time";
@@ -21,7 +18,7 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
  const query=typeof params.q==="string"?params.q.slice(0,100):"";
  const discovery=discovered.status==="fulfilled"?discovered.value:{kitchens:[],hasDeliveryPin:false,deliveryArea:"",available:false};
  const orders=recent.status==="fulfilled"?recent.value:[];
- return <main className="dashboard-shell customer-dashboard customer-discovery-home"><header className="storefront-entry">
+ return <main className="dashboard-shell customer-dashboard customer-discovery-home customer-ordering-home"><header className="storefront-entry">
     <div className="neighbourhood-heading"><h1><UiText text="Your neighbourhood"/></h1><Link href="/account/settings#delivery-address"><UiText text={discovery.deliveryArea || "Set delivery address"}/></Link></div>
     <nav aria-label="Choose how to order">
       <Link href="/customer/dashboard?mode=once#customer-discover" aria-current={mode === "once" ? "page" : undefined}><AppIcon name="meal"/><UiText text="One-time meals"/></Link>
@@ -58,11 +55,9 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
 
 
 
-  <CustomerHighlights key={mode} mode={mode}/>
-  <MealShortcuts customer/>
   {!discovery.hasDeliveryPin&&<CustomerDeliveryPin/>}
   <KitchenDiscovery initialQuery={query} key={JSON.stringify([mode,query])} initialMode={mode} kitchens={discovery.kitchens} sampleKitchens={[]} hasDeliveryPin={discovery.hasDeliveryPin} deliveryArea={discovery.deliveryArea} available={discovery.available}/>
-  <CustomerPaySummary/>
 
+  <p className="workspace-explore-link"><Link className="text-link" href="/customer/explore"><UiText text="Explore Paustik"/> →</Link></p>
  </main>;
 }

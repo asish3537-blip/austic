@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { AppIcon } from "@/components/app-icon";
 import { CustomerOrderTime } from "@/components/customer-order-time";
 import { UiText, useUiLanguage } from "@/components/ui-language";
@@ -26,21 +26,41 @@ export function WorkspaceControls({ role }: { role: AppRole }) {
     menu.current?.showModal();
     setMenuOpen(true);
   }
-  async function loadDeliveries() {
-    setState({ loading: true });
-    try {
-      const response = await fetch("/api/customer/active-deliveries", { cache: "no-store" });
-      if (!response.ok) throw new Error("Delivery status unavailable");
-      const data: { deliveries: Delivery[] } = await response.json();
-      setState({ deliveries: data.deliveries });
-    } catch {
-      setState({ failed: true });
+  const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    if (!deliveryOpen) return;
+    const controller = new AbortController();
+    let loading = false;
+    async function load() {
+      if (loading || document.visibilityState === "hidden") return;
+      loading = true;
+      try {
+        const response = await fetch("/api/customer/active-deliveries", { cache: "no-store", signal: controller.signal });
+        if (!response.ok) throw new Error("Delivery status unavailable");
+        const data: { deliveries: Delivery[] } = await response.json();
+        if (!controller.signal.aborted) setState({ deliveries: data.deliveries });
+      } catch {
+        if (!controller.signal.aborted) setState(current => "deliveries" in current ? current : { failed: true });
+      } finally {
+        loading = false;
+      }
     }
-  }
+    void load();
+    const timer = window.setInterval(() => void load(), 25_000);
+    const onVisibility = () => void load();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [deliveryOpen, refresh]);
+
   function openDelivery() {
+    setState({ loading: true });
     delivery.current?.showModal();
     setDeliveryOpen(true);
-    void loadDeliveries();
   }
 
   const active = activeNavigationIndex(role, pathname);
@@ -72,13 +92,14 @@ export function WorkspaceControls({ role }: { role: AppRole }) {
       {role === "CUSTOMER" && <dialog ref={delivery} className="workspace-panel workspace-delivery-panel" aria-labelledby={deliveryTitle} onClose={() => setDeliveryOpen(false)}>
         <header><h2 id={deliveryTitle}><UiText text="Your deliveries"/></h2><button type="button" autoFocus onClick={() => delivery.current?.close()}><UiText text="Close"/></button></header>
         {"loading" in state ? <p role="status"><UiText text="Checking deliveries…"/></p> :
-          "failed" in state ? <div role="status"><p><UiText text="Delivery details could not load."/></p><button type="button" className="button" onClick={() => void loadDeliveries()}><UiText text="Retry"/></button></div> :
+          "failed" in state ? <div role="status"><p><UiText text="Delivery details could not load."/></p><button type="button" className="button" onClick={() => setRefresh(value => value + 1)}><UiText text="Retry"/></button></div> :
           state.deliveries.length ? <ul className="workspace-delivery-list">{state.deliveries.map(item => <li key={item.id}>
-            <Link href={item.href} onClick={() => delivery.current?.close()}>{item.title}</Link>
+            <span className="workspace-delivery-title">{item.title}</span>
             <p><UiText text={item.status.toLowerCase().replaceAll("_", " ")}/></p>
             {item.scheduledFor ? <CustomerOrderTime scheduledFor={item.scheduledFor}/> : <p><UiText text="Arrival time is not available yet."/></p>}
+            <Link href={item.href} onClick={() => delivery.current?.close()}><UiText text="View details"/> →</Link>
           </li>)}</ul> :
-          <p role="status"><UiText text="No active meal, product, or ASAP deliveries."/></p>}
+          <p role="status"><UiText text="No active deliveries. Your meal, product and ASAP orders will appear here after booking."/></p>}
         <footer><Link href="/customer/orders" onClick={() => delivery.current?.close()}><UiText text="Orders & history"/> →</Link>
         <Link href="/asap" onClick={() => delivery.current?.close()}><UiText text="ASAP Delivery"/> →</Link></footer>
       </dialog>}

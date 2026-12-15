@@ -324,3 +324,23 @@ dialog.workspace-delivery-panel {
 @media (prefers-reduced-motion: reduce) {
   dialog.workspace-menu-panel[open] { animation: none; }
 }
+
+
+.customer-ordering-home .storefront-entry {
+  padding: clamp(12px, 2vw, 20px);
+  margin-bottom: 12px;
+}
+.customer-ordering-home .neighbourhood-heading {
+  min-height: 0;
+  padding-inline-end: 0;
+  margin-bottom: 12px;
+}
+.customer-ordering-home .storefront-entry h1 { font-size: clamp(21px, 4vw, 28px); }
+.customer-ordering-home .storefront-entry nav a { min-height: 46px; }
+.workspace-explore-link { margin-top: 20px; }
+.workspace-delivery-list .workspace-delivery-title { font-weight: 700; }
+.workspace-delivery-panel footer { border-top: 1px solid #e4e9df; padding-top: 12px; }
+@media (max-width: 460px) {
+  .customer-ordering-home .storefront-entry nav a { padding-inline: 3px; gap: 3px; font-size: .75rem; }
+  .customer-ordering-home .storefront-entry nav svg { width: 17px; height: 17px; }
+}

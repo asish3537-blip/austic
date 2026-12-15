@@ -18,11 +18,9 @@ const limits = new Map<string, { count: number; expiresAt: number }>();
 const MAX_REQUESTS_PER_MINUTE = 12;
 
 function aiProvider(email: string) {
-  if (process.env.PAUSTIK_LIVE_AI_ENABLED !== "true") return null;
-  const testAccount = process.env.PAUSTIK_GEMINI_TEST_EMAIL?.trim().toLowerCase();
-  if (process.env.GEMINI_API_KEY && testAccount && email.toLowerCase() === testAccount) return "gemini";
-  if (process.env.OPENAI_API_KEY) return "openai";
-  return null;
+  if (process.env.PAUSTIK_LIVE_AI_ENABLED !== "true" || !process.env.OPENAI_API_KEY) return null;
+  const testAccount = (process.env.PAUSTIK_OPENAI_TEST_EMAIL ?? process.env.PAUSTIK_GEMINI_TEST_EMAIL)?.trim().toLowerCase();
+  return testAccount && email.toLowerCase() === testAccount ? "openai" : null;
 }
 
 const PAUSSTIK_INSTRUCTIONS = `You are Paustik's in-app helper. Help customers, mother entrepreneurs, couriers, and administrators understand how to use this app. Keep replies clear, concise, kind, and practical. Answer in the language the user used when feasible.
@@ -66,41 +64,20 @@ export async function POST(request: Request) {
   else currentLimit.count += 1;
 
   try {
-    if (provider === "gemini") {
-      const model = process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
-      const reply = await geminiReply(model, parsed.data.messages.slice(-10), parsed.data.language, request.signal);
-      if (!reply) return NextResponse.json(fallback);
-      return NextResponse.json({ reply, links: helpLinks(role), mode: "ai", provider });
-    }
-    const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 20_000, maxRetries: 1 });
+    const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 8000, maxRetries: 0 });
     const response = await client.responses.create({
-      model: process.env.OPENAI_MODEL || "gpt-6-astra",
-      instructions: PAUSSTIK_INSTRUCTIONS,
+      model: process.env.OPENAI_MODEL || "gpt-6-luna",
+      reasoning: { effort: "none" },
+      instructions: PAUSSTIK_INSTRUCTIONS + "\nReply in " + { en: "English", hi: "Hindi", or: "Odia" }[parsed.data.language] + ". Direct customers to Deliveries for their order status.",
       input: parsed.data.messages.slice(-10).map((message) => ({ role: message.role, content: message.content })),
-      max_output_tokens: 260,
+      max_output_tokens: 380,
       store: false,
-    });
-    return NextResponse.json({ reply: response.output_text || fallback.reply, links: helpLinks(role), mode: "ai" });
+    }, { signal: request.signal });
+    const reply = response.output_text?.trim();
+    return NextResponse.json(reply ? { reply, links: helpLinks(role), mode: "ai", provider } : fallback);
   } catch (error) {
     console.error("Paustik AI helper request failed.", error instanceof Error ? error.name : "unknown error");
     return NextResponse.json({ ...fallback, notice: "Live AI is unavailable. Showing guided help instead." });
   }
 }
 
-async function geminiReply(model: string, messages: { role: "user" | "assistant"; content: string }[], language: "en" | "hi" | "or", signal: AbortSignal) {
-  const context = messages.slice(messages.findIndex(message => message.role === "user"));
-  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
-    signal: AbortSignal.any([signal, AbortSignal.timeout(6500)]),
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: PAUSSTIK_INSTRUCTIONS + "\nReply in " + { en: "English", hi: "Hindi", or: "Odia" }[language] + ". Refer users to the Deliveries panel for their own delivery status or time." }] },
-      contents: context.map(message => ({ role: message.role === "assistant" ? "model" : "user", parts: [{ text: message.content }] })),
-      generationConfig: { maxOutputTokens: 420 },
-    }),
-    cache: "no-store",
-  });
-  if (!response.ok) throw new Error("Gemini request failed");
-  const data: { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] } = await response.json();
-  return data.candidates?.[0]?.content?.parts?.filter(part => !part.thought).map(part => part.text ?? "").join("").trim();
-}
