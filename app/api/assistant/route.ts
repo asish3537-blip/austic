@@ -17,9 +17,10 @@ const requestSchema = z.object({
 const limits = new Map<string, { count: number; expiresAt: number }>();
 const MAX_REQUESTS_PER_MINUTE = 12;
 
-function aiProvider() {
+function aiProvider(email: string) {
   if (process.env.PAUSTIK_LIVE_AI_ENABLED !== "true") return null;
-  if (process.env.GEMINI_API_KEY) return "gemini";
+  const testAccount = process.env.PAUSTIK_GEMINI_TEST_EMAIL?.trim().toLowerCase();
+  if (process.env.GEMINI_API_KEY && testAccount && email.toLowerCase() === testAccount) return "gemini";
   if (process.env.OPENAI_API_KEY) return "openai";
   return null;
 }
@@ -33,7 +34,7 @@ Be transparent: Razorpay checkout may be configured in Test Mode or Live Mode; u
 export async function GET(request:Request) {
   const user = await getCurrentUser();
   const role: HelpRole = user?.status === "ACTIVE" ? user.role : "GUEST";
-  const provider = user?.status === "ACTIVE" && new URL(request.url).searchParams.get("mode") !== "guided" ? aiProvider() : null;
+  const provider = user?.status === "ACTIVE" && new URL(request.url).searchParams.get("mode") !== "guided" ? aiProvider(user.email) : null;
   return NextResponse.json({ mode: provider ? "ai" : "guided", provider, links: helpLinks(role), role }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
@@ -43,7 +44,7 @@ export async function POST(request: Request) {
 
   const user = await getCurrentUser();
   const role: HelpRole = user?.status === "ACTIVE" ? user.role : "GUEST";
-  const provider = aiProvider();
+  const provider = user?.status === "ACTIVE" ? aiProvider(user.email) : null;
   let body: unknown;
   try { body = await request.json(); }
   catch { return NextResponse.json({ error: "Send a message to Paustik help." }, { status: 400 }); }

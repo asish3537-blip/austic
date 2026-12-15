@@ -48,7 +48,7 @@ export function WorkspaceControls({ role }: { role: AppRole }) {
     <div className="workspace-controls">
       <button type="button" className="workspace-control workspace-menu-trigger" onClick={openMenu} aria-expanded={menuOpen} aria-haspopup="dialog">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-        <UiText text="Expand menu"/>
+        <UiText text="Menu"/>
       </button>
       {role === "CUSTOMER" && <>
         <form className="workspace-search" action="/customer/dashboard#customer-discover" role="search">
