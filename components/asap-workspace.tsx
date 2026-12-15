@@ -1,6 +1,8 @@
 
 "use client";
 
+import {useDeliveryChime} from "@/components/delivery-chime";
+
 import {PhotoDisclosure,SharePhotos} from "@/components/asap-photos";
 import {resizePhoto} from "@/components/order-photos";
 import {UiText,useUiLanguage} from "@/components/ui-language";
@@ -57,16 +59,15 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
   const [data,setData] = useState<Dispatch>({});
   const [error,setError] = useState("");
   const [busy,setBusy] = useState(false);
-  const [sound,setSound] = useState(false);
+  const rider = mode === "courier";
+  const sound = useDeliveryChime("asap", rider);
   const [dropoff,setDropoff] = useState("");
   const [cashTiming, setCashTiming] = useState<"pickup" | "dropoff">("pickup");
   const [area,setArea] = useState("");
   const [location,setLocation] = useState<MapPoint|null>(null);
   const [locationMessage,setLocationMessage] = useState("");
   const [locating,setLocating] = useState(false);
-  const audio = useRef<AudioContext|null>(null);
   const refreshing = useRef(false);
-  const rider = mode === "courier";
   const refresh = useCallback(async () => {
     if (refreshing.current) return;
     refreshing.current = true;
@@ -84,31 +85,15 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
     const timer = setInterval(() => { if (!document.hidden) void refresh(); },rider ? 5000 : 10000);
     return () => {clearTimeout(first);clearInterval(timer);};
   }, [refresh,rider]);
-  useEffect(() => () => { if (audio.current) void audio.current.close(); }, []);
   const [offerId, offerVersion, offerDeadline] = [data.available?.[0]?.id, data.available?.[0]?.version, data.available?.[0]?.offerEndsAt];
+  const { enabled: soundEnabled, ready: soundReady, play: playSound } = sound;
   useEffect(() => {
-    if (!sound || !offerId || !offerDeadline || !audio.current) return;
-    const context = audio.current;
-    let playing: OscillatorNode | null = null;
-    const ring = () => {
-      if (context.state !== "running" || Date.now() >= new Date(offerDeadline).getTime()) return;
-      const t = context.currentTime;
-      const oscillator = context.createOscillator();
-      const gain = context.createGain();
-      oscillator.frequency.setValueAtTime(750,t);
-      oscillator.frequency.setValueAtTime(950,t+.2);
-      gain.gain.setValueAtTime(.14,t);
-      gain.gain.exponentialRampToValueAtTime(.001,t+.37);
-      oscillator.connect(gain).connect(context.destination);
-      oscillator.onended = () => {oscillator.disconnect();gain.disconnect();if(playing===oscillator)playing=null;};
-      playing=oscillator;
-      oscillator.start();
-      oscillator.stop(t+.4);
-    };
+    if (!rider || !soundEnabled || !soundReady || !offerId || !offerDeadline) return;
+    const ring = () => { if (Date.now() < new Date(offerDeadline).getTime()) playSound(); };
     ring();
-    const timer=setInterval(ring,2300);
-    return () => {clearInterval(timer);playing?.stop();};
-  },[sound,offerId,offerVersion,offerDeadline]);
+    const timer = setInterval(ring, 2300);
+    return () => clearInterval(timer);
+  }, [rider, soundEnabled, soundReady, playSound, offerId, offerVersion, offerDeadline]);
 
   async function save(body: Record<string,unknown>, image?:FormDataEntryValue|null) {
     setBusy(true);setError("");
@@ -170,11 +155,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
 
   const rows=rider ? [...(data.available??[]),...(data.assigned??[])] : data.shipments??[];
   return <section id="asap-deliveries" className="sf-workspace">
-    {rider&&<><h2><UiText text="ASAP parcel jobs"/></h2><button className="button button-quiet" type="button" aria-pressed={sound} onClick={async()=>{
-      if(sound){setSound(false);return;}
-      try {audio.current??=new AudioContext();await audio.current.resume();setSound(true);}
-      catch {setError("Offer sound is unavailable in this browser.");}
-    }}><UiText text={sound?"Mute ASAP offers":"Enable ASAP parcel sound"}/></button></>}
+    {rider&&<><h2><UiText text="ASAP parcel jobs"/></h2><button className="button button-quiet" type="button" aria-pressed={sound.enabled} onClick={()=>void sound.toggle()}><UiText text={sound.enabled?"Mute ASAP offers":"Enable ASAP parcel sound"}/></button></>}
     {error&&<p role="alert" className="sf-error">{t(error)}</p>}
     {mode==="sender"&&data.addresses&&(!data.addresses.length
       ? <p><Link href="/account/settings#delivery-address">Save a pickup address with a map pin</Link> to start.</p>

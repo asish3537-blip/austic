@@ -32,6 +32,8 @@ export function DeliveryWorkspace() {
   const [busyId, setBusyId] = useState("");
   const [watchingId, setWatchingId] = useState("");
   const [gpsState, setGpsState] = useState("");
+  const [autoResume, setAutoResume] = useState(true);
+  const autoAttempted = useRef(new Set<string>());
   const [offer,setOffer]=useState<DeliveryJob|null>(null);
   const [offerError,setOfferError]=useState("");
   const requestedOfferHandled=useRef(false);
@@ -169,13 +171,13 @@ export function DeliveryWorkspace() {
     }
   }
 
-  function stopLocalWatch() {
+  const stopLocalWatch = useCallback(() => {
     if (watchId.current !== null && navigator.geolocation) navigator.geolocation.clearWatch(watchId.current);
     watchId.current = null;
     setWatchingId("");
-  }
+  }, []);
 
-  function startLocation(job: DeliveryJob) {
+  const startLocation = useCallback((job: DeliveryJob) => {
     if (!navigator.geolocation) {
       setGpsState("This device cannot provide GPS location.");
       return;
@@ -188,7 +190,7 @@ export function DeliveryWorkspace() {
       if (Date.now() - lastSentAt.current < 8000) return;
       lastSentAt.current = Date.now();
       try {
-        const responses = await Promise.all(assignedJobs.current.map(async current => {
+        const responses = await Promise.all(assignedJobs.current.filter(current => current.deliveryId === job.deliveryId || current.isSharingLocation).map(async current => {
         const response = await fetch("/api/delivery/jobs/" + current.deliveryId + "/location", {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ latitude: position.coords.latitude, longitude: position.coords.longitude, accuracyMeters: position.coords.accuracy, sharingConsent: true }),
@@ -205,9 +207,38 @@ export function DeliveryWorkspace() {
       setGpsState(error.code === error.PERMISSION_DENIED ? "Location permission was declined. Enable it in browser settings to use delivery geofencing." : "Could not read GPS. Move outdoors and try again.");
       stopLocalWatch();
     }, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+  }, [stopLocalWatch]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try { setAutoResume(localStorage.getItem("paustik-courier-gps-resume-off") !== "1"); } catch { setAutoResume(false); }
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!autoResume || watchingId || !navigator.permissions) return;
+    try { if (localStorage.getItem("paustik-courier-gps-resume-off") === "1") return; } catch { return; }
+    const job = jobs.assigned.find(item => item.isSharingLocation &&
+      ["ACCEPTED", "GOING_TO_PICKUP", "PICKED_UP", "OUT_FOR_DELIVERY"].includes(item.deliveryStatus) &&
+      !autoAttempted.current.has(item.deliveryId));
+    if (!job) return;
+    let active = true;
+    void navigator.permissions.query({ name: "geolocation" }).then(permission => {
+      if (!active || permission.state !== "granted" || watchId.current !== null) return;
+      autoAttempted.current.add(job.deliveryId);
+      startLocation(job);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [autoResume, jobs.assigned, watchingId, startLocation]);
+
+  function toggleAutoResume(value: boolean) {
+    setAutoResume(value);
+    try { if (value) localStorage.removeItem("paustik-courier-gps-resume-off"); else localStorage.setItem("paustik-courier-gps-resume-off", "1"); } catch {}
   }
 
   async function stopLocation(job: DeliveryJob) {
+    assignedJobs.current.forEach(item => autoAttempted.current.add(item.deliveryId));
     stopLocalWatch();
     setGpsState("Stopping location sharing…");
     try {
@@ -229,6 +260,7 @@ export function DeliveryWorkspace() {
   return <div className="delivery-workspace">{message && <p className="workspace-message" role="status"><UiText text={message}/></p>}
     <section className="courier-status-bar"><div><span className="courier-online-dot" data-online={jobs.area?.online?"true":"false"}/><strong><UiText text={areaBusy?"Updating…":jobs.area?.online?"Online for nearby offers":"Offline for new offers"}/></strong><small>{jobs.area?.pin?<>{jobs.area.city} · {jobs.area.radiusKm} <UiText text="km radius."/></>:copy("Save a pickup area in Settings.","सेटिंग्स में पिकअप क्षेत्र सहेजें।","ସେଟିଂସ୍‌ରେ ପିକ୍‌ଅପ୍ ଅଞ୍ଚଳ ସେଭ୍ କରନ୍ତୁ।")}</small></div><div className="courier-status-actions">{jobs.area?.online?<button type="button" className="button button-small" disabled={areaBusy} onClick={()=>void availability(false)}><UiText text="Go offline"/></button>:jobs.area?.pin?<button type="button" className="button button-small" disabled={areaBusy} onClick={()=>void availability(true)}>{copy("Go online","ऑनलाइन जाएँ","ଅନ୍‌ଲାଇନ୍ ହୁଅନ୍ତୁ")}</button>:null}<Link href="/account/settings#delivery-preferences"><UiText text="Settings"/> →</Link></div>{areaMessage&&<p role="status"><UiText text={areaMessage}/></p>}</section>
     <DeliveryChimeControl chime={chime}/>
+    <label className="delivery-gps-preference"><input type="checkbox" checked={autoResume} onChange={event => toggleAutoResume(event.target.checked)}/><UiText text="Resume previously allowed GPS sharing for active deliveries"/></label>
     <PartnerIncomePanel role="DELIVERY_AGENT" compact/><section className="delivery-jobs-grid" id="delivery-jobs">
       <article className="dashboard-card">
         <div className="workspace-section-heading"><div><span className="eyebrow"><UiText text="Your route"/></span><h2 id="delivery-route"><UiText text="Assigned deliveries"/></h2></div><span className="customer-count">{jobs.assigned.length}</span></div>

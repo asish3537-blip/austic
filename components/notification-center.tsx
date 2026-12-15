@@ -7,6 +7,24 @@ import {AppIcon} from "@/components/app-icon";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 const subscribeSupport = () => () => {};
 const pushSupported = () => window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const PUSH_OFF = "paustik-device-push-off";
+const pushPreferenceEvent = "paustik-push-preference-changed";
+let inFlightAutomaticPush: Promise<Response> | null = null;
+function automaticPushAllowed() {
+  try { return localStorage.getItem(PUSH_OFF) !== "1"; } catch { return false; }
+}
+function savePushPreference(enabled: boolean) {
+  try {
+    if (enabled) localStorage.removeItem(PUSH_OFF);
+    else localStorage.setItem(PUSH_OFF, "1");
+  } catch { /* Device storage may be unavailable. */ }
+  window.dispatchEvent(new Event(pushPreferenceEvent));
+}
+function applicationKey(value: string) {
+  const padding = "=".repeat((4 - value.length % 4) % 4);
+  const bytes = atob((value + padding).replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(bytes, char => char.charCodeAt(0));
+}
 type Item = { id: string; title: string; body: string; createdAt: string; readAt: string | null;entityId?:string|null;kind?:string };
 export function NotificationCenter({ full = false, settings = false, iconOnly = false }: { full?: boolean; settings?: boolean; iconOnly?:boolean }) {
   const {t,language}=useUiLanguage();const panelId=useId();const root=useRef<HTMLDivElement>(null);const trigger=useRef<HTMLButtonElement>(null);
@@ -32,20 +50,63 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
       try { const r = await fetch("/api/notifications", { cache: "no-store" }); if (!r.ok) throw new Error("Inbox unavailable."); if (r.ok) { const d = await r.json(); if (active) { setItems(d.items); setUnread(d.unread); if(d.asOf) setAsOf(new Date(d.asOf).getTime());setOrdersHref(d.ordersHref||"/app"); } } } catch { if (active) setMessage("Updates could not load. They will retry when your connection returns."); } finally { if (active) setLoading(false); }
     };
     void load();
-    fetch("/api/push", { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(async d => {
-      if (!d || !active) return; setConfigured(d.configured); setPublicKey(d.publicKey || "");
-      if ("serviceWorker" in navigator && "PushManager" in window) {
-        const reg = await navigator.serviceWorker.getRegistration(); const sub = await reg?.pushManager.getSubscription();
-        if (sub) { const r = await fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "status", endpoint: sub.endpoint }) }); const status = await r.json(); if (active) setEnabled(status.enabled === true); }
-      }
-    }).catch(() => {});
+    let checkingPush = false;
+    const checkPush = async () => {
+      if (checkingPush) return;
+      checkingPush = true;
+      try {
+        const response = await fetch("/api/push", { cache: "no-store" });
+        if (!response.ok || !active) return;
+        const config = await response.json();
+        setConfigured(config.configured);
+        setPublicKey(config.publicKey || "");
+        if (!pushSupported()) return;
+        const current = await navigator.serviceWorker.getRegistration();
+        let sub = await current?.pushManager.getSubscription();
+        if (sub) {
+          const status = await fetch("/api/push", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "status", endpoint: sub.endpoint }),
+          });
+          if (status.ok && (await status.json()).enabled) {
+            if (active) setEnabled(true);
+            return;
+          }
+        }
+        if (active) setEnabled(false);
+        // Only the workspace header enrolls automatically, and only after the user has granted browser permission.
+        if (!iconOnly || !active || !config.configured || !config.publicKey || Notification.permission !== "granted" || !automaticPushAllowed()) return;
+        const reg = current?.active ? current : await navigator.serviceWorker.ready;
+        if (!active || !automaticPushAllowed()) return;
+        sub = sub ?? await reg.pushManager.getSubscription();
+        sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: applicationKey(config.publicKey) });
+        if (!active || !automaticPushAllowed()) return;
+        const work = fetch("/api/push", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...sub.toJSON(), action: "subscribe", endpoint: sub.endpoint, automatic: true }),
+        });
+        inFlightAutomaticPush = work;
+        const result = await work.finally(() => { if (inFlightAutomaticPush === work) inFlightAutomaticPush = null; });
+        if (result.ok && (await result.json()).enabled && active) {
+          setEnabled(true);
+          window.dispatchEvent(new Event(pushPreferenceEvent));
+        }
+      } catch { /* The in-app inbox remains available. */ }
+      finally { checkingPush = false; }
+    };
+    void checkPush();
+    window.addEventListener(pushPreferenceEvent, checkPush);
     const timer = setInterval(load, 30000); window.addEventListener("focus", load);window.addEventListener("paustik-notifications-changed",load);
-    return () => { active = false; clearInterval(timer); window.removeEventListener("focus", load);window.removeEventListener("paustik-notifications-changed",load); };
-  }, []);
+    return () => { active = false; clearInterval(timer); window.removeEventListener("focus", load);window.removeEventListener("paustik-notifications-changed",load); window.removeEventListener(pushPreferenceEvent, checkPush); };
+  }, [iconOnly]);
   async function manage(action: "enable" | "disable" | "test") {
     setBusy(true); setMessage("");
     try {
       if (!supported) throw new Error("Push is unavailable in this browser. On iPhone/iPad, install Paustik from Safari and open it from the Home Screen. Your inbox still works.");
+      if (action === "disable") {
+        try { localStorage.setItem(PUSH_OFF, "1"); } catch { /* Continue with server-side opt-out. */ }
+        await inFlightAutomaticPush?.catch(() => {});
+      }
       if (action === "enable") {
         if (!configured || !publicKey) throw new Error("Push activation is pending. Your inbox still works.");
         const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
@@ -56,17 +117,13 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
       let sub = await registration.pushManager.getSubscription();
       if (action === "enable") {
         if (!configured || !publicKey) throw new Error("Push activation is pending. Your inbox still works.");
-        if (!sub) {
-          const padding = "=".repeat((4 - publicKey.length % 4) % 4), bytes = atob((publicKey + padding).replace(/-/g,"+").replace(/_/g,"/"));
-          const key = Uint8Array.from(bytes, c => c.charCodeAt(0));
-          sub = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-        }
+        if (!sub) sub = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: applicationKey(publicKey) });
       }
       if (!sub) throw new Error("Enable this device first.");
       const r = await fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: action === "enable" ? "subscribe" : action === "disable" ? "unsubscribe" : "test", ...sub.toJSON(), endpoint: sub.endpoint }) });
       const d = await r.json(); if (!r.ok) { if (action === "enable") await sub.unsubscribe(); throw new Error(d.error || "Notification settings could not save."); }
-      if (action === "disable") { await sub.unsubscribe(); setEnabled(false); const shown = await registration.getNotifications(); shown.forEach(n => n.close()); }
-      if (action === "enable") setEnabled(true);
+      if (action === "disable") { savePushPreference(false); await sub.unsubscribe(); setEnabled(false); const shown = await registration.getNotifications(); shown.forEach(n => n.close()); }
+      if (action === "enable") { setEnabled(true); savePushPreference(true); }
       setMessage(d.message || (action === "enable" ? "Notifications enabled for this device and sign-in session." : "Notifications disabled on this device."));
     } catch (e) { setMessage(e instanceof Error ? e.message : "Notification settings are unavailable."); } finally { setBusy(false); }
   }

@@ -3,9 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { UiText } from "@/components/ui-language";
 
-export function useDeliveryChime() {
+export function useDeliveryChime(scope = "meal", active = true) {
+  const preferenceKey = "paustik-delivery-sound-off:" + scope;
   const audio = useRef<AudioContext | null>(null);
-  const [enabled, setEnabled] = useState(false);
+  const enabledRef = useRef(true);
+  const [enabled, setEnabled] = useState(true);
+  const [ready, setReady] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [lastPlayed, setLastPlayed] = useState<number | null>(null);
 
@@ -40,27 +43,52 @@ export function useDeliveryChime() {
     });
   }, []);
 
-  async function toggle() {
-    if (enabled) {
-      const context = audio.current;
-      audio.current = null;
-      if (context) void context.close().catch(() => {});
-      setEnabled(false);
-      return;
-    }
+  const prepare = useCallback(async () => {
+    if (!active || !enabledRef.current) return;
     try {
       const context = audio.current ?? new AudioContext();
       audio.current = context;
       if (context.state !== "running") await context.resume();
       if (audio.current !== context) return;
-      setEnabled(context.state === "running");
+      setReady(context.state === "running");
       setUnavailable(context.state !== "running");
     } catch {
       setUnavailable(true);
     }
+  }, [active]);
+
+  useEffect(() => {
+    if (!active) return;
+    try { enabledRef.current = localStorage.getItem(preferenceKey) !== "1"; } catch {}
+    const sync = window.setTimeout(() => setEnabled(enabledRef.current), 0);
+    const unlock = (event: Event) => {
+      if (event.isTrusted && audio.current?.state !== "running") void prepare();
+    };
+    window.addEventListener("click", unlock);
+    window.addEventListener("keydown", unlock);
+    return () => {
+      window.clearTimeout(sync);
+      window.removeEventListener("click", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, [active, preferenceKey, prepare]);
+
+  async function toggle() {
+    const next = !enabledRef.current;
+    enabledRef.current = next;
+    setEnabled(next);
+    try { if (next) localStorage.removeItem(preferenceKey); else localStorage.setItem(preferenceKey, "1"); } catch {}
+    if (next) {
+      await prepare();
+    } else {
+      const context = audio.current;
+      audio.current = null;
+      if (context) void context.close().catch(() => {});
+      setReady(false);
+    }
   }
 
-  return { enabled, unavailable, lastPlayed, toggle, play };
+  return { enabled, ready, unavailable, lastPlayed, toggle, play };
 }
 
 export function DeliveryChimeControl({ chime }: { chime: ReturnType<typeof useDeliveryChime> }) {
@@ -69,9 +97,10 @@ export function DeliveryChimeControl({ chime }: { chime: ReturnType<typeof useDe
       <UiText text={chime.enabled ? "Mute delivery sound" : "Enable delivery sound"}/>
     </button>
     <small role="status">
-      {chime.unavailable ? <UiText text="Sound could not start. Check your browser audio settings."/>
+      {chime.enabled && chime.unavailable ? <UiText text="Sound could not start. Check your browser audio settings."/>
         : chime.enabled && chime.lastPlayed ? <><UiText text="Last chime:"/> {new Date(chime.lastPlayed).toLocaleTimeString()}</>
-        : chime.enabled ? <UiText text="Sound enabled for new jobs in this tab."/>
+        : chime.enabled && chime.ready ? <UiText text="Sound enabled for new jobs in this tab."/>
+        : chime.enabled ? <UiText text="Sound is on. Interact with the page once to allow the browser to play it."/>
         : <UiText text="Enable sound to hear new jobs in this tab."/>}
     </small>
   </div>;
