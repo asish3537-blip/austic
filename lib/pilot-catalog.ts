@@ -31,4 +31,4 @@ export function pilotMenus(overrides:unknown):PilotKitchen[]{
  const saved=overrides&&typeof overrides==="object"&&!Array.isArray(overrides)?overrides as PilotOverrides:{};
  return PILOT_KITCHENS.map(k=>({...k,meals:(Array.isArray(saved[k.id])?saved[k.id]:k.meals).map(m=>({...m,tier:m.tier??"BASE",description:m.description??m.components.join(", ")}))}));
 }
-export function publicPilotEnabled(){return process.env.PAUSTIK_PUBLIC_PILOT_ENABLED!=="false";}
+export function publicPilotEnabled(){return process.env.VERCEL_ENV === "production" ? process.env.PAUSTIK_PUBLIC_PILOT_ENABLED === "true" : process.env.PAUSTIK_PUBLIC_PILOT_ENABLED !== "false";}

@@ -59,7 +59,7 @@ export const metadata: Metadata = {
     default: "Paustik — Purity. Hygiene. Delivered.",
     template: "%s | Paustik",
   },
-  description: "Discover home-style food from nearby mother-led kitchens. Paustik is preparing its first neighbourhood marketplace pilot.",
+  description: "Discover home-style food from nearby mother-led kitchens and check delivery availability for your address.",
   icons: {
     icon: [{ url: "/icons/pausstik-app-192.png?v=6", type: "image/png", sizes: "192x192" }],
     shortcut: "/icons/pausstik-app-192.png?v=6",

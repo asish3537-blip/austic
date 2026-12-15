@@ -1,6 +1,4 @@
 import {MealShortcuts} from "@/components/meal-shortcuts";
-import {TastingInvite} from "@/components/tasting-invite";
-import {PilotCatalogSection} from "@/components/pilot-catalog-section";
 import { expireOverdueOrders } from "@/lib/overdue-orders";
 import Link from "next/link";
 import {requireRole} from "@/lib/auth";
@@ -10,7 +8,7 @@ import {CustomerDeliveryPin} from "@/components/customer-marketplace-controls";
 import {KitchenDiscovery} from "@/components/kitchen-discovery";
 import {CustomerPaySummary} from "@/components/customer-pay-summary";
 import {CustomerHighlights} from "@/components/customer-highlights";
-import {loadCustomerKitchenDiscovery,sampleCustomerKitchens} from "@/lib/customer-kitchens";
+import {loadCustomerKitchenDiscovery} from "@/lib/customer-kitchens";
 import {OrdersRefresh} from "@/components/orders-refresh";
 import { CustomerOrderTime } from "@/components/customer-order-time";
 import {AppIcon} from "@/components/app-icon";
@@ -63,9 +61,7 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
   <CustomerHighlights key={mode} mode={mode}/>
   <MealShortcuts customer/>
   {!discovery.hasDeliveryPin&&<CustomerDeliveryPin/>}
-  <KitchenDiscovery initialQuery={query} key={JSON.stringify([mode,query])} initialMode={mode} kitchens={discovery.kitchens} sampleKitchens={sampleCustomerKitchens()} hasDeliveryPin={discovery.hasDeliveryPin} deliveryArea={discovery.deliveryArea} available={discovery.available}/>
-  <TastingInvite signedIn/>
-  <PilotCatalogSection compact/>
+  <KitchenDiscovery initialQuery={query} key={JSON.stringify([mode,query])} initialMode={mode} kitchens={discovery.kitchens} sampleKitchens={[]} hasDeliveryPin={discovery.hasDeliveryPin} deliveryArea={discovery.deliveryArea} available={discovery.available}/>
   <CustomerPaySummary/>
 
  </main>;

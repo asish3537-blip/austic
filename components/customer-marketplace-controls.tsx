@@ -5,63 +5,25 @@ import { UiText,useUiLanguage } from "@/components/ui-language";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
-type PinState = "loading" | "ready" | "missing" | "saving" | "error";
 export { WeeklyPlanPicker } from "@/components/weekly-plan-picker";
 
 export function CustomerDeliveryPin({ initialPinned = false, manage = false }: { initialPinned?: boolean; manage?: boolean }) {
-  const [state, setState] = useState<PinState>(initialPinned ? "ready" : "loading");
-  const [message, setMessage] = useState("");
-  const [pinCode, setPinCode] = useState<string | null>(null);
-  const router = useRouter();
+  const [pinned, setPinned] = useState(initialPinned);
 
   useEffect(() => {
-    if (initialPinned && !manage) return;
-    let active = true;
-    fetch("/api/customer/address/location", { cache: "no-store" })
-      .then(async (response) => ({ response, data: await response.json() }))
-      .then(({ response, data }) => {
-        if (!active) return;
-        setState(response.ok && data.pinned ? "ready" : "missing");
-        if (manage && response.ok) setPinCode(data.pinCode ?? null);
-      })
-      .catch(() => { if (active) setState("missing"); });
-    return () => { active = false; };
-  }, [initialPinned, manage]);
+    if (initialPinned) return;
+    const controller = new AbortController();
+    fetch("/api/customer/address/location", { cache: "no-store", signal: controller.signal })
+      .then(async response => response.ok ? response.json() : null)
+      .then(data => { if (!controller.signal.aborted) setPinned(Boolean(data?.pinned)); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [initialPinned]);
 
-  function savePin() {
-    setMessage("");
-    if (!navigator.geolocation) {
-      setState("error");
-      setMessage("This device cannot provide browser location.");
-      return;
-    }
-    setState("saving");
-    navigator.geolocation.getCurrentPosition(async (position) => {
-      try {
-        const response = await fetch("/api/customer/address/location", {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ latitude: position.coords.latitude, longitude: position.coords.longitude, consent: true }),
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Could not save the delivery pin.");
-        setState("ready");
-        setMessage(data.message);
-        window.dispatchEvent(new Event("paustik-wallet-updated"));
-        router.refresh();
-      } catch (error) {
-        setState("error");
-        setMessage(error instanceof Error ? error.message : "Could not save the delivery pin.");
-      }
-    }, (error) => {
-      setState("error");
-      setMessage(error.code === error.PERMISSION_DENIED ? "Location permission was declined. Enable it in your browser settings to set a delivery pin." : "Could not read your location. Try again when GPS is available.");
-    }, { enableHighAccuracy: true, maximumAge: 300000, timeout: 15000 });
-  }
-
-  if(state === "ready" && !manage) return null;
-  return <aside className={"customer-pin-card " + (state === "ready" ? "is-ready" : "")}>
-    <div><strong><UiText text={state === "ready" ? "Delivery location ready" : "Set your delivery pin"}/></strong><span><UiText text={message || (state === "ready" ? "Your drop-off pin is shared only with the courier assigned to your order." : "A precise drop-off pin lets the courier verify delivery at the right address." )}/></span>{manage && pinCode && <span><UiText text="Delivery PIN code"/> {pinCode}</span>}</div>
-    <button type="button" className="button button-small" onClick={savePin} disabled={state === "loading" || state === "saving"}><UiText text={state === "saving" ? "Waiting for GPS…" : state === "ready" ? "Update location" : "Use my location"}/></button>
+  if (pinned && !manage) return null;
+  return <aside className="customer-pin-card">
+    <div><strong><UiText text="Delivery address"/></strong><span><UiText text="Set the address and map pin for your order."/></span></div>
+    <a href="/account/settings#delivery-address" className="button button-small"><UiText text="Update delivery location"/></a>
   </aside>;
 }
 

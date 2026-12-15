@@ -1,3 +1,4 @@
+import { publicPilotEnabled } from "@/lib/pilot-catalog";
 import {SupportLinks} from "@/components/support-links";
 import {AsapWordmark} from "@/components/asap-delivery-brand";
 import Link from "next/link";
@@ -15,7 +16,7 @@ export default async function AsapPage() {
         <UiText text={!user ? "Sign in to send a package" : user.role === "DELIVERY_AGENT" ? "Open rider workspace" : "My account"}/>
       </Link></p>}
 
-    <p><Link className="text-link" href="/pilot/asap">Try a practice ASAP parcel</Link></p>
+    {publicPilotEnabled()&&<p><Link className="text-link" href="/pilot/asap">Try a practice ASAP parcel</Link></p>}
     {!user&&<nav className="sf-actions">
       <Link className="text-link" href="/customer/orders"><UiText text="For customers"/></Link>
       <Link className="text-link" href="/mother/dashboard#incoming-orders"><UiText text="For Mother Kitchens"/></Link>

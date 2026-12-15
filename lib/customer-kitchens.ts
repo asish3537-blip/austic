@@ -1,3 +1,4 @@
+import { isPracticeDeliveryAddress } from "@/lib/practice-delivery-address";
 import {componentsAllowed,slotAllowed,indiaDate} from "@/lib/service-windows";
 import { readKitchenBranding } from "@/lib/kitchen-branding";
 import "server-only";
@@ -32,15 +33,16 @@ export async function loadCustomerKitchenDiscovery(customerId: string) {
   if (isLocalAuthMode()) return { kitchens: [] as CustomerKitchen[], hasDeliveryPin: false, deliveryArea: "", available: true };
 
   const [address, favorites] = await Promise.all([
-    prisma.address.findFirst({ where: { userId: customerId }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }], select: { locality: true, city: true, latitude: true, longitude: true } }),
+    prisma.address.findFirst({ where: { userId: customerId }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }], select: { locality: true, city: true, pinCode: true, latitude: true, longitude: true } }),
     prisma.favoriteKitchen.findMany({ where: { customerId }, select: { kitchenId: true } }),
   ]);
-  const customerPin = address?.latitude != null && address.longitude != null
-    ? { latitude: Number(address.latitude), longitude: Number(address.longitude) }
+  const savedAddress = address && isPracticeDeliveryAddress(address) ? null : address;
+  const customerPin = savedAddress?.latitude != null && savedAddress.longitude != null
+    ? { latitude: Number(savedAddress.latitude), longitude: Number(savedAddress.longitude) }
     : undefined;
   const favoriteIds = new Set(favorites.map((favorite) => favorite.kitchenId));
-  const kitchens = await publishedKitchens(address?.city, customerPin, favoriteIds);
-  return { kitchens, hasDeliveryPin: Boolean(customerPin), deliveryArea: address ? [address.locality, address.city].filter(Boolean).join(", ") : "", available: true };
+  const kitchens = await publishedKitchens(savedAddress?.city, customerPin, favoriteIds);
+  return { kitchens, hasDeliveryPin: Boolean(customerPin), deliveryArea: savedAddress ? [savedAddress.locality, savedAddress.city].filter(Boolean).join(", ") : "", available: true };
 }
 
 async function publishedKitchens(city: string | null | undefined, customerPin?: { latitude: number; longitude: number }, favoriteIds = new Set<string>()) {
