@@ -18,7 +18,7 @@ const limits = new Map<string, { count: number; expiresAt: number }>();
 const MAX_REQUESTS_PER_MINUTE = 12;
 
 function aiProvider(email: string) {
-  if (process.env.PAUSTIK_LIVE_AI_ENABLED !== "true" || !process.env.OPENAI_API_KEY) return null;
+  if (process.env.PAUSTIK_LIVE_AI_ENABLED !== "true" || !process.env.OPENAI_API_KEY?.trim()) return null;
   const testAccount = (process.env.PAUSTIK_OPENAI_TEST_EMAIL ?? process.env.PAUSTIK_GEMINI_TEST_EMAIL)?.trim().toLowerCase();
   return testAccount && email.toLowerCase() === testAccount ? "openai" : null;
 }
@@ -64,19 +64,31 @@ export async function POST(request: Request) {
   else currentLimit.count += 1;
 
   try {
-    const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 8000, maxRetries: 0 });
-    const response = await client.responses.create({
-      model: process.env.OPENAI_MODEL || "gpt-6-luna",
-      reasoning: { effort: "none" },
+    const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY?.trim(), timeout: 8000, maxRetries: 0 });
+    const model = process.env.OPENAI_MODEL?.trim() || "gpt-6-luna";
+    const options: OpenAI.Responses.ResponseCreateParamsNonStreaming = {
+      model,
+      ...(model === "gpt-6-luna" ? { reasoning: { effort: "none" as const } } : {}),
       instructions: PAUSSTIK_INSTRUCTIONS + "\nReply in " + { en: "English", hi: "Hindi", or: "Odia" }[parsed.data.language] + ". Direct customers to Deliveries for their order status.",
       input: parsed.data.messages.slice(-10).map((message) => ({ role: message.role, content: message.content })),
       max_output_tokens: 380,
       store: false,
-    }, { signal: request.signal });
+    };
+    const send = (params: OpenAI.Responses.ResponseCreateParamsNonStreaming) =>
+      client.responses.create(params, { signal: request.signal });
+    const response = await send(options).catch((error: unknown) => {
+      // Retry only when the configured model is unavailable to this project.
+      if (!(error instanceof OpenAI.APIError) || error.code !== "model_not_found" || model === "gpt-4.1-mini") throw error;
+      const { reasoning: _unused, ...rest } = options;
+      return send({ ...rest, model: "gpt-4.1-mini" });
+    });
     const reply = response.output_text?.trim();
     return NextResponse.json(reply ? { reply, links: helpLinks(role), mode: "ai", provider } : fallback);
   } catch (error) {
-    console.error("Paustik AI helper request failed.", error instanceof Error ? error.name : "unknown error");
+    const status = error instanceof OpenAI.APIError ? error.status : undefined;
+    const rawCode = error instanceof OpenAI.APIError ? error.code : undefined;
+    const code = rawCode && /^[a-z0-9_]{1,64}$/.test(rawCode) ? rawCode : "unclassified";
+    console.error("Paustik AI helper request failed.", { status, code, errorType: error instanceof Error ? error.constructor.name : "unknown" });
     return NextResponse.json({ ...fallback, notice: "Live AI is unavailable. Showing guided help instead." });
   }
 }
