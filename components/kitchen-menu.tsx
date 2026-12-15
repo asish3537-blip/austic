@@ -77,7 +77,7 @@ export function KitchenMenu({ meals, sample, canOrder,cartKey,hasPin,initialQuer
       <button className="button cart-dock" type="button" onClick={()=>setCartOpen(true)}>
         <UiText text="View cart"/> · {quantity} × {current.name} · {kitchenMoney(quantity*current.price)}
       </button>
-      {cartOpen && <dialog ref={openCart} className="meal-checkout-panel meal-order-modal cart-review" onClose={()=>setCartOpen(false)} aria-label={t("Cart")}>
+      {cartOpen && <dialog ref={openCart} className="meal-checkout-panel meal-order-modal cart-review" onClose={event=>{if(event.target===event.currentTarget)setCartOpen(false);}} aria-label={t("Cart")}>
         <header className="meal-order-modal-header">
           <h2>{t("Cart")}</h2>
           <button type="button" className="meal-order-modal-back" onClick={()=>setCartOpen(false)}>{t("Back to menu")}</button>
