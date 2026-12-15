@@ -207,70 +207,120 @@ dialog.meal-order-modal::backdrop { background: #22181cb0; backdrop-filter: blur
 .meal-order-modal-body .checkout-review-error > a { display: inline-block; }
 
 
-/* Keep one surface behind the tabs. Icons and labels show selection. */
-body:has(.app-bottom-nav) .account-navigation-shell > .app-navigation-refresh > :is(a, .scoofoo-nav-button) {
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  color: #4f6059;
-  text-decoration: none;
-}
-body:has(.app-bottom-nav) .account-navigation-shell > .app-navigation-refresh > :is(a, .scoofoo-nav-button) > :is(.app-nav-icon, .app-nav-label) {
-  background: transparent;
-  box-shadow: none;
-  color: inherit;
-}
-body:has(.app-bottom-nav) .account-navigation-shell > .app-navigation-refresh > :is(a[aria-current="page"], a:hover, .scoofoo-nav-button:hover, .scoofoo-nav-button[aria-expanded="true"]) {
-  color: #a3232e;
-}
-body:has(.app-bottom-nav) .account-navigation-shell > .app-navigation-refresh > :is(a, .scoofoo-nav-button):focus-visible {
-  outline: 2px solid #a3232e;
-  outline-offset: -2px;
-}
-body:has(.account-navigation-shell > .app-navigation-refresh) {
-  padding-block-end: calc(64px + env(safe-area-inset-bottom));
-}
-body:has(.account-navigation-shell > .app-navigation-refresh) .kitchen-menu-section .cart-dock {
-  bottom: calc(70px + env(safe-area-inset-bottom));
-}
-body:has(.account-navigation-shell > .app-navigation-refresh) .pausstik-assistant {
-  bottom: calc(66px + env(safe-area-inset-bottom));
-}
-body:has(.app-bottom-nav) .account-navigation-shell > .app-bottom-nav.app-navigation-refresh {
-  position: fixed;
-  inset: auto 0 calc(7px + env(safe-area-inset-bottom));
-  z-index: 90;
-  width: min(540px, calc(100% - 16px));
-  margin-inline: auto;
-  min-height: 0;
-  padding: 3px 5px;
-  gap: 0;
-  align-items: stretch;
-  border: 1px solid #d9e0d8;
-  border-radius: 16px;
-  background: #fffdf6eb;
-  box-shadow: 0 2px 8px #23392e16;
-  backdrop-filter: blur(12px);
-}
-body:has(.app-bottom-nav) .account-navigation-shell > .app-bottom-nav.app-navigation-refresh > :is(a, .scoofoo-nav-button) {
+
+.workspace-controls {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(100% - 24px, 1180px);
+  min-height: 50px;
+  margin: 4px auto 0;
+}
+.workspace-controls :is(.workspace-control, .workspace-search button) {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 6px;
   min-height: 44px;
-  padding: 1px 2px;
-  font-size: 11px;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: #214a3e;
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.workspace-control > svg { width: 19px; height: 19px; flex: none; }
+.workspace-search {
+  display: flex;
+  position: relative;
+  flex: 1 1 180px;
+  max-width: 420px;
+  min-width: 0;
+  align-items: center;
+}
+.workspace-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 44px 8px 11px;
+  border: 1px solid #c6d5ca;
+  border-radius: 12px;
+  background: #fffdf8;
+  font-size: 16px;
+}
+.workspace-controls .workspace-search button { position: absolute; inset-inline-end: 0; width: 44px; }
+.workspace-delivery-trigger { margin-inline-start: auto; }
+.workspace-controls :is(button, a, input):focus-visible { outline: 2px solid #a3232e; outline-offset: 2px; }
+
+dialog.workspace-panel {
+  position: fixed;
+  color: #203e34;
+  background: #fffcf6;
+  border: 1px solid #d6e1d7;
+  border-radius: 18px;
+  padding: 18px;
+  overflow: auto;
+  box-shadow: 0 16px 56px #20342d38;
+}
+dialog.workspace-panel::backdrop { background: #142d265e; }
+dialog.workspace-panel > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+dialog.workspace-panel h2 { margin: 0; color: #193e32; font-size: 1.35rem; }
+dialog.workspace-panel header button {
+  min-height: 44px;
+  padding: 0 10px;
+  color: #8d2530;
+  background: transparent;
+  border: 1px solid #e4d4ca;
+  border-radius: 10px;
+}
+dialog.workspace-menu-panel {
+  inset: 0 auto 0 0;
+  margin: 0;
+  width: min(330px, calc(100vw - 28px));
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0 18px 18px 0;
+}
+dialog.workspace-menu-panel[open] { animation: paustik-menu-in .19s ease-out; }
+@keyframes paustik-menu-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+.workspace-menu-panel nav { display: grid; gap: 3px; }
+.workspace-menu-panel nav a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 4px;
+  color: #254c40;
+  border-bottom: 1px solid #e4e9df;
+  text-decoration: none;
   font-weight: 650;
-  line-height: 1.1;
 }
-body:has(.app-bottom-nav) .account-navigation-shell > .app-bottom-nav.app-navigation-refresh .app-nav-icon {
-  width: 22px;
-  height: 22px;
+.workspace-menu-panel nav a[aria-current="page"] { color: #a3232e; }
+.workspace-menu-panel nav svg { width: 22px; height: 22px; flex: none; }
+dialog.workspace-delivery-panel {
+  inset: 70px max(12px, calc((100vw - 1180px) / 2)) auto auto;
+  margin: 0;
+  width: min(420px, calc(100vw - 24px));
+  max-height: calc(100dvh - 84px);
 }
-body:has(.app-bottom-nav) .account-navigation-shell > .app-bottom-nav.app-navigation-refresh .app-nav-label {
-  font-size: inherit;
-  text-align: center;
-  white-space: normal;
+.workspace-delivery-list { list-style: none; margin: 0; padding: 0; }
+.workspace-delivery-list li { padding: 10px 0; border-bottom: 1px solid #e4e9df; }
+.workspace-delivery-list li p { margin: 4px 0; }
+.workspace-delivery-panel footer { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 16px; }
+.workspace-delivery-panel a { color: #215b48; }
+@media (max-width: 420px) {
+  .workspace-controls { width: calc(100% - 12px); gap: 3px; }
+  .workspace-controls .workspace-control { padding-inline: 4px; font-size: .75rem; }
+  .workspace-control > svg { width: 15px; height: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.workspace-menu-panel[open] { animation: none; }
 }

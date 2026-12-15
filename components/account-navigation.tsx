@@ -2,7 +2,7 @@
 
 import { useSelectedLayoutSegments } from "next/navigation";
 import type { AppRole } from "@/lib/app-navigation";
-import { AppBottomNavigation } from "@/components/app-bottom-navigation";
+import { WorkspaceControls } from "@/components/workspace-controls";
 import { HeaderBrand } from "@/components/header-brand";
 import { AccountMenu } from "@/components/account-menu";
 import { LanguageSelector } from "@/components/ui-language";
@@ -21,7 +21,7 @@ export function AccountNavigation({ name, role }: Account) {
           <AccountMenu name={name} role={role} />
         </div>
       </header>
-      <AppBottomNavigation role={role} />
+      <WorkspaceControls role={role} />
     </div>
   );
 }
