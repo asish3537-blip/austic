@@ -1,3 +1,6 @@
+import { assistantAction } from "@/lib/assistant-actions";
+import { AdminAuthError, reserveAdminAttempt } from "@/lib/admin-authenticator";
+import { readBoundedBody, RequestTooLarge } from "@/lib/request-body";
 import { guidedHelp, helpLinks, type HelpRole } from "@/lib/assistant-guides";
 import OpenAI from "openai";
 import { NextResponse } from "next/server";
@@ -14,8 +17,7 @@ const requestSchema = z.object({
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(4000) })).min(1).max(12),
 });
 
-const limits = new Map<string, { count: number; expiresAt: number }>();
-const MAX_REQUESTS_PER_MINUTE = 12;
+const PRIVATE = { "Cache-Control": "private, no-store" };
 
 function aiProvider(email: string) {
   if (process.env.PAUSTIK_LIVE_AI_ENABLED !== "true" || !process.env.OPENAI_API_KEY?.trim()) return null;
@@ -33,7 +35,7 @@ export async function GET(request:Request) {
   const user = await getCurrentUser();
   const role: HelpRole = user?.status === "ACTIVE" ? user.role : "GUEST";
   const provider = user?.status === "ACTIVE" && new URL(request.url).searchParams.get("mode") !== "guided" ? aiProvider(user.email) : null;
-  return NextResponse.json({ mode: provider ? "ai" : "guided", provider, links: helpLinks(role), role }, { headers: { "Cache-Control": "private, no-store" } });
+  return NextResponse.json({ mode: provider ? "ai" : "guided", provider, links: helpLinks(role), role }, { headers: PRIVATE });
 }
 
 export async function POST(request: Request) {
@@ -44,24 +46,28 @@ export async function POST(request: Request) {
   const role: HelpRole = user?.status === "ACTIVE" ? user.role : "GUEST";
   const provider = user?.status === "ACTIVE" ? aiProvider(user.email) : null;
   let body: unknown;
-  try { body = await request.json(); }
-  catch { return NextResponse.json({ error: "Send a message to Paustik help." }, { status: 400 }); }
+  try { body = JSON.parse(await readBoundedBody(request, 64 * 1024)); }
+  catch (error) { return NextResponse.json({ error: error instanceof RequestTooLarge ? "That message is too large." : "Send a message to Paustik help." }, { status: error instanceof RequestTooLarge ? 413 : 400, headers: PRIVATE }); }
   const parsed = requestSchema.safeParse(body);
   if (!parsed.success || parsed.data.messages.at(-1)?.role !== "user") {
     return NextResponse.json({ error: "Send a valid message to continue." }, { status: 400 });
   }
 
-  const fallback = guidedHelp(parsed.data.messages.at(-1)!.content, role,parsed.data.language);
-  if(parsed.data.guidedOnly)return NextResponse.json(fallback);
+  const question = parsed.data.messages.at(-1)!.content;
+  const action = assistantAction(question, role, parsed.data.language);
+  if (action) return NextResponse.json(action, { headers: PRIVATE });
+  const fallback = guidedHelp(question, role, parsed.data.language);
+  if(parsed.data.guidedOnly)return NextResponse.json(fallback, { headers: PRIVATE });
   if (!provider || !user || user.status !== "ACTIVE") return NextResponse.json(fallback);
 
-  const now = Date.now();
-  const currentLimit = limits.get(user.id);
-  if (currentLimit && currentLimit.expiresAt > now && currentLimit.count >= MAX_REQUESTS_PER_MINUTE) {
-    return NextResponse.json({ error: "Please wait a minute before asking another question." }, { status: 429 });
+  try {
+    await reserveAdminAttempt("assistant-reply:" + user.id, 30);
+  } catch (error) {
+    if (error instanceof AdminAuthError && error.status === 429) {
+      return NextResponse.json({ ...fallback, notice: "Live AI has reached its short-term limit. Showing guided help." }, { headers: PRIVATE });
+    }
+    return NextResponse.json(fallback, { headers: PRIVATE });
   }
-  if (!currentLimit || currentLimit.expiresAt <= now) limits.set(user.id, { count: 1, expiresAt: now + 60_000 });
-  else currentLimit.count += 1;
 
   try {
     const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY?.trim(), timeout: 8000, maxRetries: 0 });
@@ -69,7 +75,7 @@ export async function POST(request: Request) {
     const options: OpenAI.Responses.ResponseCreateParamsNonStreaming = {
       model,
       ...(model === "gpt-6-luna" ? { reasoning: { effort: "none" as const } } : {}),
-      instructions: PAUSSTIK_INSTRUCTIONS + "\nReply in " + { en: "English", hi: "Hindi", or: "Odia" }[parsed.data.language] + ". Direct customers to Deliveries for their order status.",
+      instructions: PAUSSTIK_INSTRUCTIONS + "\nReply in " + { en: "English", hi: "Hindi", or: "Odia" }[parsed.data.language] + ". Direct customers to Deliveries for their order status. Do not generate URLs or download links. Paustik supplies checked internal actions separately.",
       input: parsed.data.messages.slice(-10).map((message) => ({ role: message.role, content: message.content })),
       max_output_tokens: 380,
       store: false,
@@ -83,13 +89,13 @@ export async function POST(request: Request) {
       return send({ ...rest, model: "gpt-4.1-mini" });
     });
     const reply = response.output_text?.trim();
-    return NextResponse.json(reply ? { reply, links: helpLinks(role), mode: "ai", provider } : fallback);
+    return NextResponse.json(reply ? { reply, links: helpLinks(role), mode: "ai", provider } : fallback, { headers: PRIVATE });
   } catch (error) {
     const status = error instanceof OpenAI.APIError ? error.status : undefined;
     const rawCode = error instanceof OpenAI.APIError ? error.code : undefined;
     const code = rawCode && /^[a-z0-9_]{1,64}$/.test(rawCode) ? rawCode : "unclassified";
     console.error("Paustik AI helper request failed.", { status, code, errorType: error instanceof Error ? error.constructor.name : "unknown" });
-    return NextResponse.json({ ...fallback, notice: "Live AI is unavailable. Showing guided help instead." });
+    return NextResponse.json({ ...fallback, notice: "Live AI is unavailable. Showing guided help instead." }, { headers: PRIVATE });
   }
 }
 

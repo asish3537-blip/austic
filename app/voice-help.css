@@ -8,3 +8,54 @@
   border-radius: 50%;
   object-fit: cover;
 }
+
+.pausstik-assistant .paustik-help-reply {
+  white-space: pre-line;
+  margin: 0;
+}
+.pausstik-assistant .paustik-reply-actions {
+  margin: 10px 0 0;
+  border: 0;
+  padding: 0;
+}
+.pausstik-assistant .paustik-reply-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  background: #e8f3ea;
+  color: #17493b;
+  border: 1px solid #bfd7c5;
+  font-weight: 700;
+}
+.pausstik-assistant .paustik-help-tools .paustik-voice-trigger {
+  min-height: 42px;
+  background: #17493b;
+  color: #fffaf4;
+  font-weight: 700;
+}
+
+.kitchen-diet-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kitchen-diet-tabs button {
+  min-height: 42px;
+  padding: 5px 11px;
+  border: 1px solid #cad9ce;
+  border-radius: 20px;
+  background: #fffdf8;
+  color: #204b3d;
+  font: inherit;
+  font-size: .875rem;
+}
+.kitchen-diet-tabs button[aria-pressed="true"] {
+  background: #e4f1e7;
+  border-color: #417458;
+  font-weight: 700;
+}
+.pausstik-assistant .pausstik-chat-suggestions {
+  max-height: 116px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

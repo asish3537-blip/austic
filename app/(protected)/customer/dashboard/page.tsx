@@ -10,11 +10,12 @@ import {OrdersRefresh} from "@/components/orders-refresh";
 import { CustomerOrderTime } from "@/components/customer-order-time";
 import {AppIcon} from "@/components/app-icon";
 import {UiText} from "@/components/ui-language";
-export default async function CustomerDashboard({searchParams}:{searchParams:Promise<{mode?:string|string[];q?:string|string[]}>}){
+export default async function CustomerDashboard({searchParams}:{searchParams:Promise<{mode?:string|string[];q?:string|string[];diet?:string|string[]}>}){
  const user=await requireRole("CUSTOMER"),params=await searchParams;
  const mode=params.mode==="subscription"||params.mode==="once"?params.mode:"all";
  if(!isLocalAuthMode())await expireOverdueOrders(user.id);
  const [discovered,recent]=await Promise.allSettled([loadCustomerKitchenDiscovery(user.id),isLocalAuthMode()?Promise.resolve([]):prisma.order.findMany({where:{customerId:user.id,status:{notIn:["DELIVERED","CANCELLED","FAILED"]}},orderBy:{orderedAt:"desc"},take:10,select:{productRequest:{select:{id:true}},id:true,orderNumber:true,status:true,paymentStatus:true,scheduledFor:true,kitchen:{select:{name:true}},items:{select:{mealName:true,quantity:true}}}})]);
+ const diet = params.diet === "vegetarian" || params.diet === "non-vegetarian" ? params.diet : "all";
  const query=typeof params.q==="string"?params.q.slice(0,100):"";
  const discovery=discovered.status==="fulfilled"?discovered.value:{kitchens:[],hasDeliveryPin:false,deliveryArea:"",available:false};
  const orders=recent.status==="fulfilled"?recent.value:[];
@@ -56,7 +57,7 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
 
 
   {!discovery.hasDeliveryPin&&<CustomerDeliveryPin/>}
-  <KitchenDiscovery initialQuery={query} key={JSON.stringify([mode,query])} initialMode={mode} kitchens={discovery.kitchens} sampleKitchens={[]} hasDeliveryPin={discovery.hasDeliveryPin} deliveryArea={discovery.deliveryArea} available={discovery.available}/>
+  <KitchenDiscovery initialQuery={query} initialDiet={diet} key={JSON.stringify([mode,query,diet])} initialMode={mode} kitchens={discovery.kitchens} sampleKitchens={[]} hasDeliveryPin={discovery.hasDeliveryPin} deliveryArea={discovery.deliveryArea} available={discovery.available}/>
 
   <p className="workspace-explore-link"><Link className="text-link" href="/customer/explore"><UiText text="Explore Paustik"/> →</Link></p>
  </main>;

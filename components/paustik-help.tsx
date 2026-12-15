@@ -3,11 +3,15 @@ import Image from "next/image";
 import {UiText,useUiLanguage} from "@/components/ui-language";
 import {useEffect,useRef,useState,useSyncExternalStore,type FormEvent} from "react";
 import {recognitionConstructor,startVoiceCapture} from "@/lib/browser-voice";
-import {WHATSAPP_SUPPORT_URL} from "@/lib/whatsapp-support";
+import Link from "next/link";
+import {isInternalHelpLink} from "@/lib/assistant-actions";
 type HelpLink={label:string;href:string};
-type Message={role:"user"|"assistant";content:string};
-const starter:Message={role:"assistant",content:"Hi! Ask me how to find meals, reserve days, track orders or use your Paustik workspace. Type, or use voice input on a supported browser."};
-const suggestions=["How do weekly meal plans work?","Where are my product purchases?","How do I track an order?"];
+type Message={role:"user"|"assistant";content:string;actions?:HelpLink[]};
+function internalLinks(value: unknown): HelpLink[] {
+ return Array.isArray(value) ? value.filter((link): link is HelpLink => typeof link?.label==="string" && isInternalHelpLink(link.href)).slice(0,8) : [];
+}
+const starter:Message={role:"assistant",content:"Ask me how to download Paustik, set up delivery, or find your orders. You can type or use the microphone."};
+const suggestions=["How do I download Paustik?","How do I create a delivery account?","How do I update my delivery location?","What fees will I pay?","Show vegetarian options","Show non-vegetarian options","Show homemade products"];
 const subscribe=()=>()=>{};
 const voiceSupported=()=>Boolean(recognitionConstructor(window))&&window.isSecureContext;
 export function PaustikHelp(){
@@ -23,7 +27,7 @@ export function PaustikHelp(){
  useEffect(()=>{latest.current?.scrollIntoView({block:"nearest"});},[messages,busy]);
  useEffect(()=>{
   if(!open)return;const controller=new AbortController();
-  fetch("/api/assistant",{cache:"no-store",signal:controller.signal}).then(r=>r.ok?r.json():null).then(d=>{if(d){setLinks(d.links||[]);setAiReady(d.mode==="ai");}}).catch(()=>{});
+  fetch("/api/assistant",{cache:"no-store",signal:controller.signal}).then(r=>r.ok?r.json():null).then(d=>{if(d){setLinks(internalLinks(d.links));setAiReady(d.mode==="ai");}}).catch(()=>{});
   const hidden=()=>{if(document.visibilityState!=="visible"){capture.current?.();capture.current=null;window.speechSynthesis?.cancel();setSpeaking(false);}};
   document.addEventListener("visibilitychange",hidden);
   return()=>{controller.abort();capture.current?.();capture.current=null;request.current?.abort();window.speechSynthesis?.cancel();document.removeEventListener("visibilitychange",hidden);};
@@ -48,25 +52,27 @@ export function PaustikHelp(){
  async function send(event?:FormEvent<HTMLFormElement>,suggested?:string){
   event?.preventDefault();const content=(suggested??draft).trim();if(!content||busy)return;
   stopVoice();const next:Message[]=[...messages,{role:"user",content}];setMessages(next);setDraft("");setBusy(true);setError("");const controller=new AbortController();request.current=controller;
-  try{const response=await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:next.slice(-12),guidedOnly:!aiReady,language}),signal:controller.signal});const data=await response.json();if(!response.ok)throw new Error(data.error||"Paustik help could not answer just now.");if(controller.signal.aborted)return;setLinks(data.links||[]);if(data.notice)setVoiceNote(data.notice);else if(data.provider==="openai")setVoiceNote("Answered by OpenAI");setMessages(current=>[...current,{role:"assistant",content:String(data.reply||"")}]);}
+  try{const response=await fetch("/api/assistant",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:next.slice(-12),guidedOnly:!aiReady,language}),signal:controller.signal});const data=await response.json();if(!response.ok)throw new Error(data.error||"Paustik help could not answer just now.");if(controller.signal.aborted)return;setLinks(internalLinks(data.links));if(data.notice)setVoiceNote(data.notice);else if(data.provider==="openai")setVoiceNote("Answered by OpenAI");setMessages(current=>[...current,{role:"assistant",content:String(data.reply||""),actions:data.actionable?internalLinks(data.links):undefined}]);}
   catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Help is unavailable. Please try again.");}
   finally{if(request.current===controller){request.current=null;setBusy(false);}}
  }
  function clearChat(){stopVoice();setMessages([starter]);setDraft("");setError("");setVoiceNote("");}
  return <div className="pausstik-assistant">
   {open&&<section id="paustik-help-panel" className="pausstik-chat-panel" role="dialog" aria-label={t("Paustik help")}>
-   <header><span className="assistant-mark" aria-hidden="true"><Image className="paustik-help-portrait" src="/assets/paustik-help-avatar.jpg" width={38} height={38} alt=""/></span><div><strong><UiText text="Paustik help"/></strong><small><UiText text={aiReady?"OpenAI test · voice & text":"Guided help · voice & text"}/></small></div><button type="button" aria-label="Close Paustik help" onClick={close}>×</button></header>
-   <div className="pausstik-chat-messages" aria-live="polite">{messages.map((m,i)=><p key={i+"-"+m.role} className={"pausstik-chat-message "+m.role}><UiText text={m.content}/></p>)}<div ref={latest}/>{busy&&<p className="pausstik-chat-message assistant assistant-pending"><UiText text="Finding guidance…"/></p>}{error&&<p className="pausstik-chat-error" role="alert">{error}</p>}</div>
+   <header><span className="assistant-mark" aria-hidden="true"><Image className="paustik-help-portrait" src="/assets/paustik-help-headset.jpg" width={38} height={38} alt=""/></span><div><strong><UiText text="Paustik help"/></strong><small><UiText text={aiReady?"OpenAI test · voice & text":"Guided help · voice & text"}/></small></div><button type="button" aria-label="Close Paustik help" onClick={close}>×</button></header>
+   <div className="pausstik-chat-messages" aria-live="polite">{messages.map((m,i)=><div key={i+"-"+m.role} className={"pausstik-chat-message "+m.role}>
+    <p className="paustik-help-reply"><UiText text={m.content}/></p>
+    {m.actions&&m.actions.length>0&&<nav className="paustik-help-actions paustik-reply-actions" aria-label={t("Open in Paustik")}>{m.actions.map(link=><Link key={link.href} href={link.href} onClick={close}><UiText text={link.label}/> →</Link>)}</nav>}
+   </div>)}<div ref={latest}/>{busy&&<p className="pausstik-chat-message assistant assistant-pending"><UiText text="Finding guidance…"/></p>}{error&&<p className="pausstik-chat-error" role="alert">{error}</p>}</div>
    {messages.length===1&&<div className="pausstik-chat-suggestions">{suggestions.map(s=><button type="button" key={s} onClick={()=>void send(undefined,s)} disabled={busy}><UiText text={s}/></button>)}</div>}
-   <details className="paustik-help-link-menu"><summary><UiText text="Your workspace links"/></summary><nav className="paustik-help-actions">{links.map(link=><a key={link.href} href={link.href}><UiText text={link.label}/></a>)}</nav></details>
-   <div className="paustik-help-tools"><button type="button" className={listening?"is-listening":""} onClick={talk} disabled={busy} aria-pressed={listening}><UiText text={listening?"■ Stop listening":"🎙 Talk to Paustik"}/></button><button type="button" onClick={readAloud} aria-pressed={speaking}><UiText text={speaking?"Stop reading":"Read reply aloud"}/></button><button type="button" disabled={busy} onClick={clearChat}><UiText text="Clear"/></button></div>
+   <details className="paustik-help-link-menu"><summary><UiText text="Your workspace links"/></summary><nav className="paustik-help-actions">{links.map(link=><Link key={link.href} href={link.href} onClick={close}><UiText text={link.label}/></Link>)}</nav></details>
+   <div className="paustik-help-tools" aria-label={t("Voice help")}><button type="button" className={"paustik-voice-trigger"+(listening?" is-listening":"")} onClick={talk} disabled={busy} aria-pressed={listening}><UiText text={listening?"■ Stop listening":"🎙 Voice help"}/></button><button type="button" onClick={readAloud} aria-pressed={speaking}><UiText text={speaking?"Stop reading":"Read reply aloud"}/></button><button type="button" disabled={busy} onClick={clearChat}><UiText text="Clear"/></button></div>
    {!canTalk&&<small className="paustik-voice-note">Voice input depends on your browser. Typing and read-aloud remain available where supported.</small>}{voiceNote&&<small className="paustik-voice-note" role="status"><UiText text={voiceNote}/></small>}
    {aiReady&&<small id="paustik-ai-note" className="paustik-voice-note"><UiText text="This test sends your chat messages to OpenAI. Ask general Paustik questions and keep personal details out of chat."/></small>}
    <form onSubmit={event=>void send(event)}><label className="visually-hidden" htmlFor="pausstik-question">Ask Paustik</label><input id="pausstik-question" aria-describedby={aiReady?"paustik-ai-note":undefined} value={draft} onChange={e=>setDraft(e.target.value)} placeholder={t("Ask a Paustik question…")} maxLength={1200} disabled={busy}/><button type="submit" aria-label="Send message" disabled={busy||!draft.trim()}>↑</button></form>
-   <a className="paustik-whatsapp-support" href={WHATSAPP_SUPPORT_URL} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"><UiText text="Chat on WhatsApp"/> ↗</a>
    <small className="pausstik-chat-footnote"><UiText text="App guidance only. Never share passwords, payment details or sign-in codes."/></small>
-   <details className="paustik-help-privacy"><summary><UiText text="Voice and WhatsApp privacy"/></summary><p><UiText text="Voice starts only when you tap Talk. Your browser may process speech online. Review the words before sending. WhatsApp opens a chat; no message is sent automatically."/></p></details>
+   <details className="paustik-help-privacy"><summary><UiText text="Voice privacy"/></summary><p><UiText text="Voice starts when you tap Voice help. Your browser may process speech online. Review the transcript before sending."/></p></details>
   </section>}
-  <button className="pausstik-assistant-launcher" type="button" aria-label={t(open?"Close help":"Paustik help")} aria-controls="paustik-help-panel" aria-expanded={open} onClick={()=>open?close():setOpen(true)}><Image className="paustik-help-portrait" src="/assets/paustik-help-avatar.jpg" width={44} height={44} alt=""/><span className="visually-hidden">{open?t("Close help"):t("Paustik help")}</span></button>
+  <button className="pausstik-assistant-launcher" type="button" aria-label={t(open?"Close help":"Paustik help")} aria-controls="paustik-help-panel" aria-expanded={open} onClick={()=>open?close():setOpen(true)}><Image className="paustik-help-portrait" src="/assets/paustik-help-headset.jpg" width={44} height={44} alt=""/><span className="visually-hidden">{open?t("Close help"):t("Paustik help")}</span></button>
  </div>;
 }

@@ -20,7 +20,7 @@ function KitchenCard({ kitchen, sample, onSelect,mode="all" }: { kitchen: Custom
   return <article className="kitchen-result-card kitchen-compact-card">{onSelect ? <button type="button" className="kitchen-result-main" onClick={() => onSelect(kitchen)} aria-label={t("View {kitchen}, menu and subscriptions",{kitchen:kitchen.name})}>{content}</button> : <Link className="kitchen-result-main" href={"/customer/kitchens/" + encodeURIComponent(kitchen.id)+(mode==="subscription"?"?mode=subscription#kitchen-subscription":mode==="once"?"#kitchen-menu":"")} aria-label={t("View {kitchen}, menu and subscriptions",{kitchen:kitchen.name})}>{content}</Link>}{!sample && <div className="kitchen-result-save"><FavoriteKitchenButton kitchenId={kitchen.id} initiallySaved={Boolean(kitchen.isFavorite)}/></div>}</article>;
 }
 
-export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, deliveryArea, available, previewOnly = false, onPreviewSelect,initialMode="all",initialQuery="" }: {
+export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, deliveryArea, available, previewOnly = false, onPreviewSelect,initialMode="all",initialQuery="",initialDiet="all" }: {
   kitchens: CustomerKitchen[];
   sampleKitchens: CustomerKitchen[];
   hasDeliveryPin: boolean;
@@ -28,12 +28,12 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
   available: boolean;
   previewOnly?: boolean;
   onPreviewSelect?: (kitchen: CustomerKitchen) => void;
-  initialMode?:string; initialQuery?:string;
+  initialMode?:string; initialQuery?:string; initialDiet?:Diet;
 }) {
   const {t}=useUiLanguage();
   const [view, setView] = useState<"list" | "grid">("grid");
   const [search, setSearch] = useState(initialQuery);
-  const [diet, setDiet] = useState<Diet>("all");
+  const [diet, setDiet] = useState<Diet>(initialDiet);
   const [savedOnly, setSavedOnly] = useState(false);
   const [period,setPeriod]=useState("ALL"),[cuisine,setCuisine]=useState(""),[maxPrice,setMaxPrice]=useState(0),[sort,setSort]=useState("nearest"),[mode,setMode]=useState(initialMode);
   const results=filterCustomerKitchens(kitchens,{query:search,diet,savedOnly,period,cuisine,maxPrice:maxPrice||Infinity,sort,mode});
@@ -44,9 +44,13 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
     <div className="kitchen-section-heading"><div><h2 id="nearby-kitchens-title">{t(hasDeliveryPin?"Kitchens near you":"Explore mother-led kitchens")}</h2>{deliveryArea&&<small>{deliveryArea}</small>}</div><Link className="text-link" href="/help#customer-workspace">{t("Help")} ↗</Link></div>
     {kitchens.length>0&&<div className="kitchen-filters compact-discovery-filters">
      <label className="kitchen-search"><span className="visually-hidden">{t("Search kitchens or meals")}</span><input type="search" placeholder={t("Search kitchens or meals")} value={search} onChange={e=>setSearch(e.target.value)}/></label>
+     <div className="kitchen-diet-tabs" role="group" aria-label={t("Meal preference")}>
+       <button type="button" aria-pressed={diet==="all"} onClick={()=>setDiet("all")}>{t("All")}</button>
+       <button type="button" aria-pressed={diet==="vegetarian"} onClick={()=>setDiet("vegetarian")}>{t("Vegetarian")}</button>
+       <button type="button" aria-pressed={diet==="non-vegetarian"} onClick={()=>setDiet("non-vegetarian")}>{t("Non-vegetarian")}</button>
+     </div>
      <details className="discovery-more-filters"><summary>{t("Filters")}{activeFilters&&<span aria-hidden="true"> ·</span>}</summary><div>
       <label>{t("Order type")}<select value={mode} onChange={e=>setMode(e.target.value)}><option value="all">{t("All meals")}</option><option value="subscription">{t("Meal subscriptions")}</option><option value="once">{t("One-time meals")}</option></select></label>
-      <label>{t("Meal preference")}<select value={diet} onChange={e=>setDiet(e.target.value as Diet)}><option value="all">{t("All kitchens")}</option><option value="vegetarian">{t("Vegetarian")}</option><option value="non-vegetarian">{t("Non-vegetarian")}</option></select></label>
       <label>{t("Meal period")}<select value={period} onChange={e=>setPeriod(e.target.value)}><option value="ALL">{t("All periods")}</option><option value="BREAKFAST">{t("Breakfast")}</option><option value="LUNCH">{t("Lunch")}</option><option value="DINNER">{t("Light dinner")}</option></select></label>
       <label>{t("Cuisine")}<select value={cuisine} onChange={e=>setCuisine(e.target.value)}><option value="">{t("All cuisines")}</option>{[...new Set(kitchens.map(k=>k.cuisine))].sort().map(c=><option key={c}>{c}</option>)}</select></label>
       <label>{t("Meal budget")}<select value={maxPrice} onChange={e=>setMaxPrice(Number(e.target.value))}><option value={0}>{t("Any price")}</option><option value={79}>{t("Up to ₹79")}</option><option value={99}>{t("Up to ₹99")}</option></select></label>

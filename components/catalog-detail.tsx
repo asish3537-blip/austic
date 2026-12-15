@@ -3,17 +3,18 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { UiText, useUiLanguage } from "@/components/ui-language";
 
-export function CatalogDetail({ title, trigger = "View details", children, busy = false, onOpen }: {
+export function CatalogDetail({ title, trigger = "View details", children, busy = false, defaultOpen = false, onOpen }: {
   title: string;
   trigger?: string;
   children: (close: () => void) => ReactNode;
   busy?: boolean;
+  defaultOpen?: boolean;
   onOpen?: () => void;
 }) {
   const { t } = useUiLanguage();
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const close = useCallback(() => setOpen(false), []);
   useEffect(() => { if(open)dialog.current?.showModal();else dialog.current?.close(); }, [open]);
   return <>
