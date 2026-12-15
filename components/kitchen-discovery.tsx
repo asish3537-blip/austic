@@ -35,10 +35,11 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
   const [search, setSearch] = useState(initialQuery);
   const [diet, setDiet] = useState<Diet>(initialDiet);
   const [savedOnly, setSavedOnly] = useState(false);
+  const [servings, setServings] = useState(0);
   const [period,setPeriod]=useState("ALL"),[cuisine,setCuisine]=useState(""),[maxPrice,setMaxPrice]=useState(0),[sort,setSort]=useState("nearest"),[mode,setMode]=useState(initialMode);
-  const results=filterCustomerKitchens(kitchens,{query:search,diet,savedOnly,period,cuisine,maxPrice:maxPrice||Infinity,sort,mode});
-  const activeFilters = Boolean(search.trim() || diet !== "all" || savedOnly||period!=="ALL"||cuisine||maxPrice||mode!=="all");
-  function clearFilters(){setSearch("");setDiet("all");setSavedOnly(false);setPeriod("ALL");setCuisine("");setMaxPrice(0);setMode("all");setSort("nearest");}
+  const results=filterCustomerKitchens(kitchens,{query:search,diet,savedOnly,period,cuisine,maxPrice:maxPrice||Infinity,servings,sort,mode});
+  const activeFilters = Boolean(search.trim() || diet !== "all" || savedOnly||period!=="ALL"||cuisine||maxPrice||servings||mode!=="all");
+  function clearFilters(){setSearch("");setDiet("all");setSavedOnly(false);setPeriod("ALL");setCuisine("");setMaxPrice(0);setServings(0);setMode("all");setSort("nearest");}
 
   return <section className="kitchen-discovery discovery-compact" id="customer-discover" aria-labelledby="nearby-kitchens-title">
     <div className="kitchen-section-heading"><div><h2 id="nearby-kitchens-title">{t(hasDeliveryPin?"Kitchens near you":"Explore mother-led kitchens")}</h2>{deliveryArea&&<small>{deliveryArea}</small>}</div><Link className="text-link" href="/help#customer-workspace">{t("Help")} ↗</Link></div>
@@ -53,7 +54,11 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
       <label>{t("Order type")}<select value={mode} onChange={e=>setMode(e.target.value)}><option value="all">{t("All meals")}</option><option value="subscription">{t("Meal subscriptions")}</option><option value="once">{t("One-time meals")}</option></select></label>
       <label>{t("Meal period")}<select value={period} onChange={e=>setPeriod(e.target.value)}><option value="ALL">{t("All periods")}</option><option value="BREAKFAST">{t("Breakfast")}</option><option value="LUNCH">{t("Lunch")}</option><option value="DINNER">{t("Light dinner")}</option></select></label>
       <label>{t("Cuisine")}<select value={cuisine} onChange={e=>setCuisine(e.target.value)}><option value="">{t("All cuisines")}</option>{[...new Set(kitchens.map(k=>k.cuisine))].sort().map(c=><option key={c}>{c}</option>)}</select></label>
-      <label>{t("Meal budget")}<select value={maxPrice} onChange={e=>setMaxPrice(Number(e.target.value))}><option value={0}>{t("Any price")}</option><option value={79}>{t("Up to ₹79")}</option><option value={99}>{t("Up to ₹99")}</option></select></label>
+      <label>{t("Servings needed")}<select value={servings} onChange={e=>setServings(Number(e.target.value))}>
+        <option value={0}>{t("Any number of servings")}</option>
+        {Array.from({length:8},(_,index)=>index+1).map(count=><option value={count} key={count}>{count}</option>)}
+      </select></label>
+      <label>{t("Price per serving")}<select value={maxPrice} onChange={e=>setMaxPrice(Number(e.target.value))}><option value={0}>{t("Any price")}</option><option value={79}>{t("Up to ₹79")}</option><option value={99}>{t("Up to ₹99")}</option></select></label>
       <label>{t("Sort kitchens")}<select value={sort} onChange={e=>setSort(e.target.value)}><option value="nearest">{t("Nearest first")}</option><option value="rating">{t("Highest rated")}</option><option value="price">{t("Lowest meal price")}</option></select></label>
       <button type="button" className="plain-button" aria-pressed={savedOnly} onClick={()=>setSavedOnly(v=>!v)}>{t("Saved kitchens")}</button><button type="button" className="plain-button" onClick={clearFilters}>{t("Clear filters")}</button>
       <div className="kitchen-view-switch" role="group" aria-label={t("Kitchen view")}><button type="button" aria-pressed={view==="list"} onClick={()=>setView("list")}>{t("List")}</button><button type="button" aria-pressed={view==="grid"} onClick={()=>setView("grid")}>{t("Grid")}</button></div>
