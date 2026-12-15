@@ -344,3 +344,33 @@ dialog.workspace-delivery-panel {
   .customer-ordering-home .storefront-entry nav a { padding-inline: 3px; gap: 3px; font-size: .75rem; }
   .customer-ordering-home .storefront-entry nav svg { width: 17px; height: 17px; }
 }
+
+
+.food-shortcut-rail { min-width: 0; }
+.food-shortcut-rail.has-arrows {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 3px;
+}
+.food-shortcut-rail.has-arrows .meal-rail {
+  min-width: 0;
+  justify-content: flex-start;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x proximity;
+}
+.food-shortcut-rail .meal-rail > a { scroll-snap-align: start; }
+.food-shortcut-arrow {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #cedbd1;
+  border-radius: 50%;
+  background: #fffdf7;
+  color: #205344;
+  cursor: pointer;
+}
+.food-shortcut-arrow:disabled { opacity: .44; cursor: default; }
+.food-shortcut-arrow:focus-visible { outline: 2px solid #a3232e; outline-offset: 2px; }
