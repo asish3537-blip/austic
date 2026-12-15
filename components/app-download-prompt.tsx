@@ -5,6 +5,8 @@ import {useEffect,useRef} from "react";
 import {UiText,useUiLanguage} from "@/components/ui-language";
 
 const nextReminderKey = "paustik-install-reminder-next";
+const sessionReminderKey = "paustik-install-reminders-shown";
+const sessionReminderLimit = 2;
 const firstDelay = 15_000;
 const reminderDelay = 5 * 60_000;
 
@@ -15,6 +17,7 @@ type InstallNavigator = Navigator & {
 
 export function AppDownloadPrompt(){
  const dialog=useRef<HTMLDialogElement>(null);
+ const shownInSession=useRef(0);
  const {language}=useUiLanguage();
  const copy=language==="hi"?{title:"पौष्टिक, अब आपके फोन पर",body:"घर के खाने से लेकर आपके अगले ऑर्डर तक — ऐप में सब एक जगह।",close:"अभी बंद करें",note:"ऐप का अनुभव लें"}:language==="or"?{title:"ପୌଷ୍ଟିକ୍, ଏବେ ଆପଣଙ୍କ ଫୋନ୍‌ରେ",body:"ଘର ରନ୍ଧା ଖାଦ୍ୟରୁ ଆପଣଙ୍କ ପରବର୍ତ୍ତୀ ଅର୍ଡର୍ ପର୍ଯ୍ୟନ୍ତ — ସବୁ ଗୋଟିଏ ଆପ୍‌ରେ।",close:"ଏବେ ବନ୍ଦ କରନ୍ତୁ",note:"ଆପ୍‌ର ଅନୁଭବ ନିଅନ୍ତୁ"}:{title:"A little closer to home.",body:"Homemade meals and your next order, together in the Paustik app.",close:"Dismiss app download",note:"Experience the app"};
  useEffect(() => {
@@ -27,6 +30,14 @@ export function AppDownloadPrompt(){
   let installedInThisTab = false;
   let earliest = Date.now() + firstDelay;
   let timer: ReturnType<typeof setTimeout>;
+
+  function remindersShown() {
+   try {
+    return Math.max(shownInSession.current, Number(sessionStorage.getItem(sessionReminderKey)) || 0);
+   } catch {
+    return shownInSession.current;
+   }
+  }
 
   function dueAt() {
    try {
@@ -43,11 +54,11 @@ export function AppDownloadPrompt(){
 
   function schedule(wait = Math.max(0, dueAt() - Date.now())) {
    clearTimeout(timer);
-   if (!disposed) timer = setTimeout(() => void show(), wait);
+   if (!disposed && remindersShown() < sessionReminderLimit) timer = setTimeout(() => void show(), wait);
   }
 
   async function show() {
-   if (disposed || element.open) return;
+   if (disposed || element.open || remindersShown() >= sessionReminderLimit) return;
    const remaining = dueAt() - Date.now();
    if (remaining > 0) { schedule(remaining); return; }
    const excluded = /\/(pilot\/week|checkout|payment|install|sign-in|sign-up|signin|login|auth|admin|mother|delivery|courier|scoofoo|asap)(\/|$)/i.test(location.pathname);
@@ -61,11 +72,13 @@ export function AppDownloadPrompt(){
     const apps = await installNavigator.getInstalledRelatedApps?.();
     if (apps) installed = apps.some(app => app.platform === "webapp" || app.id === "in.paustik.mobile.web");
    } catch {}
-   if (disposed || element.open) return;
+   if (disposed || element.open || remindersShown() >= sessionReminderLimit) return;
    if (installed || document.hidden || dueAt() > Date.now()) { schedule(installed ? reminderDelay : firstDelay); return; }
    if (document.querySelector('.mobile-nav[open], dialog[open], [role="dialog"][aria-modal="true"]')) { schedule(firstDelay); return; }
-   postpone();
    element.showModal();
+   shownInSession.current = remindersShown() + 1;
+   try { sessionStorage.setItem(sessionReminderKey, String(shownInSession.current)); } catch {}
+   postpone();
   }
 
   function onClose() {
