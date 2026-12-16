@@ -52,7 +52,7 @@ html body .role-app-shell .delivery-workspace label.delivery-gps-preference,
 html body #email-preferences form label>span,
 html body :is(.workspace-form,.asap-hub form,.sf-workspace form) label:has(>input[type=checkbox]){
  display:flex!important;align-items:flex-start!important;justify-content:flex-start;gap:10px!important;
- width:100%;font-size:15px;line-height:1.48;min-height:44px;min-width:0;padding:10px 4px!important;box-sizing:border-box
+ width:100%;font-size:15px;line-height:1.48;min-height:44px;min-width:0;flex-direction:row!important;flex-wrap:nowrap!important;padding:5px 4px!important;box-sizing:border-box
 }
 html body .role-app-shell .delivery-workspace label.delivery-gps-preference{margin:4px 0 12px;padding-inline:10px 56px!important}
 html body #email-preferences form label{padding:0!important;margin:0}
@@ -209,7 +209,7 @@ body .asap-hub #asap-deliveries{padding-inline:0;max-width:100%;box-sizing:borde
 html body .asap-hub details.asap-request{background:linear-gradient(125deg,#fffdf4aa,#effaf499)!important;padding:0 clamp(15px,4vw,26px) 4px!important;border:1px solid #ffffffdb!important;border-radius:22px!important;box-shadow:0 6px 24px #143a3210!important;overflow:visible;min-width:0}
 html body .asap-request>summary{padding:17px 0!important;line-height:1.35;font-size:16px}
 html body .asap-request .tiffin-form{display:grid;grid-template-columns:minmax(0,1fr);padding:0!important;margin:0!important;background:none!important;border:0!important;box-shadow:none!important;gap:0}
-body .asap-request .tiffin-step{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:0;padding:18px 0;min-width:0;border:0;border-top:1px solid #244c3b22;background:transparent;box-shadow:none;border-radius:0}
+body .asap-request .tiffin-step{display:grid;grid-template-columns:minmax(0,1fr);gap:11px;margin:0;padding:14px 0;min-width:0;border:0;border-top:1px solid #244c3b22;background:transparent;box-shadow:none;border-radius:0}
 body .asap-request .tiffin-step h3{display:flex;align-items:center;gap:10px;font-size:18px;line-height:1.25;margin:0 0 2px;padding:0;color:#113f34}
 body .tiffin-step h3 span{display:grid;place-items:center;color:#fff;background:#115246;border-radius:50%;width:27px;height:27px;flex:none;font-size:14px}
 body .asap-hub .tiffin-step label:not(:has(input[type=radio],input[type=checkbox])){display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:0!important;padding:0!important;font-weight:650;font-size:14px;line-height:1.35;min-width:0}
@@ -222,8 +222,8 @@ html body .asap-request .tiffin-pin{border:none;background:none;padding:0;margin
 .tiffin-pin summary::before{content:"+";font-size:18px}
 .tiffin-pin[open] summary::before{content:"−"}
 body .tiffin-step .asap-measurements{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-body .tiffin-step .asap-types{min-width:0;display:grid;gap:4px;padding:0;border:0;margin:0}
-body .tiffin-step .asap-types label{display:flex;align-items:center;gap:9px;min-height:44px}
+body .tiffin-step .tiffin-cash{min-width:0;display:grid;gap:4px;padding:0;border:0;margin:0}
+body .tiffin-step .tiffin-cash label{display:flex;align-items:center;gap:9px;min-height:44px}
 body .asap-request .tiffin-form>.button{width:100%;min-height:48px}
 body .asap-request .tiffin-form>.tiffin-help{justify-content:center}
 body:has(.asap-request[open]) .pausstik-assistant-launcher[aria-expanded=false]{display:none!important}
@@ -236,12 +236,17 @@ body .mother-wordmark .kitchen-face{display:block;flex:0 0 43px;width:43px;heigh
 body .mother-wordmark .kitchen-name{display:flex;flex-direction:column;text-align:start;gap:1px;font-size:18px;font-weight:800;letter-spacing:-.04em;color:#b5191c;line-height:1.05}
 body .mother-wordmark .kitchen-name strong{color:#07503c;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
 body .role-app-shell,body .app-landing,body .browse-app,body:has(.asap-hub){background-repeat:no-repeat!important;background-size:100% 100%!important}
-html body .asap-hub .tiffin-form .asap-confirmations{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;background:none!important;border:0;padding:0;box-shadow:none}
-html body .asap-hub .tiffin-form .asap-confirmations label:has(>input[type=checkbox]){display:grid!important;grid-template-columns:18px minmax(0,1fr)!important;align-items:start!important;gap:10px!important;min-height:44px;line-height:1.5!important;font-size:14px!important;margin:0!important;padding:8px 0!important;background:none!important;border:0!important;box-shadow:none!important}
-html body .asap-hub .tiffin-form .asap-confirmations label input[type=checkbox]{margin:2px 0 0!important;width:18px!important;height:18px!important}
+html body .asap-hub .tiffin-form .tiffin-consent{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;background:none!important;border:0;padding:0;box-shadow:none}
+html body .asap-hub .tiffin-form .tiffin-consent label:has(>input[type=checkbox]){display:grid!important;grid-template-columns:18px minmax(0,1fr)!important;align-items:start!important;gap:10px!important;min-height:44px;line-height:1.5!important;font-size:14px!important;margin:0!important;padding:4px 0!important;background:none!important;border:0!important;box-shadow:none!important}
+html body .asap-hub .tiffin-form .tiffin-consent label input[type=checkbox]{margin:2px 0 0!important;width:18px!important;height:18px!important}
 body .asap-hub .tiffin-step:first-child{border-top:0;padding-top:8px}
-html body .asap-hub .tiffin-form .asap-types label{justify-content:flex-start;padding:8px 12px;line-height:1.45;font-size:15px}
-html body .asap-hub .tiffin-form .asap-types label:has(input:checked){background:#ddf4e8;border-color:#37715d;color:#0a4838}
-html body .asap-hub .tiffin-form .asap-types input{accent-color:#08704a}
+html body .asap-hub .tiffin-form .tiffin-cash label{justify-content:center;flex-direction:row;gap:6px;min-width:0;margin:0;padding:6px;line-height:1.3;font-size:14px;border:1px solid #19614e40;border-radius:12px;box-sizing:border-box;text-align:start}
+html body .asap-hub .tiffin-form .tiffin-cash label:has(input:checked){background:#ddf4e8;border-color:#37715d;color:#0a4838}
+html body .asap-hub .tiffin-form .tiffin-cash input{accent-color:#08704a;margin:0;width:16px;height:16px;flex:none}
+body .asap-hub .tiffin-step .tiffin-cash{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:none;box-shadow:none}
+body .tiffin-cash .cash-question{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+body .asap-request .tiffin-step h3 b{margin-inline-start:auto;color:#07543c;white-space:nowrap;font-variant-numeric:tabular-nums}
+body .asap-request .tiffin-step:last-of-type h3{font-size:16px;gap:7px}
+body .tiffin-consent label span{min-width:0;overflow-wrap:anywhere}
 body .role-app-shell .live-meal-offer{margin-top:0}
 body .role-app-shell .live-meal-offer h2{font-weight:700}

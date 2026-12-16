@@ -191,13 +191,13 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
               <input name="kg" type="number" inputMode="decimal" min={.001} max={5} step=".001" required/>
             </label>
           </div>
-          </section><section className="tiffin-step"><h3><span>3</span>{t("Confirm the delivery fee")}</h3>
-          <fieldset className="asap-types">
-            <legend>{t("When will the rider receive cash?")}</legend>
+          </section><section className="tiffin-step"><h3><span>3</span>{t("Confirm the delivery fee")} <b>{incomeMoney(ASAP_INITIAL_RUPEES)}</b></h3>
+          <fieldset className="tiffin-cash">
+            <legend className="cash-question">{t("When will the rider receive cash?")}</legend>
             <label><input type="radio" name="cash-timing" value="pickup" checked={cashTiming === "pickup"} onChange={()=>setCashTiming("pickup")}/>{t("Cash at pickup")}</label>
             <label><input type="radio" name="cash-timing" value="dropoff" checked={cashTiming === "dropoff"} onChange={()=>setCashTiming("dropoff")}/>{t("Cash on Delivery")}</label>
           </fieldset>
-          <div className="asap-confirmations">
+          <div className="tiffin-consent">
             <label>
               <input type="checkbox" name="packed" required/>
               <span>{t("This is a sealed food tiffin for home delivery. It contains no restricted or fragile items.")}</span>
