@@ -40,7 +40,7 @@ export function useDeliveryChime(scope = "meal", active = true) {
           notes.current.add(tone);
           tone.frequency.value=base*ratio*(j===1?1.013:1);
           env.gain.setValueAtTime(.0001,at);
-          env.gain.exponentialRampToValueAtTime([.115,.064,.027][k],at+.005);
+          env.gain.exponentialRampToValueAtTime([.15,.083,.035][k],at+.005);
           env.gain.exponentialRampToValueAtTime(.0001,at+(j===2?.32:.15));
           tone.connect(env).connect(context.destination);
           tone.onended=()=>{

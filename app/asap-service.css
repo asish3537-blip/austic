@@ -74,3 +74,38 @@ html body .account-settings-page :is(.settings-links a,button):focus-visible,htm
 html body .account-settings-page button:disabled{cursor:default;opacity:.6}
 html body .account-settings-page .delivery-setting-fields{align-items:end}
 html body .role-app-shell .account-menu .account-popover nav{display:flex;flex-direction:column;align-items:flex-start;gap:0}
+
+/* One utility row. The role dock stays available during tasks. */
+html body .role-app-shell .account-navigation-shell{background:linear-gradient(110deg,#fffbf4ed,#f4fbf6ee);box-shadow:0 2px 14px #133f3510;border-bottom:1px solid #0f463817}
+html body .role-app-shell header.customer-app-header.compact-app-row{
+ display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:4px!important;flex-wrap:nowrap!important;
+ max-width:1180px;width:100%;margin:0 auto!important;padding:6px 12px!important;height:60px!important;min-height:0!important;box-sizing:border-box
+}
+html body .compact-app-row .workspace-controls{display:contents!important}
+html body .compact-app-row .app-header-tools{display:flex!important;align-items:center;gap:4px!important;flex:0 0 auto;margin:0!important}
+html body .compact-app-row :is(.app-brand-link,.asap-top){display:inline-flex!important;flex:0 1 auto;margin:0 auto 0 2px!important;align-items:center;justify-content:center;min-width:0;max-width:108px;min-height:44px}
+html body .compact-app-row .app-brand-link img{display:block!important;width:94px!important;height:42px!important;max-width:100%!important;object-fit:contain!important}
+html body .compact-app-row :is(.workspace-menu-trigger,.workspace-delivery-trigger,.quick-search-trigger,.app-header-tools .app-notification-link,.app-header-tools .account-trigger){
+ display:inline-flex!important;align-items:center;justify-content:center;gap:6px;min-width:44px!important;min-height:44px!important;width:auto!important;height:44px!important;
+ color:#124c40!important;border:0!important;background:transparent!important;box-shadow:none!important;padding:0 6px!important;cursor:pointer;border-radius:12px!important;font-size:14px;font-weight:650
+}
+html body .compact-app-row .app-header-tools .account-trigger{padding:0!important}
+html body .compact-app-row .app-header-tools .account-trigger>span:not(:has(img)):not(:first-child){display:none!important}
+html body .compact-app-row .account-trigger img{height:34px!important;width:34px!important;object-fit:cover;border-radius:50%;outline:1px solid #13463540;outline-offset:2px}
+html body .compact-app-row :is(.workspace-menu-trigger,.workspace-delivery-trigger,.quick-search-trigger,.app-notification-link) svg{width:22px!important;height:22px!important}
+html body .compact-app-row :is(.workspace-menu-trigger,.workspace-delivery-trigger,.quick-search-trigger,.app-header-tools .app-notification-link):is(:hover,[aria-expanded=true]){color:#ac2924!important}
+html body .compact-app-row .drawer-language{margin:16px 0;border-top:1px solid #13463520;padding-top:16px}
+html body .compact-app-row .quick-search-panel{width:min(94vw,520px);height:fit-content;max-height:80dvh;margin:12dvh auto auto;border-radius:20px;padding:18px}
+html body .compact-app-row .quick-search-panel form{display:flex;align-items:center;width:100%;margin-top:14px}
+html body .compact-app-row .quick-search-panel input{flex:1;min-width:0;font-size:16px}
+html body .compact-app-row .quick-search-panel button{min-width:44px;min-height:44px}
+html body .site-header{background:linear-gradient(110deg,#fffbf4f5,#f4fbf6f5);box-shadow:0 2px 14px #133f3510}
+html body .site-header .header-controls .language-selector select{color:#124c40;background:transparent;box-shadow:none;border:none;font-size:14px}
+@media(max-width:650px){
+ html body .role-app-shell header.customer-app-header.compact-app-row{padding:5px 6px!important;height:56px!important;gap:0!important}
+ html body .compact-app-row .app-header-tools{gap:0!important}
+ html body .compact-app-row :is(.workspace-menu-trigger,.workspace-delivery-trigger) span{display:none!important}
+ html body .compact-app-row :is(.workspace-menu-trigger,.workspace-delivery-trigger,.quick-search-trigger,.app-header-tools .app-notification-link,.app-header-tools .account-trigger){width:44px!important;flex:0 0 44px;padding:0!important}
+ html body .compact-app-row .app-brand-link{max-width:min(92px,calc(100vw - 248px))}
+ html body .compact-app-row .asap-top{max-width:68px}
+}

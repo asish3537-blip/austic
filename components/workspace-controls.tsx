@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { AppIcon } from "@/components/app-icon";
 import { CustomerOrderTime } from "@/components/customer-order-time";
-import { UiText, useUiLanguage } from "@/components/ui-language";
+import {HeaderBrand} from "@/components/header-brand";
+import { LanguageSelector, UiText, useUiLanguage } from "@/components/ui-language";
 import { activeNavigationIndex, appNavigation, type AppRole } from "@/lib/app-navigation";
 
 type Delivery = { id: string; title: string; status: string; scheduledFor?: string; href: string };
@@ -14,6 +15,7 @@ type DeliveryState = { loading: true } | { deliveries: Delivery[] } | { failed: 
 export function WorkspaceControls({ role }: { role: AppRole }) {
   const { t } = useUiLanguage();
   const pathname = usePathname();
+  const search=useRef<HTMLDialogElement>(null);
   const menu = useRef<HTMLDialogElement>(null);
   const delivery = useRef<HTMLDialogElement>(null);
   const menuTitle = useId();
@@ -66,19 +68,25 @@ export function WorkspaceControls({ role }: { role: AppRole }) {
   const active = activeNavigationIndex(role, pathname);
   return (
     <div className="workspace-controls">
-      <button type="button" className="workspace-control workspace-menu-trigger" onClick={openMenu} aria-expanded={menuOpen} aria-haspopup="dialog">
+      <button type="button" aria-label={t("Menu")} className="workspace-control workspace-menu-trigger" onClick={openMenu} aria-expanded={menuOpen} aria-haspopup="dialog">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-        <UiText text="Menu"/>
+        <span><UiText text="Menu"/></span>
       </button>
+      <HeaderBrand compact rider={role==="DELIVERY_AGENT"}/>
       {role === "CUSTOMER" && <>
+        <button type="button" className="quick-search-trigger" aria-label={t("Search kitchens or meals")} aria-haspopup="dialog" onClick={()=>search.current?.showModal()}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg>
+        </button>
+        <dialog className="workspace-panel quick-search-panel" ref={search} aria-label={t("Search kitchens or meals")}>
+        <header><h2>{t("Search")}</h2><button type="button" onClick={()=>search.current?.close()}>{t("Close")}</button></header>
         <form className="workspace-search" action="/customer/dashboard#customer-discover" role="search">
-          <input type="search" name="q" maxLength={100} aria-label={t("Search kitchens or meals")} placeholder={t("Search kitchens or meals")}/>
+          <input autoFocus type="search" name="q" maxLength={100} aria-label={t("Search kitchens or meals")} placeholder={t("Search kitchens or meals")}/>
           <button type="submit" aria-label={t("Search")}>
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg>
           </button>
-        </form>
-        <button type="button" className="workspace-control workspace-delivery-trigger" onClick={openDelivery} aria-expanded={deliveryOpen} aria-haspopup="dialog">
-          <AppIcon name="jobs"/><UiText text="Deliveries"/>
+        </form></dialog>
+        <button type="button" aria-label={t("Deliveries")} className="workspace-control workspace-delivery-trigger" onClick={openDelivery} aria-expanded={deliveryOpen} aria-haspopup="dialog">
+          <AppIcon name="jobs"/><span><UiText text="Deliveries"/></span>
         </button>
       </>}
       <dialog ref={menu} className="workspace-panel workspace-menu-panel" aria-labelledby={menuTitle} onClose={() => setMenuOpen(false)}>
@@ -88,6 +96,7 @@ export function WorkspaceControls({ role }: { role: AppRole }) {
             <AppIcon name={item.icon}/><UiText text={item.label==="ASAP"?"ASAP Delivery":item.label}/>
           </Link>)}
         </nav>
+        <div className="drawer-language"><LanguageSelector/></div>
       </dialog>
       {role === "CUSTOMER" && <dialog ref={delivery} className="workspace-panel workspace-delivery-panel" aria-labelledby={deliveryTitle} onClose={() => setDeliveryOpen(false)}>
         <header><h2 id={deliveryTitle}><UiText text="Your deliveries"/></h2><button type="button" autoFocus onClick={() => delivery.current?.close()}><UiText text="Close"/></button></header>
