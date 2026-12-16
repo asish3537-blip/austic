@@ -30,3 +30,14 @@ body .asap-request summary{cursor:pointer;font-weight:700;padding:8px 0}
 #meal-deliveries,#asap-deliveries,#school-deliveries{scroll-margin-top:100px;min-width:0}
 body .asap-choices a:hover,body .asap-options a:hover,body .asap-strip:hover,body button.asap-listen:hover{border-color:#bb3e2b;background-color:#ffeade}
 @media(prefers-reduced-motion:no-preference){body :is(.asap-choices a,.asap-options a,.asap-strip,button.asap-listen){transition:transform .18s ease,border-color .18s ease}body :is(.asap-choices a,.asap-options a,.asap-strip,button.asap-listen):active{transform:scale(.97)}}
+
+body .feedback-page{max-width:600px;margin:auto;padding:24px 16px 130px;overflow-wrap:anywhere}
+.feedback-page form{display:grid;gap:18px}
+.feedback-page :is(select,textarea){display:block;width:100%;margin-top:8px;border:1px solid #829c91;border-radius:12px;background:white;color:#133f35;font:inherit;padding:10px}
+.feedback-page fieldset{border:0;margin:0;padding:0;min-width:0}
+.feedback-page fieldset div{display:flex;gap:6px;margin:8px 0}
+.feedback-page fieldset label{flex:1;position:relative}
+.feedback-page fieldset input{position:absolute;opacity:0}
+.feedback-page fieldset span{display:grid;place-items:center;min-height:44px;border:1px solid #819a90;border-radius:12px;cursor:pointer}
+.feedback-page input:checked+span{background:#104b3f;color:white}
+.feedback-page input:focus-visible+span{outline:3px solid #c43c30}
