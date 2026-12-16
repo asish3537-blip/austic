@@ -151,3 +151,27 @@ body .asap-hero{background-position:center 65%}
 .profit-report{background:#ecf7f0;padding:16px;border-radius:14px;color:#173f34;line-height:1.6}
 .profit-report.loss{background:#ffefe6;color:#8c2418}
 #profitability{scroll-margin-top:90px}
+
+html body .compact-app-row .app-brand-link{max-width:108px;margin-left:7px!important}
+html body .compact-app-row dialog.workspace-menu-panel{inset:0 0 0 auto!important;margin:0;border-radius:20px 0 0 20px!important;overflow:auto;overscroll-behavior:contain}
+html body .compact-app-row dialog.workspace-menu-panel[open]{animation:none}
+@media(prefers-reduced-motion:no-preference){@keyframes revealPaustikMenu{from{transform:translateX(100%);opacity:.4}to{transform:translateX(0);opacity:1}}html body .compact-app-row dialog.workspace-menu-panel[open]{animation:revealPaustikMenu .21s ease-out}}
+html body .workspace-menu-panel nav .drawer-deliveries{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 4px;width:100%;border:0;border-bottom:1px solid #e4e9df;background:none;color:#174c3e;font:inherit;font-weight:650;cursor:pointer}
+html body .workspace-menu-panel nav .drawer-deliveries svg{width:22px;height:22px}
+html body .mother-wordmark{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;margin:0 auto 0 5px;color:#164738;line-height:1.1;text-decoration:none;font-size:11px;font-weight:700;white-space:nowrap}
+html body .mother-wordmark img{object-fit:contain;width:82px;height:34px}
+html body .browse-app .browse-location.city-picker{display:grid;grid-template-columns:minmax(0,1fr);padding:10px 4px;gap:6px;background:none!important;border:0!important;box-shadow:none!important;border-radius:0}
+html body .city-picker #browse-location-title{font-size:18px;margin:0}
+html body .browse-app .city-picker form>div{display:flex!important;align-items:center;flex-flow:row nowrap;gap:6px;border-radius:15px;background:#fffaf0aa;border:1px solid #31594647;padding:3px}
+html body .city-picker #browse-city{min-width:0;flex:1;width:0;background:transparent;border:none;box-shadow:none;padding:8px 10px;font-size:16px;min-height:44px}
+html body .browse-app .city-picker form .button{width:auto;flex:none;background:none;color:#06533a;box-shadow:none;border:0;min-height:44px;font-size:15px;padding:8px 10px}
+html body .browse-app .city-picker small{font-size:14px;color:#344d43}
+html body .browse-app .browse-bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+body .help-simple .help-film{max-width:740px;margin:18px auto;padding:16px;border:1px solid #18513921;border-radius:20px;background:#fffaf0cd}
+body .help-film video{display:block;width:100%;aspect-ratio:16/9;border-radius:14px;margin:12px 0;background:#173f34}
+body .help-film>div{display:flex;align-items:center;flex-wrap:wrap;gap:8px;justify-content:space-between}
+body .help-film h2{font-size:20px;margin:0}
+body .help-film :is(button,select){min-height:44px;border-radius:12px;padding:8px;background:transparent;color:#104335;border:1px solid #10433538;cursor:pointer;font:inherit;font-size:14px}
+body .help-film button[aria-pressed=true]{color:#fff;background:#104335}
+body .help-film a{color:#8d231a;font-weight:700}
+@media(max-width:400px){body .editorial-home .welcome-film .welcome-body nav{grid-template-columns:1.45fr 1fr}body .editorial-home .welcome-film .welcome-body nav a{gap:3px}}

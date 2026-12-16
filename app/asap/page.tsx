@@ -13,7 +13,7 @@ export default async function AsapPage(){
  const rider=user?.role==="DELIVERY_AGENT";
  return <main className="dashboard-shell asap-hub">
    <section className="asap-hero">
-     <small>ASISH · SONALI · AND PAUSTIK</small>
+
      <h1>ASAP Delivery</h1>
      <p>From your kitchen to a nearby home or school. We also deliver Paustik meal plans, one-day meals and homemade foods.</p>
    </section>

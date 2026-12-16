@@ -7,7 +7,7 @@ import { WorkspaceControls } from "@/components/workspace-controls";
 
 import { AccountMenu } from "@/components/account-menu";
 
-import { AppNotificationLink } from "@/components/app-notification-link";
+
 
 type Account = { name: string; role: AppRole };
 
@@ -18,7 +18,7 @@ export function AccountNavigation({ name, role }: Account) {
         <WorkspaceControls role={role} />
         <div className="app-header-tools">
 
-          <AppNotificationLink />
+
           <AccountMenu name={name} role={role} />
         </div>
       </header>

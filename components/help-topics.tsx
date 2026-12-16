@@ -4,7 +4,7 @@ import Link from "next/link";
 import {MealFaq} from "@/components/meal-faq";
 import {useEffect} from "react";
 import {useUiLanguage,UiText} from "@/components/ui-language";
-import {WHATSAPP_SUPPORT_URL} from "@/lib/whatsapp-support";
+import {QuickTour} from "@/components/quick-tour";
 type Copy=[string,string,string];
 const topics:{id:string;title:Copy;steps:Copy[];href:string}[]=[
  {id:"account-setup",title:["Account & sign-in","खाता और साइन इन","ଆକାଉଣ୍ଟ ଓ ସାଇନ୍ ଇନ୍"],href:"/sign-in",steps:[
@@ -50,7 +50,8 @@ export function HelpTopics(){
    return()=>window.removeEventListener("hashchange",openTopic);
  },[]);
  const {language}=useUiLanguage(); const i=language==="hi"?1:language==="or"?2:0; const copy=(v:Copy)=>v[i];
- return <main className="help-simple"><header><div className="help-delivery-cover" aria-hidden="true"/><h1>{copy(["How can we help?","हम कैसे मदद करें?","ଆମେ କିପରି ସାହାଯ୍ୟ କରିବୁ?"])}</h1><p>{copy(["Choose a topic for quick steps.","छोटे निर्देशों के लिए विषय चुनें।","ସଂକ୍ଷିପ୍ତ ପଦକ୍ଷେପ ପାଇଁ ବିଷୟ ବାଛନ୍ତୁ।"])}</p><div className="help-quick-actions"><GuestOnly fallback={<Link className="button" href="/app"><UiText text="My account"/></Link>}><Link className="button" href="/sign-in"><UiText text="Sign in"/></Link><Link className="button button-light" href="/sign-up"><UiText text="Create your account"/></Link></GuestOnly><a href={WHATSAPP_SUPPORT_URL} target="_blank" rel="noopener noreferrer"><UiText text="Chat on WhatsApp"/> ↗</a></div></header>
+ return <main className="help-simple"><header><div className="help-delivery-cover" aria-hidden="true"/><h1>{copy(["How can we help?","हम कैसे मदद करें?","ଆମେ କିପରି ସାହାଯ୍ୟ କରିବୁ?"])}</h1><p>{copy(["Choose a topic for quick steps.","छोटे निर्देशों के लिए विषय चुनें।","ସଂକ୍ଷିପ୍ତ ପଦକ୍ଷେପ ପାଇଁ ବିଷୟ ବାଛନ୍ତୁ।"])}</p><div className="help-quick-actions"><GuestOnly fallback={<Link className="button" href="/app"><UiText text="My account"/></Link>}><Link className="button" href="/sign-in"><UiText text="Sign in"/></Link><Link className="button button-light" href="/sign-up"><UiText text="Create your account"/></Link></GuestOnly><button type="button" onClick={()=>window.dispatchEvent(new Event("paustik-open-help"))}><UiText text="Chat with Paustik Help"/></button></div></header>
+ <QuickTour/>
  <section aria-label={copy(["Help topics","सहायता विषय","ସହାୟତା ବିଷୟ"])}><MealFaq/>{topics.map(topic=><details key={topic.id} id={topic.id}><summary>{copy(topic.title)}</summary><ol>{topic.steps.map((step,n)=><li key={n}>{copy(step)}</li>)}</ol><GuestOnly fallback={<Link href={topic.href.startsWith("/join/")||topic.href==="/sign-in"?"/app":topic.href}><UiText text="Open"/> →</Link>}><Link href={topic.href}>{copy(["Open →","खोलें →","ଖୋଲନ୍ତୁ →"])}</Link></GuestOnly></details>)}</section>
  <nav className="help-secondary"><Link href="/app-demo"><UiText text="App preview"/></Link><Link href="/mother-guide"><UiText text="Start your Mother Kitchen"/></Link><GuestOnly><Link href="/admin-sign-in"><UiText text="Admin sign in"/></Link></GuestOnly></nav></main>;
 }

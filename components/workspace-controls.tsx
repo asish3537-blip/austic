@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { AppIcon } from "@/components/app-icon";
 import { CustomerOrderTime } from "@/components/customer-order-time";
+import {NotificationCenter} from "@/components/notification-center";
 import {HeaderBrand} from "@/components/header-brand";
 import { LanguageSelector, UiText, useUiLanguage } from "@/components/ui-language";
 import { activeNavigationIndex, appNavigation, type AppRole } from "@/lib/app-navigation";
@@ -68,11 +69,7 @@ export function WorkspaceControls({ role }: { role: AppRole }) {
   const active = activeNavigationIndex(role, pathname);
   return (
     <div className="workspace-controls">
-      <button type="button" aria-label={t("Menu")} className="workspace-control workspace-menu-trigger" onClick={openMenu} aria-expanded={menuOpen} aria-haspopup="dialog">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-        <span><UiText text="Menu"/></span>
-      </button>
-      <HeaderBrand compact rider={role==="DELIVERY_AGENT"}/>
+      <HeaderBrand compact mother={role==="MOTHER"} rider={role==="DELIVERY_AGENT"}/>
       {role === "CUSTOMER" && <>
         <button type="button" className="quick-search-trigger" aria-label={t("Search kitchens or meals")} aria-haspopup="dialog" onClick={()=>search.current?.showModal()}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg>
@@ -85,17 +82,21 @@ export function WorkspaceControls({ role }: { role: AppRole }) {
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg>
           </button>
         </form></dialog>
-        <button type="button" aria-label={t("Deliveries")} className="workspace-control workspace-delivery-trigger" onClick={openDelivery} aria-expanded={deliveryOpen} aria-haspopup="dialog">
-          <AppIcon name="jobs"/><span><UiText text="Deliveries"/></span>
-        </button>
       </>}
+      <button type="button" aria-label={t("Menu")} className="workspace-control workspace-menu-trigger" onClick={openMenu} aria-expanded={menuOpen} aria-haspopup="dialog">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <span><UiText text="Menu"/></span>
+      </button>
       <dialog ref={menu} className="workspace-panel workspace-menu-panel" aria-labelledby={menuTitle} onClose={() => setMenuOpen(false)}>
-        <header><h2 id={menuTitle}>{role==="DELIVERY_AGENT"?"ASAP Delivery":"Paustik"}</h2><button type="button" autoFocus onClick={() => menu.current?.close()}><UiText text="Close"/></button></header>
+        <header><h2 id={menuTitle}>{role==="DELIVERY_AGENT"?"ASAP Delivery":role==="MOTHER"?"Paustik Mother Kitchen":"Paustik"}</h2><button type="button" autoFocus onClick={() => menu.current?.close()}><UiText text="Close"/></button></header>
         <nav aria-label={t("App menu")}>
+          {role==="CUSTOMER"&&<button type="button" className="drawer-deliveries" onClick={()=>{menu.current?.close();openDelivery()}} aria-expanded={deliveryOpen} aria-haspopup="dialog"><AppIcon name="jobs"/><UiText text="Deliveries"/></button>}
+          <NotificationCenter iconOnly onNavigate={()=>menu.current?.close()}/>
           {appNavigation[role].slice(0,-1).map((item, index) => <Link key={item.href} href={item.href} aria-current={active === index ? "page" : undefined} onClick={() => menu.current?.close()}>
             <AppIcon name={item.icon}/><UiText text={item.label}/>
           </Link>)}
           {role!=="ADMIN"&&<Link href={role==="DELIVERY_AGENT"?"/delivery/dashboard#school-deliveries":"/asap"} onClick={()=>menu.current?.close()}><AppIcon name={role==="DELIVERY_AGENT"?"school":"jobs"}/>{role==="DELIVERY_AGENT"?"ScooFoo · School pickups":"ASAP Delivery"}</Link>}
+          {role!=="DELIVERY_AGENT"&&<Link href="/help" onClick={()=>menu.current?.close()}><AppIcon name="help"/><UiText text="Help & support"/></Link>}
           <Link href="/" aria-current={pathname==="/"?"page":undefined} onClick={()=>menu.current?.close()}><AppIcon name="globe"/><UiText text="Website"/></Link>
         </nav>
         <div className="drawer-language"><LanguageSelector/></div>

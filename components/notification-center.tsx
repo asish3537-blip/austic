@@ -26,7 +26,7 @@ function applicationKey(value: string) {
   return Uint8Array.from(bytes, char => char.charCodeAt(0));
 }
 type Item = { id: string; title: string; body: string; createdAt: string; readAt: string | null;entityId?:string|null;kind?:string };
-export function NotificationCenter({ full = false, settings = false, iconOnly = false }: { full?: boolean; settings?: boolean; iconOnly?:boolean }) {
+export function NotificationCenter({ full = false, settings = false, iconOnly = false, onNavigate }: { full?: boolean; settings?: boolean; iconOnly?:boolean; onNavigate?:()=>void }) {
   const {t,language}=useUiLanguage();const panelId=useId();const root=useRef<HTMLDivElement>(null);const trigger=useRef<HTMLButtonElement>(null);
   const [asOf,setAsOf]=useState<number|undefined>(undefined);
   const [view,setView]=useState<"new"|"earlier">("new");
@@ -132,6 +132,7 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
   }
   const newItems=items.filter(item=>isNewNotification(item,asOf));
   const shown=(view==="new"?newItems:items.filter(item=>!isNewNotification(item,asOf)));
+  if(onNavigate)return <Link href="/account/settings#notifications" onClick={onNavigate}><AppIcon name="bell"/><UiText text="Notifications"/>{unread>0&&<b> · {unread}</b>}</Link>;
   return <div ref={root} className={"notification-center " + (full ? "notification-full" : iconOnly?"notification-header":"")}>
     {!full && <button ref={trigger} type="button" className={iconOnly?"app-notification-link":"notification-bell"} aria-label={t("Notifications")+(unread?` · ${unread}`:"")} aria-controls={panelId} aria-expanded={open} onClick={() => setOpen(current=>!current)}><AppIcon name="bell"/>{!iconOnly&&<UiText text="Notifications"/>}{unread > 0 && <b className={iconOnly?"app-notification-badge":undefined}>{unread > 99 ? "99+" : unread}</b>}</button>}
     {open && <section id={panelId} className="notification-panel" aria-label={t("Notifications")} onClick={e=>{if(!full&&e.target instanceof Element&&e.target.closest("a"))setOpen(false);}}><div className="notification-panel-head"><strong><UiText text={"Your updates"}/><UiText text={unread > 0 ? ` · ${unread} unread` : ""}/></strong>{!full && <button type="button" aria-label={t("Close notifications")} onClick={() => {setOpen(false);trigger.current?.focus();}}>×</button>}</div>
