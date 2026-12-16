@@ -156,20 +156,25 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
       ? <p><Link href="/account/settings#delivery-address">Save a pickup address with a map pin</Link> to start.</p>
       : <details className="sf-card asap-request" open={!rows.some(row=>["OFFERED","UNCLAIMED","ACCEPTED","PICKED_UP"].includes(row.status))}>
         <summary>{t("Send a tiffin to a nearby home")}</summary>
-        <form className="workspace-form" onSubmit={send}>
-          <h3>{t("1. Pickup and drop-off")}</h3>
+        <form className="tiffin-form" onSubmit={send}>
+          <section className="tiffin-step">
+          <h3><span>1</span>{t("Pickup and drop-off")}</h3>
           <label>{t("Pickup address")}<select name="pickup" required>{data.addresses.map(a=><option key={a.id} value={a.id}>{a.label} · {a.locality}, {a.city}</option>)}</select></label>
-          <p>{t("Enter the address, share your current location at the drop-off, or paste a Google Maps pin.")}</p>
+
           <label>{t("Drop-off address or landmark")}<input name="dropoff" maxLength={240} value={dropoff} onChange={event=>setDropoff(event.target.value)} placeholder="House number, street and PIN code"/></label>
-          <label>{t("Drop-off locality and city")}<input name="area" maxLength={100} minLength={3} required value={area} onChange={event=>setArea(event.target.value)}/></label>
-          <div className="sf-actions">
-            <button className="button button-quiet" type="button" disabled={locating||busy} onClick={useLocation}>{t("Use current location")}</button>
+          <label>{t("Drop-off locality and city")}<input name="area" maxLength={100} minLength={3} required placeholder="Locality, city" value={area} onChange={event=>setArea(event.target.value)}/></label>
+          <div className="tiffin-location">
+            <button type="button" disabled={locating||busy} onClick={useLocation}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 0v4m0 16v4M0 12h4m16 0h4"/></svg>{t("Use current location")}</button>
+
             {mapPreview&&<a href={mapPreview} target="_blank" rel="noopener noreferrer">Check in Google Maps</a>}
             {location&&<button className="button button-quiet" type="button" disabled={locating||busy} onClick={()=>{setLocation(null);setLocationMessage("");}}>Remove location</button>}
           </div>
           {locationMessage&&<p role="status">{locationMessage}</p>}
-          {!location&&<label>{t("Google Maps pin link (optional)")}<input name="mapLink" type="url" maxLength={2048} placeholder="Share link or full URL for a dropped pin"/></label>}
-          <h3>{t("2. Your sealed tiffin")}</h3>
+          <small>Use GPS only if you’re at the drop-off.</small>
+          {!location&&<details className="tiffin-pin"><summary>{t("Google Maps pin link (optional)")}</summary><input aria-label={t("Google Maps pin link (optional)")} name="mapLink" type="url" maxLength={2048} placeholder="Paste a Maps link"/></details>}
+          </section>
+          <section className="tiffin-step">
+          <h3><span>2</span>{t("Your sealed tiffin")}</h3>
           <label>{t("Tiffin contents")}<input name="description" placeholder="Rice, dal and vegetables" maxLength={140} minLength={3} required/></label>
           <label>{t("Tiffin photo")}<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required/></label>
           <small>{t("Photograph just the sealed tiffin. Leave out faces and address labels.")}</small>
@@ -186,7 +191,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
               <input name="kg" type="number" inputMode="decimal" min={.001} max={5} step=".001" required/>
             </label>
           </div>
-          <h3>{t("3. Confirm the delivery fee")}</h3>
+          </section><section className="tiffin-step"><h3><span>3</span>{t("Confirm the delivery fee")}</h3>
           <fieldset className="asap-types">
             <legend>{t("When will the rider receive cash?")}</legend>
             <label><input type="radio" name="cash-timing" value="pickup" checked={cashTiming === "pickup"} onChange={()=>setCashTiming("pickup")}/>{t("Cash at pickup")}</label>
@@ -202,7 +207,8 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
               <span>{t(cashTiming === "dropoff" ? "I agree to pay the rider {amount} in cash at drop-off." : "I agree to pay the rider {amount} in cash at pickup.", {amount: incomeMoney(ASAP_INITIAL_RUPEES)})}</span>
             </label>
           </div>
-          <button className="button" disabled={busy||locating}>{t("Request tiffin pickup")}</button>
+          </section><button className="button" disabled={busy||locating}>{t("Request tiffin pickup")}</button>
+          <button className="tiffin-help" type="button" onClick={()=>window.dispatchEvent(new Event("paustik-open-help"))}>{t("Chat with Paustik Help")} →</button>
         </form>
       </details>)}
     <div aria-live="polite">{!rows.length&&<p>{t(rider?"No nearby tiffins waiting for pickup.":"No ASAP delivery requests.")}</p>}
