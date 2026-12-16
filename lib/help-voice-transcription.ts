@@ -5,16 +5,13 @@ import { getCurrentUser } from "@/lib/auth";
 import { HELP_AUDIO_FORMATS, HELP_AUDIO_MAX_BYTES, helpAudioType } from "@/lib/help-audio";
 import { rejectCrossOrigin } from "@/lib/http";
 
-export const runtime = "nodejs";
-export const maxDuration = 25;
-
 const headers = { "Cache-Control": "private, no-store" };
 
 function failure(error: string, status: number) {
   return NextResponse.json({ error }, { status, headers });
 }
 
-export async function POST(request: Request) {
+export async function transcribeHelpAudio(request: Request) {
   const originError = rejectCrossOrigin(request);
   if (originError) return originError;
 

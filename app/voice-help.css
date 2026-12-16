@@ -59,3 +59,67 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
+.landing-search .home-voice-button {
+  flex: 0 0 44px;
+  padding: 0;
+  background: transparent;
+  color: var(--pa-leaf);
+}
+.landing-search .home-voice-button:focus-visible {
+  outline: 2px solid var(--pa-leaf);
+  outline-offset: -2px;
+}
+.pausstik-assistant .pausstik-chat-panel {
+  width: min(370px, calc(100vw - 24px));
+  height: min(490px, calc(100dvh - 155px));
+  overflow: hidden;
+}
+.pausstik-assistant .pausstik-chat-panel > header {
+  min-height: 48px;
+  padding-inline: 10px;
+}
+.pausstik-assistant .pausstik-chat-messages {
+  flex: 1 1 auto;
+  min-height: 36px;
+  max-height: none;
+  align-content: start;
+  overscroll-behavior: contain;
+  padding: 8px 10px;
+}
+.pausstik-assistant .pausstik-chat-message {
+  padding: 7px 9px;
+  line-height: 1.45;
+}
+.pausstik-assistant .pausstik-chat-suggestions {
+  display: flex;
+  flex: 0 0 auto;
+  overflow: auto hidden;
+  padding: 3px 10px 5px;
+}
+.pausstik-assistant .pausstik-chat-suggestions button {
+  flex: 0 0 auto;
+}
+.pausstik-assistant .paustik-help-details {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 2px 10px;
+  max-height: 92px;
+  overflow: auto;
+  font-size: 12px;
+}
+.pausstik-assistant .paustik-help-details details {
+  padding: 0;
+  border: 0;
+}
+.pausstik-assistant .paustik-voice-note {
+  padding: 2px 10px;
+  line-height: 1.35;
+}
+.pausstik-assistant .pausstik-chat-panel form {
+  padding: 6px 10px;
+}
+.pausstik-assistant .pausstik-chat-footnote {
+  padding: 0 10px 6px;
+}

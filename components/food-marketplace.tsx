@@ -9,13 +9,13 @@ import Link from "next/link";
 import {AppIcon} from "@/components/app-icon";
 import {useRouter} from "next/navigation";
 import {CatalogDetail} from "@/components/catalog-detail";
-type Product={hasImage?:boolean;serviceable?:boolean;deliveryAvailable?:boolean;id:string;name:string;description:string|null;category:string;diet:string;price:number;unitLabel:string;stock:number;minQuantity:number;mode:string;prepMinutes:number;storage:string;shelfLifeHours:number;readyUntil?:string;published:boolean;active:boolean;updatedAt:string;ingredients:string[];allergens:string[];kitchen:string;locality:string;city:string};
+type Product={hasImage?:boolean;serviceable?:boolean;deliveryAvailable?:boolean;id:string;name:string;kitchenId?:string;description:string|null;category:string;diet:string;price:number;unitLabel:string;stock:number;minQuantity:number;mode:string;prepMinutes:number;storage:string;shelfLifeHours:number;readyUntil?:string;published:boolean;active:boolean;updatedAt:string;ingredients:string[];allergens:string[];kitchen:string;locality:string;city:string};
 type RequestRow={productId:string;id:string;quantity:number;status:string;version:number;scheduledFor:string;expiresAt:string;unitPrice:string;deliveryFee:string;history:{role:string;action:string;at:string;deliveryAt:string}[];snapshot:{directCheckout?:boolean;name:string;unit:string;ingredients?:string[];allergens?:string[];storage?:string;shelfLifeHours?:number;readyUntil?:string};product:{unitLabel:string;meal:{name:string;kitchen:{name:string}}};customer:{name:string};order:{orderNumber:string;status:string}|null};
 const money=(n:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(n);
 const at=(v:string)=><UiDate value={v}/>;
 const local=(s:string)=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Kolkata",dateStyle:"short",timeStyle:"short"}).format(new Date(s)).replace(" ","T").slice(0,16);
 function dateValue(v:FormDataEntryValue|null){return new Date(String(v)+":00+05:30").toISOString();}
-export function FoodMarketplace({role,initialSearch=""}:{role:"CUSTOMER"|"MOTHER"|"ADMIN";initialSearch?:string}){
+export function FoodMarketplace({role,initialSearch="",kitchenId}:{role:"CUSTOMER"|"MOTHER"|"ADMIN";initialSearch?:string;kitchenId?:string}){
  const {t}=useUiLanguage();
  const requestListLoaded=useRef(false);
  const [focusedCheckout,setFocusedCheckout]=useState("");
@@ -57,6 +57,7 @@ export function FoodMarketplace({role,initialSearch=""}:{role:"CUSTOMER"|"MOTHER
  const query = search.trim().toLowerCase();
  const filtersActive = Boolean(query || category !== "ALL" || listingStatus !== "ALL");
  const shown = products.filter(product => {
+  if (kitchenId && product.kitchenId !== kitchenId) return false;
   const searchable = [product.name, product.kitchen, product.locality].join(" ").toLowerCase();
   const matchesText = searchable.includes(query) || (query === "poda" && searchable.includes("podo"));
   const matchesCategory = category === "ALL" || product.category === category;

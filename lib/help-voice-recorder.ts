@@ -46,7 +46,7 @@ export function recordHelpVoice(callbacks: {
         return;
       }
       callbacks.phase("transcribing");
-      const response = await fetch("/api/assistant/transcribe", {
+      const response = await fetch("/api/assistant?task=transcribe", {
         method: "POST",
         headers: { "Content-Type": type },
         body: new Blob(chunks, { type }),

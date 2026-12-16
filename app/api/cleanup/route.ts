@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { expireOverdueOrders } from "@/lib/overdue-orders";
 import { flagLateSchoolTiffins } from "@/lib/scoofoo";
+import { sendSonaliAvailabilityAlerts } from "@/lib/sonali-availability";
 import { prisma } from "@/lib/prisma";
 import { receiveWhatsappSupportWebhook, verifyWhatsappSupportWebhook } from "@/lib/whatsapp-support-webhook";
 
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
   const actual = request.headers.get("authorization") ?? "";
   const token = "Bearer " + expected;
   if (Buffer.byteLength(actual) !== Buffer.byteLength(token) || !timingSafeEqual(Buffer.from(actual), Buffer.from(token))) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const [orders,school]=await Promise.all([expireOverdueOrders(),flagLateSchoolTiffins()]);
+  const [orders,school]=await Promise.all([expireOverdueOrders(),flagLateSchoolTiffins(),sendSonaliAvailabilityAlerts().catch(()=>console.error("Paustik availability alert check failed."))]);
   const receipts = await prisma.whatsappSupportReceipt.deleteMany({
     where: {createdAt:{lt:new Date(Date.now()-7*24*60*60*1000)}}
   });

@@ -1,3 +1,7 @@
+import { findAvailableSonaliSattu, setSonaliWatch, sonaliProductLink } from "@/lib/sonali-availability";
+import { loadCustomerKitchenDiscovery } from "@/lib/customer-kitchens";
+import { emailConfig } from "@/lib/email";
+import { transcribeHelpAudio } from "@/lib/help-voice-transcription";
 import { assistantAction } from "@/lib/assistant-actions";
 import { AdminAuthError, reserveAdminAttempt } from "@/lib/admin-authenticator";
 import { readBoundedBody, RequestTooLarge } from "@/lib/request-body";
@@ -9,6 +13,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { rejectCrossOrigin } from "@/lib/http";
 
 export const runtime = "nodejs";
+export const maxDuration = 25;
 export const dynamic = "force-dynamic";
 
 const requestSchema = z.object({
@@ -36,9 +41,59 @@ export async function GET(request:Request) {
   return NextResponse.json({ mode: provider ? "ai" : "guided", provider, links: helpLinks(role), role }, { headers: PRIVATE });
 }
 
+async function updateSattuWatch(request: Request) {
+  const user = await getCurrentUser();
+  if (user?.status !== "ACTIVE" || user.role !== "CUSTOMER" || !user.emailVerifiedAt || user.email.endsWith("@paustik.invalid")) {
+    return NextResponse.json({ error: "Sign in with a verified customer email to save an availability alert." }, { status: 403, headers: PRIVATE });
+  }
+  const raw = await readBoundedBody(request, 256).catch(() => "");
+  const enabled = raw === "subscribe";
+  if (!enabled && raw !== "cancel") return NextResponse.json({ error: "Choose an availability alert action." }, { status: 400, headers: PRIVATE });
+  if (enabled && !emailConfig()) return NextResponse.json({ error: "Availability emails are currently unavailable." }, { status: 503, headers: PRIVATE });
+  await setSonaliWatch(user.id, enabled);
+  return NextResponse.json({ subscribed: enabled }, { headers: PRIVATE });
+}
+
+async function navigateHelp(question: string, user: Awaited<ReturnType<typeof getCurrentUser>>) {
+  const sonali = /\bsonali\b/i.test(question);
+  const sattu = /\bsattu\b|ସତୁ|सत्तू/i.test(question);
+  const customer = user?.status === "ACTIVE" && user.role === "CUSTOMER" ? user : null;
+  if (!sonali || !/kitchen|sattu|ସତୁ|सत्तू/i.test(question)) return;
+  if (!customer) {
+    const href = "/browse?q=Sonali#nearby-kitchens";
+    return { reply: "Browse Sonali’s Kitchen. Sign in as a customer to check sattu and delivery availability.", links: [{ label: "Find Sonali’s Kitchen", href }], navigateTo: href, actionable: true };
+  }
+  if (sattu) {
+    try {
+      const product = await findAvailableSonaliSattu(customer.id);
+      if (product) {
+        const href = "/customer/kitchens/" + product.kitchenId;
+        return { reply: "Sonali’s Kitchen has sattu available for your delivery location.", links: [{ label: "Open Sonali’s Kitchen", href }, { label: "View sattu", href: sonaliProductLink(product.kitchenId) }], navigateTo: href, actionable: true };
+      }
+      return { reply: "Sattu from Sonali’s Kitchen is unavailable for your saved delivery location right now. Check again tomorrow or request a one-time email when it becomes available.", links: [{ label: "Browse homemade products", href: "/customer/marketplace#product-catalog" }], availabilityAlert: true, actionable: true };
+    } catch {
+      return { reply: "Paustik couldn’t check Sonali Kitchen’s stock right now. Try again shortly.", links: [{ label: "Browse homemade products", href: "/customer/marketplace#product-catalog" }], actionable: true };
+    }
+  }
+  try {
+    const discovery = await loadCustomerKitchenDiscovery(customer.id);
+    const kitchen = discovery.kitchens.find(item => /\bsonali\b/i.test(item.name));
+    if (kitchen) {
+      const href = "/customer/kitchens/" + kitchen.id;
+      return { reply: "Open Sonali’s Kitchen to see the current menu.", links: [{ label: "Open Sonali’s Kitchen", href }], navigateTo: href, actionable: true };
+    }
+  } catch {
+    return { reply: "Paustik couldn’t load local kitchens right now. Try again shortly.", actionable: true, links: [] };
+  }
+  return { reply: "Sonali’s Kitchen isn’t listed for your current delivery area. Check again tomorrow or browse nearby kitchens.", links: [{ label: "Browse nearby kitchens", href: "/customer/dashboard#customer-discover" }], actionable: true };
+}
+
 export async function POST(request: Request) {
+  const task = new URL(request.url).searchParams.get("task");
+  if (task === "transcribe") return transcribeHelpAudio(request);
   const originError = rejectCrossOrigin(request);
   if (originError) return originError;
+  if (task === "sattu-alert") return updateSattuWatch(request);
 
   const user = await getCurrentUser();
   const role: HelpRole = user?.status === "ACTIVE" ? user.role : "GUEST";
@@ -52,6 +107,8 @@ export async function POST(request: Request) {
   }
 
   const question = parsed.data.messages.at(-1)!.content;
+  const navigation = await navigateHelp(question, user);
+  if (navigation) return NextResponse.json(navigation, { headers: PRIVATE });
   const action = assistantAction(question, role, parsed.data.language);
   if (action) return NextResponse.json(action, { headers: PRIVATE });
   const fallback = guidedHelp(question, role, parsed.data.language);

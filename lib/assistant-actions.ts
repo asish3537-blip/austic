@@ -70,6 +70,18 @@ export function assistantAction(question: string, role: HelpRole, language: Lang
   const courier = /delivery (partner|account|agent)|courier|rider|become a deliver|डिलीवरी (पार्टनर|खाता)|ଡେଲିଭରି (ପାର୍ଟନର|ଆକାଉଣ୍ଟ)/i.test(topic);
   const register = /create|join|apply|new|register|sign[ -]?up|account|खाता|बनाएँ|ଆକାଉଣ୍ଟ|ତିଆରି/i.test(topic);
   const settings = /profile|settings|geotag|gps|location|map pin|pickup area|delivery area|प्रोफ़ाइल|स्थान|ପ୍ରୋଫାଇଲ୍|ଲୋକେସନ୍/i.test(topic);
+  if (/mother kitchen/i.test(topic) && /start|create|register|set up|join|become|apply/i.test(topic)) {
+    const href = role === "MOTHER" ? "/mother/dashboard" : "/join/mother";
+    return {
+      reply: "Open the Mother Kitchen setup page. New partners create an account and complete verification. After approval, finish your kitchen profile, add dishes and publish your menu from your workspace.",
+      links: [{ label: role === "MOTHER" ? "Open your Mother Kitchen" : "Start a Mother Kitchen", href }, { label: "Open the Mother Kitchen guide", href: "/mother-guide" }],
+      mode: "guided" as const, actionable: true,
+    };
+  }
+  if (/\b(open|find|show|browse)\b.*\bkitchens?\b/i.test(topic) && !courier && !/homemade/i.test(topic)) {
+    const href = role === "CUSTOMER" ? "/customer/dashboard#customer-discover" : "/browse#nearby-kitchens";
+    return { reply: "Open Mother Kitchens to see the current listings.", links: [{ label: "Browse Mother Kitchens", href }], navigateTo: href, mode: "guided" as const, actionable: true };
+  }
   let action: Action | undefined;
   const nonVeg = /non[ -]?veg|meat|chicken|मांसाहारी|ଆମିଷ/i.test(topic);
   const veg = /vegetarian|\bveg\b|plant[ -]?based|शाकाहारी|ନିରାମିଷ/i.test(topic);
@@ -83,6 +95,7 @@ export function assistantAction(question: string, role: HelpRole, language: Lang
       hi: "नीचे घर के बने उत्पाद खोलें। वहाँ फोटो, पैक का आकार, उपलब्धता और डिलीवरी विकल्प देखें।",
       or: "ତଳେ ଘରୋଇ ଖାଦ୍ୟର ତାଲିକା ଖୋଲନ୍ତୁ। ସେଠାରେ ଫଟୋ, ପ୍ୟାକ୍ ଆକାର, ଉପଲବ୍ଧତା ଓ ଡେଲିଭରି ବିକଳ୍ପ ଦେଖନ୍ତୁ।",
     }[language],
+    ...(role === "CUSTOMER" ? { navigateTo: "/customer/marketplace" + (product ? "?product=" + product : "") + "#product-catalog" } : {}),
     links: role === "CUSTOMER" ? [{ label: product ? "Open matching homemade products" : "Open homemade products", href: "/customer/marketplace" + (product ? "?product=" + product : "") + "#product-catalog" }] : role === "MOTHER" ? [{ label: "Open your Food shop", href: "/mother/marketplace" }] : [signIn],
     mode: "guided" as const, actionable: true,
   };
