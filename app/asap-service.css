@@ -291,3 +291,11 @@ body .kitchen-today .plan-glass .plan-save{grid-column:2}
 body .kitchen-today .plan-glass:has(>button:not(.plan-save)) .plan-duration{grid-column:1/-1}
 body .kitchen-today .plan-glass:has(>button:not(.plan-save)) .plan-save{grid-column:1/-1}
 }
+html body .pk-lockup{display:inline-flex!important;flex-direction:column;align-items:center;justify-content:center;gap:1px;vertical-align:middle;line-height:1;flex:none}
+html body .pk-lockup img,html body .mother-wordmark .pk-lockup img,html body #role-mother .pk-lockup img{width:90px!important;height:40px!important;display:block;object-fit:contain;border:0;background:none;border-radius:0;box-shadow:none;margin:0;padding:0}
+html body .pk-lockup>span,html body #role-mother .pk-lockup>span{display:block;color:#104f3e!important;letter-spacing:.19em;font-size:10px!important;line-height:1.1;font-weight:800;text-transform:uppercase;text-shadow:none;padding:0 0 0 .19em;margin:0}
+html body #role-mother{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:clamp(10px,4vw,22px);padding:12px 14px;min-height:80px;background:linear-gradient(110deg,#fffaf2,#eef8ef);color:#114936}
+html body #role-mother strong{max-width:155px;text-align:start;font-size:15px;line-height:1.35;color:#104638}
+html body #role-mother[aria-pressed=true]{box-shadow:inset 0 0 0 2px #217259}
+html body .mother-wordmark .pk-lockup img{height:34px!important;width:78px!important}
+html body .mother-wordmark .pk-lockup>span{font-size:9px!important}

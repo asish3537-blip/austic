@@ -1,4 +1,5 @@
 "use client";
+import {KitchenLogo} from "@/components/header-brand";
 import {AsapWordmark} from "@/components/asap-delivery-brand";
 import {Fragment,useRef,useState} from "react";
 import {AppIcon} from "@/components/app-icon";
@@ -28,12 +29,10 @@ export function AppFeatureShowcase(){
     <h3 className="discover-label"><UiText text="For customers"/></h3>
     <div className="duo-app-grid" role="group" aria-label={t("Choose a feature")}>{features.map((item,index)=><Fragment key={item.href}>
       {item.href==="/asap"&&<h3 className="discover-label">ASAP Delivery</h3>}
-      {item.href==="/mother-guide"&&<h3 className="discover-label"><UiText text="For Mother Kitchens"/></h3>}
-      <button type="button" id={item.href==="/mother-guide"?"role-mother":undefined} key={item.title} aria-pressed={selected===index} aria-controls="duo-preview-content" onClick={()=>show(index)}><span className="duo-app-icon" aria-hidden="true">{item.icon==="direction"
+      
+      <button type="button" id={item.href==="/mother-guide"?"role-mother":undefined} key={item.title} aria-pressed={selected===index} aria-controls="duo-preview-content" onClick={()=>show(index)}>{item.icon==="mother"?<><KitchenLogo/><strong><UiText text={item.title}/></strong></>:<><span className="duo-app-icon" aria-hidden="true">{item.icon==="direction"
       ? <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M3 10 21 3l-7 18-3-8Z"/></svg>
-      : item.icon==="mother"
-        ? <span className="mother-face" aria-hidden="true"/>
-        : <AppIcon name={item.icon}/>}</span><strong>{item.href==="/asap"?<AsapWordmark/>:<UiText text={item.title}/>}</strong><span className="duo-choice-arrow" aria-hidden="true">→</span></button></Fragment>)}</div>
+      : <AppIcon name={item.icon}/>}</span><strong>{item.href==="/asap"?<AsapWordmark/>:<UiText text={item.title}/>}</strong></>}<span className="duo-choice-arrow" aria-hidden="true">→</span></button></Fragment>)}</div>
    </div><div className="duo-fold" aria-hidden="true"/>
    <div className="duo-detail-screen" id="duo-preview-content" ref={detailScreen}><header><button type="button" className="duo-home-control" onClick={()=>show(null)} aria-label={t("Preview home")}><span aria-hidden="true">⌂</span><UiText text="Home"/></button><span><UiText text="Discover Paustik"/></span><span className="duo-screen-dot" aria-hidden="true"/></header>
     <div className="duo-preview-transition" key={selected??"home"} aria-live="polite" aria-atomic="true">
@@ -55,7 +54,7 @@ export function AppFeatureShowcase(){
      )}
      {feature?.href==="/asap"&&<Link href="/delivery-guide#local-delivery"><UiText text="How local delivery works"/> →</Link>}
      {feature?.href==="/asap"&&<Link href="/delivery-guide"><UiText text="View ASAP Delivery jobs"/> →</Link>}
-     <h3>{feature?.href==="/asap"?<AsapWordmark/>:<UiText text={feature?.title??"Find your next meal"}/>}</h3><p><UiText text={feature?.body??"Choose your kitchen."}/></p><Link className="button" href={feature?.href??"/browse"}><UiText text={feature?.action??"Open in Paustik"}/><span aria-hidden="true">→</span></Link><small><UiText text="Preview only. Continue in the app to see current availability."/></small>
+     <h3>{feature?.href==="/asap"?<AsapWordmark/>:feature?.icon==="mother"?<KitchenLogo/>:<UiText text={feature?.title??"Find your next meal"}/>}</h3><p><UiText text={feature?.body??"Choose your kitchen."}/></p><Link className="button" href={feature?.href??"/browse"}><UiText text={feature?.action??"Open in Paustik"}/><span aria-hidden="true">→</span></Link><small><UiText text="Preview only. Continue in the app to see current availability."/></small>
 
     </div><div className="duo-home-indicator" aria-hidden="true"/>
    </div>
