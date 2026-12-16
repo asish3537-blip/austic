@@ -13,7 +13,6 @@ import { getCurrentUser } from "@/lib/auth";
 import { rejectCrossOrigin } from "@/lib/http";
 
 export const runtime = "nodejs";
-export const maxDuration = 25;
 export const dynamic = "force-dynamic";
 
 const requestSchema = z.object({
