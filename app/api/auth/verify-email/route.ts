@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { queueCustomerWelcome } from "@/lib/customer-email-journey";
+import { sendPendingOrderEmails } from "@/lib/order-email";
 import { prisma } from "@/lib/prisma";
 import { isLocalAuthMode } from "@/lib/local-auth-mode";
 
@@ -28,10 +30,12 @@ export async function GET(request: Request) {
       if (!verification || verification.usedAt || verification.expiresAt <= now) return false;
       const consumed = await tx.emailVerificationToken.updateMany({ where: { id: verification.id, usedAt: null, expiresAt: { gt: now } }, data: { usedAt: now } });
       if (consumed.count !== 1) return false;
-      await tx.user.update({ where: { id: verification.userId }, data: { emailVerifiedAt: now } });
+      await queueCustomerWelcome(tx, verification.userId);
+      await tx.user.updateMany({ where: { id: verification.userId, emailVerifiedAt: null }, data: { emailVerifiedAt: now } });
       await tx.user.updateMany({ where: { id: verification.userId, role: "ADMIN", status: "PENDING" }, data: { status: "ACTIVE" } });
-      return true;
+      return verification.userId;
     });
+    if (outcome) after(() => sendPendingOrderEmails([outcome]));
     return NextResponse.redirect(new URL(outcome ? "/verify-email?state=verified" : "/verify-email?state=invalid", request.url));
   } catch {
     return NextResponse.redirect(new URL("/verify-email?state=invalid", request.url));

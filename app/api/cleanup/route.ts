@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { expireOverdueOrders } from "@/lib/overdue-orders";
 import { flagLateSchoolTiffins } from "@/lib/scoofoo";
+import { sendPendingOrderEmails } from "@/lib/order-email";
 import { sendSonaliAvailabilityAlerts } from "@/lib/sonali-availability";
 import { prisma } from "@/lib/prisma";
 import { receiveWhatsappSupportWebhook, verifyWhatsappSupportWebhook } from "@/lib/whatsapp-support-webhook";
@@ -24,7 +25,8 @@ export async function GET(request: Request) {
   const token = "Bearer " + expected;
   if (Buffer.byteLength(actual) !== Buffer.byteLength(token) || !timingSafeEqual(Buffer.from(actual), Buffer.from(token))) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (new URL(request.url).searchParams.get("handler") === "sattu-alerts") {
-    await sendSonaliAvailabilityAlerts();
+    const outcomes = await Promise.allSettled([sendSonaliAvailabilityAlerts(), sendPendingOrderEmails()]);
+    if (outcomes.some(result => result.status === "rejected")) console.error("Paustik scheduled email check was incomplete.");
     return NextResponse.json({ checked: true });
   }
   const [orders,school]=await Promise.all([expireOverdueOrders(),flagLateSchoolTiffins()]);

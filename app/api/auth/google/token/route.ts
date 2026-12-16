@@ -1,9 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { OAuth2Client } from "google-auth-library";
 import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
+import { queueCustomerWelcome, welcomeEmailNotification } from "@/lib/customer-email-journey";
+import { sendPendingOrderEmails } from "@/lib/order-email";
 import { prisma } from "@/lib/prisma";
 import { createSession, roleHome } from "@/lib/auth";
 import { AdminAuthError, reserveAdminAttempt } from "@/lib/admin-authenticator";
@@ -33,15 +35,23 @@ export async function POST(request: Request) {
       const existing = await prisma.user.findUnique({ where: { email } });
       if (existing) {
         if (existing.role === "ADMIN" || existing.googleSubject || !googleCanLinkEmail(email, payload.hd)) return NextResponse.json({ error: "Use your existing email sign-in for this account." }, { status: 403 });
-        const linked = await prisma.user.updateMany({ where: { id: existing.id, googleSubject: null, role: { not: "ADMIN" }, status: { notIn: ["SUSPENDED", "REJECTED"] } }, data: { googleSubject: payload.sub, emailVerifiedAt: new Date() } });
+        const linked = await prisma.$transaction(async tx => {
+          const result = await tx.user.updateMany({ where: { id: existing.id, googleSubject: null, role: { not: "ADMIN" }, status: { notIn: ["SUSPENDED", "REJECTED"] } }, data: { googleSubject: payload.sub } });
+          if (result.count) {
+            await queueCustomerWelcome(tx, existing.id);
+            await tx.user.updateMany({ where: { id: existing.id, emailVerifiedAt: null }, data: { emailVerifiedAt: new Date() } });
+          }
+          return result;
+        });
         if (linked.count !== 1) return NextResponse.json({ error: "Use email sign-in for this account." }, { status: 403 });
         user = await prisma.user.findUniqueOrThrow({ where: { id: existing.id } });
       } else {
-        user = await prisma.user.create({ data: { email, name: payload.name?.slice(0, 100) || email.split("@")[0], googleSubject: payload.sub, passwordHash: await bcrypt.hash(randomBytes(32).toString("base64url"), 12), role: "CUSTOMER", status: "ACTIVE", emailVerifiedAt: new Date(), customerProfile: { create: {} } } });
+        user = await prisma.user.create({ data: { email, name: payload.name?.slice(0, 100) || email.split("@")[0], googleSubject: payload.sub, passwordHash: await bcrypt.hash(randomBytes(32).toString("base64url"), 12), role: "CUSTOMER", status: "ACTIVE", emailVerifiedAt: new Date(), customerProfile: { create: {} }, notifications: { create: welcomeEmailNotification() } } });
       }
     }
     if (user.role === "ADMIN" || ["SUSPENDED", "REJECTED"].includes(user.status)) return NextResponse.json({ error: "This account is unavailable. Contact support." }, { status: 403 });
     await createSession(user.id);
+    after(() => sendPendingOrderEmails([user.id]));
     return NextResponse.json({ destination: roleHome(user) }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof AdminAuthError) return NextResponse.json({ error: error.message }, { status: error.status });

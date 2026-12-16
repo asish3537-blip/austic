@@ -7,6 +7,7 @@ import { phoneLookupCandidates } from "@/lib/phone-number";
 import { isEmailConfigured, makeAuthLink, sendAuthEmail } from "@/lib/email";
 import { rejectCrossOrigin } from "@/lib/http";
 import { AdminAuthError, reserveAdminAttempt } from "@/lib/admin-authenticator";
+import { orderEmailConsent, offersEmailConsent } from "@/lib/customer-email-kinds";
 import { registrationSchema } from "@/lib/auth-validation";
 import { isLocalAuthMode } from "@/lib/local-auth-mode";
 import { clearDemoOtpCookie, isDemoAuthEnabled, verifyDemoOtp } from "@/lib/demo-auth";
@@ -154,6 +155,10 @@ export async function POST(request: Request) {
       });
       if (input.role === "CUSTOMER") {
         await tx.customerProfile.create({ data: { userId: created.id } });
+        const consents = [input.orderEmails ? orderEmailConsent : null, input.offerEmails ? offersEmailConsent : null].filter(kind => kind !== null);
+        if (consents.length) await tx.notification.createMany({
+          data: consents.map(kind => ({ userId: created.id, kind, title: "Email preference enabled", body: "The customer chose this email preference at signup.", emailPending: false, readAt: new Date() })),
+        });
       } else if (input.role === "MOTHER") {
         const mother = await tx.motherProfile.create({
           data: { userId: created.id, cuisine: input.cuisine!, verificationStatus: "PENDING" },

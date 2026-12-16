@@ -229,6 +229,7 @@ export function SignUpForm({ initialRole = "CUSTOMER", channels = [], asap = fal
       {usePhoneCode && <p className="form-note"><UiText text={role === "CUSTOMER" ? "Verify your mobile number once to create your account and sign in. Your email and delivery address help complete your order profile." : "Confirm your email after verifying your mobile number. Mother Kitchen and delivery accounts wait for Paustik approval."}/></p>}
       {role !== "CUSTOMER" && <p className="form-note"><UiText text={"Your application will be reviewed after email confirmation."}/></p>}
       <p className="form-note"><Link href="/privacy" target="_blank" rel="noopener noreferrer"><UiText text="Privacy notice"/> ↗</Link></p>
+      {role==="CUSTOMER"&&<fieldset className="field full"><legend><UiText text="Email preferences"/></legend><label><input type="checkbox" name="orderEmails"/> <UiText text="Email me purchase and delivery updates"/></label><label><input type="checkbox" name="offerEmails"/> <UiText text="Email me Paustik offers"/></label></fieldset>}
       <button className="button form-submit" type="submit" disabled={busy || (usePhoneCode && (!codeSent || code.length !== 6))}>{busy ? "Creating account…" : <UiText text="Create account"/>}<span aria-hidden="true">→</span></button>
     </form>}
     <p className="form-footer"><UiText text={"Already registered?"}/>{" "}<Link className="text-link" href={asap ? "/sign-in?asap=1" : "/sign-in"}><UiText text="Sign in"/></Link></p>

@@ -16,6 +16,8 @@ export const registrationSchema = z.object({
   channel: z.enum(["sms", "whatsapp"]).default("sms"),
   password: passwordSchema.optional(),
   role: z.enum(["CUSTOMER", "MOTHER", "DELIVERY_AGENT"]),
+  orderEmails: z.literal("on").optional(),
+  offerEmails: z.literal("on").optional(),
   addressLine1: z.string().trim().min(3).max(160),
   locality: z.string().trim().min(2).max(100),
   city: z.string().trim().min(2).max(100),
