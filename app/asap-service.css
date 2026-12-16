@@ -336,3 +336,8 @@ body .partner-payout a{display:inline-block}
 body .partner-payout :is(p,h3,dl,ul){margin:6px 0;padding:0}
 body .partner-payout :is(dl>div,li){display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-block:4px}
 body .partner-payout dd{margin:0;font-weight:700}
+
+html body .role-app-shell.role-app-shell :is(.dashboard-card.mother-menu-editor,form.workspace-form,form.market-editor,.market-editor form,.sf-workspace form,.dashboard-card.saved-meal-scheduler,.income-calculator){--frost:transparent;background:none!important;background-image:none!important;box-shadow:none!important;backdrop-filter:none!important;border:0!important}
+html body .role-app-shell .dashboard-card.saved-meal-scheduler{min-height:0!important;height:auto;padding:0!important;margin:4px 0 8px}
+body .saved-meal-scheduler>summary{padding-block:10px;min-height:44px;box-sizing:border-box;color:#0a493c}
+@media(max-width:540px){body:has(.mother-wordmark):has(#product-catalog) .pausstik-assistant-launcher[aria-expanded=false]{display:none!important}}
