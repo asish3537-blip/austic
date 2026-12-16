@@ -175,3 +175,16 @@ body .help-film :is(button,select){min-height:44px;border-radius:12px;padding:8p
 body .help-film button[aria-pressed=true]{color:#fff;background:#104335}
 body .help-film a{color:#8d231a;font-weight:700}
 @media(max-width:400px){body .editorial-home .welcome-film .welcome-body nav{grid-template-columns:1.45fr 1fr}body .editorial-home .welcome-film .welcome-body nav a{gap:3px}}
+
+body :is(label,form,div):has(>input.has-search-voice){position:relative}
+html body input.has-search-voice{padding-inline-end:46px!important}
+html body button.voice-field-trigger,html body .workspace-search button.voice-field-trigger,html body .browse-app .city-picker button.voice-field-trigger{
+ display:inline-flex!important;position:absolute!important;align-items:center;justify-content:center;z-index:3;
+ width:42px!important;height:42px!important;min-height:42px!important;min-width:42px!important;margin:0!important;padding:0!important;cursor:pointer;
+ background:transparent!important;border:0!important;box-shadow:none!important;color:#135444!important;transform:none!important;right:auto!important;bottom:auto!important
+}
+html body button.voice-field-trigger:hover{color:#af2626!important}
+html body .voice-review{position:fixed;inset:0;margin:auto;width:min(92vw,400px);border:1px solid white;border-radius:24px;padding:22px;color:#163b32;background:linear-gradient(125deg,#fff8ed,#eaf8f2);box-shadow:0 14px 56px #15292142}
+.voice-review::backdrop{background:#0c292280;backdrop-filter:blur(6px)}
+.voice-review button{background:#0b5040;color:white;border:0;border-radius:12px;padding:10px 14px;min-height:44px;font:inherit;cursor:pointer}
+.voice-review button:last-child{color:#8c201e;background:none}

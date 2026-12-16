@@ -1,3 +1,4 @@
+import {SearchVoice} from "@/components/search-voice";
 import { getCurrentUser } from "@/lib/auth";
 import { SignedInWebsite } from "@/components/account-navigation";
 import "./scoofoo.css";
@@ -111,7 +112,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             {children}
           </>
         )}
-        <PausstikAssistant />
+        <SearchVoice/><PausstikAssistant />
         </SessionView>
         </LanguageProvider>
       </body>

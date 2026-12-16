@@ -9,7 +9,7 @@ import {AsapWordmark} from "@/components/asap-delivery-brand";
 import {HeroFoodVideo} from "@/components/hero-food-video";
 import {SupportLinks} from "@/components/support-links";
 import {MealShortcuts} from "@/components/meal-shortcuts";
-import { HomeVoiceButton } from "@/components/home-voice-button";
+
 import {UiText} from "@/components/ui-language";
 
 export async function EditorialHome(){
@@ -33,7 +33,7 @@ export async function EditorialHome(){
      <form role="search" action={customer?"/customer/dashboard#customer-discover":"/browse#nearby-kitchens"} className="landing-search">
        <label><span className="visually-hidden"><UiText text="Search kitchens or meals"/></span>
          <input type="search" name="q" placeholder="Dalma, paneer…" maxLength={100}/></label>
-       <HomeVoiceButton/>
+
        <button type="submit"><UiText text="Search"/></button>
      </form>
      <MealShortcuts customer={customer}/>
