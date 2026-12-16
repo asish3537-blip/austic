@@ -35,6 +35,9 @@
       ]
     }
   ],
+  "crons": [
+    { "path": "/api/cleanup?handler=sattu-alerts", "schedule": "30 4 * * *" }
+  ],
   "schedules": {
     "overdue-orders": {
       "schedule": "*/15 * * * *",
