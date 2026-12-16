@@ -33,7 +33,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
         : <p className="form-note" role="status">WhatsApp test delivery is waiting for its Meta sender.</p>)}
       {(emailEnabled || googleEnabled) && <EasySignIn googleEnabled={googleEnabled} emailEnabled={emailEnabled} kitchen={kitchen} asap={asap} emailFirst />}
       {hasQuickSignIn ? (
-        <details><summary><UiText text="Use email and password" /></summary><PasswordSignInForm kitchen={kitchen} asap={asap} /></details>
+        <details open><summary><UiText text="Use email and password" /></summary><PasswordSignInForm kitchen={kitchen} asap={asap} /></details>
       ) : <PasswordSignInForm kitchen={kitchen} asap={asap} />}
     </AuthPanel>
   );

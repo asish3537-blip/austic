@@ -2,6 +2,7 @@
 
 import { UiText } from "@/components/ui-language";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { EasySignIn } from "./easy-sign-in";
 import { afterSignIn } from "@/lib/kitchen-handoff";
 import Link from "next/link";
 
@@ -161,7 +162,7 @@ export function SignUpForm({ initialRole = "CUSTOMER", channels = [], asap = fal
   const [usePhoneCode, setUsePhoneCode] = useState(channels.length > 0);
   const [codeSent, setCodeSent] = useState(false);
   const [code, setCode] = useState("");
-  const [success, setSuccess] = useState<{ message: string; email: string; emailSent: boolean; verificationUrl?: string } | null>(null);
+  const [success, setSuccess] = useState<{ message: string; email: string; emailSent: boolean; inlineCode: boolean; verificationUrl?: string } | null>(null);
 
   async function requestSignupCode() {
     setSending(true); setError(""); setCode(""); setCodeSent(false);
@@ -190,7 +191,7 @@ export function SignUpForm({ initialRole = "CUSTOMER", channels = [], asap = fal
         payload.channel = channel;
         payload.otp = code;
       }
-      const response = await fetch("/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, role }) });
+      const response = await fetch("/api/auth/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...payload, role, verificationMode: "code" }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not create your account.");
       if (result.destination) {
@@ -200,7 +201,7 @@ export function SignUpForm({ initialRole = "CUSTOMER", channels = [], asap = fal
       setSuccess({
         message: result.message || "Your account is saved. Confirm your email, then sign in.",
         email: String(result.email || data.get("email") || ""),
-        emailSent: Boolean(result.emailSent),
+        emailSent: Boolean(result.emailSent), inlineCode: result.verificationMode === "code",
         verificationUrl: result.verificationUrl,
       });
       form.reset();
@@ -209,14 +210,16 @@ export function SignUpForm({ initialRole = "CUSTOMER", channels = [], asap = fal
     } finally { setBusy(false); }
   }
   useSmsOtpAutofill(codeSent && channel === "sms", setCode);
+  if (success?.inlineCode) return <EasySignIn registration googleEnabled={false} emailEnabled asap={asap} signup={success} />;
   return <>
     <span className="eyebrow"><UiText text={"Join the neighbourhood table"}/></span><h2><UiText text={role==="MOTHER"?"Create a Mother account":role==="DELIVERY_AGENT"?"Become a Delivery Partner":"Create your account"}/></h2>
     {error && <Alert><UiText text={error}/></Alert>}
+    {error && <Link href={asap ? "/sign-in?asap=1" : "/sign-in"}>Already registered? Sign in with an email code</Link>}
     {success && <><Alert success><UiText text={success.message}/>{success.verificationUrl && <><br /><Link href={success.verificationUrl}><UiText text={"Verify this development email"}/></Link></>}</Alert>{!success.verificationUrl && <><p className="form-note"><UiText text={"Check your inbox and spam folder at"}/>{" "}<strong>{success.email}</strong><UiText text={". If no email arrives, request another link below."}/></p><ResendVerificationForm initialEmail={success.email} /></>}<p className="form-footer"><UiText text={"After confirming your email,"}/>{" "}<Link className="text-link" href={asap ? "/sign-in?asap=1" : "/sign-in"}><UiText text={"sign in with your password"}/></Link></p></>}
     {!success && channels.length > 0 && <button type="button" className="plain-button" disabled={sending || busy} onClick={() => { setUsePhoneCode(!usePhoneCode); setCodeSent(false); setCode(""); setError(""); }}><UiText text={usePhoneCode ? "Use email and password" : "Use a mobile code"}/></button>}{!success && <form method="post" onSubmit={submit}>
       <div className="form-grid" style={{ marginTop: 16 }}>
         <div className="field"><label htmlFor="signup-name"><UiText text="Full name"/></label><input id="signup-name" name="name" autoComplete="name" required minLength={2} maxLength={100} /></div>
-        <div className="field"><label htmlFor="signup-phone"><UiText text={"Phone number"}/></label><input id="signup-phone" name="phone" type="tel" autoComplete="tel" value={signupPhone} disabled={sending || busy} onChange={(event) => { setSignupPhone(event.target.value); setCodeSent(false); setCode(""); }} required minLength={7} maxLength={24} /><small><UiText text={"Use this number to sign in later."}/></small></div>
+        <div className="field"><label htmlFor="signup-phone"><UiText text={"Phone number"}/></label><input id="signup-phone" name="phone" type="tel" autoComplete="tel" value={signupPhone} disabled={sending || busy} onChange={(event) => { setSignupPhone(event.target.value); setCodeSent(false); setCode(""); }} required minLength={7} maxLength={24} /><small><UiText text={usePhoneCode ? "Use this number to sign in later." : "For deliveries. Sign in with your email."}/></small></div>
         <div className="field"><label htmlFor="signup-email"><UiText text={"Email"}/></label><input id="signup-email" name="email" type="email" autoComplete="email" required maxLength={254} /></div>
         {usePhoneCode ? <div className="field full"><span><UiText text="Verify this mobile number"/></span>{channels.length > 1 && <VerificationChannelPicker value={channel} onChange={(next) => { setChannel(next); setCodeSent(false); setCode(""); }} idPrefix="signup" channels={channels} disabled={sending || busy}/>}<div className="phone-otp-row"><button className="otp-request-button" type="button" onClick={() => void requestSignupCode()} disabled={sending || signupPhone.trim().length < 7}>{sending ? <UiText text="Sending…"/> : codeSent ? <UiText text="Send again"/> : <UiText text="Send code"/>}</button>{codeSent && <input aria-label="6-digit mobile verification code" name="otp" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} required />}</div><small>{channel === "whatsapp" ? <UiText text={"A WhatsApp code will be sent. Enter it here to verify your mobile number."}/> : <UiText text={"An SMS code will be sent. Enter it here to verify your mobile number."}/>}</small></div> : <div className="field"><label htmlFor="signup-password"><UiText text="Password"/></label><input id="signup-password" name="password" type="password" autoComplete="new-password" required minLength={8} maxLength={72} aria-describedby="signup-password-help" /><small id="signup-password-help"><UiText text={"8+ characters with uppercase, lowercase and a number."}/></small></div>}
         {role === "MOTHER" && <><div className="field"><label htmlFor="signup-kitchen"><UiText text={"Kitchen name"}/></label><input id="signup-kitchen" name="kitchenName" required minLength={2} maxLength={120} /></div><div className="field"><label htmlFor="signup-cuisine"><UiText text={"Cooking specialties"}/></label><input id="signup-cuisine" name="cuisine" placeholder="e.g. Odia home cooking, vegetarian thalis" required minLength={2} maxLength={80} /></div><div className="field"><label htmlFor="signup-capacity"><UiText text={"Meals you can prepare per day"}/></label><input id="signup-capacity" name="capacityPerDay" type="number" min={1} max={300} required /></div><div className="field"><label htmlFor="signup-days"><UiText text={"Available lunch days"}/></label><input id="signup-days" name="availableDays" placeholder="Monday, Tuesday, Wednesday" required minLength={2} maxLength={120} /><small><UiText text={"Separate days with commas."}/></small></div><div className="field full"><label htmlFor="signup-lunch-window"><UiText text={"Lunch service window"}/></label><input id="signup-lunch-window" name="lunchWindow" placeholder="11:30 AM to 2:00 PM" required minLength={3} maxLength={80} /></div></>}

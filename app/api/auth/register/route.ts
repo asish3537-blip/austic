@@ -1,10 +1,11 @@
+import { emailLoginHash, newEmailCode } from "@/lib/easy-sign-in";
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { checkPhoneOtp, normalizePhoneNumber } from "@/lib/phone-otp";
 import { phoneLookupCandidates } from "@/lib/phone-number";
-import { isEmailConfigured, makeAuthLink, sendAuthEmail } from "@/lib/email";
+import { emailConfig, sendLoginCode, isEmailConfigured, makeAuthLink, sendAuthEmail } from "@/lib/email";
 import { rejectCrossOrigin } from "@/lib/http";
 import { AdminAuthError, reserveAdminAttempt } from "@/lib/admin-authenticator";
 import { orderEmailConsent, offersEmailConsent } from "@/lib/customer-email-kinds";
@@ -48,7 +49,8 @@ export async function POST(request: Request) {
   if (!phone) return NextResponse.json({ error: "Enter a valid phone number with your country code. Indian numbers can use 10 digits or +91." }, { status: 400 });
   const candidates = phoneLookupCandidates(input.phone, phone);
   const email = input.email.toLowerCase();
-  const verificationToken = demoAuth || phoneCustomerSignup ? null : randomBytes(32).toString("base64url");
+  const signupCode = emailSignup && input.role === "CUSTOMER" && (body as { verificationMode?: string }).verificationMode === "code" && emailConfig() ? newEmailCode() : null;
+  const verificationToken = signupCode || demoAuth || phoneCustomerSignup ? null : randomBytes(32).toString("base64url");
 
   if (localAuth) {
     try {
@@ -183,6 +185,12 @@ export async function POST(request: Request) {
           data: { userId: created.id, vehicleType: input.vehicleType!, verificationStatus: "PENDING" },
         });
       }
+      if (signupCode) {
+        await tx.emailLoginCode.create({ data: {
+          userId: created.id, tokenHash: emailLoginHash(email, signupCode),
+          expiresAt: new Date(Date.now() + 10 * 60_000),
+        } });
+      }
       if (!demoAuth && verificationToken) {
         await tx.emailVerificationToken.create({
           data: { userId: created.id, tokenHash: createHash("sha256").update(verificationToken).digest("hex"), expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) },
@@ -210,6 +218,13 @@ export async function POST(request: Request) {
         status: user.status,
         destination: roleHome({ role: user.role, status: user.status }),
         message: "Your account is ready. You can sign in with your verified mobile number.",
+      }, { status: 201, headers: { "Cache-Control": "no-store" } });
+    }
+    if (signupCode) {
+      const emailSent = await sendLoginCode(email, signupCode);
+      return NextResponse.json({
+        created: true, status: user.status, email, emailSent, verificationMode: "code",
+        message: emailSent ? "Enter the six-digit code from your email to verify your account and sign in. It expires in 10 minutes." : "Account saved. We couldn't send the code. Request a new one below.",
       }, { status: 201, headers: { "Cache-Control": "no-store" } });
     }
     const emailSent = verificationToken ? await sendAuthEmail(email, "verify", verificationToken, new URL(request.url).origin) : false;

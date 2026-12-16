@@ -34,7 +34,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "The email or password is incorrect, or this account is unavailable." }, { status: 401 });
     }
     if (!user.emailVerifiedAt) {
-      return NextResponse.json({ error: "Verify the email address on your account before signing in. Request a fresh link from phone sign-in." }, { status: 403 });
+      return NextResponse.json({ error: "Verify your email first. Use “Email me a code” on the sign-in screen to verify and sign in." }, { status: 403 });
     }
 
     await prisma.$transaction([
