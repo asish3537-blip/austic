@@ -45,8 +45,8 @@ export async function lockWallet(tx: import("@/app/generated/prisma/client").Pri
 
 export async function walletBalance(tx: import("@/app/generated/prisma/client").Prisma.TransactionClient, userId: string) {
   const [credits, debits] = await Promise.all([
-    tx.walletLedgerEntry.aggregate({ where: { userId, direction: "CREDIT" }, _sum: { amount: true } }),
-    tx.walletLedgerEntry.aggregate({ where: { userId, direction: "DEBIT" }, _sum: { amount: true } }),
+    tx.walletLedgerEntry.aggregate({ where: { userId, direction: "CREDIT", NOT: { reference: { startsWith: "positive-pay:test:" } } }, _sum: { amount: true } }),
+    tx.walletLedgerEntry.aggregate({ where: { userId, direction: "DEBIT", NOT: { reference: { startsWith: "positive-pay:test:" } } }, _sum: { amount: true } }),
   ]);
   return Math.max(0, Number(credits._sum.amount ?? 0) - Number(debits._sum.amount ?? 0));
 }

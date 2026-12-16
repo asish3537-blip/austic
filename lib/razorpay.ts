@@ -1,3 +1,4 @@
+import {awardTestPoints} from "@/lib/positive-pay-points";
 import {razorpayMode,razorpayOrderReference} from "@/lib/razorpay-order-reference";
 import { scheduleEntityPush } from "@/lib/web-push";
 export { validRazorpaySignature } from "@/lib/razorpay-signature";
@@ -37,6 +38,7 @@ export async function recordRazorpayReceipt(providerOrderId: string, paymentId: 
     await tx.payment.update({ where: { id: row.id }, data: { provider: "razorpay", providerPaymentId: paymentId, status: "CAPTURED", capturedAt: new Date() } });
     const closed = ["CANCELLED", "FAILED"].includes(current.order.status);
     await tx.order.update({ where: { id: row.orderId }, data: { paymentStatus: "CAPTURED" } });
+    await awardTestPoints(tx,row.orderId);
     await tx.paymentLedgerEntry.create({ data: { paymentId: row.id, orderId: row.orderId, category: "CUSTOMER_CHARGE", amount: row.amount, currency: "INR", reference: "razorpay:" + paymentId, metadata: { providerOrderId, paymentMode:mode, refundReviewRequired: closed } } });
     await tx.orderEvent.create({ data: { orderId: row.orderId, status: current.order.status, detail: closed ? "Razorpay receipt confirmed after order closure. Operations must review a refund." : "Razorpay confirmed the captured payment." } });
     await tx.notification.create({ data: { userId: current.order.customerId, kind: "PAYMENT", entityId: row.orderId, title: closed ? "Payment needs review" : "Payment received", body: closed ? "Payment arrived after this order closed. Contact Paustik for a refund review." : "Payment received for " + current.order.orderNumber + "." } });

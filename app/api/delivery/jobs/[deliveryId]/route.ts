@@ -1,3 +1,4 @@
+import { awardTestPoints } from "@/lib/positive-pay-points";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
@@ -74,6 +75,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ deliv
         await tx.orderEvent.create({ data: { orderId: delivery.orderId, actorUserId: user.id, status: x.status, detail: detail + (x.status === "DELIVERED" && indiaMinutes(now) >= 1260 ? " Late handover after 21:00 IST." : "") } });
         await tx.notification.create({ data: { userId: delivery.order.customerId, title: x.status === "DELIVERED" ? "Your order has arrived" : "Delivery update", body: delivery.order.orderNumber + " · " + x.status.toLowerCase().replaceAll("_", " "), kind: "DELIVERY", entityId: delivery.orderId } });
         if (x.status === "DELIVERED") await tx.deliveryAgentProfile.update({ where: { id: agent.id }, data: { completedDeliveries: { increment: 1 } } });
+        if (x.status === "DELIVERED") await awardTestPoints(tx,delivery.orderId);
         if (x.status === "DELIVERED") await tx.bulkDeliveryRequest.updateMany({ where: { orderId: delivery.orderId, status: "DISPATCHED" }, data: { status: "DELIVERED", version: { increment: 1 } } });
       }
       return { updated: true, status: x.status, orderId: delivery.orderId };

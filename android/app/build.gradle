@@ -12,6 +12,7 @@ android {
         versionCode 21
         versionName '2.0.4'
         buildConfigField 'boolean', 'RIDER_ONLY', 'false'
+        buildConfigField 'boolean', 'POSITIVE_PAY_TEST_UI', 'false'
     }
     signingConfigs {
         release {
@@ -37,6 +38,25 @@ android {
             applicationIdSuffix '.debug'
             versionNameSuffix '-fullscreen'
             buildConfigField 'String', 'API_BASE_URL', '"https://paustik.in"'
+        }
+        // Only available using a separate HTTPS origin and distinct package.
+        // Never use paustik.in for the isolated Positive Pay test build.
+        def testOrigin = System.getenv('PAUSTIK_POSITIVE_PAY_TEST_ORIGIN')
+        if (testOrigin) {
+            def u = new URI(testOrigin)
+            if (u.scheme != 'https' || !u.host || u.userInfo || u.query || u.fragment ||
+                    (u.path && u.path != '/') || u.host.toLowerCase().endsWith('paustik.in')) {
+                throw new GradleException('Positive Pay test requires an isolated HTTPS origin.')
+            }
+            positivePayTest {
+                initWith debug
+                applicationIdSuffix '.positivepay.test'
+                versionNameSuffix '-positivepay-test'
+                matchingFallbacks = ['debug']
+                buildConfigField 'boolean', 'POSITIVE_PAY_TEST_UI', 'true'
+                buildConfigField 'String', 'API_BASE_URL', '"' + testOrigin.replaceAll('/$', '') + '"'
+                manifestPlaceholders = [appLabel: 'Paustik Positive Pay Test']
+            }
         }
         riderTest {
             initWith debug

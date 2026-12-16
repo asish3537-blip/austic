@@ -51,7 +51,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   private LinearLayout body;
   private TextView notice;
   private boolean busy, practiceMode;
-  private boolean paymentPilot, paymentInProgress;
+  private boolean paymentPilot, paymentPositivePay, paymentInProgress;
   private String screen = "home", city = "Bhubaneswar", language = "en", paymentOrder = "";
   private JSONObject translations = new JSONObject();
   private final Map<String, Typeface> fonts = new HashMap<>();
@@ -78,6 +78,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     language = getPreferences(0).getString("language", "en");
     paymentOrder = getPreferences(0).getString("pendingPaymentOrder", "");
     paymentPilot = getPreferences(0).getBoolean("pendingPaymentPilot", false);
+    paymentPositivePay = getPreferences(0).getBoolean("pendingPaymentPositivePay", false);
     try {
       translations = new JSONObject(assetText("native-translations.json"));
     } catch (Exception ignored) {
@@ -86,6 +87,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       practiceMode = saved.getBoolean("practice");
       paymentOrder = saved.getString("paymentOrder", "");
       paymentPilot = saved.getBoolean("paymentPilot", paymentPilot);
+      paymentPositivePay = saved.getBoolean("paymentPositivePay", paymentPositivePay);
       photoOrder = saved.getString("photoOrder");
       photoStage = saved.getString("photoStage");
     }
@@ -114,6 +116,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     out.putBoolean("practice", practiceMode);
     out.putString("paymentOrder", paymentOrder);
     out.putBoolean("paymentPilot", paymentPilot);
+    out.putBoolean("paymentPositivePay", paymentPositivePay);
     out.putString("photoOrder", photoOrder);
     out.putString("photoStage", photoStage);
     super.onSaveInstanceState(out);
@@ -1306,7 +1309,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       identity.setTextColor(0xffffedc4);
       identity.setPadding(dp(20), dp(24), dp(20), dp(24));
       identity.setBackground(shape(0xff1d3431));
-      if (role().equals("CUSTOMER")) button("Delivery address", () -> address());
+      if (role().equals("CUSTOMER")) { button("Delivery address", () -> address()); if(BuildConfig.POSITIVE_PAY_TEST_UI)button("Positive Pay",this::positivePayWallet); }
       button(
           "Sign out",
           () ->
@@ -1314,7 +1317,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
                   () -> api.post("/api/auth/logout", j()),
                   d -> {
                     api.clear();
-                    clearPilotAttempt();paymentOrder="";paymentPilot=false;savePaymentContext();
+                    clearPilotAttempt();paymentOrder="";paymentPilot=false;paymentPositivePay=false;savePaymentContext();
                     user = null;
                     workspace = null;
                     practiceMode = false;
@@ -1745,7 +1748,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
   private void savePaymentContext() {
     getPreferences(0).edit().putString("pendingPaymentOrder", paymentOrder)
-        .putBoolean("pendingPaymentPilot", paymentPilot).commit();
+        .putBoolean("pendingPaymentPilot", paymentPilot).putBoolean("pendingPaymentPositivePay", paymentPositivePay).commit();
   }
 
   private void clearPilotAttempt() {
@@ -1869,7 +1872,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     request(() -> api.post("/api/pilot",j("action","checkout","requestKey",requestKey,"kitchenId",kitchen.optString("id"),"mealId",meal.optString("id"),"quantity",quantity,"days",days,"serviceDate",date,"acknowledged",true)),d -> {
       if(d.optBoolean("paid")){clearPilotAttempt();pilotHome();return;}
       PaymentSafety.requireTestCheckout(d);
-      paymentOrder=d.getString("orderId");paymentPilot=true;savePaymentContext();
+      paymentOrder=d.getString("orderId");paymentPilot=true;paymentPositivePay=false;savePaymentContext();
       openPilotCheckout(d);
     });
   }
@@ -1901,10 +1904,99 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     });
   }
 
+  private int positivePaise(EditText input) {
+    String amount=input.getText().toString().trim();
+    if(!amount.matches("[0-9]{1,7}(\\.[0-9]{1,2})?"))return -1;
+    try{return new java.math.BigDecimal(amount).movePointRight(2).intValueExact();}catch(Exception invalid){return -1;}
+  }
+
+  private void positivePayWallet(){
+    if(!BuildConfig.POSITIVE_PAY_TEST_UI||!role().equals("CUSTOMER"))return;
+    page("Positive Pay");
+    label("Isolated Test funds only. Not available for live checkout.",16,true);
+    request(()->api.get("/api/customer/positive-pay"),d->{
+      if(!d.optBoolean("enabled")){label("Positive Pay Test is unavailable.",16,false);return;}
+      label(t("Wallet cash")+": "+money(d.optInt("availablePaise")/100.0),22,true);
+      label(t("Reward points")+": "+d.optInt("points"),18,true);
+      label("100 points = ₹1 of delivery fee. Checkout redemption is not yet enabled.",14,false);
+      if(d.optBoolean("gatewayReady")){
+        EditText amount=field("Amount · ₹","100",InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        final String requestId=UUID.randomUUID().toString();
+        button("Add Test money",()->{
+          int paise=positivePaise(amount);
+          if(paise<100||paise>50000){info("Enter ₹1 to ₹500.");return;}
+          request(()->api.post("/api/customer/positive-pay",j("action","create","requestId",requestId,"amountPaise",paise)),c->{
+            if(c.optBoolean("paid")){positivePayWallet();return;}
+            PaymentSafety.requireTestCheckout(c);
+            if(c.getInt("amount")!=paise)throw new IllegalStateException("Invalid Test amount.");
+            paymentOrder=c.getString("id");paymentPositivePay=true;paymentPilot=false;savePaymentContext();
+            Checkout checkout=new Checkout();checkout.setKeyID(c.getString("key"));
+            paymentInProgress=true;
+            try{checkout.open(this,j("name","Positive Pay - Test","order_id",c.getString("providerOrderId"),"amount",paise,"currency","INR"));}catch(Exception e){paymentInProgress=false;throw e;}
+          });
+        });
+      }else label("Razorpay Test setup is required.",15,false);
+      button("Refresh balance",this::positivePayWallet);
+      label("Top-up history",20,true);
+      JSONArray rows=d.optJSONArray("topups");
+      for(int n=0;rows!=null&&n<rows.length();n++){
+        JSONObject row=rows.getJSONObject(n);String id=row.getString("id");
+        String status=row.isNull("refundStatus")?(row.optBoolean("paid")?"CAPTURED":"PENDING"):row.optString("refundStatus");
+        label(money(row.optInt("amountPaise")/100.0)+" · "+t(status),15,false);
+        if(!row.optBoolean("paid"))button("Check Test payment",()->request(()->api.post("/api/customer/positive-pay",j("action","reconcile","id",id)),r->positivePayWallet()));
+        else if(row.isNull("refundStatus")||status.equals("PENDING"))button(status.equals("PENDING")?"Check Test refund":"Refund unused Test top-up",()->new AlertDialog.Builder(this).setMessage(t("Refund unused Test top-up")).setNegativeButton(t("Cancel"),null).setPositiveButton(t("OK"),(dialog,which)->request(()->api.post("/api/customer/positive-pay",j("action","refund","id",id)),r->positivePayWallet())).show());
+      }
+    });
+  }
+  private void confirmPositivePay(String paymentId,PaymentData data){
+    if(!BuildConfig.POSITIVE_PAY_TEST_UI||!role().equals("CUSTOMER")||paymentOrder.isEmpty()||data==null){info("Check Test payment before retrying.");return;}
+    final String id=paymentOrder;
+    request(()->api.post("/api/customer/positive-pay",j("action","confirm","id",id,"paymentId",paymentId,"signature",data.getSignature())),r->{
+      if(r.optBoolean("paid")){paymentOrder="";paymentPositivePay=false;savePaymentContext();}
+      positivePayWallet();
+    });
+  }
+  private void positivePayWithdrawal(){
+    if(!BuildConfig.POSITIVE_PAY_TEST_UI||!(role().equals("MOTHER")||role().equals("DELIVERY_AGENT")))return;
+    page("Withdraw money");
+    label("Simulation only. Do not enter real bank or UPI details.",16,true);
+    request(()->api.get("/api/partner/positive-pay"),d->{
+      if(!d.optBoolean("simulated")){label("Positive Pay Test is unavailable.",16,false);return;}
+      label(t("Available for payout")+": "+money(d.optInt("availablePaise")/100.0),22,true);
+      label(t("Pending earnings")+": "+money(d.optInt("pendingPaise")/100.0),16,false);
+      if(d.isNull("minimumPaise"))label("Minimum withdrawal is not configured.",16,false);
+      else{
+        label(t("Minimum withdrawal")+": "+money(d.optInt("minimumPaise")/100.0),16,false);
+        if(d.optInt("shortfallPaise")>0)label(t("Still needed")+": "+money(d.optInt("shortfallPaise")/100.0),16,false);
+      }
+      if(d.optBoolean("enabled")&&d.optInt("availablePaise")>=d.optInt("minimumPaise")){
+        EditText amount=field("Amount · ₹","",InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        final String requestId=UUID.randomUUID().toString();
+        for(String kind:new String[]{"BANK","UPI"}){
+          String masked=kind.equals("BANK")?"Test bank •••• 1234":"Test UPI ••••@example";
+          button(kind.equals("BANK")?"Review test bank withdrawal":"Review test UPI withdrawal",()->{
+            int paise=positivePaise(amount);
+            if(paise<d.optInt("minimumPaise")||paise>d.optInt("availablePaise")){info("Check minimum and available earnings.");return;}
+            new AlertDialog.Builder(this).setTitle(t("Review withdrawal")).setMessage(masked+"\n"+t("Transfer amount")+": "+money(paise/100.0)+"\n"+t("Fee")+": "+money(0))
+              .setNegativeButton(t("Cancel"),null).setPositiveButton(t("Confirm simulated withdrawal"),(dialog,which)->request(()->api.post("/api/partner/positive-pay",j("requestId",requestId,"amountPaise",paise,"destination",kind,"confirmSimulation",true)),r->positivePayWithdrawal())).show();
+          });
+        }
+      }
+      button("Refresh balance",this::positivePayWithdrawal);
+      label("Withdrawal history",20,true);
+      JSONArray rows=d.optJSONArray("history");
+      for(int n=0;rows!=null&&n<rows.length();n++){
+        JSONObject row=rows.getJSONObject(n);
+        label(row.optString("destination")+" · "+money(row.optInt("amountPaise")/100.0)+" · "+t(row.optString("status")),15,false);
+      }
+    });
+  }
+
   private void pay(String id) {
     if (BuildConfig.TEST_PAYMENTS_ONLY) { info("Testing APK only opens Test payments. No live payment was started."); return; }
     paymentOrder = id;
     paymentPilot = false;
+    paymentPositivePay = false;
     savePaymentContext();
     request(
         () -> api.post("/api/customer/razorpay", j("action", "checkout", "orderId", id)),
@@ -1935,6 +2027,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   @Override
   public void onPaymentSuccess(String id, PaymentData data) {
     paymentInProgress = false;
+    if (paymentPositivePay) { confirmPositivePay(id, data); return; }
     if (paymentPilot) { confirmPilotPayment(id, data); return; }
     if (paymentOrder.isEmpty() || data == null) {
       info("Check your order payment status before retrying.");
@@ -1972,6 +2065,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   @Override
   public void onPaymentError(int code, String description, PaymentData data) {
     paymentInProgress = false;
+    if (paymentPositivePay) { positivePayWallet(); return; }
     if (paymentPilot) {
       page("Test payment status");
       label("Test payment did not complete. Check its status before retrying. No real money was charged.", 17, false);
@@ -2119,6 +2213,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
   private void mother() {
     page("Your Mother Kitchen");
+    if(BuildConfig.POSITIVE_PAY_TEST_UI)button("Withdraw money",this::positivePayWithdrawal);
     addArtwork(body, R.drawable.paustik_kitchen, 128);
     button("ASAP Delivery", this::asapMealDelivery);
     button("Refresh orders", () -> mother());
@@ -2373,6 +2468,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
   private void courier() {
     page("Paustik ASAP Delivery");
+    if(BuildConfig.POSITIVE_PAY_TEST_UI)button("Withdraw money",this::positivePayWithdrawal);
     button("ASAP food and small items", this::asapParcels);
     button("ScooFoo school deliveries", this::riderSchool);
     riderHandler.post(riderPoll);

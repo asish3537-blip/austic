@@ -17,7 +17,7 @@ export async function GET() {
     // A consistent snapshot prevents a concurrent starter credit from reporting balance 0 with starterGranted true.
     const [balance, entries, topups, starter] = await prisma.$transaction(async tx => Promise.all([
       walletBalance(tx, user.id),
-      tx.walletLedgerEntry.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 20 }),
+      tx.walletLedgerEntry.findMany({ where: { userId: user.id, NOT: { reference: { startsWith: "positive-pay:test:" } } }, orderBy: { createdAt: "desc" }, take: 20 }),
       tx.walletLedgerEntry.aggregate({ where: { userId: user.id, reference: { startsWith: "pilot-topup:" + user.id + ":" }, direction: "CREDIT" }, _sum: { amount: true } }),
       tx.walletLedgerEntry.findUnique({ where: { reference: "pilot-starter:" + user.id }, select: { id: true } }),
     ]), { isolationLevel: "RepeatableRead" });

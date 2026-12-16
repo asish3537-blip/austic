@@ -1,4 +1,5 @@
 {
+  "git": { "deploymentEnabled": { "codex/positive-pay-foundation-20261216": false } },
   "headers": [
     {
       "source": "/(.*)",

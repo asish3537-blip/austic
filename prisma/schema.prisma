@@ -313,6 +313,8 @@ model User {
   authSessions         AuthSession[]
   subscriptions        Subscription[]
   walletEntries        WalletLedgerEntry[]
+  positivePayTopUps    PositivePayTopUp[]
+  positivePayPointAwards PositivePayPointAward[]
   favoriteKitchens     FavoriteKitchen[]
   customerOrders       Order[]                  @relation("CustomerOrders")
   ratingsGiven         Rating[]                 @relation("RatingsGiven")
@@ -632,6 +634,7 @@ model Order {
   mealChangeRequests   MealChangeRequest[]
   ledgerEntries        PaymentLedgerEntry[]
   events               OrderEvent[]
+  positivePayPointAward PositivePayPointAward?
 
   @@index([customerId, orderedAt(sort: Desc)])
   @@index([motherId, scheduledFor])
@@ -1387,5 +1390,49 @@ model WhatsappSupportReceipt {
 
   @@index([createdAt])
   @@map("whatsapp_support_receipts")
+  @@schema("paustik_marketplace")
+}
+
+// Positive Pay test funding receipts. Existing WalletLedgerEntry remains the cash ledger.
+// No production writes are enabled until payment regulation and source-aware spending/refunds are reviewed.
+model PositivePayTopUp {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  requestId String @map("request_id") @db.Uuid
+  amountPaise Int @map("amount_paise")
+  providerOrderId String? @unique @map("provider_order_id")
+  providerPaymentId String? @unique @map("provider_payment_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  capturedAt DateTime? @map("captured_at") @db.Timestamptz(6)
+  refundStatus String? @map("refund_status")
+  providerRefundId String? @unique @map("provider_refund_id")
+  user User @relation(fields:[userId],references:[id],onDelete:Restrict)
+  @@unique([userId,requestId])
+  @@index([userId,createdAt])
+  @@map("positive_pay_topups")
+  @@schema("paustik_marketplace")
+}
+
+model PositivePayPolicy {
+  id String @id
+  motherMinimumPaise Int? @map("mother_minimum_paise")
+  riderMinimumPaise Int? @map("rider_minimum_paise")
+  pointsPerRupee Int? @map("points_per_rupee")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  @@map("positive_pay_policy")
+  @@schema("paustik_marketplace")
+}
+
+model PositivePayPointAward {
+  orderId String @id @map("order_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  points Int
+  eligiblePaise Int @map("eligible_paise")
+  rate Int
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  order Order @relation(fields:[orderId],references:[id],onDelete:Restrict)
+  user User @relation(fields:[userId],references:[id],onDelete:Restrict)
+  @@index([userId,createdAt])
+  @@map("positive_pay_point_awards")
   @@schema("paustik_marketplace")
 }
