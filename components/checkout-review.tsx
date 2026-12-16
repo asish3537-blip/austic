@@ -73,7 +73,7 @@ export function CheckoutReview({ review }: { review: ReturnType<typeof useChecko
               <dt><UiText text="Coupon" /> {q.couponCode}</dt><dd>−{incomeMoney(q.discount)}</dd>
             </div>}
             <div><dt><UiText text="Order total" /></dt><dd>{incomeMoney(q.total)}</dd></div>
-            <div><dt><UiText text="Wallet credit" /></dt><dd>−{incomeMoney(q.walletApplied)}</dd></div>
+            <div><dt>Paustik Pay · <UiText text="Wallet credit" /></dt><dd>−{incomeMoney(q.walletApplied)}</dd></div>
             <div className="checkout-payable"><dt><UiText text="Remaining payable" /></dt><dd>{incomeMoney(q.amountDue)}</dd></div>
           </dl>
           <small><UiText text="Quote valid for 15 minutes. Delivery uses the distance between saved pins. Wallet credit is checked again when you confirm." /></small>
