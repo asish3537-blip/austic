@@ -299,3 +299,20 @@ html body #role-mother strong{max-width:155px;text-align:start;font-size:15px;li
 html body #role-mother[aria-pressed=true]{box-shadow:inset 0 0 0 2px #217259}
 html body .mother-wordmark .pk-lockup img{height:34px!important;width:78px!important}
 html body .mother-wordmark .pk-lockup>span{font-size:9px!important}
+
+html body #product-catalog.market-product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(205px,100%),1fr));gap:12px;align-items:stretch}
+html body #product-catalog>article.catalog-product-card{display:flex;flex-direction:column;min-width:0;gap:0;padding:0!important;margin:0;overflow:hidden;border-radius:17px}
+html body #product-catalog>article>.market-product-photo{width:100%;height:clamp(94px,27vw,155px);min-height:0;margin:0;border-radius:0;aspect-ratio:auto}
+html body #product-catalog>article>.market-product-photo img{width:100%;height:100%;object-fit:cover}
+html body #product-catalog .catalog-product-summary{display:flex;flex-direction:column;align-items:stretch;flex:1;min-width:0;gap:5px;padding:10px}
+html body #product-catalog .catalog-product-summary>h2{font-size:17px;line-height:1.23;margin:0;overflow-wrap:anywhere}
+html body #product-catalog .catalog-product-summary>p{margin:0;font-size:13px;line-height:1.35}
+html body #product-catalog .catalog-product-summary>p strong{font-size:16px;color:#0d5a40}
+html body #product-catalog .catalog-product-summary>:is(.catalog-stock,.catalog-kitchen){font-size:12px;line-height:1.35;margin:0;padding:0 0 3px;overflow-wrap:anywhere}
+html body #product-catalog .catalog-product-summary>button{min-height:44px;height:auto;font-size:14px;line-height:1.25;padding:6px 4px;margin:0;width:100%;justify-content:center;border-radius:10px}
+html body #product-catalog .catalog-product-summary>.catalog-detail-trigger{margin-top:auto;background:#e7f4eb;color:#104b3d;border:1px solid #abcbb6}
+@media(max-width:540px){
+html body #product-catalog.market-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html body #product-catalog .catalog-product-summary{padding:8px}
+html body #product-catalog .catalog-product-summary>h2{font-size:16px}
+}

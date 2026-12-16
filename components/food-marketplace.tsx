@@ -17,6 +17,7 @@ const local=(s:string)=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Kolkata"
 function dateValue(v:FormDataEntryValue|null){return new Date(String(v)+":00+05:30").toISOString();}
 export function FoodMarketplace({role,initialSearch="",kitchenId}:{role:"CUSTOMER"|"MOTHER"|"ADMIN";initialSearch?:string;kitchenId?:string}){
  const {t}=useUiLanguage();
+ const [basket,setBasket]=useState<Record<string,{qty:number;date:string;price:number}>>({});
  const requestListLoaded=useRef(false);
  const [focusedCheckout,setFocusedCheckout]=useState("");
  const [productProblem,setProductProblem]=useState("");
@@ -41,6 +42,7 @@ export function FoodMarketplace({role,initialSearch="",kitchenId}:{role:"CUSTOME
     action:"create",productId:product.id,quantity:Number(form.get("quantity")),
     ...(deliveryAt?{scheduledFor:dateValue(deliveryAt)}:{}),
    });
+   setBasket(prev=>{const next={...prev};delete next[product.id];return next});
    setMessage(result.message);setFocusedCheckout(result.id);
    await refresh();
    setShowRequests(true);close();
@@ -78,12 +80,33 @@ export function FoodMarketplace({role,initialSearch="",kitchenId}:{role:"CUSTOME
  {needsPin&&<p className="market-alert"><UiText text="Set a delivery address and pin to see products that can reach you."/><Link href="/account/settings#delivery-address"><UiText text="Set delivery location →"/></Link></p>}
  {role==="CUSTOMER"&&deliveryArea&&<small className="market-saved-area">{deliveryArea} · <Link href="/account/settings#delivery-address"><UiText text="Change →"/></Link></small>}{role==="ADMIN"&&<p><UiText text="Latest 100 products and 60 delivery-time requests. Completed purchases also appear in Orders and Partner earnings."/></p>}<div className="market-filters" id="product-filters" role="search" aria-label={t("Find homemade products")}><label><UiText text={role==="MOTHER"?"Search your products":"Search products or kitchens"}/><input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder={t("Sattu, chhena poda, pickles…")}/></label><label><UiText text="Category"/><select value={category} onChange={e=>setCategory(e.target.value)}><option value="ALL"><UiText text="All products"/></option><option value="SATTU"><UiText text="Sattu & breakfast"/></option><option value="SWEETS"><UiText text="Sweets"/></option><option value="PICKLES"><UiText text="Pickles"/></option><option value="OTHER"><UiText text="Other"/></option></select></label>{role==="MOTHER"&&<label><UiText text="Listing status"/><select value={listingStatus} onChange={e=>setListingStatus(e.target.value)}><option value="ALL"><UiText text="All statuses"/></option><option value="LISTED"><UiText text="Listed for ordering"/></option><option value="UNAVAILABLE"><UiText text="Draft or unavailable"/></option></select></label>}<button type="button" className="plain-button" onClick={()=>void refresh()}><span aria-hidden="true">↻</span><span className="visually-hidden"><UiText text="Refresh"/></span></button></div>
  {role==="MOTHER"&&loaded&&<div className="market-results-tools"><p role="status">{shown.length} / {products.length} <UiText text="products shown"/></p>{filtersActive&&<button type="button" className="button button-quiet" onClick={clearProductFilters}><UiText text="Clear filters"/></button>}</div>}
- <section id="product-catalog" className="market-product-grid" aria-label="Homemade products">{shown.map(p=>role==="CUSTOMER"?<CustomerProductCard key={p.id} product={p} defaultOpen={Boolean(initialSearch && search===initialSearch && shown.length===1)} busy={busy===p.id} problem={productProblem} onRequest={requestProduct} onOpen={()=>setProductProblem("")}/>:<article className="dashboard-card" key={p.id}><ProductPhoto key={p.id+p.updatedAt} product={p}/><span className="eyebrow"><UiText text={p.category.replaceAll("_"," ")}/> · <UiText text={p.diet?.toLowerCase().replaceAll("_"," ")??""}/></span><h2>{p.name}</h2><p>{p.kitchen} · {p.locality}, {p.city}</p><strong className="market-price">{money(p.price)} / {p.unitLabel}</strong><p>{p.description}</p><p><strong><UiText text={p.published?"Listed for ordering":"Not accepting orders"}/></strong> · <UiText text={p.active?"Listing enabled":"Draft / listing disabled"}/><UiText text={p.stock<p.minQuantity?" · Add stock before listing":""}/></p>{!p.published&&<p className="market-alert"><UiText text="Draft / not listed. Confirm product details, enable listing and set stock. No separate product approval is required; your kitchen must be approved and open."/></p>}<small><UiText text={p.mode==="READY"?"Ready batch":"Made to order"}/> · {p.stock} <UiText text="units · minimum"/>{p.minQuantity} <UiText text="· preparation"/>{p.prepMinutes} <UiText text="min + travel"/></small><details><summary><UiText text="Ingredients, allergens & storage"/></summary>{p.description&&<p>{p.description}</p>}<p><UiText text="Ingredients:"/>{p.ingredients.join(", ")}</p><p><UiText text="Allergens:"/>{p.allergens.join(", ")}</p><p>{p.storage} <UiText text="· Shelf life"/>{p.shelfLifeHours} <UiText text="hours after preparation."/></p>{p.readyUntil&&<p><UiText text="Prepared batch expiry:"/>{at(p.readyUntil)}</p>}</details>{role==="MOTHER"&&<button type="button" className="button button-quiet" disabled={photoBusy||busy==="product"} onClick={()=>{setPhotoInput(undefined);setEditing(p);setMode(p.mode);document.querySelector(".market-editor")?.scrollIntoView({behavior:"smooth"});}}><UiText text="Edit product / availability"/></button>}</article>)}</section>{loaded&&!shown.length&&<p className="customer-empty-state"><UiText text={filtersActive?"No products match your filters.":"No products to show yet."}/><UiText text={filtersActive?"Try a different search or clear the filters.":role==="MOTHER"?"Add your first product above.":"Enabled, in-stock products from approved kitchens list directly. Check your saved delivery city if your kitchen is missing."}/></p>}
+ <section id="product-catalog" className="market-product-grid" aria-label="Homemade products">{shown.map(p=>role==="CUSTOMER"?<CustomerProductCard item={basket[p.id]} update={item=>setBasket(prev=>{const next={...prev};if(item)next[p.id]=item;else delete next[p.id];return next})} key={p.id} product={p} defaultOpen={Boolean(initialSearch && search===initialSearch && shown.length===1)} busy={busy===p.id} problem={productProblem} onRequest={requestProduct} onOpen={()=>setProductProblem("")}/>:<article className="dashboard-card catalog-product-card" key={p.id}>
+ <ProductPhoto key={p.id+p.updatedAt} product={p}/>
+ <div className="catalog-product-summary">
+ {role==="ADMIN"&&<span className="catalog-kitchen">{p.kitchen} · {p.city}</span>}
+ <h2>{p.name}</h2>
+ <p><strong>{money(p.price)}</strong> <span>/ {p.unitLabel}</span></p>
+ <span className="catalog-stock"><UiText text={p.published?"Listed":"Draft"}/> · {p.stock} <UiText text="units"/></span>
+ <CatalogDetail title={p.name}>{()=> <div className="catalog-detail-content">
+ <ProductPhoto product={p}/><div className="catalog-detail-body">
+ <strong>{money(p.price)} / {p.unitLabel}</strong>
+ <p>{p.kitchen} · {p.locality}, {p.city}</p><p><UiText text={p.category.replaceAll("_"," ")}/> · <UiText text={p.diet?.toLowerCase().replaceAll("_"," ")??""}/></p>
+ <p><UiText text={p.active?"Listing enabled":"Draft / listing disabled"}/> · <UiText text={p.mode==="READY"?"Ready batch":"Made to order"}/></p>
+ {!p.published&&<p className="market-alert"><UiText text="Check your listing, kitchen availability and stock before accepting orders."/></p>}
+ <p>{p.stock} <UiText text="units · minimum"/> {p.minQuantity} · {p.prepMinutes} <UiText text="min + travel"/></p>
+ {p.description&&<p>{p.description}</p>}
+ <p><strong><UiText text="Ingredients"/></strong> · {p.ingredients.join(", ")||<UiText text="Not provided"/>}</p>
+ <p><strong><UiText text="Allergens"/></strong> · {p.allergens.join(", ")||<UiText text="Allergen information not provided. This does not mean allergen-free."/>}</p>
+ <p>{p.storage} · <UiText text="Shelf life"/> {p.shelfLifeHours} <UiText text="hours after preparation."/></p>
+ {p.readyUntil&&<p><UiText text="Prepared batch expiry:"/> {at(p.readyUntil)}</p>}
+ </div></div>}</CatalogDetail>
+ {role==="MOTHER"&&<button type="button" className="button button-quiet" disabled={photoBusy||busy==="product"} onClick={()=>{setPhotoInput(undefined);setEditing(p);setMode(p.mode);document.querySelector(".market-editor")?.scrollIntoView({behavior:"smooth"});}}><UiText text="Edit product"/></button>}</div></article>)}</section>{loaded&&!shown.length&&<p className="customer-empty-state"><UiText text={filtersActive?"No products match your filters.":"No products to show yet."}/><UiText text={filtersActive?"Try a different search or clear the filters.":role==="MOTHER"?"Add your first product above.":"Enabled, in-stock products from approved kitchens list directly. Check your saved delivery city if your kitchen is missing."}/></p>}
 
  </div>;
 }
 
-function CustomerProductCard({product:p,busy,problem,onRequest,onOpen,defaultOpen}:{
+function CustomerProductCard({item,update,product:p,busy,problem,onRequest,onOpen,defaultOpen}:{
+ item?:{qty:number;date:string;price:number};update:(item?:{qty:number;date:string;price:number})=>void;
  defaultOpen?: boolean;
  product:Product;busy:boolean;problem:string;onOpen:()=>void;
  onRequest:(event:FormEvent<HTMLFormElement>,product:Product,close:()=>void)=>Promise<void>;
@@ -96,6 +119,7 @@ function CustomerProductCard({product:p,busy,problem,onRequest,onOpen,defaultOpe
    <h2>{p.name}</h2>
    <p><strong>{money(p.price)}</strong> <span> / {p.unitLabel}</span></p>
    <span className="catalog-stock"><UiText text={p.stock>=p.minQuantity?"{count} in stock":"Sold out"} values={{count:p.stock}}/></span>
+   {item&&<small role="status">{item.qty} <UiText text="in cart"/></small>}
    <CatalogDetail title={p.name} busy={busy} onOpen={onOpen} defaultOpen={defaultOpen}>{close=><>
     <div className="catalog-detail-content">
      <ProductPhoto key={p.id+p.updatedAt} product={p}/>
@@ -117,12 +141,13 @@ function CustomerProductCard({product:p,busy,problem,onRequest,onOpen,defaultOpe
       {p.deliveryAvailable===false&&<p role="status"><UiText text="No delivery partners online. Please try later."/></p>}
      </div>
     </div>
-    <form className="catalog-detail-footer" onSubmit={event=>void onRequest(event,p,close)}>
+    <form className="catalog-detail-footer" onSubmit={event=>{event.preventDefault();if(busy||!available)return;const form=new FormData(event.currentTarget);const qty=Number(form.get("quantity")),date=String(form.get("deliveryAt")||"");if(!item||item.qty!==qty||item.date!==date||item.price!==p.price){update({qty,date,price:p.price});return}void onRequest(event,p,close)}} onChange={()=>{if(item)update()}}>
      {problem&&<p className="catalog-form-message" role="alert"><UiText text={problem}/></p>}
      <div><strong>{money(p.price)}</strong> <span> / {p.unitLabel}</span></div>
-     <label><UiText text="Units"/><input name="quantity" type="number" disabled={!available||busy} min={p.minQuantity} max={Math.min(100,p.stock)} defaultValue={p.minQuantity} required/></label>
-     <button type="submit" className="button" disabled={busy||!available}><UiText text={busy?"Saving…":"Continue to checkout"}/></button>
-     <details className="market-preferred-time"><summary><UiText text="Preferred delivery time (optional)"/></summary><label><UiText text="Preferred delivery · IST"/><input name="deliveryAt" type="datetime-local" disabled={!available||busy}/></label></details>
+     <label><UiText text="Units"/><input name="quantity" type="number" disabled={!available||busy} min={p.minQuantity} max={Math.min(100,p.stock)} defaultValue={item?.qty??p.minQuantity} required/></label>
+     {item&&<div role="status"><UiText text="In cart"/> · {item.qty} × {money(p.price)} = {money(item.qty*p.price)} <button type="button" disabled={busy} onClick={()=>update()}><UiText text="Remove"/></button></div>}
+     <button type="submit" className="button" disabled={busy||!available}><UiText text={busy?"Saving…":item&&item.price===p.price?"Continue to checkout":"Add to cart"}/></button>
+     <details className="market-preferred-time"><summary><UiText text="Preferred delivery time (optional)"/></summary><label><UiText text="Preferred delivery · IST"/><input name="deliveryAt" type="datetime-local" defaultValue={item?.date} disabled={!available||busy}/></label></details>
     </form>
    </>}</CatalogDetail>
   </div>
