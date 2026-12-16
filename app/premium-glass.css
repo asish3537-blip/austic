@@ -1,0 +1,122 @@
+:root{
+ --mist:radial-gradient(ellipse 75% 50% at 97% 3%,#a8e2d3,transparent),radial-gradient(ellipse 72% 50% at 0 68%,#a1dccc,transparent),radial-gradient(ellipse 72% 55% at 96% 62%,#facab3,transparent),linear-gradient(140deg,#fff9ec,#ffe4ce 35%,#fff7e6 65%,#f7d9b7);
+ --frost:linear-gradient(118deg,#ffffffc4,#fffef9a3);
+ --glass-shadow:0 6px 20px #1c413412,inset 0 1px 0 #ffffffad;
+ --pine:#153f34;--chilli:#aa2426
+}
+html body:has(.role-app-shell,.app-landing,.browse-app),body .role-app-shell,body .app-landing,body .browse-app{background:var(--mist) fixed;background-size:100vw 100dvh;color:var(--pine)}
+body .role-app-shell :is(main.dashboard-shell,.mother-workspace,.delivery-workspace,.kitchen-discovery,.customer-app-header,.workspace-controls,.customer-ordering-home){background:transparent!important}
+body .role-app-shell .account-navigation-shell{background:#fffcf6cc;backdrop-filter:blur(18px);border-bottom:1px solid #fff9}
+body .role-app-shell .customer-app-header{border:none;box-shadow:none}
+body .role-app-shell .workspace-controls{min-height:44px;margin-block:0 5px}
+body .role-app-shell :is(.workspace-panel,.meal-order-modal,.scoofoo-install-dialog){background:linear-gradient(137deg,#f2fffa,#fff7ed);border:1px solid white;border-radius:22px;box-shadow:0 16px 64px #163f3433}
+body .role-app-shell .workspace-menu-panel nav a[aria-current=page]{background:transparent;color:var(--chilli);font-weight:700}
+body .role-app-shell.role-app-shell :is(.dashboard-card,.customer-record,.customer-record-list>li,.workspace-menu-list>article,.workspace-record-list>article,.storefront-entry,.kitchen-filters,.kitchen-result-card,.courier-status-bar,.customer-recent-orders,.customer-empty-state,.market-entry,.product-card,.market-product,.partner-income-panel,.delivery-gps-preference,.address-card,.meal-card,.kitchen-menu-card,.mother-summary-grid>article,.mother-location-panel,.customer-order-card,.customer-menu-card,.sf-panel,.asap-card,.workspace-form,.marketplace-card,.shop-product-card,.checkout-panel,.account-card,.glass-dishes,.plan-toggle,.plan-glass),
+body .app-landing :is(.landing-search,.landing-actions a,.service-pair>a),body .browse-app :is(.kitchen-result-card,.kitchen-filters){
+ background:var(--frost)!important;border:1px solid #fffffff0!important;border-radius:20px;box-shadow:var(--glass-shadow);min-width:0
+}
+body .role-app-shell :is(.storefront-entry nav a,.work-jumps a,.workspace-search input,.kitchen-diet-tabs button,.kitchen-links>*){background:#ffffffa8;border:1px solid white;border-radius:14px;color:var(--pine)}
+body .role-app-shell :is(.kitchen-diet-tabs button[aria-pressed=true],.storefront-entry nav a[aria-current=page]){color:var(--chilli);border-color:#ad362f66;background:#fffaf5}
+body .role-app-shell :is(.dashboard-shell,.workspace-form,.mother-workspace,.delivery-workspace,.workspace-record-list){min-width:0;gap:14px}
+body .role-app-shell :is(.dashboard-card,.customer-feature-carousel,.storefront-entry,.kitchen-filters,.glass-dishes,.plan-glass){backdrop-filter:blur(12px)}
+body .role-app-shell .dashboard-card .workspace-form{background:transparent!important;border:0!important;padding:0;box-shadow:none}
+body .market-workspace .customer-feature-carousel .highlight-content{background:linear-gradient(95deg,#0c3e34fa,#123f34d9 50%,#123f3455);border-radius:inherit}
+body .role-app-shell .dashboard-shell [id]{scroll-margin-top:145px}
+body .role-app-shell .mother-workspace{display:flex;flex-direction:column}
+.kitchen-today{display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr);color:var(--pine)}
+.kitchen-today :is(h1,h2,p){margin:0;line-height:1.32;color:var(--pine)}
+.kitchen-today h1{font-size:clamp(24px,4vw,32px);overflow-wrap:anywhere}
+.kitchen-today h2{font-size:20px}
+.kitchen-today p{font-size:15px}
+.kitchen-today :is(a,button){font:inherit;font-weight:650;text-decoration:none;cursor:pointer;color:var(--pine);min-height:44px}
+.kitchen-today button{border:0;background:none}
+.kitchen-today button:disabled{opacity:.53;cursor:default}
+.kitchen-focus{display:grid;gap:10px;background:linear-gradient(95deg,#0e4136 12%,#114b40ef 49%,#0a463536),url('/assets/home-meal-plans-v2.webp') right center/cover;border-radius:22px;padding:18px;box-shadow:0 9px 20px #153d3026}
+.kitchen-focus small{color:#eefdf2;font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:12px}
+.kitchen-focus strong{font-size:clamp(21px,4vw,27px);color:white;line-height:1.25;text-shadow:0 1px 5px #06231e}
+.kitchen-focus a,.kitchen-today .plan-toggle,.kitchen-label,.plan-glass label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kitchen-focus a{background:#fffefaD9;backdrop-filter:blur(14px);border:1px solid #fffc;border-radius:14px;padding:8px 14px}
+.kitchen-label{flex-wrap:wrap}
+.kitchen-label :is(a,button){display:inline-flex;align-items:center;color:var(--chilli);font-size:14px}
+.kitchen-today .glass-dishes>button,.portion-line{display:grid;width:100%;grid-template-columns:56px minmax(0,1fr) auto;align-items:center;gap:12px;padding:11px 12px;text-align:left}
+.glass-dishes>button+button,.portion-line+.portion-line{border-top:1px solid #21463522}
+.kitchen-today .catalog-meal-photo,.kitchen-today .catalog-meal-photo img{display:block;width:56px;height:56px;min-height:0;object-fit:cover;border-radius:14px;overflow:hidden;margin:0}
+.kitchen-today .catalog-meal-photo span{display:none}
+.kitchen-today :is(.glass-dishes,.portion-line) :is(strong,small){display:block;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.kitchen-today :is(.glass-dishes,.portion-line) small{font-size:13px;color:#415d53;margin-top:4px;font-weight:500}
+.kitchen-today .glass-dishes button>span:last-child{font-size:23px}
+.kitchen-today .plan-toggle{padding:14px 16px;min-height:55px}
+.kitchen-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kitchen-today .kitchen-links>*{display:grid;place-items:center;font-size:14px;text-align:center;padding:6px}
+.plan-glass{padding:14px;display:grid;gap:10px;overflow-wrap:anywhere}
+.portion-line{padding-inline:0;grid-template-columns:44px minmax(0,1fr) minmax(84px,auto);gap:7px}
+.plan-glass .catalog-meal-photo,.plan-glass .catalog-meal-photo img{height:44px;width:44px}
+.portion-line>small{max-width:98px}
+.portion-step{display:flex;align-items:center;border-radius:20px;background:#fff9}
+.portion-step button{width:38px;padding:0;font-size:19px}
+.portion-step output{order:1;font-weight:bold}
+.portion-step button:nth-child(2){order:2}
+.plan-glass label select{width:72px;min-height:44px}
+.kitchen-today .plan-save{background:linear-gradient(112deg,#a72423,#c63e2c);border-radius:15px;color:white}
+.plan-glass>a{display:flex;align-items:center}
+@media(min-width:800px){
+ .kitchen-today{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}
+ .kitchen-today>:is(h1,p,.plan-glass,.kitchen-links){grid-column:1/-1}
+ .kitchen-focus{grid-area:3/1/5/2;align-content:center}
+ .kitchen-today>.kitchen-label{grid-area:3/2}
+ .kitchen-today>.glass-dishes,.kitchen-today>.kitchen-label+p{grid-area:4/2}
+ .kitchen-today .plan-toggle{grid-column:1/-1}
+ .kitchen-links{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+.glass-dock{display:none}
+@media(max-width:767px){
+ body .market-workspace{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+ body .market-workspace .glass-dock{position:fixed;z-index:75;inset:auto 9px calc(8px + env(safe-area-inset-bottom));display:grid;padding:5px 1px;border:1px solid white;border-radius:23px;background:#fffdf5e3;backdrop-filter:blur(22px);box-shadow:0 4px 25px #173c3424}
+ body .glass-dock>:is(a,button){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:50px;line-height:1.12;color:#36574d;background:none;border:0;box-shadow:none;padding:2px;font:inherit;text-decoration:none;text-align:center}
+ body .glass-dock>:is(a,button) span{padding:0;display:block;background:none;color:inherit;box-shadow:none;height:auto;width:auto;font-size:clamp(10px,2.95vw,12px);line-height:1.2;font-weight:650;overflow-wrap:anywhere}
+ body .glass-dock svg{display:block;width:21px;height:21px}
+ body .glass-dock>a[aria-current=page]{color:var(--chilli)}
+ body:has(.glass-dock) .pausstik-assistant{bottom:calc(82px + env(safe-area-inset-bottom))}
+ body:has(.kitchen-plan-mobile-review,.cart-dock,.checkout-sticky) .glass-dock{display:none}
+}
+
+body .pausstik-assistant:has(#paustik-help-panel){z-index:999;bottom:0}
+body .pausstik-assistant:has(#paustik-help-panel) .pausstik-assistant-launcher{display:none}
+body #paustik-help-panel.pausstik-chat-panel{
+ position:fixed;inset:auto 12px calc(12px + env(safe-area-inset-bottom)) auto;display:flex;flex-direction:column;gap:0;
+ width:min(404px,100vw - 24px);height:min(550px,100dvh - 36px - env(safe-area-inset-bottom));max-height:none;
+ border-radius:24px;box-shadow:0 16px 60px #102f3052;border:1px solid white;background:linear-gradient(145deg,#effaf6ee,#fff6eced),var(--mist);backdrop-filter:blur(25px);margin:0;padding:0;overflow:hidden;color:var(--pine)
+}
+#paustik-help-panel>header{display:flex;align-items:center;gap:9px;min-height:58px;padding:8px 12px;background:linear-gradient(110deg,#103d33,#256854);color:white}
+#paustik-help-panel>header>div{flex:1;min-width:0}
+#paustik-help-panel>header :is(strong,small){display:block;color:white}
+#paustik-help-panel>header button{display:grid;place-items:center;color:white;background:transparent;min-width:38px;height:40px;border:0;margin:0;padding:0}
+#paustik-help-panel>header .read-reply[aria-pressed=true]{background:#ffffff30;border-radius:50%}
+#paustik-help-panel .pausstik-chat-messages{display:flex;flex-direction:column;align-items:flex-start;gap:10px;overflow:auto;flex:1 1 0;min-height:32px;padding:14px;background:transparent}
+#paustik-help-panel .pausstik-chat-message{flex:none;margin:0;max-width:92%;padding:10px 13px;border-radius:16px 16px 16px 4px;font-size:15px;background:#ffffffdb;color:#143d32;box-shadow:0 2px 8px #18342a0a;overflow-wrap:anywhere}
+#paustik-help-panel .pausstik-chat-message.user{align-self:flex-end;background:#165446;color:white;border-radius:16px 16px 4px 16px}
+#paustik-help-panel .paustik-help-reply{color:inherit;margin:0;line-height:1.5}
+#paustik-help-panel .help-composer{display:flex;align-items:flex-end;gap:2px;padding:4px;margin:5px 10px 0;background:white;border-radius:23px;border:1px solid #b9d4ca;box-shadow:0 2px 10px #103a2d0b}
+#paustik-help-panel .help-composer:focus-within{outline:2px solid #367362;outline-offset:1px}
+#paustik-help-panel #pausstik-question{font:inherit;font-size:16px;line-height:22px;min-height:44px;max-height:100px;field-sizing:content;flex:1;min-width:0;resize:none;padding:11px 5px 11px 10px;background:none;border:0;color:#183831;outline:0;box-shadow:none}
+#paustik-help-panel .help-composer button{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border-radius:50%;border:none;font-size:22px;padding:0;background:#12493c;color:white;cursor:pointer}
+#paustik-help-panel .help-composer button:disabled{background:#e6efe9;color:#527567}
+#paustik-help-panel .help-composer .paustik-voice-trigger{background:transparent;color:#154938}
+#paustik-help-panel .help-composer .is-listening{background:#b62d2b;color:white}
+#paustik-help-panel .help-disclaimer{margin:0;padding:0 15px 4px;font-size:13px;line-height:1.45;overflow:auto;max-height:min(24dvh,180px);color:#35574c;flex:none}
+#paustik-help-panel .help-disclaimer>summary{cursor:pointer;text-align:center;padding:9px 0;font-weight:600}
+#paustik-help-panel .help-disclaimer p{margin:4px 0 9px}
+#paustik-help-panel .paustik-voice-note{color:#274c40;font-size:13px;padding:4px 14px}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes paReveal{from{opacity:0;translate:0 7px}to{opacity:1;translate:0 0}}
+ @keyframes paPulse{50%{box-shadow:0 0 0 4px #c3363425}}
+ .role-app-shell main,.plan-glass,#paustik-help-panel,.pausstik-chat-message,.role-app-shell details[open]>:not(summary),.workspace-delivery-panel[open]{animation:paReveal .25s ease-out}
+ :is(.role-app-shell,#paustik-help-panel) :is(button,a,summary){transition:color .2s,background-color .2s,box-shadow .2s,scale .16s}
+ :is(.role-app-shell,#paustik-help-panel) :is(button,a):active{scale:.975}
+ #paustik-help-panel .is-listening{animation:paPulse 1.4s infinite}
+}
+@media(max-width:360px){
+ .portion-line{grid-template-columns:1fr auto}
+ .portion-line .catalog-meal-photo{display:none}
+ .kitchen-today .kitchen-links>*{font-size:13px}
+}

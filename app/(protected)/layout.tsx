@@ -10,6 +10,7 @@ export default async function ProtectedLayout({ children }: Readonly<{ children:
     <div className={`customer-app-shell role-app-shell market-workspace role-${user.role.toLowerCase()}`}>
       <AccountNavigation name={user.name} role={user.role} />
       {children}
+      <AppBottomNavigation role={user.role} />
     </div>
   );
 }

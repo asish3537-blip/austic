@@ -71,7 +71,7 @@ export async function GET() {
       })),
       orders: orders.map((order) => ({
         id: order.id, orderNumber: order.orderNumber, status: order.status, customer: order.customer.name,
-        items: order.items.map((item) => item.quantity + " × " + item.mealName), total: Number(order.totalAmount),
+        quantity: order.items.reduce((sum,item)=>sum+item.quantity,0), items: order.items.map((item) => item.quantity + " × " + item.mealName), total: Number(order.totalAmount),
         scheduledFor: order.scheduledFor.toISOString(), deliveryStatus: order.delivery?.status ?? null,
       })),
       earningsRecorded: Number(earnings._sum.netAmount ?? 0),
