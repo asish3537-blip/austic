@@ -11,7 +11,7 @@ body .role-app-shell .customer-app-header{border:none;box-shadow:none}
 body .role-app-shell .workspace-controls{min-height:44px;margin-block:0 5px}
 body .role-app-shell :is(.workspace-panel,.meal-order-modal,.scoofoo-install-dialog){background:linear-gradient(137deg,#f2fffa,#fff7ed);border:1px solid white;border-radius:22px;box-shadow:0 16px 64px #163f3433}
 body .role-app-shell .workspace-menu-panel nav a[aria-current=page]{background:transparent;color:var(--chilli);font-weight:700}
-body .role-app-shell.role-app-shell :is(.dashboard-card,.customer-record,.customer-record-list>li,.workspace-menu-list>article,.workspace-record-list>article,.storefront-entry,.kitchen-filters,.kitchen-result-card,.courier-status-bar,.customer-recent-orders,.customer-empty-state,.market-entry,.product-card,.market-product,.partner-income-panel,.delivery-gps-preference,.address-card,.meal-card,.kitchen-menu-card,.mother-summary-grid>article,.mother-location-panel,.customer-order-card,.customer-menu-card,.sf-panel,.asap-card,.workspace-form,.marketplace-card,.shop-product-card,.checkout-panel,.account-card,.glass-dishes,.plan-toggle,.plan-glass),
+body .role-app-shell.role-app-shell :is(.dashboard-card,.customer-record,.customer-record-list>li,.workspace-menu-list>article,.workspace-record-list>article,.storefront-entry,.kitchen-filters,.kitchen-result-card,.courier-status-bar,.customer-recent-orders,.customer-empty-state,.market-entry,.product-card,.market-product,.market-product-grid>article,.market-intro,.product-checkout,.partner-income-panel,.delivery-gps-preference,.address-card,.meal-card,.kitchen-menu-card,.mother-summary-grid>article,.mother-location-panel,.customer-order-card,.customer-menu-card,.sf-panel,.asap-card,.workspace-form,.marketplace-card,.shop-product-card,.checkout-panel,.account-card,.glass-dishes,.plan-toggle,.plan-glass),
 body .app-landing :is(.landing-search,.landing-actions a,.service-pair>a),body .browse-app :is(.kitchen-result-card,.kitchen-filters){
  background:var(--frost)!important;border:1px solid #fffffff0!important;border-radius:20px;box-shadow:var(--glass-shadow);min-width:0
 }
@@ -84,7 +84,7 @@ body .pausstik-assistant:has(#paustik-help-panel){z-index:999;bottom:0}
 body .pausstik-assistant:has(#paustik-help-panel) .pausstik-assistant-launcher{display:none}
 body #paustik-help-panel.pausstik-chat-panel{
  position:fixed;inset:auto 12px calc(12px + env(safe-area-inset-bottom)) auto;display:flex;flex-direction:column;gap:0;
- width:min(404px,100vw - 24px);height:min(550px,100dvh - 36px - env(safe-area-inset-bottom));max-height:none;
+ width:min(404px,100% - 24px);height:min(550px,100dvh - 36px - env(safe-area-inset-bottom));max-height:none;
  border-radius:24px;box-shadow:0 16px 60px #102f3052;border:1px solid white;background:linear-gradient(145deg,#effaf6ee,#fff6eced),var(--mist);backdrop-filter:blur(25px);margin:0;padding:0;overflow:hidden;color:var(--pine)
 }
 #paustik-help-panel>header{display:flex;align-items:center;gap:9px;min-height:58px;padding:8px 12px;background:linear-gradient(110deg,#103d33,#256854);color:white}
@@ -120,3 +120,17 @@ body #paustik-help-panel.pausstik-chat-panel{
  .portion-line .catalog-meal-photo{display:none}
  .kitchen-today .kitchen-links>*{font-size:13px}
 }
+
+body .paustik-auth-scene.simple-auth .auth-panel.account-phone{background:linear-gradient(147deg,#e8fff5eb,#fff7ebed 52%,#ffdfceed);backdrop-filter:blur(18px);border:1px solid #fff}
+body .role-app-shell .workspace-panel{max-width:calc(100% - 16px)}
+body .role-app-shell .workspace-delivery-panel{width:min(420px,100% - 24px)}
+@media(max-width:480px){
+ body #paustik-help-panel.pausstik-chat-panel{inset-inline:9px;width:auto}
+ body .role-app-shell .workspace-controls{gap:4px}
+ body .role-app-shell .workspace-controls .workspace-search input{padding-inline:8px 34px}
+ body .role-app-shell .workspace-search button{width:34px;min-width:0}
+ body .role-app-shell .workspace-search button svg{width:17px}
+ body .role-app-shell .market-product-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,158px),1fr))}
+}
+body .role-app-shell .market-product-grid article{overflow-wrap:anywhere}
+@media(max-width:580px){body .market-workspace .kitchen-discovery .kitchen-result-card:only-child{grid-column:1/-1;width:100%;max-width:100%}}
