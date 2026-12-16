@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { DeliveryChimeControl, useDeliveryChime } from "@/components/delivery-chime";
+import { DeliveryChimeControl, useDeliveryChime, useOfferRing } from "@/components/delivery-chime";
 import {AppIcon} from "@/components/app-icon";
 import { PartnerIncomePanel } from "@/components/partner-income-panel";
 import { incomeMoney, type EstimatePolicy } from "@/lib/earnings-estimates";
@@ -48,7 +48,7 @@ export function DeliveryWorkspace() {
   const lastSentAt = useRef(0);
 
   const chime = useDeliveryChime();
-  const playChime = chime.play;
+  useOfferRing(chime, jobs.area?.online && jobs.area.pickupsOpen!==false && !busyId && !message && offer?.orderStatus==="READY_FOR_PICKUP"&&!offer.isUpcoming ? offer.deliveryId : undefined);
   const lastAppliedRefresh = useRef(0);
   const refreshSequence = useRef(0);
 
@@ -70,7 +70,7 @@ export function DeliveryWorkspace() {
       for(const job of offers){const key=data.userScope+":"+job.deliveryId+":"+job.deliveryStatus+":"+(job.orderStatus==="READY_FOR_PICKUP"?"ready":"scheduled");seen.current.add(key);try{sessionStorage.setItem("paustik-offer:"+key,"seen");}catch{}}
       const freshReady = newOffers.find((job: DeliveryJob) => job.orderStatus === "READY_FOR_PICKUP" && !job.isUpcoming);
       const fresh = freshReady ?? newOffers[0];
-      if (freshReady) playChime();
+      
       initialOffers.current=false;
       setOffer(current=>requested||(current?(offers.find((j:DeliveryJob)=>j.orderId===current.orderId)||fresh||null):(fresh||null)));
       setMessage("");
@@ -79,7 +79,7 @@ export function DeliveryWorkspace() {
     } finally {
       setLoading(false);
     }
-  }, [playChime]);
+  }, []);
 
   useEffect(() => {
     const firstLoad = window.setTimeout(() => { void refresh(); }, 0);
@@ -300,7 +300,7 @@ export function DeliveryWorkspace() {
     </section>
 
     <section className="dashboard-card courier-scheduled-panel"><div className="workspace-section-heading"><h2><UiText text="Scheduled & preparing deliveries"/></h2><span className="customer-count">{jobs.upcoming.length}</span></div>{jobs.upcoming.length>0&&<p><UiText text="Booked orders appear here before the kitchen marks them ready. Accept delivery becomes available when ready."/></p>}{!jobs.upcoming.length&&<p className="courier-scheduled-empty"><UiText text="No scheduled deliveries yet. Published menus become jobs only after a customer books."/></p>}<div className="workspace-record-list">{jobs.upcoming.map(job=><article key={job.orderId}><div className="workspace-record-head"><strong>{job.pickup}</strong><b className="courier-job-pay">{incomeMoney(job.estimatedPay)} <UiText text="estimate"/></b></div><small>{new Date(job.scheduledFor).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} <UiText text="IST ·"/>{job.orderStatus.toLowerCase().replaceAll("_"," ")}</small><button className="plain-button" onClick={()=>{setOfferError("");setOffer(job);}}><UiText text="View upcoming offer"/></button></article>)}</div></section>
-    <section className="courier-school-card"><span className="courier-school-icon" aria-hidden="true"><AppIcon name="school"/></span><div><strong>ScooFoo</strong><p>{copy("Dedicated home-to-school tiffin pickups.","घर से स्कूल टिफिन के लिए अलग पिकअप।","ଘରୁ ସ୍କୁଲ୍ ଟିଫିନ୍ ପାଇଁ ଅଲଗା ପିକ୍‌ଅପ୍।")}</p></div><Link className="button button-quiet" href="/school-tiffins">{copy("School pickups →","स्कूल पिकअप →","ସ୍କୁଲ୍ ପିକ୍‌ଅପ୍ →")}</Link></section>
+    <section className="courier-school-card"><span className="courier-school-icon" aria-hidden="true"><AppIcon name="school"/></span><div><strong>ASAP Delivery · ScooFoo</strong><p>{copy("Dedicated home-to-school tiffin pickups.","घर से स्कूल टिफिन के लिए अलग पिकअप।","ଘରୁ ସ୍କୁଲ୍ ଟିଫିନ୍ ପାଇଁ ଅଲଗା ପିକ୍‌ଅପ୍।")}</p></div><Link className="button button-quiet" href="#school-deliveries">{copy("School pickups →","स्कूल पिकअप →","ସ୍କୁଲ୍ ପିକ୍‌ଅପ୍ →")}</Link></section>
     {Boolean(jobs.capacity?.activeOrders)&&<section className="courier-batch-summary"><h2><UiText text="Your collection batch"/></h2>{jobs.capacity?.arrangedBulk ? <p><UiText text="Arranged bulk delivery ·"/>{jobs.capacity.activeMeals} <UiText text="meal units · use the vehicle agreed with operations."/></p> : <><p>{jobs.capacity?.activeOrders??0} <UiText text="/ 3 orders ·"/>{jobs.capacity?.activeMeals??0} / {jobs.capacity?.mealCapacity??mealCapacity} <UiText text="meal units"/></p><p><UiText text="Collect all orders first. Nearby pickups and drop-offs must fit a 2 km cluster and a 30-minute delivery window."/></p></>}<ol>{jobs.route?.map((stop,index)=><li key={stop.kind+stop.id}>{index+1}. <UiText text={stop.kind==="PICKUP"?"Collect":"Deliver"}/> · {jobs.assigned.find(job=>job.deliveryId===stop.id)?.orderNumber}</li>)}</ol></section>}
     <dialog ref={modal} className="delivery-offer-dialog" onCancel={e=>{if(busyId)e.preventDefault();else setOffer(null);}} aria-labelledby="delivery-offer-title">{offer&&<>
       <button className="offer-close" type="button" aria-label="Close delivery offer" disabled={Boolean(busyId)} onClick={()=>setOffer(null)}>×</button>

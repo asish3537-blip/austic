@@ -1,7 +1,7 @@
 
 "use client";
 
-import {useDeliveryChime} from "@/components/delivery-chime";
+import {useDeliveryChime,useOfferRing} from "@/components/delivery-chime";
 
 import {PhotoDisclosure,SharePhotos} from "@/components/asap-photos";
 import {resizePhoto} from "@/components/order-photos";
@@ -39,8 +39,8 @@ function ParcelJobDetails({ parcel }: { parcel: Shipment }) {
       <UiText text="View details"/>
     </button>
     <dialog ref={dialog} className="delivery-offer-dialog" aria-labelledby={titleId}>
-      <button type="button" className="offer-close" aria-label="Close parcel details" onClick={() => dialog.current?.close()}>×</button>
-      <h2 id={titleId}><UiText text="ASAP parcel details"/></h2>
+      <button type="button" className="offer-close" aria-label="Close delivery details" onClick={() => dialog.current?.close()}>×</button>
+      <h2 id={titleId}><UiText text="ASAP delivery details"/></h2>
       <p><UiText text={parcel.category === "FOOD" ? "Tiffin" : "Small product"}/> · <UiText text={statusLabel[parcel.status] ?? parcel.status}/></p>
       {parcel.description && <p>{parcel.description}</p>}
       <dl>
@@ -76,24 +76,18 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
       setData(result);
+      if(mode==="courier")setError("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load ASAP deliveries.");
     } finally { refreshing.current = false; }
-  }, []);
+  }, [mode]);
   useEffect(() => {
     const first = setTimeout(() => void refresh(),0);
     const timer = setInterval(() => { if (!document.hidden) void refresh(); },rider ? 5000 : 10000);
     return () => {clearTimeout(first);clearInterval(timer);};
   }, [refresh,rider]);
   const [offerId, offerVersion, offerDeadline] = [data.available?.[0]?.id, data.available?.[0]?.version, data.available?.[0]?.offerEndsAt];
-  const { enabled: soundEnabled, ready: soundReady, play: playSound } = sound;
-  useEffect(() => {
-    if (!rider || !soundEnabled || !soundReady || !offerId || !offerDeadline) return;
-    const ring = () => { if (Date.now() < new Date(offerDeadline).getTime()) playSound(); };
-    ring();
-    const timer = setInterval(ring, 2300);
-    return () => clearInterval(timer);
-  }, [rider, soundEnabled, soundReady, playSound, offerId, offerVersion, offerDeadline]);
+  useOfferRing(sound, rider && !busy && !error && offerId ? offerId+":"+offerVersion : undefined, offerDeadline);
 
   async function save(body: Record<string,unknown>, image?:FormDataEntryValue|null) {
     setBusy(true);setError("");
@@ -137,11 +131,11 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
     const sizeCm=["length","width","height"].map(key=>Number(f.get(key)));
     const grams=Math.round(Number(f.get("kg"))*1000);
     if (!asapParcelFits(sizeCm,grams)) {
-      setError("This package exceeds 30 × 25 × 20 cm or 5 kg. Use a larger vehicle service.");
+      setError("This tiffin exceeds 30 × 25 × 20 cm or 5 kg. Use a larger vehicle service.");
       return;
     }
     if (await save({action:"create",pickupAddressId:f.get("pickup"),dropoff:f.get("dropoff"),dropoffArea:f.get("area"),
-      ...location,mapLink:f.get("mapLink")??undefined,category:f.get("category"),
+      ...location,mapLink:f.get("mapLink")??undefined,category:"FOOD",
       description:f.get("description"),sizeCm,grams,packed:f.get("packed")==="on",
       ...(cashTiming === "dropoff" ? {cashAtDropoff:f.get("cash")==="on"} : {cashAtPickup:f.get("cash")==="on"})},f.get("photo"))) {
       form.reset();
@@ -155,21 +149,15 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
 
   const rows=rider ? [...(data.available??[]),...(data.assigned??[])] : data.shipments??[];
   return <section id="asap-deliveries" className="sf-workspace">
-    {rider&&<><h2><UiText text="ASAP parcel jobs"/></h2><button className="button button-quiet" type="button" aria-pressed={sound.enabled} onClick={()=>void sound.toggle()}><UiText text={sound.enabled?"Mute ASAP offers":"Enable ASAP parcel sound"}/></button></>}
+    {rider&&<><h2><UiText text="Home-to-home tiffins"/></h2><button className="button button-quiet" type="button" aria-pressed={sound.enabled} onClick={()=>void sound.toggle()}><UiText text={sound.enabled?"Mute tiffin sound":"Enable tiffin sound"}/></button></>}
+    {rider&&sound.enabled&&<button type="button" className="asap-listen" onClick={()=>void sound.preview()}>{t("Test tiffin ringtone")}</button>}
     {error&&<p role="alert" className="sf-error">{t(error)}</p>}
     {mode==="sender"&&data.addresses&&(!data.addresses.length
       ? <p><Link href="/account/settings#delivery-address">Save a pickup address with a map pin</Link> to start.</p>
       : <details className="sf-card asap-request" open={!rows.some(row=>["OFFERED","UNCLAIMED","ACCEPTED","PICKED_UP"].includes(row.status))}>
-        <summary>{t("New food or small-item delivery")}</summary>
+        <summary>{t("Send a tiffin to a nearby home")}</summary>
         <form className="workspace-form" onSubmit={send}>
-          <fieldset className="asap-types"><legend>{t("Package type")}</legend>
-            <label><input type="radio" name="category" value="FOOD" required/>{t("Tiffin")}</label>
-            <label><input type="radio" name="category" value="SMALL_ITEM" required/>{t("Small product")}</label>
-          </fieldset>
-          <label>{t("Parcel photo")}<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required/></label>
-          <small>{t("Show the sealed parcel only. Avoid faces and address labels.")}</small>
-          <label>{t("Package contents")}<input name="description" maxLength={140} minLength={3} required/></label>
-          <h3>{t("Pickup and drop-off")}</h3>
+          <h3>{t("1. Pickup and drop-off")}</h3>
           <label>{t("Pickup address")}<select name="pickup" required>{data.addresses.map(a=><option key={a.id} value={a.id}>{a.label} · {a.locality}, {a.city}</option>)}</select></label>
           <p>{t("Enter the address, share your current location at the drop-off, or paste a Google Maps pin.")}</p>
           <label>{t("Drop-off address or landmark")}<input name="dropoff" maxLength={240} value={dropoff} onChange={event=>setDropoff(event.target.value)} placeholder="House number, street and PIN code"/></label>
@@ -181,7 +169,11 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
           </div>
           {locationMessage&&<p role="status">{locationMessage}</p>}
           {!location&&<label>{t("Google Maps pin link (optional)")}<input name="mapLink" type="url" maxLength={2048} placeholder="Share link or full URL for a dropped pin"/></label>}
-          <h3>{t("Size and weight")}</h3>
+          <h3>{t("2. Your sealed tiffin")}</h3>
+          <label>{t("Tiffin contents")}<input name="description" placeholder="Rice, dal and vegetables" maxLength={140} minLength={3} required/></label>
+          <label>{t("Tiffin photo")}<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required/></label>
+          <small>{t("Photograph just the sealed tiffin. Leave out faces and address labels.")}</small>
+          <p>{t("Maximum 30 × 25 × 20 cm and 5 kg.")}</p>
           <div className="asap-measurements">
             {["Length", "Width", "Height"].map(field => (
               <label key={field}>
@@ -194,6 +186,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
               <input name="kg" type="number" inputMode="decimal" min={.001} max={5} step=".001" required/>
             </label>
           </div>
+          <h3>{t("3. Confirm the delivery fee")}</h3>
           <fieldset className="asap-types">
             <legend>{t("When will the rider receive cash?")}</legend>
             <label><input type="radio" name="cash-timing" value="pickup" checked={cashTiming === "pickup"} onChange={()=>setCashTiming("pickup")}/>{t("Cash at pickup")}</label>
@@ -202,17 +195,17 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
           <div className="asap-confirmations">
             <label>
               <input type="checkbox" name="packed" required/>
-              <span>{t("The package is sealed and contains no hazardous, fragile or restricted items.")}</span>
+              <span>{t("This is a sealed food tiffin for home delivery. It contains no restricted or fragile items.")}</span>
             </label>
             <label>
               <input key={cashTiming} type="checkbox" name="cash" required/>
               <span>{t(cashTiming === "dropoff" ? "I agree to pay the rider {amount} in cash at drop-off." : "I agree to pay the rider {amount} in cash at pickup.", {amount: incomeMoney(ASAP_INITIAL_RUPEES)})}</span>
             </label>
           </div>
-          <button className="button" disabled={busy||locating}>{t("Request delivery")}</button>
+          <button className="button" disabled={busy||locating}>{t("Request tiffin pickup")}</button>
         </form>
       </details>)}
-    <div aria-live="polite">{!rows.length&&<p>{t(rider?"No ASAP offers or assigned packages.":"No ASAP delivery requests.")}</p>}
+    <div aria-live="polite">{!rows.length&&<p>{t(rider?"No nearby tiffins waiting for pickup.":"No ASAP delivery requests.")}</p>}
     {rows.map(row=><article className="sf-card" key={row.id}>
       <h3>{t(row.category==="FOOD"?"Tiffin":"Small product")} · {t(statusLabel[row.status]??row.status)}</h3>
       {row.description&&<p>{row.description}</p>}
@@ -236,7 +229,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
           ...(row.status === "PICKED_UP" && row.cashAtDropoff && form.get("cash-received") === "on" ? {cashReceived:true} : {})
         },form.get("photo"));
       }}>
-        {row.status==="PICKED_UP"&&<label>{t("Take a new delivery photo.")}<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" capture="environment" required/><small>{t("Show the sealed parcel only. Avoid faces and address labels.")}</small></label>}
+        {row.status==="PICKED_UP"&&<label>{t("Take a new delivery photo.")}<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" capture="environment" required/><small>{t("Show the sealed delivery only. Avoid faces and address labels.")}</small></label>}
         <label>{t(row.status==="ACCEPTED"?"Pickup code":"Receiving code")}<input name="otp" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required/></label>
         {row.status === "PICKED_UP" && row.cashAtDropoff && <label>
           <input type="checkbox" name="cash-received" required/>

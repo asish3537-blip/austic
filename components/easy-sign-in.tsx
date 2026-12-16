@@ -9,7 +9,7 @@ import {useUiLanguage} from "@/components/ui-language";
 type GoogleIdentity = { initialize(options: { client_id: string; nonce: string; callback: (result: { credential: string }) => void }): void; renderButton(node: HTMLElement, options: Record<string, unknown>): void };
 declare global { interface Window { google?: { accounts: { id: GoogleIdentity } } } }
 
-export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError, registration = false, scoofoo = false, asap = false, emailFirst = false, signup }: { signup?: {email:string;emailSent:boolean;message:string}; googleEnabled: boolean; emailEnabled: boolean; kitchen?: string; initialError?: string; registration?: boolean; scoofoo?: boolean; asap?: boolean; emailFirst?: boolean }) {
+export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError, registration = false, scoofoo = false, asap = false, emailFirst = false, rider = false, signup }: { rider?:boolean; signup?: {email:string;emailSent:boolean;message:string}; googleEnabled: boolean; emailEnabled: boolean; kitchen?: string; initialError?: string; registration?: boolean; scoofoo?: boolean; asap?: boolean; emailFirst?: boolean }) {
   const {t,language}=useUiLanguage();
   const googleButton = useRef<HTMLDivElement>(null);
   const codeInput=useRef<HTMLInputElement>(null);
@@ -101,7 +101,7 @@ export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError,
       {sent && <button type="button" className="sign-in-resend" disabled={busy||remaining>0} onClick={() => { if (Date.now() < resendAt) return; void requestCode(); }}>{remaining>0?t("Send again in {seconds}s",{seconds:remaining}):t("Send a new code")}</button>}
     </form>}
     {emailFirst && googleOption}
-    {signup && <p className="form-footer"><Link href={asap ? "/sign-in?asap=1" : "/sign-in"}>Use another sign-in method</Link></p>}
-    {!registration && <p className="form-footer">{t("New here?")} <Link href={asap ? "/sign-up?asap=1" : "/sign-up"}>{t("Create an account with email")}</Link></p>}
+    {signup && <p className="form-footer"><Link href={scoofoo?"/scoofoo/app":asap ? "/sign-in?asap=1" : "/sign-in"}>Use another sign-in method</Link></p>}
+    {!rider && !registration && <p className="form-footer">{t("New here?")} <Link href={scoofoo?"/sign-up?school=1":asap ? "/sign-up?asap=1" : "/sign-up"}>{t("Create an account with email")}</Link></p>}
   </section>;
 }

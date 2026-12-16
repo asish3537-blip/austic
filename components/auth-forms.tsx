@@ -152,7 +152,7 @@ export function ResendVerificationForm({ initialEmail = "" }: { initialEmail?: s
   </form>;
 }
 
-export function SignUpForm({ initialRole = "CUSTOMER", channels = [], asap = false }: { initialRole?: Role; asap?: boolean; channels?: VerificationChannel[] }) {
+export function SignUpForm({ initialRole = "CUSTOMER", channels = [], asap = false, scoofoo=false }: { scoofoo?:boolean; initialRole?: Role; asap?: boolean; channels?: VerificationChannel[] }) {
   const role = initialRole;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -195,7 +195,7 @@ export function SignUpForm({ initialRole = "CUSTOMER", channels = [], asap = fal
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not create your account.");
       if (result.destination) {
-        window.location.assign(afterSignIn(result.destination, undefined, false, asap));
+        window.location.assign(afterSignIn(result.destination, undefined, scoofoo, asap));
         return;
       }
       setSuccess({
@@ -210,12 +210,12 @@ export function SignUpForm({ initialRole = "CUSTOMER", channels = [], asap = fal
     } finally { setBusy(false); }
   }
   useSmsOtpAutofill(codeSent && channel === "sms", setCode);
-  if (success?.inlineCode) return <EasySignIn registration googleEnabled={false} emailEnabled asap={asap} signup={success} />;
+  if (success?.inlineCode) return <EasySignIn registration googleEnabled={false} emailEnabled asap={asap} scoofoo={scoofoo} signup={success} />;
   return <>
-    <span className="eyebrow"><UiText text={"Join the neighbourhood table"}/></span><h2><UiText text={role==="MOTHER"?"Create a Mother account":role==="DELIVERY_AGENT"?"Become a Delivery Partner":"Create your account"}/></h2>
+    <span className="eyebrow"><UiText text={"Join the neighbourhood table"}/></span><h2><UiText text={role==="MOTHER"?"Create a Mother account":role==="DELIVERY_AGENT"?"ASAP rider registration":"Create your account"}/></h2>
     {error && <Alert><UiText text={error}/></Alert>}
-    {error && <Link href={asap ? "/sign-in?asap=1" : "/sign-in"}>Already registered? Sign in with an email code</Link>}
-    {success && <><Alert success><UiText text={success.message}/>{success.verificationUrl && <><br /><Link href={success.verificationUrl}><UiText text={"Verify this development email"}/></Link></>}</Alert>{!success.verificationUrl && <><p className="form-note"><UiText text={"Check your inbox and spam folder at"}/>{" "}<strong>{success.email}</strong><UiText text={". If no email arrives, request another link below."}/></p><ResendVerificationForm initialEmail={success.email} /></>}<p className="form-footer"><UiText text={"After confirming your email,"}/>{" "}<Link className="text-link" href={asap ? "/sign-in?asap=1" : "/sign-in"}><UiText text={"sign in with your password"}/></Link></p></>}
+    {error && <Link href={role==="DELIVERY_AGENT"?"/sign-in?rider=1":scoofoo?"/scoofoo/app":asap ? "/sign-in?asap=1" : "/sign-in"}>Already registered? Sign in with an email code</Link>}
+    {success && <><Alert success><UiText text={success.message}/>{success.verificationUrl && <><br /><Link href={success.verificationUrl}><UiText text={"Verify this development email"}/></Link></>}</Alert>{!success.verificationUrl && <><p className="form-note"><UiText text={"Check your inbox and spam folder at"}/>{" "}<strong>{success.email}</strong><UiText text={". If no email arrives, request another link below."}/></p><ResendVerificationForm initialEmail={success.email} /></>}<p className="form-footer"><UiText text={"After confirming your email,"}/>{" "}<Link className="text-link" href={role==="DELIVERY_AGENT"?"/sign-in?rider=1":scoofoo?"/scoofoo/app":asap ? "/sign-in?asap=1" : "/sign-in"}><UiText text={"sign in with your password"}/></Link></p></>}
     {!success && channels.length > 0 && <button type="button" className="plain-button" disabled={sending || busy} onClick={() => { setUsePhoneCode(!usePhoneCode); setCodeSent(false); setCode(""); setError(""); }}><UiText text={usePhoneCode ? "Use email and password" : "Use a mobile code"}/></button>}{!success && <form method="post" onSubmit={submit}>
       <div className="form-grid" style={{ marginTop: 16 }}>
         <div className="field"><label htmlFor="signup-name"><UiText text="Full name"/></label><input id="signup-name" name="name" autoComplete="name" required minLength={2} maxLength={100} /></div>
@@ -235,6 +235,6 @@ export function SignUpForm({ initialRole = "CUSTOMER", channels = [], asap = fal
       {role==="CUSTOMER"&&<fieldset className="field full"><legend><UiText text="Email preferences"/></legend><label><input type="checkbox" name="orderEmails"/> <UiText text="Email me purchase and delivery updates"/></label><label><input type="checkbox" name="offerEmails"/> <UiText text="Email me Paustik offers"/></label></fieldset>}
       <button className="button form-submit" type="submit" disabled={busy || (usePhoneCode && (!codeSent || code.length !== 6))}>{busy ? "Creating account…" : <UiText text="Create account"/>}<span aria-hidden="true">→</span></button>
     </form>}
-    <p className="form-footer"><UiText text={"Already registered?"}/>{" "}<Link className="text-link" href={asap ? "/sign-in?asap=1" : "/sign-in"}><UiText text="Sign in"/></Link></p>
+    <p className="form-footer"><UiText text={"Already registered?"}/>{" "}<Link className="text-link" href={role==="DELIVERY_AGENT"?"/sign-in?rider=1":scoofoo?"/scoofoo/app":asap ? "/sign-in?asap=1" : "/sign-in"}><UiText text="Sign in"/></Link></p>
   </>;
 }

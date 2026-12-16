@@ -1,0 +1,32 @@
+body .asap-top{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;flex:0 0 auto;text-decoration:none;color:#133f35;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.19em;line-height:1.1}
+body .asap-top .asap-wordmark,body .asap-top .asap-wordmark img{display:block;width:70px;height:auto;max-height:24px;object-fit:contain}
+body .glass-dock .app-nav-icon .asap-wordmark,body .glass-dock .app-nav-icon .asap-wordmark img{display:block;width:44px;max-width:none;height:auto}
+body .glass-dock .asap-wordmark .visually-hidden{display:none}
+body .asap-hub{max-width:900px;margin:auto;padding:18px clamp(12px,3vw,28px) 110px}
+body:has(.asap-hub){background:linear-gradient(140deg,#fff6e9,#e2f5eb 55%,#fff6ec) fixed}
+body .asap-hero{border-radius:24px;padding:clamp(19px,4vw,38px);color:white;background:linear-gradient(90deg,#09382f 0%,rgba(9,50,43,.92) 34%,rgba(9,41,35,.62) 63%,rgba(9,41,35,.08)),url('/assets/paustik-local-delivery-poster-v1.png') center 42%/cover;box-shadow:0 10px 32px #13382e12;overflow:hidden}
+body .delivery-guide .asap-hero{max-width:1080px;margin:18px auto}
+body .asap-hero h1{font-size:clamp(26px,4vw,42px);line-height:1.09;margin:6px 0 9px;letter-spacing:-.025em;color:white;max-width:70%}
+body .asap-hero p{font-size:clamp(14px,2vw,17px);max-width:min(75%,455px);margin:0;line-height:1.45;color:white}
+body .asap-hero small{font-size:11px;font-weight:700;letter-spacing:.1em;color:#ffe6bf}
+body .asap-hero a{display:inline-flex;align-items:center;background:#fff8ee;color:#0c4839;min-height:42px;font-weight:700;font-size:14px;margin:14px 8px 0 0;padding:8px 13px;text-decoration:none;border-radius:14px}
+body .asap-options,body .asap-choices{display:grid;gap:8px;margin:12px 0 20px;grid-template-columns:repeat(3,minmax(0,1fr))}
+body .asap-options{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+body .asap-choices a,body .asap-options a,body .asap-strip,body .asap-info,body .delivery-chime-control,body button.asap-listen{border:1px solid #124e3824;background:linear-gradient(120deg,#fffffff2,#fffcf3cc);backdrop-filter:blur(14px);color:#103d32;border-radius:17px;padding:14px;box-shadow:0 5px 18px #183d3408;text-decoration:none}
+body .asap-choices a{display:flex;flex-direction:column;justify-content:center;text-align:center;font-size:clamp(13px,2vw,16px);line-height:1.25;font-weight:700;padding:10px 3px;min-height:56px}
+body .asap-options a,body .asap-strip{display:flex;align-items:center;gap:14px}
+body .asap-strip{margin:14px 0;background:linear-gradient(115deg,#fff2e7ed,#fffffff2);border-color:#e893643d}
+body .asap-strip span:nth-child(2),body .asap-options a span{flex:1}
+body :is(.asap-strip,.asap-options,.asap-choices) small{display:block;font-weight:500;color:#405e55;margin-top:3px;font-size:.88em}
+body .asap-options svg{width:25px;color:#c13d28}
+body .asap-info{margin:22px 0}
+body .asap-info h2{margin:6px 0}
+body .asap-info a,body .asap-hub p a{color:#07573d;text-decoration:underline}
+body .delivery-chime-control{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0;padding:12px}
+body .delivery-chime-control small{font-size:14px;line-height:1.35;flex:1 1 210px;color:#24493f}
+body .delivery-chime-control button,body button.asap-listen{min-height:44px;border-radius:13px;font-size:14px;padding:9px 12px;cursor:pointer}
+body button.asap-listen{background:#fff4e9;color:#91291c;border-color:#d888684d;font-weight:700}
+body .asap-request summary{cursor:pointer;font-weight:700;padding:8px 0}
+#meal-deliveries,#asap-deliveries,#school-deliveries{scroll-margin-top:100px;min-width:0}
+body .asap-choices a:hover,body .asap-options a:hover,body .asap-strip:hover,body button.asap-listen:hover{border-color:#bb3e2b;background-color:#ffeade}
+@media(prefers-reduced-motion:no-preference){body :is(.asap-choices a,.asap-options a,.asap-strip,button.asap-listen){transition:transform .18s ease,border-color .18s ease}body :is(.asap-choices a,.asap-options a,.asap-strip,button.asap-listen):active{transform:scale(.97)}}

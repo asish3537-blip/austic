@@ -16,7 +16,7 @@ async function readResponse(response: Response) {
   return result;
 }
 
-export function PasswordSignInForm({ kitchen, scoofoo = false, asap = false }: { kitchen?: string; scoofoo?: boolean; asap?: boolean }) {
+export function PasswordSignInForm({ rider=false,kitchen, scoofoo = false, asap = false }: { rider?:boolean; kitchen?: string; scoofoo?: boolean; asap?: boolean }) {
   const {t}=useUiLanguage();
   const [showPassword,setShowPassword]=useState(false);
   const [busy, setBusy] = useState(false);
@@ -43,7 +43,7 @@ export function PasswordSignInForm({ kitchen, scoofoo = false, asap = false }: {
 
   return <div className="auth-signin-content">
     <span className="eyebrow"><UiText text="Email sign in"/></span><h2><UiText text="Welcome back"/></h2><p className="auth-signin-intro"><UiText text="Sign in to continue with your Paustik account."/></p>
-    <p className="form-note"><UiText text="New to Paustik?"/>{" "}<Link className="text-link" href={asap ? "/sign-up?asap=1" : "/sign-up"}><UiText text="Create your account"/></Link></p>
+    <p className="form-note"><UiText text="New to Paustik?"/>{" "}<Link className="text-link" href={rider?"/join/delivery":scoofoo?"/sign-up?school=1":asap ? "/sign-up?asap=1" : "/sign-up"}><UiText text="Create your account"/></Link></p>
     {kitchen && <p className="form-note"><UiText text="After customer sign-in, your selected kitchen will reopen."/></p>}
 
     {error && <Message><UiText text={error}/></Message>}

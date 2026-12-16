@@ -22,7 +22,7 @@ import {normalizeKitchenImage} from "@/lib/kitchen-branding";
 import {photoKey} from "@/lib/asap-evidence";
 
 function checkedPhoto(value?:string) {
-  if(!value)throw new AsapError("Add a parcel photo.",400);
+  if(!value)throw new AsapError("Add a delivery photo.",400);
   try {return normalizeKitchenImage(value,{maxLength:280000,maxDimension:640,maxChunk:210000});}
   catch {throw new AsapError("Choose a valid JPG, PNG or WebP with the photo picker.",400);}
 }
@@ -155,7 +155,7 @@ async function notifyOffer(tx: Prisma.TransactionClient, shipment: AsapShipment)
   if (!recipients.length) return;
   await tx.notification.createMany({data: recipients.map(agent => ({
     userId: agent.userId, kind: "DELIVERY", entityId: shipment.id, title: "ASAP delivery offer",
-    body: "A nearby request is available. Open Paustik ASAP Delivery to review the offer."
+    body: "A nearby request is available. Open ASAP Delivery to review the offer."
   }))});
 }
 
@@ -208,6 +208,7 @@ export async function POST(request: Request) {
   try {
     if (input.action === "create") {
       if (!senderRole(user.role)) throw new AsapError("Use a Paustik customer or kitchen account.",403);
+      if (input.category !== "FOOD") throw new AsapError("New ASAP bookings are for sealed food tiffins only.",400);
       if (Boolean(input.cashAtPickup) === Boolean(input.cashAtDropoff)) {
         throw new AsapError("Choose and confirm when the rider will receive cash.", 400);
       }
@@ -281,7 +282,7 @@ export async function POST(request: Request) {
           await tx.asapShipment.update({where:{id:row.id},data:{declinedBy:{push:agent.id}}});
           return {changed:true};
         }
-        if (await courierBusy(tx,agent.id)) throw new AsapError("Finish your active route before accepting an ASAP package.");
+        if (await courierBusy(tx,agent.id)) throw new AsapError("Finish your active route before accepting an ASAP delivery.");
         await tx.asapShipment.update({where:{id:row.id},data:{status:"ACCEPTED",courierId:agent.id}});
         return {changed:true};
       }

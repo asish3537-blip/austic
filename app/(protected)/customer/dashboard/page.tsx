@@ -1,3 +1,4 @@
+import {AsapWordmark} from "@/components/asap-delivery-brand";
 import { expireOverdueOrders } from "@/lib/overdue-orders";
 import Link from "next/link";
 import {requireRole} from "@/lib/auth";
@@ -27,6 +28,7 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
       <Link href="/customer/marketplace"><AppIcon name="shop"/><UiText text="Homemade products"/></Link>
     </nav>
   </header>
+  <Link className="asap-strip" href="/asap"><AsapWordmark/><span><strong>ASAP Delivery</strong><small>Send a tiffin to a home or school</small></span><b>→</b></Link>
   {(orders.length>0||recent.status==="rejected")&&<>
   <section className="customer-recent-orders customer-order-status" id="order-history"><div className="kitchen-section-heading"><div><h2><UiText text="Active orders"/></h2></div><Link className="text-link" href="/customer/orders"><UiText text="All orders & history"/> →</Link><OrdersRefresh active={orders.some(o=>!["DELIVERED","CANCELLED","FAILED"].includes(o.status))}/></div>
    {recent.status === "rejected" ? (

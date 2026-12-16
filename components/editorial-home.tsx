@@ -4,7 +4,7 @@ import {getCurrentUser,roleHome} from "@/lib/auth";
 import {TastingInvite} from "@/components/tasting-invite";
 import {AppFeatureShowcase} from "@/components/duo-showcase";
 import {AsapWordmark} from "@/components/asap-delivery-brand";
-import {ScoofooWordmark} from "@/components/scoofoo-wordmark";
+
 import {FeaturedKitchens} from "@/components/featured-kitchens";
 import {HeroFoodVideo} from "@/components/hero-food-video";
 import {SupportLinks} from "@/components/support-links";
@@ -37,10 +37,7 @@ export async function EditorialHome(){
        <button type="submit"><UiText text="Search"/></button>
      </form>
      <MealShortcuts customer={customer}/>
-     <nav className="service-pair">
-       <Link id="asap-delivery" href="/asap"><AsapWordmark/><small><UiText text="Send a tiffin or small product"/></small></Link>
-       <Link href="/scoofoo"><ScoofooWordmark/><small><UiText text="School tiffins"/></small></Link>
-     </nav>
+     <Link id="asap-delivery" className="asap-strip" href={user?.role==="DELIVERY_AGENT"?"/delivery/dashboard":"/asap"}><AsapWordmark/><span><strong>ASAP Delivery</strong><small>Home to home · ScooFoo school tiffins</small></span><b>→</b></Link>
      <TastingInvite signedIn={!!user}/>
    </div>
    <div id="meal-plans"><AppFeatureShowcase/></div>

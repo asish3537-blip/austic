@@ -1,3 +1,4 @@
+import {AsapWordmark} from "@/components/asap-delivery-brand";
 import {getCurrentUser,roleHome} from "@/lib/auth";
 import Link from "next/link";
 import {AuthPanel} from "@/components/auth-panel";
@@ -7,7 +8,7 @@ import {UiText} from "@/components/ui-language";
 export default async function JoinPage(){
  const user=await getCurrentUser();
  if (user) return (
-  <AuthPanel eyebrow="" title="Become a Delivery Partner" description="" foodVideo>
+  <AuthPanel eyebrow="" title="Join ASAP Delivery" description="" foodVideo>
    <p><UiText text={user.role === "DELIVERY_AGENT"
     ? "You already have a Delivery Partner account. Review your profile and delivery area in Settings."
     : "You are signed in to Paustik. To apply with a different account, sign out from your profile menu, then return here."}/></p>
@@ -18,4 +19,4 @@ export default async function JoinPage(){
    </p>
   </AuthPanel>
  );
- return <AuthPanel eyebrow="" title="Become a Delivery Partner" description="" foodVideo><p><UiText text="Partner accounts require Paustik approval."/></p><p><Link href="/delivery-guide"><UiText text="How local delivery works"/> →</Link></p><LocalEmailNotice/><SignUpForm initialRole="DELIVERY_AGENT"/><p className="partner-entry-links"><Link href="/sign-in"><UiText text="Sign in"/></Link><Link href="/sign-up"><UiText text="Create a Customer account"/></Link></p></AuthPanel>;}
+ return <AuthPanel eyebrow="" title="Join ASAP Delivery" description="" foodVideo><AsapWordmark/><p>Already registered? <Link className="text-link" href="/sign-in?rider=1">Sign in to ASAP Delivery →</Link></p><p>Apply once. After approval, set your pickup area and go online for Paustik orders and tiffin jobs.</p><p><Link href="/delivery-guide"><UiText text="How local delivery works"/> →</Link></p><LocalEmailNotice/><SignUpForm initialRole="DELIVERY_AGENT"/><p className="partner-entry-links"><Link href="/sign-in?rider=1"><UiText text="Sign in"/></Link><Link href="/sign-up"><UiText text="Create a Customer account"/></Link></p></AuthPanel>;}

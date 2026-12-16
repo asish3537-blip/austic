@@ -82,10 +82,10 @@ export function WorkspaceControls({ role }: { role: AppRole }) {
         </button>
       </>}
       <dialog ref={menu} className="workspace-panel workspace-menu-panel" aria-labelledby={menuTitle} onClose={() => setMenuOpen(false)}>
-        <header><h2 id={menuTitle}>Paustik</h2><button type="button" autoFocus onClick={() => menu.current?.close()}><UiText text="Close"/></button></header>
+        <header><h2 id={menuTitle}>{role==="DELIVERY_AGENT"?"ASAP Delivery":"Paustik"}</h2><button type="button" autoFocus onClick={() => menu.current?.close()}><UiText text="Close"/></button></header>
         <nav aria-label={t("App menu")}>
           {appNavigation[role].map((item, index) => <Link key={item.href} href={item.href} aria-current={active === index ? "page" : undefined} onClick={() => menu.current?.close()}>
-            <AppIcon name={item.icon}/><UiText text={item.label}/>
+            <AppIcon name={item.icon}/><UiText text={item.label==="ASAP"?"ASAP Delivery":item.label}/>
           </Link>)}
         </nav>
       </dialog>

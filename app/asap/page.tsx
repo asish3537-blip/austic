@@ -1,31 +1,34 @@
-import { publicPilotEnabled } from "@/lib/pilot-catalog";
-import {SupportLinks} from "@/components/support-links";
-import {AsapWordmark} from "@/components/asap-delivery-brand";
 import Link from "next/link";
-import { getCurrentUser, roleHome } from "@/lib/auth";
-import { UiText } from "@/components/ui-language";
-import { AsapWorkspace } from "@/components/asap-workspace";
+import {getCurrentUser,roleHome} from "@/lib/auth";
+import {AsapWorkspace} from "@/components/asap-workspace";
+import {AsapWordmark} from "@/components/asap-delivery-brand";
+import {AppIcon} from "@/components/app-icon";
+import {ASAP_INITIAL_RUPEES} from "@/lib/asap-rules";
+import {SupportLinks} from "@/components/support-links";
 
-export default async function AsapPage() {
-  const user = await getCurrentUser();
-  return <main className="dashboard-shell">
-    <div className="asap-banner"><AsapWordmark/><div><h1><UiText text="Send a tiffin or small product"/></h1>
-      <p><UiText text="One sealed package up to 30 × 25 × 20 cm and 5 kg. Drop-off must be within 5 km straight line."/></p></div></div>
-    {user?.status === "ACTIVE" && ["CUSTOMER","MOTHER"].includes(user.role) ? <AsapWorkspace mode="sender"/> :
-      <p><Link className="button" href={user ? roleHome(user) : "/sign-in?asap=1"}>
-        <UiText text={!user ? "Sign in to send a package" : user.role === "DELIVERY_AGENT" ? "Open rider workspace" : "My account"}/>
-      </Link></p>}
-
-    {publicPilotEnabled()&&<p><Link className="text-link" href="/pilot/asap">Try a practice ASAP parcel</Link></p>}
-    {!user&&<nav className="sf-actions">
-      <Link className="text-link" href="/customer/orders"><UiText text="For customers"/></Link>
-      <Link className="text-link" href="/mother/dashboard#incoming-orders"><UiText text="For Mother Kitchens"/></Link>
-    </nav>}
-    <section className="dashboard-card" aria-label="Meal delivery">
-      <h2><UiText text="Meal delivery"/></h2>
-      <p><UiText text="When the kitchen marks a paid meal order Ready for Pickup, eligible ASAP riders can accept the job."/></p>
-      {user?.role === "MOTHER" ? <Link className="text-link" href="/mother/dashboard#incoming-orders"><UiText text="Open incoming orders"/></Link> : user?.role !== "DELIVERY_AGENT" && <Link className="text-link" href={user?.role === "CUSTOMER" ? "/customer/orders" : "/browse"}><UiText text={user?.role === "CUSTOMER" ? "Track meal orders" : "Browse meals"}/></Link>}
-    </section>
-    <SupportLinks showWhatsApp={false}/>
-  </main>;
+export const metadata={title:"ASAP Delivery · Nearby tiffins"};
+export default async function AsapPage(){
+ const user=await getCurrentUser();
+ const sender=user?.status==="ACTIVE"&&["CUSTOMER","MOTHER"].includes(user.role);
+ const rider=user?.role==="DELIVERY_AGENT";
+ return <main className="dashboard-shell asap-hub">
+   <section className="asap-hero">
+     <small>ASISH · SONALI · AND PAUSTIK</small>
+     <h1>ASAP Delivery</h1>
+     <p>From your kitchen to a nearby home or school. We also deliver Paustik meal plans, one-day meals and homemade foods.</p>
+   </section>
+   <h2>{rider?"Your delivery routes":"Where is your tiffin going?"}</h2>
+   <nav className="asap-options" aria-label="Choose a delivery">
+     <Link href={rider?"/delivery/dashboard#asap-deliveries":sender?"#asap-deliveries":user?roleHome(user):"/sign-in?asap=1"}><AppIcon name="home"/><span><strong>Home to home</strong><small>{rider?"Open local tiffin jobs":"Within 5 km · from ₹"+ASAP_INITIAL_RUPEES+" · cash at pickup or drop-off"}</small></span>→</Link>
+     <Link href={rider?"/delivery/dashboard#school-deliveries":sender?"/school-tiffins":user?roleHome(user):"/scoofoo/app"}><AppIcon name="school"/><span><strong>Home to school · ScooFoo</strong><small>{rider?"View assigned school pickups":"Request a school route with handover at reception"}</small></span>→</Link>
+   </nav>
+   {!user&&<p>Use your Paustik account to book. <Link href="/sign-in?rider=1">Rider sign in</Link> · <Link href="/join/delivery">Register with ASAP</Link></p>}
+   {sender&&<><p>One sealed tiffin per request. The 5 km limit is measured in a straight line between pickup and drop-off.</p><AsapWorkspace mode="sender"/></>}
+   <section className="asap-info">
+    <AsapWordmark/><h2>Paustik orders</h2>
+    <p>Choose delivery when you order. There’s no need to book a second pickup.</p>
+    {rider?<Link href="/delivery/dashboard">Open ASAP jobs →</Link>:user?.role==="MOTHER"?<Link href="/mother/dashboard#incoming-orders">Kitchen orders →</Link>:user?.role==="CUSTOMER"?<><Link href="/customer/orders">Meal orders →</Link> · <Link href="/customer/purchases">Homemade purchases →</Link></>:<Link href="/browse">Find a Mother Kitchen →</Link>}
+   </section>
+   <SupportLinks showWhatsApp={false}/>
+ </main>;
 }

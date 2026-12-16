@@ -43,8 +43,8 @@ export function PhotoPanel({id,photoKey}:{id:string;photoKey?:string}) {
   },[id,photoKey,revision]);
   return <div className="asap-photos">
     {failed&&<p role="alert">{t("Photos unavailable.")}</p>}
-    {photos?.reference&&<figure><figcaption>{t("Parcel photo")}</figcaption><img alt={t("Parcel photo")} src={photos.reference}/></figure>}
-    {photos?.delivered&&<figure><figcaption>{t("Delivered parcel")}</figcaption><img alt={t("Delivered parcel")} src={photos.delivered}/></figure>}
+    {photos?.reference&&<figure><figcaption>{t("Pickup photo")}</figcaption><img alt={t("Pickup photo")} src={photos.reference}/></figure>}
+    {photos?.delivered&&<figure><figcaption>{t("Drop-off photo")}</figcaption><img alt={t("Drop-off photo")} src={photos.delivered}/></figure>}
     {(failed||photoKey)&&<button className="button button-quiet" type="button" onClick={()=>setRevision(v=>v+1)}>{t("Refresh photos")}</button>}
   </div>;
 }

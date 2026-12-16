@@ -16,7 +16,7 @@ export default async function ScoofooAppPage() {
   const emailEnabled = Boolean(emailConfig());
   return <main className="sf-shell">
     <header className="sf-workspace-head">
-      <div><ScoofooWordmark/><h1><UiText text={user?.role === "DELIVERY_AGENT" ? "Your school delivery route" : "Home to school tiffins"}/></h1></div>
+      <div><Link href="/asap">← ASAP Delivery</Link><ScoofooWordmark/><h1><UiText text={user?.role === "DELIVERY_AGENT" ? "Your school delivery route" : "Home to school tiffins"}/></h1></div>
       <Link href="/scoofoo"><UiText text="How ScooFoo works"/></Link>
     </header>
     {user?.status === "ACTIVE" ? <ScoofooWorkspace role={user.role}/> : <section className="sf-intro">

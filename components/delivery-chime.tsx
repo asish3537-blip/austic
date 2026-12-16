@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { UiText } from "@/components/ui-language";
 
+let nextRingAt = 0;
 export function useDeliveryChime(scope = "meal", active = true) {
   const preferenceKey = "paustik-delivery-sound-off:" + scope;
   const audio = useRef<AudioContext | null>(null);
@@ -18,28 +19,37 @@ export function useDeliveryChime(scope = "meal", active = true) {
     if (context && context.state !== "closed") void context.close().catch(() => {});
   }, []);
 
+  const notes = useRef(new Set<OscillatorNode>());
+  const silence = useCallback(() => {
+    for (const note of notes.current) { try {note.stop();} catch {} }
+    notes.current.clear();
+  }, []);
   const play = useCallback(() => {
     const context = audio.current;
     if (!context || context.state !== "running") return;
-    const start = context.currentTime + 0.02;
-    [660, 880, 1047, 880].forEach((pitch, index) => {
-      const note = context.createOscillator();
-      const gain = context.createGain();
-      const at = start + index * 0.17;
-      note.frequency.value = pitch;
-      gain.gain.setValueAtTime(0.001, at);
-      gain.gain.exponentialRampToValueAtTime(0.18, at + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, at + 0.15);
-      note.connect(gain).connect(context.destination);
-      note.onended = () => {
-        note.disconnect();
-        gain.disconnect();
-        if (index === 3 && audio.current === context && context.state === "running") {
-          setLastPlayed(Date.now());
-        }
-      };
-      note.start(at);
-      note.stop(at + 0.16);
+    if (!enabledRef.current || document.hidden || Date.now()<nextRingAt) return;
+    nextRingAt=Date.now()+1900;
+    const start=context.currentTime+.025;
+    // Four short double-struck bells with alternating pitches and a decaying overtone.
+    [0,.39,.96,1.35].forEach((offset,beat)=>{
+      const base=beat%2 ? 988 : 831;
+      [0,.064,.128].forEach((strike,j)=>{
+        [1,1.503,2.41].forEach((ratio,k)=>{
+          const at=start+offset+strike;
+          const tone=context.createOscillator(), env=context.createGain();
+          notes.current.add(tone);
+          tone.frequency.value=base*ratio*(j===1?1.013:1);
+          env.gain.setValueAtTime(.0001,at);
+          env.gain.exponentialRampToValueAtTime([.115,.064,.027][k],at+.005);
+          env.gain.exponentialRampToValueAtTime(.0001,at+(j===2?.32:.15));
+          tone.connect(env).connect(context.destination);
+          tone.onended=()=>{
+            notes.current.delete(tone);tone.disconnect();env.disconnect();
+            if(beat===3&&j===2&&k===2&&audio.current===context&&context.state==="running"&&context.currentTime>=at+.31)setLastPlayed(Date.now());
+          };
+          tone.start(at);tone.stop(at+(j===2?.33:.16));
+        });
+      });
     });
   }, []);
 
@@ -88,7 +98,23 @@ export function useDeliveryChime(scope = "meal", active = true) {
     }
   }
 
-  return { enabled, ready, unavailable, lastPlayed, toggle, play };
+  async function preview(){await prepare();play();}
+  return { enabled, ready, unavailable, lastPlayed, toggle, play, silence, preview };
+}
+
+export function useOfferRing(chime:ReturnType<typeof useDeliveryChime>, key:string|undefined, deadline?:string) {
+  const {enabled,ready,play,silence}=chime;
+  useEffect(()=>{
+    if(!key||!enabled||!ready)return;
+    const end=deadline?Date.parse(deadline):Infinity;
+    if(!(end>Date.now()))return;
+    const ring=()=>{if(!document.hidden&&Date.now()<end)play();else silence();};
+    ring();
+    const timer=window.setInterval(ring,3600);
+    const expiry=Number.isFinite(end)?window.setTimeout(()=>{window.clearInterval(timer);silence();},Math.min(end-Date.now(),2147483647)):undefined;
+    document.addEventListener("visibilitychange",ring);
+    return ()=>{window.clearTimeout(expiry);window.clearInterval(timer);document.removeEventListener("visibilitychange",ring);silence();};
+  },[key,enabled,ready,play,silence,deadline]);
 }
 
 export function DeliveryChimeControl({ chime }: { chime: ReturnType<typeof useDeliveryChime> }) {
@@ -96,6 +122,7 @@ export function DeliveryChimeControl({ chime }: { chime: ReturnType<typeof useDe
     <button type="button" className="button button-small" aria-pressed={chime.enabled} onClick={() => void chime.toggle()}>
       <UiText text={chime.enabled ? "Mute delivery sound" : "Enable delivery sound"}/>
     </button>
+    {chime.enabled&&<button type="button" className="asap-listen" onClick={()=>void chime.preview()}><UiText text="Test ringtone"/></button>}
     <small role="status">
       {chime.enabled && chime.unavailable ? <UiText text="Sound could not start. Check your browser audio settings."/>
         : chime.enabled && chime.lastPlayed ? <><UiText text="Last chime:"/> {new Date(chime.lastPlayed).toLocaleTimeString()}</>

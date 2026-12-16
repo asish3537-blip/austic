@@ -81,7 +81,7 @@ export default async function CustomerOrderHistory({ searchParams,productsOnly=f
   </section>;
 
   return <main className={"dashboard-shell customer-dashboard"+(productsOnly?" customer-product-purchases":"")}>
-    <p className="dashboard-banner"><UiText text="Track pickup and drop-off with ASAP Delivery."/></p>
+    <p className="dashboard-banner"><UiText text="ASAP Delivery handles your Paustik orders."/> <Link href="/asap">Tiffins & tracking →</Link></p>
     <div className="dashboard-head customer-dashboard-head">
       <div><Link className="text-link" href={productsOnly?"/customer/marketplace":"/customer/dashboard"}><UiText text={productsOnly?"← Browse products":"← Discover kitchens"}/></Link><h1><UiText text={productsOnly?"Product purchases":"Orders & history"}/></h1></div>
     </div>

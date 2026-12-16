@@ -52,6 +52,7 @@ import "./asap-brand.css";
 import "./mobile-market.css";
 import "./app-surface.css";
 import "./premium-glass.css";
+import "./asap-service.css";
 import {HeaderAccountLink} from "@/components/header-account-link";
 
 export const metadata: Metadata = {

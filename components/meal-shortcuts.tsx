@@ -16,7 +16,7 @@ export function MealShortcuts({customer=false}:{customer?:boolean}){
     </Link>)}
     {customer&&<>
       <Link href="/customer/marketplace#product-catalog"><Image src="/assets/home-homemade-v2.webp" width={64} height={64} alt=""/><UiText text="Homemade Products"/></Link>
-      <Link href="/school-tiffins"><Image src="/assets/scoofoo-school-poster-v2.webp" width={64} height={64} alt=""/><UiText text="School Tiffins"/></Link>
+      <Link href="/asap"><Image src="/assets/scoofoo-school-poster-v2.webp" width={64} height={64} alt=""/><UiText text="ASAP Tiffins"/></Link>
     </>}
   </FoodShortcutRail>;
 }
