@@ -275,5 +275,19 @@ body .role-income-summary :is(.role-income-cards,.income-cards)>article>small{gr
 body .role-income-summary :is(.role-income-cards,.income-cards)>article>span{font-size:14px;line-height:1.35}
 body .kitchen-branding-editor{display:flex;align-items:center}
 body .kitchen-branding-editor .branding-upload{flex:1 1 140px}
-body .kitchen-today .plan-toggle{padding-inline-end:64px}
+body:has(.kitchen-today) .pausstik-assistant-launcher[aria-expanded=false]{display:none!important}
+body .kitchen-today .plan-toggle{padding-inline-end:16px}
+body .role-income-summary .income-calculator label{display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
+body .role-income-summary .income-calculator input{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+}
+
+@media(min-width:720px){
+body .kitchen-today .plan-glass{grid-template-columns:minmax(0,1fr) minmax(215px,32%);align-items:center;column-gap:20px}
+body .kitchen-today .plan-glass>:not(.plan-duration,.plan-save,a){grid-column:1/-1}
+body .kitchen-today .plan-duration{grid-template-columns:minmax(175px,auto) 76px;justify-content:start;gap:3px 18px;border:0;padding:0}
+body .kitchen-today .plan-glass .portion-line>small{max-width:260px}
+body .kitchen-today .plan-glass .portion-line{grid-template-columns:44px minmax(0,1fr) auto;gap:12px}
+body .kitchen-today .plan-glass .plan-save{grid-column:2}
+body .kitchen-today .plan-glass:has(>button:not(.plan-save)) .plan-duration{grid-column:1/-1}
+body .kitchen-today .plan-glass:has(>button:not(.plan-save)) .plan-save{grid-column:1/-1}
 }
