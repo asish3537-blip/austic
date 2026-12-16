@@ -71,7 +71,7 @@ body .role-app-shell .mother-workspace{display:flex;flex-direction:column}
 .glass-dock{display:none}
 @media(max-width:767px){
  body .market-workspace{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
- body .market-workspace .glass-dock{position:fixed;z-index:75;inset:auto 9px calc(8px + env(safe-area-inset-bottom));display:grid;padding:5px 1px;border:1px solid white;border-radius:23px;background:#fffdf5e3;backdrop-filter:blur(22px);box-shadow:0 4px 25px #173c3424}
+ body .market-workspace .glass-dock,body .role-app-shell>.glass-dock{position:fixed;z-index:75;inset:auto 9px calc(8px + env(safe-area-inset-bottom));display:grid;padding:5px 1px;border:1px solid white;border-radius:23px;background:#fffdf5e3;backdrop-filter:blur(22px);box-shadow:0 4px 25px #173c3424}
  body .glass-dock>:is(a,button){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:50px;line-height:1.12;color:#36574d;background:none;border:0;box-shadow:none;padding:2px;font:inherit;text-decoration:none;text-align:center}
  body .glass-dock>:is(a,button) span{padding:0;display:block;background:none;color:inherit;box-shadow:none;height:auto;width:auto;font-size:clamp(10px,2.95vw,12px);line-height:1.2;font-weight:650;overflow-wrap:anywhere}
  body .glass-dock svg{display:block;width:21px;height:21px}

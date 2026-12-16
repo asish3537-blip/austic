@@ -92,10 +92,11 @@ export function WorkspaceControls({ role }: { role: AppRole }) {
       <dialog ref={menu} className="workspace-panel workspace-menu-panel" aria-labelledby={menuTitle} onClose={() => setMenuOpen(false)}>
         <header><h2 id={menuTitle}>{role==="DELIVERY_AGENT"?"ASAP Delivery":"Paustik"}</h2><button type="button" autoFocus onClick={() => menu.current?.close()}><UiText text="Close"/></button></header>
         <nav aria-label={t("App menu")}>
-          {appNavigation[role].map((item, index) => <Link key={item.href} href={item.href} aria-current={active === index ? "page" : undefined} onClick={() => menu.current?.close()}>
+          {appNavigation[role].slice(0,-1).map((item, index) => <Link key={item.href} href={item.href} aria-current={active === index ? "page" : undefined} onClick={() => menu.current?.close()}>
             <AppIcon name={item.icon}/><UiText text={item.label}/>
           </Link>)}
           {role!=="ADMIN"&&<Link href={role==="DELIVERY_AGENT"?"/delivery/dashboard#school-deliveries":"/asap"} onClick={()=>menu.current?.close()}><AppIcon name={role==="DELIVERY_AGENT"?"school":"jobs"}/>{role==="DELIVERY_AGENT"?"ScooFoo · School pickups":"ASAP Delivery"}</Link>}
+          <Link href="/" aria-current={pathname==="/"?"page":undefined} onClick={()=>menu.current?.close()}><AppIcon name="globe"/><UiText text="Website"/></Link>
         </nav>
         <div className="drawer-language"><LanguageSelector/></div>
       </dialog>

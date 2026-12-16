@@ -109,3 +109,28 @@ html body .site-header .header-controls .language-selector select{color:#124c40;
  html body .compact-app-row .app-brand-link{max-width:min(92px,calc(100vw - 248px))}
  html body .compact-app-row .asap-top{max-width:68px}
 }
+
+/* Small home screens keep search and food shortcuts within reach. */
+body .editorial-home.app-landing .welcome-film{width:min(calc(100% - 24px),1150px);margin:12px auto 0;border-radius:24px;box-shadow:0 10px 28px #11372c14;background:#143e34}
+body .editorial-home .welcome-film .hero-food-backdrop::after{background:linear-gradient(100deg,#0c352ef5 0%,#13362ec9 39%,#24151044 100%)}
+body .editorial-home .welcome-film .welcome-body{width:100%;padding:clamp(20px,4vw,46px);text-shadow:0 1px 6px #0005}
+body .editorial-home .welcome-film .welcome-body small{display:block;max-width:calc(100% - 40px);font-size:11px;line-height:1.3;color:#ffe7bd}
+body .editorial-home .welcome-film #eh-title{font-size:clamp(27px,6.7vw,54px);line-height:1.08;max-width:14ch;margin:12px 0}
+body .editorial-home .welcome-film .welcome-body p{font-size:clamp(15px,2vw,18px);line-height:1.4;max-width:33ch;text-wrap:balance}
+body .editorial-home .welcome-film .welcome-body nav{margin:18px 0 0;max-width:375px;grid-template-columns:1.2fr 1fr;gap:8px}
+body .editorial-home .welcome-film .welcome-body nav a{padding:10px 6px;min-height:44px;font-size:clamp(14px,2vw,16px);line-height:1.25;text-shadow:none}
+body .editorial-home .welcome-film .welcome-body nav a:first-child{background:#fff7e9;color:#0a483a}
+body .editorial-home .welcome-film .welcome-body nav a+a{background:#11362b70;backdrop-filter:blur(12px)}
+body .editorial-home.app-landing .landing-inner{margin-top:16px}
+body .editorial-home.app-landing .landing-search{margin-top:0}
+body .role-app-shell .customer-ordering-home .storefront-entry{padding:14px 16px;backdrop-filter:blur(12px)}
+body .role-app-shell .customer-ordering-home .neighbourhood-heading h1{font-size:clamp(21px,4vw,30px);line-height:1.2;margin:0 0 4px}
+body .role-app-shell .customer-ordering-home .storefront-entry nav{margin-top:12px}
+body .role-app-shell .customer-ordering-home .storefront-entry nav a{background:transparent!important;box-shadow:none!important;color:#104938!important;border:none!important;min-height:44px;padding:6px;font-size:14px}
+body .role-app-shell .customer-ordering-home .storefront-entry nav a[aria-current=page]{color:#a92022!important;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:540px){
+ body .editorial-home .welcome-film .hero-food-backdrop::after{background:linear-gradient(100deg,#082d27eb,#102e29ac 68%,#1418135c)}
+ body .editorial-home .welcome-film .welcome-body{padding:18px 16px}
+ body .editorial-home .welcome-film .welcome-body small{font-size:10px;letter-spacing:.06em}
+ body .editorial-home .welcome-film .welcome-body nav{margin-top:14px}
+}

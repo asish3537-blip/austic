@@ -21,12 +21,12 @@ export async function EditorialHome(){
      <div className="welcome-body">
        <small><UiText text="From a Mother Kitchen to your table"/></small>
        <h1 id="eh-title"><UiText text="A little home. In every meal."/></h1>
-       <p><UiText text="Home-style food, lovingly cooked by mothers in your neighbourhood. Find your everyday comfort, one fresh meal at a time."/></p>
+       <p><UiText text="Support local mothers. Enjoy home-style meals nearby."/></p>
        <nav>
          <Link href={user?roleHome(user):"/sign-up"}><UiText text={user?"My account":"Create your account"}/> →</Link>
          <Link href={user?"/browse":"/sign-in"}><UiText text={user?"Browse meals":"Sign in"}/> →</Link>
        </nav>
-       <div><UiText text="Support local mothers. Enjoy home-style meals nearby."/></div>
+
      </div>
    </section>
    <div className="landing-inner">
