@@ -312,8 +312,8 @@ function Tomorrow({tomorrow,todayMeals,menus,refresh,add}:{tomorrow:string;today
     {exists?<small><UiText text="Date already booked · skipped"/></small>:<div className="portion-step">
      {[-1,1].map(n=><button type="button" key={n} aria-label={(n<0?"Decrease ":"Increase ")+m.name} disabled={saving||reviewing||(n<0?qty<=0:qty>=200)} onClick={()=>setCounts({...counts,[m.id]:qty+n})}>{n<0?"−":"+"}</button>)}<output>{qty}</output></div>}
    </div>)}
-   {!!rows.length&&<><label><UiText text="Repeat for more days"/> <select disabled={saving||reviewing} value={days} onChange={e=>setDays(Number(e.target.value))}>{[1,2,3,4,5,6,7].map(n=><option key={n} value={n}>{n}</option>)}</select></label>
-   <p>{selected.reduce((a,r)=>a+r.qty,0)*days} <UiText text="portions in total"/> · {days} <UiText text={days===1?"day":"days"}/></p>
+   {!!rows.length&&<><div className="plan-duration"><label htmlFor="plan-days"><UiText text="Repeat for more days"/></label> <select id="plan-days" disabled={saving||reviewing} value={days} onChange={e=>setDays(Number(e.target.value))}>{[1,2,3,4,5,6,7].map(n=><option key={n} value={n}>{n}</option>)}</select>
+   <p aria-live="polite">{selected.reduce((a,r)=>a+r.qty,0)*days} <UiText text="portions in total"/> · {days} <UiText text={days===1?"day":"days"}/></p></div>
    {reviewing&&<><p><UiText text="Eligible dishes will go live immediately. Other dishes save as drafts. Existing bookings and stock stay unchanged."/></p><button type="button" disabled={saving} onClick={()=>setReview("")}><UiText text="Edit portions"/></button></>}
    <button className="plan-save" disabled={saving||!selected.length} type="button" onClick={()=>reviewing?void save():setReview(signature)}><UiText text={saving?"Saving…":reviewing?"Confirm schedule":"Review menu"}/></button></>}
    <a href="#scheduled-menu"><UiText text="Scheduled meals"/> →</a>

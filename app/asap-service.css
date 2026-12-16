@@ -250,3 +250,30 @@ body .asap-request .tiffin-step:last-of-type h3{font-size:16px;gap:7px}
 body .tiffin-consent label span{min-width:0;overflow-wrap:anywhere}
 body .role-app-shell .live-meal-offer{margin-top:0}
 body .role-app-shell .live-meal-offer h2{font-weight:700}
+
+/* Keep the day count beside its label and the calculated portions. */
+body .kitchen-today .plan-duration{display:grid;grid-template-columns:minmax(0,1fr) 76px;align-items:center;gap:3px 10px;padding-block:12px 4px;border-top:1px solid #21463522}
+body .plan-glass .plan-duration label,body .plan-glass .plan-duration p{display:block;min-height:0;margin:0;padding:0;line-height:1.35;text-align:start;font-size:15px;font-weight:650}
+body .plan-glass .plan-duration p{grid-column:1;color:#405c51;font-size:13px;font-weight:500}
+html body .plan-duration #plan-days{grid-area:1/2/3/3;width:100%;height:46px;min-height:44px;margin:0;padding:0 28px 0 10px;text-align:center;text-align-last:center;color:#104936;background-color:#f1faf4;border:1px solid #719884;border-radius:12px;font:inherit;font-size:16px;font-weight:700;box-sizing:border-box}
+body .kitchen-today .plan-glass .portion-line{padding-block:8px}
+body .kitchen-today .plan-glass .portion-line>small{margin:0;text-align:end;line-height:1.3}
+body .kitchen-today .plan-toggle{min-height:48px;padding-block:10px}
+body .kitchen-branding-editor{flex-wrap:wrap;min-width:0;gap:8px}
+body .kitchen-branding-editor>*{min-width:0;max-width:100%}
+body .role-income-summary .income-detail-disclosure>summary{line-height:1.45;min-height:44px;padding-block:11px;box-sizing:border-box}
+html body .income-detail-disclosure #partner-income{margin:0;padding:0;border:0;background:none;box-shadow:none}
+body .income-detail-disclosure .income-panel-heading>div{display:none}
+body .income-detail-disclosure .income-panel-heading{display:block;margin:0 0 10px;padding:0}
+html body .income-detail-disclosure .income-panel-heading label{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin:0;padding:0;width:100%}
+html body .income-detail-disclosure .income-panel-heading select{width:165px;max-width:100%;font-size:16px;min-height:44px;margin:0;padding:6px 30px 6px 10px}
+@media(max-width:540px){
+body .role-income-summary :is(.role-income-cards,.income-cards){display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+html body .role-income-summary :is(.role-income-cards,.income-cards)>article{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;padding:8px 10px;min-height:0;align-items:center}
+body .role-income-summary :is(.role-income-cards,.income-cards)>article>strong{font-size:16px;margin:0;max-width:40vw;overflow-wrap:anywhere;text-align:end}
+body .role-income-summary :is(.role-income-cards,.income-cards)>article>small{grid-column:1/-1;font-size:12px;line-height:1.35;margin:0}
+body .role-income-summary :is(.role-income-cards,.income-cards)>article>span{font-size:14px;line-height:1.35}
+body .kitchen-branding-editor{display:flex;align-items:center}
+body .kitchen-branding-editor .branding-upload{flex:1 1 140px}
+body .kitchen-today .plan-toggle{padding-inline-end:64px}
+}
