@@ -3,6 +3,7 @@ import Image from "next/image";
 import {UiText,useUiLanguage} from "@/components/ui-language";
 import {useEffect,useRef,useState,useSyncExternalStore,type FormEvent} from "react";
 import {recognitionConstructor,startVoiceCapture} from "@/lib/browser-voice";
+import { canRecordHelpVoice, recordHelpVoice } from "@/lib/help-voice-recorder";
 import Link from "next/link";
 import {isInternalHelpLink} from "@/lib/assistant-actions";
 type HelpLink={label:string;href:string};
@@ -14,34 +15,64 @@ const starter:Message={role:"assistant",content:"Ask me how to download Paustik,
 const suggestions=["How do I download Paustik?","How do I create a delivery account?","How do I update my delivery location?","What fees will I pay?","Show vegetarian options","Show non-vegetarian options","Show homemade products"];
 const subscribe=()=>()=>{};
 const voiceSupported=()=>Boolean(recognitionConstructor(window))&&window.isSecureContext;
+const reviewTranscript = "I heard you. Review the words below, then press Send.";
 export function PaustikHelp(){
  const {language,t}=useUiLanguage();
  const [aiReady,setAiReady]=useState(false);
  const latest=useRef<HTMLDivElement>(null),capture=useRef<(()=>void)|null>(null),request=useRef<AbortController|null>(null);
  const [links,setLinks]=useState<HelpLink[]>([]),[open,setOpen]=useState(false),[messages,setMessages]=useState<Message[]>([starter]),[draft,setDraft]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const [listening,setListening]=useState(false),[speaking,setSpeaking]=useState(false),[voiceNote,setVoiceNote]=useState("");
+ const [recordingPhase,setRecordingPhase]=useState<"opening"|"recording"|"transcribing"|null>(null);
+ const recording=useRef<ReturnType<typeof recordHelpVoice>|null>(null);
  const canTalk=useSyncExternalStore(subscribe,voiceSupported,()=>false);
- function stopVoice(){capture.current?.();capture.current=null;window.speechSynthesis?.cancel();setSpeaking(false);setVoiceNote("");}
+ const canRecord=useSyncExternalStore(subscribe,canRecordHelpVoice,()=>false)&&aiReady;
+ function stopVoice(){capture.current?.();capture.current=null;recording.current?.cancel();recording.current=null;window.speechSynthesis?.cancel();setSpeaking(false);setVoiceNote("");}
  function close(){stopVoice();request.current?.abort();request.current=null;setBusy(false);setOpen(false);}
  useEffect(()=>{const show=()=>setOpen(true);window.addEventListener("paustik-open-help",show);return()=>window.removeEventListener("paustik-open-help",show);},[]);
  useEffect(()=>{latest.current?.scrollIntoView({block:"nearest"});},[messages,busy]);
  useEffect(()=>{
   if(!open)return;const controller=new AbortController();
   fetch("/api/assistant",{cache:"no-store",signal:controller.signal}).then(r=>r.ok?r.json():null).then(d=>{if(d){setLinks(internalLinks(d.links));setAiReady(d.mode==="ai");}}).catch(()=>{});
-  const hidden=()=>{if(document.visibilityState!=="visible"){capture.current?.();capture.current=null;window.speechSynthesis?.cancel();setSpeaking(false);}};
+  const hidden=()=>{if(document.visibilityState!=="visible"){capture.current?.();capture.current=null;recording.current?.cancel();recording.current=null;window.speechSynthesis?.cancel();setSpeaking(false);}};
   document.addEventListener("visibilitychange",hidden);
-  return()=>{controller.abort();capture.current?.();capture.current=null;request.current?.abort();window.speechSynthesis?.cancel();document.removeEventListener("visibilitychange",hidden);};
+  return()=>{controller.abort();capture.current?.();capture.current=null;recording.current?.cancel();recording.current=null;request.current?.abort();window.speechSynthesis?.cancel();document.removeEventListener("visibilitychange",hidden);};
  },[open]);
- useEffect(()=>{const clear=()=>{capture.current?.();capture.current=null;request.current?.abort();window.speechSynthesis?.cancel();setMessages([starter]);setLinks([]);setDraft("");setOpen(false);setSpeaking(false);setBusy(false);};window.addEventListener("paustik-auth-changed",clear);return()=>window.removeEventListener("paustik-auth-changed",clear);},[]);
+ useEffect(()=>{const clear=()=>{capture.current?.();capture.current=null;recording.current?.cancel();recording.current=null;request.current?.abort();window.speechSynthesis?.cancel();setAiReady(false);setMessages([starter]);setLinks([]);setDraft("");setOpen(false);setSpeaking(false);setBusy(false);};window.addEventListener("paustik-auth-changed",clear);return()=>window.removeEventListener("paustik-auth-changed",clear);},[]);
  function talk(){
+  if (recording.current) {
+   recording.current.finish();
+   return;
+  }
+  if (canRecord) {
+   window.speechSynthesis?.cancel();
+   setSpeaking(false);
+   setRecordingPhase("opening");
+   setVoiceNote("Waiting for microphone access…");
+   recording.current = recordHelpVoice({
+    phase: phase => {
+     setRecordingPhase(phase);
+     setVoiceNote(phase === "recording" ? "Recording… tap Transcribe recording when finished." : "Transcribing your question…");
+    },
+    transcript: text => {
+     setDraft(text);
+     setVoiceNote(reviewTranscript);
+    },
+    error: setVoiceNote,
+    ended: () => {
+     recording.current = null;
+     setRecordingPhase(null);
+    },
+   });
+   return;
+  }
   if(listening){capture.current?.();capture.current=null;return;}
   const ctor=recognitionConstructor(window);if(!ctor||!window.isSecureContext){setVoiceNote("Voice input is not available in this browser. Type below, or try a supported browser such as Chrome.");return;}
   window.speechSynthesis?.cancel();setSpeaking(false);setVoiceNote(t("Listening… tap Stop listening to finish."));setListening(true);
-  capture.current=startVoiceCapture(ctor,{text:value=>{setDraft(value);setVoiceNote("I heard you. Review the words below, then press Send.");},error:setVoiceNote,ended:()=>{setListening(false);setVoiceNote(current=>current===t("Listening… tap Stop listening to finish.")?"Microphone off. Type your question or tap Talk to try again.":current);}},20000,language==="or"?"or-IN":language==="hi"?"hi-IN":"en-IN");
+  capture.current=startVoiceCapture(ctor,{text:value=>{setDraft(value);setVoiceNote(reviewTranscript);},error:setVoiceNote,ended:()=>{setListening(false);setVoiceNote(current=>current===t("Listening… tap Stop listening to finish.")?"Microphone off. Type your question or tap Talk to try again.":current);}},20000,language==="or"?"or-IN":language==="hi"?"hi-IN":"en-IN");
  }
  function readAloud(){
   if(!("speechSynthesis" in window)){setVoiceNote("Read aloud is unavailable on this device. Text help still works.");return;}
-  if(speaking){window.speechSynthesis.cancel();setSpeaking(false);return;}capture.current?.();capture.current=null;
+  if(speaking){window.speechSynthesis.cancel();setSpeaking(false);return;}capture.current?.();capture.current=null;recording.current?.cancel();recording.current=null;
   const text=t(messages.filter(m=>m.role==="assistant").at(-1)?.content||"");if(!text)return;
   const voices=window.speechSynthesis.getVoices(),voice=voices.find(v=>v.localService&&v.lang.startsWith(language))??voices.find(v=>v.lang.startsWith(language));
   if(language!=="en"&&!voice){setVoiceNote(t("This device has no voice for the selected language. You can read the reply or change language."));return;}
@@ -66,12 +97,13 @@ export function PaustikHelp(){
    </div>)}<div ref={latest}/>{busy&&<p className="pausstik-chat-message assistant assistant-pending"><UiText text="Finding guidance…"/></p>}{error&&<p className="pausstik-chat-error" role="alert">{error}</p>}</div>
    {messages.length===1&&<div className="pausstik-chat-suggestions">{suggestions.map(s=><button type="button" key={s} onClick={()=>void send(undefined,s)} disabled={busy}><UiText text={s}/></button>)}</div>}
    <details className="paustik-help-link-menu"><summary><UiText text="Your workspace links"/></summary><nav className="paustik-help-actions">{links.map(link=><Link key={link.href} href={link.href} onClick={close}><UiText text={link.label}/></Link>)}</nav></details>
-   <div className="paustik-help-tools" aria-label={t("Voice help")}><button type="button" className={"paustik-voice-trigger"+(listening?" is-listening":"")} onClick={talk} disabled={busy} aria-pressed={listening}><UiText text={listening?"■ Stop listening":"🎙 Voice help"}/></button><button type="button" onClick={readAloud} aria-pressed={speaking}><UiText text={speaking?"Stop reading":"Read reply aloud"}/></button><button type="button" disabled={busy} onClick={clearChat}><UiText text="Clear"/></button></div>
-   {!canTalk&&<small className="paustik-voice-note">Voice input depends on your browser. Typing and read-aloud remain available where supported.</small>}{voiceNote&&<small className="paustik-voice-note" role="status"><UiText text={voiceNote}/></small>}
+   <div className="paustik-help-tools" aria-label={t("Voice help")}><button type="button" className={"paustik-voice-trigger"+(listening||recordingPhase==="recording"?" is-listening":"")} onClick={talk} disabled={busy||recordingPhase==="opening"||recordingPhase==="transcribing"} aria-pressed={listening||recordingPhase==="recording"} aria-describedby={canRecord?"paustik-recording-note":undefined}><UiText text={recordingPhase==="recording"?"Transcribe recording":listening?"■ Stop listening":"🎙 Voice help"}/></button><button type="button" onClick={readAloud} aria-pressed={speaking}><UiText text={speaking?"Stop reading":"Read reply aloud"}/></button><button type="button" disabled={busy} onClick={clearChat}><UiText text="Clear"/></button></div>
+   {canRecord&&<small id="paustik-recording-note" className="paustik-voice-note"><UiText text="Voice Help sends up to 20 seconds of microphone audio to OpenAI to create a draft you can edit before sending."/></small>}
+   {!canTalk&&!canRecord&&<small className="paustik-voice-note">Voice input depends on your browser. Typing and read-aloud remain available where supported.</small>}{voiceNote&&<small className="paustik-voice-note" role="status"><UiText text={voiceNote}/></small>}
    {aiReady&&<small id="paustik-ai-note" className="paustik-voice-note"><UiText text="Live AI sends your chat messages to OpenAI. Ask general Paustik questions and keep personal details out of chat."/></small>}
-   <form onSubmit={event=>void send(event)}><label className="visually-hidden" htmlFor="pausstik-question">Ask Paustik</label><input id="pausstik-question" aria-describedby={aiReady?"paustik-ai-note":undefined} value={draft} onChange={e=>setDraft(e.target.value)} placeholder={t("Ask a Paustik question…")} maxLength={1200} disabled={busy}/><button type="submit" aria-label="Send message" disabled={busy||!draft.trim()}>↑</button></form>
+   <form onSubmit={event=>void send(event)}><label className="visually-hidden" htmlFor="pausstik-question">Ask Paustik</label><input id="pausstik-question" aria-describedby={aiReady?"paustik-ai-note":undefined} value={draft} onChange={e=>setDraft(e.target.value)} placeholder={t("Ask a Paustik question…")} maxLength={1200} disabled={busy}/><button type="submit" aria-label="Send message" disabled={busy||Boolean(recordingPhase)||!draft.trim()}>↑</button></form>
    <small className="pausstik-chat-footnote"><UiText text="App guidance only. Never share passwords, payment details or sign-in codes."/></small>
-   <details className="paustik-help-privacy"><summary><UiText text="Voice privacy"/></summary><p><UiText text="Voice starts when you tap Voice help. Your browser may process speech online. Review the transcript before sending."/></p></details>
+   <details className="paustik-help-privacy"><summary><UiText text="Voice privacy"/></summary><p><UiText text="Voice starts when you tap Voice help. Paustik uses OpenAI or your browser’s speech service to turn audio into an editable draft. Review the draft before sending."/></p></details>
   </section>}
   <button className="pausstik-assistant-launcher" type="button" aria-label={t(open?"Close help":"Paustik help")} aria-controls="paustik-help-panel" aria-expanded={open} onClick={()=>open?close():setOpen(true)}><Image className="paustik-help-portrait" src="/assets/paustik-help-headset.jpg" width={44} height={44} alt=""/><span className="visually-hidden">{open?t("Close help"):t("Paustik help")}</span></button>
  </div>;
