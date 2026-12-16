@@ -19,10 +19,8 @@ const requestSchema = z.object({
 
 const PRIVATE = { "Cache-Control": "private, no-store" };
 
-function aiProvider(email: string) {
-  if (process.env.PAUSTIK_LIVE_AI_ENABLED !== "true" || !process.env.OPENAI_API_KEY?.trim()) return null;
-  const testAccount = (process.env.PAUSTIK_OPENAI_TEST_EMAIL ?? process.env.PAUSTIK_GEMINI_TEST_EMAIL)?.trim().toLowerCase();
-  return testAccount && email.toLowerCase() === testAccount ? "openai" : null;
+function aiProvider() {
+  return process.env.PAUSTIK_LIVE_AI_ENABLED === "true" && process.env.OPENAI_API_KEY?.trim() ? "openai" : null;
 }
 
 const PAUSSTIK_INSTRUCTIONS = `You are Paustik's in-app helper. Help customers, mother entrepreneurs, couriers, and administrators understand how to use this app. Keep replies clear, concise, kind, and practical. Answer in the language the user used when feasible.
@@ -34,7 +32,7 @@ Be transparent: Razorpay checkout may be configured in Test Mode or Live Mode; u
 export async function GET(request:Request) {
   const user = await getCurrentUser();
   const role: HelpRole = user?.status === "ACTIVE" ? user.role : "GUEST";
-  const provider = user?.status === "ACTIVE" && new URL(request.url).searchParams.get("mode") !== "guided" ? aiProvider(user.email) : null;
+  const provider = user?.status === "ACTIVE" && new URL(request.url).searchParams.get("mode") !== "guided" ? aiProvider() : null;
   return NextResponse.json({ mode: provider ? "ai" : "guided", provider, links: helpLinks(role), role }, { headers: PRIVATE });
 }
 
@@ -44,7 +42,7 @@ export async function POST(request: Request) {
 
   const user = await getCurrentUser();
   const role: HelpRole = user?.status === "ACTIVE" ? user.role : "GUEST";
-  const provider = user?.status === "ACTIVE" ? aiProvider(user.email) : null;
+  const provider = user?.status === "ACTIVE" ? aiProvider() : null;
   let body: unknown;
   try { body = JSON.parse(await readBoundedBody(request, 64 * 1024)); }
   catch (error) { return NextResponse.json({ error: error instanceof RequestTooLarge ? "That message is too large." : "Send a message to Paustik help." }, { status: error instanceof RequestTooLarge ? 413 : 400, headers: PRIVATE }); }
