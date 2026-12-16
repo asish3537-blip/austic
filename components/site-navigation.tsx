@@ -35,6 +35,7 @@ export function SiteNavigation({mobile=false}:{mobile?:boolean}){
      </div>
      <div className="home-menu-account">
        <Link href="/help">{t("Help & support")}</Link>
+       <Link href="/privacy">{t("Privacy Policy")}</Link><Link href="/help#ordering-policies">{t("Ordering policies")}</Link>
        <Link href="/admin-sign-in">{t("Admin sign in")}</Link>
      </div>
      <div className="home-menu-tools"><PwaInstallButton/><AppUpdateControl/></div>

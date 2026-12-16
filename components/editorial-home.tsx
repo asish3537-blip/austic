@@ -5,7 +5,7 @@ import {TastingInvite} from "@/components/tasting-invite";
 import {AppFeatureShowcase} from "@/components/duo-showcase";
 import {AsapWordmark} from "@/components/asap-delivery-brand";
 
-import {FeaturedKitchens} from "@/components/featured-kitchens";
+
 import {HeroFoodVideo} from "@/components/hero-food-video";
 import {SupportLinks} from "@/components/support-links";
 import {MealShortcuts} from "@/components/meal-shortcuts";
@@ -41,6 +41,12 @@ export async function EditorialHome(){
      <TastingInvite signedIn={!!user}/>
    </div>
    <div id="meal-plans"><AppFeatureShowcase/></div>
+   <section className="join-strip"><h2>Join the neighbourhood</h2>
+     <Link href="/join/mother"><strong>Mother Kitchen</strong><span>Cook for nearby families →</span></Link>
+     <Link href="/delivery-guide"><strong>ASAP Delivery</strong><span>Deliver meals and tiffins →</span></Link>
+     <SupportLinks showWhatsApp={false}/>
+     {user&&<Link href="/install">Download Paustik →</Link>}
+   </section>
    {!user && <section className="pocket" id="download">
      <div>
        <small><UiText text="A little home. In your pocket."/></small>
@@ -55,7 +61,6 @@ export async function EditorialHome(){
        <Link href="/install"><UiText text="Install Paustik app"/> →</Link>
      </div>
    </section>}
-   <FeaturedKitchens/>
-   <div className="eh-container home-preview-links"><SupportLinks showWhatsApp={false}/></div>
+
  </main>;
 }

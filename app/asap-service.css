@@ -134,3 +134,20 @@ body .role-app-shell .customer-ordering-home .storefront-entry nav a[aria-curren
  body .editorial-home .welcome-film .welcome-body small{font-size:10px;letter-spacing:.06em}
  body .editorial-home .welcome-film .welcome-body nav{margin-top:14px}
 }
+
+body .role-app-shell .paustik-footer{display:none!important}
+@media(max-width:1024px),(pointer:coarse),(display-mode:standalone),(display-mode:fullscreen),(display-mode:minimal-ui),(display-mode:window-controls-overlay){html body footer.paustik-footer{display:none!important}}
+body .asap-hero{background-position:center 65%}
+.join-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:10px;width:min(94%,860px);margin:22px auto}
+.join-strip h2,.join-strip p,.join-strip a[href="/install"]{grid-column:1/-1;text-align:center;margin:6px auto}
+.join-strip>a{display:grid;gap:4px;background:var(--frost);box-shadow:var(--glass-shadow);padding:16px 18px;border-radius:18px;color:#114537;text-decoration:none}
+.join-strip>a span{font-size:14px}
+.join-strip>a:hover{color:#a42d23}
+.profit-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:12px;margin-block:16px}
+.profit-fields label{display:flex;flex-direction:column;justify-content:space-between;gap:5px;color:#173e37;font-size:14px}
+.profit-fields input{width:100%;font:inherit;font-size:16px;padding:10px;box-sizing:border-box;border:1px solid #91a6a0;background:#fff;color:#113e34;border-radius:10px}
+.profit-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.profit-tools :is(a,button){cursor:pointer;font:inherit;font-weight:600;font-size:14px;display:inline-flex;align-items:center;min-height:44px;padding:6px 12px;color:#0a5342;background:#e9f4ed;border:none;border-radius:12px;text-decoration:none}
+.profit-report{background:#ecf7f0;padding:16px;border-radius:14px;color:#173f34;line-height:1.6}
+.profit-report.loss{background:#ffefe6;color:#8c2418}
+#profitability{scroll-margin-top:90px}

@@ -13,7 +13,7 @@ const features: ReadonlyArray<{icon: Parameters<typeof AppIcon>[0]["name"] | "di
  {icon:"shop",title:"Homemade products",href:"/customer/marketplace",poster:"/assets/home-homemade-v2.webp",video:"homemade-foods",body:"Discover sattu, sweets and pickles from nearby Mother Kitchens."},
  {icon:"orders",title:"Orders & tracking",href:"/customer/orders",action:"Track meal orders",poster:"/assets/paustik-kitchen-poster-v2.webp",video:"orders-and-tracking",body:"Follow meal pickup and drop-off in Paustik."},
  {icon:"school",title:"ScooFoo",href:"/scoofoo",action:"Explore ScooFoo",poster:"/assets/scoofoo-school-poster-v2.webp",body:"Pack at home. Follow pickup and school reception handover."},
- {icon:"direction",title:"ASAP Delivery",href:"/asap",action:"Send a parcel",poster:"/assets/paustik-local-delivery-poster-v1.png",body:"ASAP riders deliver Paustik meals, ScooFoo school tiffins and local parcels."},
+ {icon:"direction",title:"ASAP Delivery",href:"/asap",action:"Send a tiffin",poster:"/assets/paustik-local-delivery-poster-v1.png",body:"ASAP riders deliver Paustik meals, ScooFoo school tiffins and home-to-home tiffins."},
  {icon:"mother",title:"Start a Mother Kitchen",href:"/mother-guide",action:"Start a Mother Kitchen",poster:"/assets/paustik-kitchen-poster-v2.webp",video:"mother-kitchens",body:"Share your menu, set portions and preparation times, then prepare orders for your neighbourhood."},
 ];
 export function AppFeatureShowcase(){
@@ -54,7 +54,7 @@ export function AppFeatureShowcase(){
       </div>
      )}
      {feature?.href==="/asap"&&<Link href="/delivery-guide#local-delivery"><UiText text="How local delivery works"/> →</Link>}
-     {feature?.href==="/asap"&&<Link href="/delivery/dashboard"><UiText text="View ASAP Delivery jobs"/> →</Link>}
+     {feature?.href==="/asap"&&<Link href="/delivery-guide"><UiText text="View ASAP Delivery jobs"/> →</Link>}
      <h3>{feature?.href==="/asap"?<AsapWordmark/>:<UiText text={feature?.title??"Find your next meal"}/>}</h3><p><UiText text={feature?.body??"Choose your kitchen."}/></p><Link className="button" href={feature?.href??"/browse"}><UiText text={feature?.action??"Open in Paustik"}/><span aria-hidden="true">→</span></Link><small><UiText text="Preview only. Continue in the app to see current availability."/></small>
 
     </div><div className="duo-home-indicator" aria-hidden="true"/>
