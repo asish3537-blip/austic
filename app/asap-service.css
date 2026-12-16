@@ -316,3 +316,23 @@ html body #product-catalog.market-product-grid{grid-template-columns:repeat(2,mi
 html body #product-catalog .catalog-product-summary{padding:8px}
 html body #product-catalog .catalog-product-summary>h2{font-size:16px}
 }
+
+html body .role-app-shell :is(form.workspace-form,form.market-editor,.market-editor form,.sf-workspace form,.income-calculator,.mother-menu-editor,.workspace-form-row){background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;border:0!important}
+html body .role-app-shell :is(form.workspace-form,form.market-editor,.market-editor form,.sf-workspace form){gap:12px;padding:0!important;margin-block:10px;min-width:0}
+html body .role-app-shell :is(.workspace-form,.market-editor,.sf-workspace form,.income-calculator) label{background:none!important;box-shadow:none!important;color:#123e34;font-size:14px;line-height:1.35;min-width:0}
+html body .role-app-shell :is(.workspace-form,.market-editor,.sf-workspace form,.income-calculator) :is(input:not([type=radio],[type=checkbox],[type=range],[type=file],[type=submit],[type=button]),select,textarea){background-color:transparent!important;color:#103a31;border:1px solid #41675d99;box-shadow:none;min-width:0;width:100%;max-width:100%;min-height:44px;padding:9px 11px;box-sizing:border-box;font-size:16px;border-radius:12px}
+body .role-app-shell .workspace-form :is(input,textarea)::placeholder{color:#4d655e;opacity:1}
+html body .role-app-shell .mother-simple-menu-form textarea{min-height:74px;height:78px;resize:vertical}
+html body .role-app-shell .workspace-form label small{font-size:12px;line-height:1.35;margin:0;color:#37594d}
+html body .role-app-shell .mother-simple-menu-form .workspace-form-row{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:0;align-items:start}
+@media(min-width:380px){
+html body .role-app-shell .mother-simple-menu-form .workspace-form-row{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+html body .role-app-shell .mother-simple-menu-form .workspace-form-row:has(input[type=date]){grid-template-columns:minmax(0,1fr) minmax(160px,1.25fr)}
+}
+@media(min-width:820px){html body .role-app-shell .mother-simple-menu-form .workspace-form-row:has(input[type=date]){grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}}
+body .partner-payout{padding:0;margin:8px 0 0;border-block:1px solid #2357422b;font-size:14px;line-height:1.45}
+body .partner-payout summary,body .partner-payout a{color:#0f503d;cursor:pointer;min-height:44px;padding:11px 0;font-weight:700;box-sizing:border-box}
+body .partner-payout a{display:inline-block}
+body .partner-payout :is(p,h3,dl,ul){margin:6px 0;padding:0}
+body .partner-payout :is(dl>div,li){display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-block:4px}
+body .partner-payout dd{margin:0;font-weight:700}
