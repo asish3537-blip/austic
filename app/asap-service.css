@@ -188,3 +188,19 @@ html body .voice-review{position:fixed;inset:0;margin:auto;width:min(92vw,400px)
 .voice-review::backdrop{background:#0c292280;backdrop-filter:blur(6px)}
 .voice-review button{background:#0b5040;color:white;border:0;border-radius:12px;padding:10px 14px;min-height:44px;font:inherit;cursor:pointer}
 .voice-review button:last-child{color:#8c201e;background:none}
+
+body .live-meal-offer{padding:16px 18px;margin:0 0 14px;color:#fff;border-radius:21px;background:linear-gradient(96deg,#0a3b33 3%,#10372dec 49%,#16241c52 98%),url('/assets/home-meal-plans-v2.webp') right 53%/cover}
+body .live-meal-offer h2{color:white;line-height:1.16;font-size:clamp(22px,4vw,32px);margin:0 0 6px}
+body .live-meal-offer p{color:#fff9ee;font-size:14px;line-height:1.4;max-width:min(80%,480px);margin:0}
+body .live-meal-offer a{display:inline-flex;align-items:center;min-height:44px;color:#ffdeb6;font-weight:700}
+body .role-app-shell #email-preferences .workspace-form{background:none!important;box-shadow:none!important;border:none!important;padding:0!important;gap:4px}
+.profit-tools a[aria-current=page]{background:#0a5342;color:white}
+.profit-fields select{padding:10px;font:inherit;border-radius:10px}
+body .help-simple .help-quick-actions button{background:transparent;color:#114838;font:inherit;border:0;padding:8px 2px;min-height:44px;text-decoration:underline;cursor:pointer}
+
+body .customer-ordering-home .storefront-entry .asap-strip{grid-column:1/-1;margin:10px 0 0;padding:9px 12px;text-align:left}
+body .customer-ordering-home .storefront-entry .asap-strip strong{font-size:15px}
+body .live-meal-offer summary{cursor:pointer;color:white;padding:8px 0}
+body .live-meal-offer details p{margin:8px 0}
+body .role-app-shell:has(>.glass-dock){padding-bottom:calc(94px + env(safe-area-inset-bottom))}
+@media(min-width:768px){body .role-app-shell:has(>.glass-dock){padding-bottom:0}}

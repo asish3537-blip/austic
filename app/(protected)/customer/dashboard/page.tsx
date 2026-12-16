@@ -1,3 +1,5 @@
+import {OfferHero} from "@/components/offer-hero";
+import {currentCampaign,otherOffers} from "@/lib/current-campaign";
 import {AsapWordmark} from "@/components/asap-delivery-brand";
 import { expireOverdueOrders } from "@/lib/overdue-orders";
 import Link from "next/link";
@@ -15,20 +17,20 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
  const user=await requireRole("CUSTOMER"),params=await searchParams;
  const mode=params.mode==="subscription"||params.mode==="once"?params.mode:"all";
  if(!isLocalAuthMode())await expireOverdueOrders(user.id);
- const [discovered,recent]=await Promise.allSettled([loadCustomerKitchenDiscovery(user.id),isLocalAuthMode()?Promise.resolve([]):prisma.order.findMany({where:{customerId:user.id,status:{notIn:["DELIVERED","CANCELLED","FAILED"]}},orderBy:{orderedAt:"desc"},take:10,select:{productRequest:{select:{id:true}},id:true,orderNumber:true,status:true,paymentStatus:true,scheduledFor:true,kitchen:{select:{name:true}},items:{select:{mealName:true,quantity:true}}}})]);
+ const [discovered,recent,offer,extra]=await Promise.allSettled([loadCustomerKitchenDiscovery(user.id),isLocalAuthMode()?Promise.resolve([]):prisma.order.findMany({where:{customerId:user.id,status:{notIn:["DELIVERED","CANCELLED","FAILED"]}},orderBy:{orderedAt:"desc"},take:10,select:{productRequest:{select:{id:true}},id:true,orderNumber:true,status:true,paymentStatus:true,scheduledFor:true,kitchen:{select:{name:true}},items:{select:{mealName:true,quantity:true}}}}),isLocalAuthMode()?null:currentCampaign(user.id),isLocalAuthMode()?[]:otherOffers(user.id)]);
  const diet = params.diet === "vegetarian" || params.diet === "non-vegetarian" ? params.diet : "all";
  const query=typeof params.q==="string"?params.q.slice(0,100):"";
  const discovery=discovered.status==="fulfilled"?discovered.value:{kitchens:[],hasDeliveryPin:false,deliveryArea:"",available:false};
  const orders=recent.status==="fulfilled"?recent.value:[];
- return <main className="dashboard-shell customer-dashboard customer-discovery-home customer-ordering-home"><header className="storefront-entry">
+ return <main className="dashboard-shell customer-dashboard customer-discovery-home customer-ordering-home"><OfferHero offer={offer.status==="fulfilled"?offer.value:null} extra={extra.status==="fulfilled"?extra.value:[]}/><header className="storefront-entry">
     <div className="neighbourhood-heading"><h1><UiText text="Your neighbourhood"/></h1><Link href="/account/settings#delivery-address"><UiText text={discovery.deliveryArea || "Set delivery address"}/></Link></div>
+    <Link className="asap-strip" href="/asap"><AsapWordmark/><span><strong>ASAP Delivery</strong><small>Send a tiffin to a home or school</small></span><b>→</b></Link>
     <nav aria-label="Choose how to order">
       <Link href="/customer/dashboard?mode=once#customer-discover" aria-current={mode === "once" ? "page" : undefined}><AppIcon name="meal"/><UiText text="One-time meals"/></Link>
       <Link href="/customer/dashboard?mode=subscription#customer-discover" aria-current={mode === "subscription" ? "page" : undefined}><AppIcon name="menu"/><UiText text="Meal subscriptions"/></Link>
       <Link href="/customer/marketplace"><AppIcon name="shop"/><UiText text="Homemade products"/></Link>
     </nav>
   </header>
-  <Link className="asap-strip" href="/asap"><AsapWordmark/><span><strong>ASAP Delivery</strong><small>Send a tiffin to a home or school</small></span><b>→</b></Link>
   {(orders.length>0||recent.status==="rejected")&&<>
   <section className="customer-recent-orders customer-order-status" id="order-history"><div className="kitchen-section-heading"><div><h2><UiText text="Active orders"/></h2></div><Link className="text-link" href="/customer/orders"><UiText text="All orders & history"/> →</Link><OrdersRefresh active={orders.some(o=>!["DELIVERED","CANCELLED","FAILED"].includes(o.status))}/></div>
    {recent.status === "rejected" ? (

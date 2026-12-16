@@ -36,7 +36,7 @@ export function SignedInWebsite({ name, role, children }: Account & { children: 
     <div className="role-app-shell">
       <AccountNavigation name={name} role={role} />
       {children}
-      {["/asap","/scoofoo/app"].includes(path)&&role!=="ADMIN"&&<AppBottomNavigation role={role}/> }
+      {["/","/asap","/browse","/help","/scoofoo/app"].includes(path)&&role!=="ADMIN"&&<AppBottomNavigation role={role}/> }
     </div>
   );
 }

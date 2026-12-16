@@ -1,3 +1,4 @@
+import {stageFor,stageSaving} from "@/lib/delivery-promos";
 import { createHash } from "node:crypto";
 import type { Prisma } from "@/app/generated/prisma/client";
 import { allocateDiscount, couponDiscount, deliveryQuote } from "@/lib/dispatch-rules";
@@ -22,12 +23,14 @@ export async function validateCoupon(tx: Tx, customerId: string, code: string, f
   const now = new Date();
   if (!coupon || !coupon.isActive || coupon.startsAt > now || coupon.endsAt <= now) throw new CheckoutError("This coupon is unavailable or has expired.");
   if (food < Number(coupon.minimumSpend)) throw new CheckoutError(`This coupon needs food worth at least ₹${coupon.minimumSpend}.`);
+  const stage=stageFor(coupon.kind);
   const [totalUses, personalUses, earlierOrders] = await Promise.all([
     tx.couponRedemption.count({ where: { couponId: coupon.id } }),
     tx.couponRedemption.count({ where: { couponId: coupon.id, customerId } }),
-    coupon.firstOrderOnly ? tx.order.count({ where: { customerId, status: { notIn: ["CANCELLED", "FAILED"] } } }) : Promise.resolve(0),
+    (stage||coupon.firstOrderOnly) ? tx.order.count({ where: { customerId, status: { notIn: ["CANCELLED", "FAILED"] } } }) : Promise.resolve(0),
   ]);
-  if (totalUses >= coupon.usageLimit || personalUses >= coupon.perCustomerLimit || earlierOrders > 0) throw new CheckoutError("This coupon's usage limit or first-order eligibility has been reached.");
+  if (totalUses >= coupon.usageLimit || personalUses >= coupon.perCustomerLimit || (stage?earlierOrders!==stage-1:earlierOrders>0)) throw new CheckoutError("This coupon's usage limit or first-order eligibility has been reached.");
+  if(stage){if(delivery<=0)throw new CheckoutError("No delivery charge to discount.");return {coupon,discount:stageSaving(delivery,Number(coupon.value),Number(coupon.maximumDiscount))}}
   return { coupon, discount: couponDiscount(coupon.kind, Number(coupon.value), Number(coupon.maximumDiscount), food, delivery) };
 }
 
@@ -51,7 +54,7 @@ export async function priceCheckout(tx: Tx, customerId: string, input: PricingIn
   const deliveryFee = round(delivery.reduce((a, b) => a + b, 0));
   const eligible = await validateCoupon(tx, customerId, code, subtotal, deliveryFee);
   const discount = eligible?.discount ?? 0;
-  const discounts = allocateDiscount(discount, eligible?.coupon.kind === "DELIVERY" ? delivery : food);
+  const discounts = allocateDiscount(discount, (eligible?.coupon.kind === "DELIVERY"||stageFor(eligible?.coupon.kind??"")) ? delivery : food);
   const totals = food.map((amount, index) => round(amount + delivery[index] - discounts[index]));
   return { food, delivery, discounts, totals, subtotal, deliveryFee, discount, total: round(subtotal + deliveryFee - discount), couponId: eligible?.coupon.id ?? null, couponCode: code, distanceKm: input.distanceKm, feeRule: { baseFee: policy.baseFee, includedKm: policy.includedKm, perKm: policy.perKm, maximumFee: policy.maximumFee, method: "STRAIGHT_LINE_DISTANCE", firstDeliveryFree } };
 }
