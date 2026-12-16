@@ -134,3 +134,45 @@ body .role-app-shell .workspace-delivery-panel{width:min(420px,100% - 24px)}
 }
 body .role-app-shell .market-product-grid article{overflow-wrap:anywhere}
 @media(max-width:580px){body .market-workspace .kitchen-discovery .kitchen-result-card:only-child{grid-column:1/-1;width:100%;max-width:100%}}
+
+/* Keep the profile and notification layers above glass surfaces. A blur on
+   either ancestor would anchor fixed panels to the header instead of the viewport. */
+body .role-app-shell .account-navigation-shell {
+  position: relative;
+  z-index: 120;
+  background: #fffcf6f5;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+body .role-app-shell .account-navigation-shell .customer-app-header {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+body .role-app-shell .app-header-tools .account-popover {
+  background: linear-gradient(152deg,#fcfffb,#fffaf4);
+  color: var(--pine);
+  box-shadow: 0 16px 48px #103b3033;
+  border: 1px solid #dbe6de;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-height: calc(100dvh - 100px - env(safe-area-inset-bottom));
+}
+body .role-app-shell .account-popover nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 10px;
+}
+@media(max-width:767px) {
+  body .role-app-shell .app-header-tools .account-popover {
+    position: fixed;
+    inset: 70px 10px auto auto;
+    width: min(330px,100% - 20px);
+    padding: 14px;
+    max-height: calc(100dvh - 84px - env(safe-area-inset-bottom));
+  }
+  body:has(.account-popover) :is(.pausstik-assistant-launcher,.glass-dock) {
+    visibility: hidden;
+  }
+}
