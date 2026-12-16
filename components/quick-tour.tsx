@@ -11,7 +11,7 @@ export function QuickTour(){
  const {language}=useUiLanguage();
  const [lang,choose]=useState(language==="or"?1:language==="hi"?2:0);
  const [role,select]=useState(0);
- const labels=[["Customer","Paustik Mother Kitchen","ASAP Delivery"],["ଗ୍ରାହକ","ପୌଷ୍ଟିକ ମଦର କିଚେନ","ASAP ଡେଲିଭରି"],["ग्राहक","पौष्टिक मदर किचन","ASAP डिलीवरी"]];
+ const labels=[["Customer","Paustik Kitchen","ASAP Delivery"],["ଗ୍ରାହକ","ପୌଷ୍ଟିକ କିଚେନ","ASAP ଡେଲିଭରି"],["ग्राहक","पौष्टिक किचन","ASAP डिलीवरी"]];
  return <section className="help-film">
   <div><h2>{["How Paustik works","ପୌଷ୍ଟିକ କିପରି କାମ କରେ","पौष्टिक कैसे काम करता है"][lang]}</h2>
   <select aria-label="Guide language" value={lang} onChange={e=>choose(Number(e.target.value))}><option value="0">English</option><option value="1">ଓଡ଼ିଆ</option><option value="2">हिन्दी</option></select></div>

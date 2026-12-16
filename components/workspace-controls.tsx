@@ -88,7 +88,7 @@ export function WorkspaceControls({ role }: { role: AppRole }) {
         <span><UiText text="Menu"/></span>
       </button>
       <dialog ref={menu} className="workspace-panel workspace-menu-panel" aria-labelledby={menuTitle} onClose={() => setMenuOpen(false)}>
-        <header><h2 id={menuTitle}>{role==="DELIVERY_AGENT"?"ASAP Delivery":role==="MOTHER"?"Paustik Mother Kitchen":"Paustik"}</h2><button type="button" autoFocus onClick={() => menu.current?.close()}><UiText text="Close"/></button></header>
+        <header><h2 id={menuTitle}>{role==="DELIVERY_AGENT"?"ASAP Delivery":role==="MOTHER"?"Paustik Kitchen":"Paustik"}</h2><button type="button" autoFocus onClick={() => menu.current?.close()}><UiText text="Close"/></button></header>
         <nav aria-label={t("App menu")}>
           {role==="CUSTOMER"&&<button type="button" className="drawer-deliveries" onClick={()=>{menu.current?.close();openDelivery()}} aria-expanded={deliveryOpen} aria-haspopup="dialog"><AppIcon name="jobs"/><UiText text="Deliveries"/></button>}
           <NotificationCenter iconOnly onNavigate={()=>menu.current?.close()}/>

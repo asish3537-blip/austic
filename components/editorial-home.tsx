@@ -42,7 +42,7 @@ export async function EditorialHome(){
    </div>
    <div id="meal-plans"><AppFeatureShowcase/></div>
    <section className="join-strip"><h2>Join the neighbourhood</h2>
-     <Link href="/join/mother"><strong>Mother Kitchen</strong><span>Cook for nearby families →</span></Link>
+     <Link href="/join/mother"><strong>Paustik Kitchen</strong><span>Cook for nearby families →</span></Link>
      <Link href="/delivery-guide"><strong>ASAP Delivery</strong><span>Deliver meals and tiffins →</span></Link>
      <SupportLinks showWhatsApp={false}/>
      {user&&<Link href="/install">Download Paustik →</Link>}

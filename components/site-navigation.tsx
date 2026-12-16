@@ -19,7 +19,7 @@ export function SiteNavigation({mobile=false}:{mobile?:boolean}){
    </nav>;
    const roles = [
      {icon:"meal", title:"For customers", links:[["Browse meals","/browse"],["Meal Plans","/customer/dashboard?mode=subscription"],["ASAP Delivery","/asap"]]},
-     {icon:"home", title:"For Mother Kitchens", links:[["Start a Mother Kitchen","/mother-guide"],["Join as a Mother Kitchen","/join/mother"]]},
+     {icon:"home", title:"Paustik Kitchen", links:[["Explore Paustik Kitchen","/mother-guide"],["Join Paustik Kitchen","/join/mother"]]},
      {icon:"jobs", title:"ASAP Delivery partners", links:[["Rider sign in","/sign-in?rider=1"],["How local delivery works","/delivery-guide"],["Register with ASAP","/join/delivery"]]}
    ] as const;
    return <nav className="mobile-nav-panel home-menu" aria-label={t("Menu")}>

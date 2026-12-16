@@ -230,3 +230,18 @@ body:has(.asap-request[open]) .pausstik-assistant-launcher[aria-expanded=false]{
 body .asap-hero{background-size:cover,120% auto;background-position:center,center 51%}
 body .live-meal-offer.everyday-hero{padding-block:14px 4px}
 body .everyday-hero h2{max-width:75%}
+
+html body .mother-wordmark{flex-direction:row;align-items:center;gap:5px;min-height:44px;max-width:100%;margin-right:auto}
+body .mother-wordmark .kitchen-face{display:block;flex:0 0 43px;width:43px;height:35px;background:url('/assets/paustik-green-k-wordmark.png') -55px 0/147px auto no-repeat}
+body .mother-wordmark .kitchen-name{display:flex;flex-direction:column;text-align:start;gap:1px;font-size:18px;font-weight:800;letter-spacing:-.04em;color:#b5191c;line-height:1.05}
+body .mother-wordmark .kitchen-name strong{color:#07503c;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+body .role-app-shell,body .app-landing,body .browse-app,body:has(.asap-hub){background-repeat:no-repeat!important;background-size:100% 100%!important}
+html body .asap-hub .tiffin-form .asap-confirmations{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;background:none!important;border:0;padding:0;box-shadow:none}
+html body .asap-hub .tiffin-form .asap-confirmations label:has(>input[type=checkbox]){display:grid!important;grid-template-columns:18px minmax(0,1fr)!important;align-items:start!important;gap:10px!important;min-height:44px;line-height:1.5!important;font-size:14px!important;margin:0!important;padding:8px 0!important;background:none!important;border:0!important;box-shadow:none!important}
+html body .asap-hub .tiffin-form .asap-confirmations label input[type=checkbox]{margin:2px 0 0!important;width:18px!important;height:18px!important}
+body .asap-hub .tiffin-step:first-child{border-top:0;padding-top:8px}
+html body .asap-hub .tiffin-form .asap-types label{justify-content:flex-start;padding:8px 12px;line-height:1.45;font-size:15px}
+html body .asap-hub .tiffin-form .asap-types label:has(input:checked){background:#ddf4e8;border-color:#37715d;color:#0a4838}
+html body .asap-hub .tiffin-form .asap-types input{accent-color:#08704a}
+body .role-app-shell .live-meal-offer{margin-top:0}
+body .role-app-shell .live-meal-offer h2{font-weight:700}

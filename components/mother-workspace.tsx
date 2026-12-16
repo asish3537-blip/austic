@@ -197,7 +197,7 @@ export function MotherWorkspace() {
     <MotherLicenceReminder kitchenId={workspace.kitchen.id} hasFssai={workspace.kitchen.hasFssai} fssaiReview={workspace.kitchen.fssaiReview}/>
         <section className="kitchen-today">
       <h1>{workspace.kitchen.name}</h1>
-      <p>{dateLabel(localToday)} · <UiText text="Mother Kitchen"/></p>
+      <p>{dateLabel(localToday)} · Paustik Kitchen</p>
       <div className="kitchen-focus">
         <small><UiText text="Today’s kitchen"/></small>
         <strong>{toPrepare ? <>{toPrepare} <UiText text={toPrepare===1?"meal to prepare":"meals to prepare"}/></> : <UiText text="No meals waiting for prep"/>}</strong>

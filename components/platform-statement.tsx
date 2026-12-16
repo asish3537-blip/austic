@@ -22,7 +22,7 @@ export async function PlatformStatement({year,days}:{year?:string;days:number}){
   <p>1 April {y} to {y===fy?"today":"31 March "+(y+1)} · IST. Posting dates, excluding TEST-LIFE orders and placeholder customers. Reconcile any manual or practice entries before reporting.</p>
   <div className="profit-report"><b>Recorded platform fees {money(fees)}</b><p>ASAP · {cash._count._all} completed cash handovers · rider payout amounts {money(cash._sum.payoutRupees??0)}. Kept separate from platform income.</p></div>
   <h3>Platform ledger</h3>{!rows.length?<p>No entries in this period.</p>:<table className="console-table"><thead><tr><th>Category</th><th>Entries</th><th>Recorded</th></tr></thead><tbody>{rows.map(r=><tr key={r.category}><td>{r.category.replaceAll("_"," ")}</td><td>{r._count._all}</td><td>{money(Number(r._sum.amount))}</td></tr>)}</tbody></table>}
-  <h3>Partner earnings by status</h3>{!partners.length&&<p>No partner earnings recorded.</p>}{partners.map(r=><p key={r.beneficiaryRole+r.status}>{r.beneficiaryRole==="MOTHER"?"Paustik Mother Kitchen":r.beneficiaryRole==="DELIVERY_AGENT"?"ASAP Delivery":r.beneficiaryRole} · {r.status} · {money(Number(r._sum.netAmount))}</p>)}
+  <h3>Partner earnings by status</h3>{!partners.length&&<p>No partner earnings recorded.</p>}{partners.map(r=><p key={r.beneficiaryRole+r.status}>{r.beneficiaryRole==="MOTHER"?"Paustik Kitchen":r.beneficiaryRole==="DELIVERY_AGENT"?"ASAP Delivery":r.beneficiaryRole} · {r.status} · {money(Number(r._sum.netAmount))}</p>)}
   <AnnualResult key={y} fees={fees}/>
  </section>
 }
