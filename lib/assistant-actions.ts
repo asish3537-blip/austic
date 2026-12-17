@@ -73,7 +73,7 @@ export function assistantAction(question: string, role: HelpRole, language: Lang
   if (!settings && !(courier&&register) && /\basap\b|tiffin|scoofoo|parcel|टिफिन|ଟିଫିନ/i.test(topic)) {
     const school=/scoofoo|school|स्कूल|ସ୍କୁଲ/i.test(topic);
     const href=role==="DELIVERY_AGENT"?(school?"/delivery/dashboard#school-deliveries":"/delivery/dashboard#asap-deliveries"):school?(role==="GUEST"?"/scoofoo/app":"/school-tiffins"):"/asap";
-    return {reply:school?"ScooFoo is ASAP Delivery’s home-to-school tiffin service. A school route must be confirmed and an authorised adult receives the tiffin.":"ASAP Delivery handles Paustik orders and nearby tiffins. New home-to-home requests are for sealed tiffins within 5 km. Choose ScooFoo for school delivery.",links:[{label:school?"ScooFoo school tiffins":"Open ASAP Delivery",href}],navigateTo:href,mode:"guided" as const,actionable:true};
+    return {reply:school?"ScooFoo is ASAP Delivery’s home-to-school tiffin service. A school route must be confirmed and an authorised adult receives the tiffin.":"ASAP Delivery handles Paustik orders and nearby tiffins. New home-to-home requests are for sealed tiffins within 15 km. Choose ScooFoo for school delivery.",links:[{label:school?"ScooFoo school tiffins":"Open ASAP Delivery",href}],navigateTo:href,mode:"guided" as const,actionable:true};
   }
   if (/mother kitchen/i.test(topic) && /start|create|register|set up|join|become|apply/i.test(topic)) {
     const href = role === "MOTHER" ? "/mother/dashboard" : "/join/mother";

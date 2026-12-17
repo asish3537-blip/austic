@@ -224,8 +224,8 @@ export async function POST(request: Request) {
         const address = await tx.address.findFirst({where:{id:input.pickupAddressId,userId:user.id}});
         if (address?.latitude == null || address.longitude == null) throw new AsapError("Choose a saved pickup address with a map pin.",400);
         const start = {latitude:Number(address.latitude),longitude:Number(address.longitude)};
-        const meters = Math.round(distanceMeters(start,dropoffPin));
-        if (!asapDistanceAllowed(meters)) throw new AsapError("Choose a different drop-off within 5 km straight-line distance.",400);
+        const meters = distanceMeters(start,dropoffPin);
+        if (!asapDistanceAllowed(meters)) throw new AsapError("Choose a different drop-off within 15 km straight-line distance.",400);
         const row = await tx.asapShipment.create({data:{
           id:randomUUID(), senderId:user.id, evidence:{create:{reference}},
           pickup:[address.addressLine1,address.addressLine2,address.locality,address.city,address.pinCode].filter(Boolean).join(", "),
@@ -233,7 +233,7 @@ export async function POST(request: Request) {
           pickupLatitude:start.latitude,pickupLongitude:start.longitude,
           dropoffLatitude:dropoffPin.latitude,dropoffLongitude:dropoffPin.longitude,
           category:input.category,description:input.description,sizeCm:input.sizeCm,grams:input.grams,
-          distanceMeters:meters,payoutRupees:ASAP_INITIAL_RUPEES,
+          distanceMeters:Math.round(meters),payoutRupees:ASAP_INITIAL_RUPEES,
           cashAtDropoff:input.cashAtDropoff === true,
           offerEndsAt:new Date(Date.now()+ASAP_OFFER_MS), handoverNonce:newHandoverNonce()
         }});
