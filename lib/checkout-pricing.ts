@@ -1,3 +1,4 @@
+import {includedDelivery} from "./menu-price";
 import {stageFor,stageSaving} from "@/lib/delivery-promos";
 import { createHash } from "node:crypto";
 import type { Prisma } from "@/app/generated/prisma/client";
@@ -6,12 +7,12 @@ import { loadDispatchPolicy } from "@/lib/dispatch-policy";
 
 type Tx = Prisma.TransactionClient;
 export class CheckoutError extends Error {}
-export type PricingInput = { cod?:boolean; target: string; food: number[]; distanceKm: number; couponCode?: string };
+export type PricingInput = { cod?:boolean; included?:boolean[]; target: string; food: number[]; distanceKm: number; couponCode?: string };
 export type CheckoutPricing = {
   food: number[]; delivery: number[]; discounts: number[]; totals: number[];
   subtotal: number; deliveryFee: number; discount: number; total: number;
   couponId: string | null; couponCode: string; distanceKm: number;
-  feeRule: { baseFee: number; includedKm: number; perKm: number; maximumFee: number; method: string; firstDeliveryFree?: boolean };
+  feeRule: { baseFee: number; includedKm: number; perKm: number; maximumFee: number; method: string; included?:boolean; firstDeliveryFree?: boolean };
 };
 const round = (value: number) => Math.round(value * 100) / 100;
 export const inputHash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -48,15 +49,16 @@ export async function priceCheckout(tx: Tx, customerId: string, input: PricingIn
   }
   const policy = await loadDispatchPolicy();
   const food = input.food.map(round);
-  const firstDeliveryFree=await tx.order.count({where:{customerId,status:{notIn:["CANCELLED","FAILED"]}}})===0;
-  const delivery = food.map((_,index) => firstDeliveryFree && index===0 ? 0 : deliveryQuote(input.distanceKm, policy));
+  const firstDeliveryFree=!includedDelivery(food[0],input.included?.[0])&&await tx.order.count({where:{customerId,status:{notIn:["CANCELLED","FAILED"]}}})===0;
+  const delivery = food.map((_,index) => includedDelivery(food[index],input.included?.[index]) || firstDeliveryFree && index===0 ? 0 : deliveryQuote(input.distanceKm, policy));
   const subtotal = round(food.reduce((a, b) => a + b, 0));
   const deliveryFee = round(delivery.reduce((a, b) => a + b, 0));
   const eligible = await validateCoupon(tx, customerId, code, subtotal, deliveryFee);
+  if(eligible&&eligible.discount<=0)throw new CheckoutError("This coupon does not reduce your total. Delivery may already be included.");
   const discount = eligible?.discount ?? 0;
   const discounts = allocateDiscount(discount, (eligible?.coupon.kind === "DELIVERY"||stageFor(eligible?.coupon.kind??"")) ? delivery : food);
   const totals = food.map((amount, index) => round(amount + delivery[index] - discounts[index]));
-  return { food, delivery, discounts, totals, subtotal, deliveryFee, discount, total: round(subtotal + deliveryFee - discount), couponId: eligible?.coupon.id ?? null, couponCode: code, distanceKm: input.distanceKm, feeRule: { baseFee: policy.baseFee, includedKm: policy.includedKm, perKm: policy.perKm, maximumFee: policy.maximumFee, method: "STRAIGHT_LINE_DISTANCE", firstDeliveryFree } };
+  return { food, delivery, discounts, totals, subtotal, deliveryFee, discount, total: round(subtotal + deliveryFee - discount), couponId: eligible?.coupon.id ?? null, couponCode: code, distanceKm: input.distanceKm, feeRule: { baseFee: policy.baseFee, includedKm: policy.includedKm, perKm: policy.perKm, maximumFee: policy.maximumFee, method: "STRAIGHT_LINE_DISTANCE", firstDeliveryFree,included:!!input.included?.length&&input.included.every(Boolean) } };
 }
 
 export async function redeemCoupon(tx: Tx, customerId: string, pricing: CheckoutPricing, orderIds: string[]) {

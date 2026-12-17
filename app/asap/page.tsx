@@ -4,7 +4,7 @@ import {getCurrentUser,roleHome} from "@/lib/auth";
 import {AsapWorkspace} from "@/components/asap-workspace";
 import {AsapWordmark} from "@/components/asap-delivery-brand";
 import {AppIcon} from "@/components/app-icon";
-import {ASAP_INITIAL_RUPEES} from "@/lib/asap-rules";
+
 import {SupportLinks} from "@/components/support-links";
 
 export const metadata={title:"ASAP Delivery · Nearby tiffins"};
@@ -20,7 +20,7 @@ export default async function AsapPage(){
    </section>
    <h2><UiText text={rider?"Your delivery routes":"Where is your tiffin going?"}/></h2>
    <nav className="asap-options" aria-label="Choose a delivery">
-     <Link href={rider?"/delivery/dashboard#asap-deliveries":sender?"#asap-deliveries":user?roleHome(user):"/sign-in?asap=1"}><AppIcon name="home"/><span><strong><UiText text="Home to home"/></strong><small><UiText text={rider?"Open local tiffin jobs":"Within 15 km · from ₹{price} · cash at pickup or drop-off"} values={{price:ASAP_INITIAL_RUPEES}}/></small></span>→</Link>
+     <Link href={rider?"/delivery/dashboard#asap-deliveries":sender?"#asap-deliveries":user?roleHome(user):"/sign-in?asap=1"}><AppIcon name="home"/><span><strong><UiText text="Home to home"/></strong><small><UiText text={rider?"Open local tiffin jobs":"Confirm the delivery fee"}/></small></span>→</Link>
      <Link href={rider?"/delivery/dashboard#school-deliveries":sender?"/school-tiffins":user?roleHome(user):"/scoofoo/app"}><AppIcon name="school"/><span><strong><UiText text="Home to school · ScooFoo"/></strong><small><UiText text={rider?"View assigned school pickups":"Request a school route with handover at reception"}/></small></span>→</Link>
    </nav>
    {!user&&<p><UiText text="Use your Paustik account to book."/> <Link href="/sign-in?rider=1"><UiText text="Rider sign in"/></Link> · <Link href="/join/delivery"><UiText text="Register with ASAP"/></Link></p>}

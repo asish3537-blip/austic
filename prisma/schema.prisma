@@ -496,6 +496,7 @@ model FavoriteKitchen {
 }
 
 model Meal {
+  kitchenNet Decimal? @map("kitchen_net") @db.Decimal(12,2)
   oneTimeOnly Boolean @default(false) @map("one_time_only")
   product FoodProduct?
   id                 String              @id @default(uuid()) @db.Uuid
@@ -803,6 +804,7 @@ model Coupon {
 }
 
 model CouponRedemption {
+  shipment AsapShipment?
   id String @id @default(uuid()) @db.Uuid
   couponId String @map("coupon_id") @db.Uuid
   customerId String @map("customer_id") @db.Uuid
@@ -1345,6 +1347,9 @@ model AsapEvidence {
 }
 
 model AsapShipment {
+  discountPaise Int @default(0) @map("discount_paise")
+  redemptionId String? @unique @map("redemption_id") @db.Uuid
+  redemption CouponRedemption? @relation(fields:[redemptionId],references:[id],onDelete:Restrict)
   businessFeePaise Int @default(0) @map("business_fee_paise")
   evidence         AsapEvidence?
   id               String                @id @default(uuid()) @db.Uuid

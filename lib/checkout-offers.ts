@@ -8,9 +8,9 @@ export function checkoutOffer(c:{code:string;kind:string;value:unknown;minimumSp
  const saving=food>=Number(c.minimumSpend)?stage?stageSaving(delivery,Number(c.value),Number(c.maximumDiscount)):couponDiscount(c.kind,Number(c.value),Number(c.maximumDiscount),food,delivery):0;
  return {code:c.code,kind:stage?"DELIVERY":c.kind,value:stage?saving:Number(c.value),minimumSpend:Number(c.minimumSpend),maximumDiscount:Number(c.maximumDiscount),endsAt:c.endsAt.toISOString(),firstOrderOnly:c.firstOrderOnly,eligible:saving>0,saving};
 }
-export async function availableCheckoutOffers(tx:Prisma.TransactionClient,customerId:string,food:number,delivery:number){
+export async function availableCheckoutOffers(tx:Prisma.TransactionClient,customerId:string,food:number,delivery:number,asap=false){
  const now=new Date();
- const coupons=await tx.coupon.findMany({where:{isActive:true,startsAt:{lte:now},endsAt:{gt:now},kind:{in:["FIXED","PERCENT","DELIVERY",...deliveryStages]}},orderBy:[{endsAt:"asc"},{code:"asc"}],take:50});
+ const coupons=await tx.coupon.findMany({where:{isActive:true,startsAt:{lte:now},endsAt:{gt:now},kind:{in:asap?["DELIVERY"]:["FIXED","PERCENT","DELIVERY",...deliveryStages]}},orderBy:[{endsAt:"asc"},{code:"asc"}],take:50});
  if(!coupons.length)return [];
  const ids=coupons.map(c=>c.id);
  const [total,personal,orders]=await Promise.all([

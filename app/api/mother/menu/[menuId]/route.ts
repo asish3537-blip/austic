@@ -1,3 +1,4 @@
+import {menuPrice} from "@/lib/menu-price";
 import {slotAllowed} from "@/lib/service-windows";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -53,7 +54,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ menuI
         tier: parsed.data.tier,
         oneTimeOnly: parsed.data.oneTimeOnly,
         components: parsed.data.components,
-        price: parsed.data.price,
+        ...(menu.meal.kitchenNet==null?{price:parsed.data.price}:{price:menuPrice(parsed.data.price),kitchenNet:parsed.data.price}),
         isAvailable: parsed.data.isAvailable && canPublish,
       } }),
       prisma.menu.update({ where: { id: menu.id }, data: {

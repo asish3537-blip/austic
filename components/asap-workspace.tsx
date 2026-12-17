@@ -1,5 +1,6 @@
 
 "use client";
+import {routeCash} from "@/lib/asap-coupon";
 import {businessFee} from "@/lib/asap-business";
 
 import {useDeliveryChime,useOfferRing} from "@/components/delivery-chime";
@@ -16,18 +17,19 @@ import {ASAP_INITIAL_RUPEES, ASAP_MAX_RUPEES, validTiffinWeight} from "@/lib/asa
 
 type Shipment = {
   photoKey?:string|null; id: string; version: number; status: string; offerEndsAt: string; category: string;
-  pickup: string; dropoff: string; distanceMeters: number; payoutRupees: number; businessFeePaise:number; businessAccount?:string; grams: number; sizeCm: number[];
+  pickup: string; dropoff: string; distanceMeters: number; payoutRupees: number; discountPaise:number; businessFeePaise:number; businessAccount?:string; grams: number; sizeCm: number[];
   cashAtDropoff?: boolean; cashReceivedAt?: string | null;
   description?: string; pickupCode?: string; deliveryCode?: string; pickupNavigation?: string|null; dropoffNavigation?: string|null;
 };
 type Address = {id: string; label: string; locality: string; city: string};
-type Dispatch = {businessAfternoon?:boolean;businessEvening?:boolean;shipments?: Shipment[]; available?: Shipment[]; assigned?: Shipment[]; addresses?: Address[]};
+type Dispatch = {offers?:{code:string;discountPaise:number}[];businessAfternoon?:boolean;businessEvening?:boolean;shipments?: Shipment[]; available?: Shipment[]; assigned?: Shipment[]; addresses?: Address[]};
 const statusLabel: Record<string,string> = {
   OFFERED:"Waiting for a rider", UNCLAIMED:"No rider accepted", ACCEPTED:"Rider accepted",
   PICKED_UP:"Picked up", DELIVERED:"Delivered", CANCELLED:"Cancelled"
 };
 
 function ParcelCashStatus({ parcel }: { parcel: Shipment }) {
+  if(parcel.discountPaise===parcel.payoutRupees*100)return <UiText text="No cash due"/>;
   if (!parcel.cashAtDropoff) return <UiText text="Cash at pickup"/>;
   return <><UiText text="Cash on Delivery"/> · <UiText text={parcel.cashReceivedAt ? "Cash received" : "Cash due at drop-off"}/></>;
 }
@@ -57,12 +59,17 @@ function ParcelJobDetails({ parcel }: { parcel: Shipment }) {
 
 export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
   const {t,language}=useUiLanguage();
+  const [checkout,review]=useState(false);
+  const [filter,search]=useState("");
+  const [coupon,choose]=useState("");
   const [business,setBusiness]=useState(false);
   const [small,setSmall]=useState(false);
   const words=(en:string,hi:string,or:string)=>language==="hi"?hi:language==="or"?or:en;
   const feeLabel=(fare:number,fee:number)=>words("Business fee due separately to Paustik on delivery","डिलीवरी पर पौष्टिक को अलग से देय शुल्क","ଡେଲିଭରି ପରେ ପୌଷ୍ଟିକକୁ ଅଲଗା ଦେୟ")+" ₹"+(fee/100).toFixed(2)+" · "+words("Total","कुल","ମୋଟ")+" ₹"+(fare+fee/100).toFixed(2);
   const slots="2–5 pm · 8:30–10 pm IST";
   const [data,setData] = useState<Dispatch>({});
+  const discount=data.offers?.find(o=>o.code===coupon)?.discountPaise??0;
+  const cash=routeCash(ASAP_INITIAL_RUPEES,discount);
   const [error,setError] = useState("");
   const [busy,setBusy] = useState(false);
   const rider = mode === "courier";
@@ -78,7 +85,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
     if (refreshing.current) return;
     refreshing.current = true;
     try {
-      const response = await fetch("/api/asap",{cache:"no-store"});
+      const response = await fetch(checkout?"/api/asap?checkout=1":"/api/asap",{cache:"no-store"});
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
       setData(result);
@@ -86,7 +93,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load ASAP deliveries.");
     } finally { refreshing.current = false; }
-  }, [mode]);
+  }, [mode,checkout]);
   useEffect(() => {
     const first = setTimeout(() => void refresh(),0);
     const timer = setInterval(() => { if (!document.hidden) void refresh(); },rider ? 5000 : 10000);
@@ -132,6 +139,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if(!checkout){review(true);return;}
     const form=event.currentTarget;
     const f=new FormData(form);
     const grams=Math.round(Number(f.get("kg"))*1000);
@@ -139,11 +147,11 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
       setError("Enter a weight from 0.001 to 5 kg.");
       return;
     }
-    if (await save({action:"create",feePaise:business?businessFee(ASAP_INITIAL_RUPEES):0,pickupAddressId:f.get("pickup"),dropoff:f.get("dropoff"),dropoffArea:f.get("area"),
+    if (await save({action:"create",coupon,discountPaise:discount,feePaise:business?businessFee(ASAP_INITIAL_RUPEES):0,pickupAddressId:f.get("pickup"),dropoff:f.get("dropoff"),dropoffArea:f.get("area"),
       ...location,mapLink:f.get("mapLink")??undefined,business,category:business&&small?"SMALL_ITEM":"FOOD",
       description:f.get("description"),grams,packed:f.get("packed")==="on",
       ...(cashTiming === "dropoff" ? {cashAtDropoff:f.get("cash")==="on"} : {cashAtPickup:f.get("cash")==="on"})},f.get("photo"))) {
-      form.reset();setBusiness(false);setSmall(false);
+      form.reset();search("");review(false);choose("");setBusiness(false);setSmall(false);
       setDropoff("");
       setCashTiming("pickup");
       setArea("");
@@ -165,8 +173,9 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
       <p>{(row.distanceMeters/1000).toFixed(1)} <UiText text="km straight line ·"/> {row.sizeCm.length?row.sizeCm.join(" × ")+" cm · ":""}{row.grams/1000} kg</p>
       {row.businessFeePaise>0&&<p><b>{words("Business delivery","व्यावसायिक डिलीवरी","ବ୍ୟବସାୟିକ ଡେଲିଭରି")}</b>
       {row.businessAccount&&<small style={{display:"block",overflowWrap:"anywhere"}}>{row.businessAccount} · {row.id}</small>}
-      {!rider&&row.status!=="CANCELLED"&&<span style={{display:"block"}}>{feeLabel(row.payoutRupees,row.businessFeePaise)}</span>}</p>}
-    <p><strong>{incomeMoney(row.payoutRupees)} </strong> · <ParcelCashStatus parcel={row}/></p>
+      {!rider&&row.status!=="CANCELLED"&&<span style={{display:"block"}}>{feeLabel(routeCash(row.payoutRupees,row.discountPaise),row.businessFeePaise)}</span>}</p>}
+    {row.discountPaise>0&&<p>{words("Coupon","कूपन","କୁପନ")} −{incomeMoney(row.discountPaise/100)} · {words("Cash","नकद","ନଗଦ")} {incomeMoney(routeCash(row.payoutRupees,row.discountPaise))}{mode!=="sender"&&<> · {words("Paustik share due to rider after delivery","डिलीवरी के बाद पौष्टिक का देय हिस्सा","ଡେଲିଭରି ପରେ ପୌଷ୍ଟିକର ଦେୟ")} {incomeMoney(row.discountPaise/100)}</>}</p>}
+    <p><strong>{incomeMoney(mode==="sender"?routeCash(row.payoutRupees,row.discountPaise):row.payoutRupees)} </strong> · <ParcelCashStatus parcel={row}/></p>
       {row.pickupNavigation&&<p><a href={row.pickupNavigation}><UiText text="Directions to pickup"/></a> · {row.dropoffNavigation&&<a href={row.dropoffNavigation}><UiText text="Directions to drop-off"/></a>}</p>}
       {row.pickupCode&&<p>{t("Pickup code")} <strong>{row.pickupCode}</strong> · {t("Give this to the rider at handover.")}</p>}
       {row.deliveryCode&&<p>{t("Receiving code")} <strong>{row.deliveryCode}</strong> · {t("Share this privately with the recipient.")}</p>}
@@ -183,14 +192,14 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
       }}>
         {row.status==="PICKED_UP"&&<label>{t("Take a new delivery photo.")}<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" capture="environment" required/><small>{t("Show the sealed delivery only. Avoid faces and address labels.")}</small></label>}
         <label>{t(row.status==="ACCEPTED"?"Pickup code":"Receiving code")}<input name="otp" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required/></label>
-        {row.status === "PICKED_UP" && row.cashAtDropoff && <label>
+        {row.status === "PICKED_UP" && row.cashAtDropoff && row.discountPaise<row.payoutRupees*100 && <label>
           <input type="checkbox" name="cash-received" required/>
-          <span>{t("Cash received at drop-off")}: {incomeMoney(row.payoutRupees)}</span>
+          <span>{t("Cash received at drop-off")}: {incomeMoney(routeCash(row.payoutRupees,row.discountPaise))}</span>
         </label>}
         <button className="button" disabled={busy}>{t(row.status==="ACCEPTED"?"Confirm pickup":"Confirm delivery")}</button></form>}
       {mode==="sender"&&row.status==="UNCLAIMED"&&<form className="workspace-form" onSubmit={event=>{
         event.preventDefault();const extra=Number(new FormData(event.currentTarget).get("extra"));
-        if(window.confirm(`Offer ${incomeMoney(row.payoutRupees+extra)} to rider, payable in cash at ${row.cashAtDropoff ? "drop-off" : "pickup"}?`+(row.businessFeePaise?" "+feeLabel(row.payoutRupees+extra,businessFee(row.payoutRupees+extra)):"")))void save({action:"reoffer",feePaise:row.businessFeePaise?businessFee(row.payoutRupees+extra):0,id:row.id,version:row.version,extra});
+        if(window.confirm(`Offer ${incomeMoney(routeCash(row.payoutRupees+extra,row.discountPaise))} to rider, payable in cash at ${row.cashAtDropoff ? "drop-off" : "pickup"}?`+(row.businessFeePaise?" "+feeLabel(routeCash(row.payoutRupees+extra,row.discountPaise),businessFee(row.payoutRupees+extra)):"")))void save({action:"reoffer",feePaise:row.businessFeePaise?businessFee(row.payoutRupees+extra):0,id:row.id,version:row.version,extra});
       }}><label><UiText text="Extra rider pay (₹)"/><input name="extra" type="number" min={0} max={ASAP_MAX_RUPEES-row.payoutRupees} defaultValue={0} required/></label>
         <button className="button" disabled={busy}><UiText text="Review and send new offer"/></button></form>}
       {!rider&&["OFFERED","UNCLAIMED","ACCEPTED"].includes(row.status)&&<button className="button button-quiet" disabled={busy}
@@ -236,9 +245,16 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
             <span>{t("Weight (kg)")} · {t("Up to 5 kg")}</span>
             <input name="kg" style={{width:"7rem",maxWidth:"100%"}} type="number" inputMode="decimal" placeholder="0.5" min={.001} max={5} step=".001" required/>
           </label>
-          </section><section className="tiffin-step"><h3><span>3</span>{t("Confirm the delivery fee")} <b>{incomeMoney(ASAP_INITIAL_RUPEES)}</b></h3>
-          {business&&<p>{feeLabel(ASAP_INITIAL_RUPEES,businessFee(ASAP_INITIAL_RUPEES))}</p>}
-          <fieldset className="tiffin-cash">
+          </section>{!checkout?<button className="button" disabled={busy||locating}>{words("Review delivery","डिलीवरी देखें","ଡେଲିଭରି ଦେଖନ୍ତୁ")} →</button>:<><section className="tiffin-step"><h3><span>3</span>{t("Confirm the delivery fee")} <b>{incomeMoney(ASAP_INITIAL_RUPEES)}</b></h3>
+          <label>{words("Search coupons","कूपन खोजें","କୁପନ ଖୋଜନ୍ତୁ")}<input type="search" value={filter} onChange={e=>search(e.target.value)}/></label>
+          <label>{words("Delivery coupon","डिलीवरी कूपन","ଡେଲିଭରି କୁପନ")}<select value={coupon} onChange={e=>choose(e.target.value)}>
+            <option value="">{words("No coupon","बिना कूपन","କୁପନ ବିନା")}</option>
+            {data.offers?.filter(o=>o.code===coupon||o.code.toLowerCase().includes(filter.trim().toLowerCase())).map(o=><option disabled={!o.discountPaise} value={o.code} key={o.code}>{o.code} · {o.discountPaise?"−"+incomeMoney(o.discountPaise/100):words("Not eligible","पात्र नहीं","ଯୋଗ୍ୟ ନୁହେଁ")}</option>)}
+            {coupon&&!data.offers?.some(o=>o.code===coupon)&&<option value={coupon}>{words("Offer expired","ऑफ़र समाप्त","ଅଫର୍ ଶେଷ")}</option>}
+          </select></label>
+          <strong>{words("Cash due","देय नकद","ଦେୟ ନଗଦ")} {incomeMoney(cash)}</strong>
+          {business&&<p>{feeLabel(cash,businessFee(ASAP_INITIAL_RUPEES))}</p>}
+          <fieldset hidden={!cash} className="tiffin-cash">
             <legend className="cash-question">{t("When will the rider receive cash?")}</legend>
             <label><input type="radio" name="cash-timing" value="pickup" checked={cashTiming === "pickup"} onChange={()=>setCashTiming("pickup")}/>{t("Cash at pickup")}</label>
             <label><input type="radio" name="cash-timing" value="dropoff" checked={cashTiming === "dropoff"} onChange={()=>setCashTiming("dropoff")}/>{t("Cash on Delivery")}</label>
@@ -249,11 +265,11 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
               <span>{small?words("Sealed, within size limits, no restricted or fragile goods.","पैक है, सही आकार है, प्रतिबंधित या नाज़ुक सामान नहीं है।","ସିଲ୍ ହୋଇଛି, ଆକାର ସୀମା ଭିତରେ ଅଛି, ନିଷିଦ୍ଧ କିମ୍ବା ଭଙ୍ଗୁର ସାମଗ୍ରୀ ନାହିଁ।"):t("This is a sealed food tiffin for home delivery. It contains no restricted or fragile items.")}</span>
             </label>
             <label>
-              <input key={cashTiming+String(business)} type="checkbox" name="cash" required/>
-              <span>{t(cashTiming === "dropoff" ? "I agree to pay the rider {amount} in cash at drop-off." : "I agree to pay the rider {amount} in cash at pickup.", {amount: incomeMoney(ASAP_INITIAL_RUPEES)})}</span>
+              <input key={cashTiming+String(business)+cash} type="checkbox" name="cash" required/>
+              <span>{!cash?words("No cash due","नकद देय नहीं","ନଗଦ ଦେବାକୁ ନାହିଁ"):t(cashTiming === "dropoff" ? "I agree to pay the rider {amount} in cash at drop-off." : "I agree to pay the rider {amount} in cash at pickup.", {amount: incomeMoney(cash)})}</span>
             </label>
           </div>
-          </section><button className="button" disabled={busy||locating}>{business?words("Request business pickup","पिकअप बुक करें","ପିକଅପ୍ ବୁକ୍ କରନ୍ତୁ"):t("Request tiffin pickup")}</button>
+          </section><button className="button" disabled={busy||locating||!!coupon&&!discount}>{business?words("Request business pickup","पिकअप बुक करें","ପିକଅପ୍ ବୁକ୍ କରନ୍ତୁ"):t("Request tiffin pickup")}</button></>}
           <button className="tiffin-help" type="button" onClick={()=>window.dispatchEvent(new Event("paustik-open-help"))}>{t("Chat with Paustik Help")} →</button>
         </form>
       </details>)}

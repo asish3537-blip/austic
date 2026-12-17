@@ -1,3 +1,5 @@
+import {kitchenShare} from "@/lib/menu-price";
+import {routePay} from "@/lib/earnings-estimates";
 import {isCashOrder} from "@/lib/cod";
 import { lockWallet } from "@/lib/marketplace-rules";
 import { expireOverdueOrders } from "@/lib/overdue-orders";
@@ -25,13 +27,14 @@ export async function GET() {
     const [policy, earningPolicy, coupons, deliveries] = await Promise.all([
       loadDispatchPolicy(), loadEstimatePolicy(),
       prisma.coupon.findMany({ include: { _count: { select: { redemptions: true } } }, orderBy: { endsAt: "desc" }, take: 50 }),
-      prisma.delivery.findMany({ orderBy: { updatedAt: "desc" }, take: 50, select: { id: true, batchId: true, status: true, handoverMethod: true, estimatedPayout: true, agent: { select: { user: { select: { name: true } } } }, order: { select: { id: true, orderNumber: true, subtotal: true, deliveryFee: true, discountAmount: true, taxAmount: true, totalAmount: true, paymentStatus: true, kitchen: { select: { name: true, latitude: true, longitude: true } }, address: { select: { latitude: true, longitude: true } } } } } }),
+      prisma.delivery.findMany({ orderBy: { updatedAt: "desc" }, take: 50, select: { id: true, batchId: true, status: true, handoverMethod: true, estimatedPayout: true, agent: { select: { user: { select: { name: true } } } }, order: { select: { id: true, orderNumber: true, policySnapshot:true, subtotal: true, deliveryFee: true, discountAmount: true, taxAmount: true, totalAmount: true, paymentStatus: true, kitchen: { select: { name: true, latitude: true, longitude: true } }, address: { select: { latitude: true, longitude: true } } } } } }),
     ]);
     const rows = deliveries.map(delivery => {
       const order = delivery.order;
       const excluded = ["CANCELLED", "FAILED"].includes(delivery.status);
       const netRevenue = excluded ? 0 : Number(order.totalAmount) - Number(order.taxAmount);
       const shares = excluded ? {mother:0,courier:0} : estimateShares(Number(order.subtotal), Number(order.deliveryFee), orderDistance(order.kitchen, order.address), earningPolicy, delivery.estimatedPayout == null ? null : Number(delivery.estimatedPayout));
+      if(!excluded){shares.mother=kitchenShare(order.policySnapshot,shares.mother);if(delivery.estimatedPayout==null&&delivery.status!=="DELIVERED")shares.courier=routePay(shares.courier,false)}
       return { id: delivery.id, batchId: delivery.batchId, status: delivery.status, handoverMethod: delivery.handoverMethod, courier: delivery.agent?.user.name ?? "Unassigned", orderNumber: order.orderNumber, kitchen: order.kitchen.name, food: Number(order.subtotal), delivery: Number(order.deliveryFee), discount: Number(order.discountAmount), total: Number(order.totalAmount), paymentStatus: order.paymentStatus, mother: shares.mother, courierPay: shares.courier, netRevenue, contribution: Math.round((netRevenue - shares.mother - shares.courier) * 100) / 100 };
     });
     return NextResponse.json({ policy, coupons, rows }, { headers: { "Cache-Control": "private, no-store" } });

@@ -1,3 +1,4 @@
+import {kitchenShare} from "@/lib/menu-price";
 import {recordCash,isCashOrder} from "@/lib/cod";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -78,6 +79,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ deliv
         await tx.order.update({ where: { id: delivery.orderId }, data: { status: x.status } });
         await tx.orderEvent.create({ data: { orderId: delivery.orderId, actorUserId: user.id, status: x.status, detail: detail + (x.status === "DELIVERED" && indiaMinutes(now) >= 1260 ? " Late handover after 21:00 IST." : "") } });
         await tx.notification.create({ data: { userId: delivery.order.customerId, title: x.cashPaise ? "Delivered · Cash received" : x.status === "DELIVERED" ? "Your order has arrived" : "Delivery update", body: delivery.order.orderNumber + " · " + x.status.toLowerCase().replaceAll("_", " "), kind: "DELIVERY", entityId: delivery.orderId } });
+        const kitchenNet=kitchenShare(delivery.order.policySnapshot,0);
+        if(x.status==="DELIVERED" && kitchenNet>0 && !delivery.order.orderNumber.startsWith("TEST-") && (delivery.order.paymentStatus==="CAPTURED"||x.cashPaise)){
+          const mother=await tx.motherProfile.findUniqueOrThrow({where:{id:delivery.order.motherId},select:{userId:true}});
+          await tx.earning.create({data:{orderId:delivery.orderId,userId:mother.userId,motherId:delivery.order.motherId,beneficiaryRole:"MOTHER",grossAmount:kitchenNet,netAmount:kitchenNet,status:"PENDING"}});
+        }
         if(x.status==="DELIVERED" && delivery.estimatedPayout?.gt(0) && !delivery.order.orderNumber.startsWith("TEST-") &&
           (delivery.order.paymentStatus==="CAPTURED" || x.cashPaise) &&
           delivery.estimationRule && typeof delivery.estimationRule==="object" && "method" in delivery.estimationRule && delivery.estimationRule.method==="ROUTE_MIN19_EXTRA10"){

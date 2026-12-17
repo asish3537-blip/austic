@@ -1,4 +1,5 @@
 "use client";
+import {menuPrice} from "@/lib/menu-price";
 import {useState,useEffect} from "react";
 import {useUiLanguage} from "./ui-language";
 import {incomeMoney,routePay} from "@/lib/earnings-estimates";
@@ -8,18 +9,21 @@ async function post(body:object){
  try{return (await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})).ok}catch{return false}
 }
 function FarePreview(){
- const [menu,setMenu]=useState(69),[charge,setCharge]=useState(9),[drops,setDrops]=useState(1),[extra,setExtra]=useState(0);
+ const [menu,setMenu]=useState(69),[charge,setCharge]=useState(0),[drops,setDrops]=useState(1),[extra,setExtra]=useState(0);
  const fare=routePay(0,false)+routePay(0,true)*(drops-1)+extra;
  const gap=Math.max(0,Math.round((fare-charge*drops)*100));
- const perOrder=Math.ceil(gap/drops)/100;
+
  return <details className="dashboard-card"><summary>Delivery cost calculator · internal only</summary>
  <p>Example for short trips with one meal per drop. Adjust the inputs to compare costs. This does not change checkout.</p>
- <label>Meal price (₹)<input type="number" min={0} value={menu} onChange={e=>setMenu(Math.max(0,Number(e.target.value)))}/></label>
+ <label>Kitchen payout per meal (₹)<input type="number" min={0} value={menu} onChange={e=>setMenu(Math.max(0,Number(e.target.value)))}/></label>
  <label>Delivery collected per drop (₹)<input type="number" min={0} value={charge} onChange={e=>setCharge(Math.max(0,Number(e.target.value)))}/></label>
  <label>Grouped drops<select value={drops} onChange={e=>setDrops(Number(e.target.value))}>{[1,2,3].map(n=><option key={n}>{n}</option>)}</select></label>
  <label>Extra rider pay across route (₹)<input type="number" min={0} value={extra} onChange={e=>setExtra(Math.max(0,Number(e.target.value)))}/></label>
  <p>Rider total <strong>{incomeMoney(fare)}</strong> · Paustik funding gap <strong>{incomeMoney(gap/100)}</strong></p>
- <p>Current customer subtotal {incomeMoney(menu+charge)} per drop. Covering the gap through the menu would change {incomeMoney(menu)} to {incomeMoney(menu+perOrder)}. Excludes other fees, taxes, discounts and overhead.</p></details>;
+ {menu>0&&[8,12].map((target,i)=>{
+  const price=menuPrice(menu,target,fare/drops);
+  return <p key={target}>Year {i+1} · {target}% target · <b>{incomeMoney(price)}</b> including delivery · {incomeMoney(price*drops-menu*drops-fare)} route contribution before other costs.</p>;
+ })}<small>Assumes one meal per drop. Excludes taxes, payment costs, discounts and overhead. The separate collection example above does not affect the inclusive price.</small></details>;
 }
 export function PayReview(){
  const [rows,set]=useState<Row[]>();

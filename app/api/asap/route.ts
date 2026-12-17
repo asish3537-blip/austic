@@ -1,3 +1,6 @@
+import {validateCoupon,CheckoutError} from "@/lib/checkout-pricing";
+import {availableCheckoutOffers} from "@/lib/checkout-offers";
+import {asapDiscount} from "@/lib/asap-coupon";
 import {businessFee,businessSlot,businessConflict} from "@/lib/asap-business";
 const closedMessage="Business pickups run 2–5 pm and 8:30–10 pm IST.";
 import { randomUUID } from "node:crypto";
@@ -30,7 +33,7 @@ function checkedPhoto(value?:string) {
 }
 
 const create = z.object({
-  action: z.literal("create"), feePaise:z.number().int().optional(), business:z.boolean().optional(),
+  action: z.literal("create"),coupon:z.string().trim().toUpperCase().max(40).optional(),discountPaise:z.number().int().nonnegative().default(0), feePaise:z.number().int().optional(), business:z.boolean().optional(),
   photo: z.string().max(280000),
   pickupAddressId: z.uuid(),
   dropoff: z.string().trim().max(240),
@@ -126,7 +129,7 @@ function project(row: AsapShipment, access: "owner" | "offer" | "courier" | "adm
     businessFeePaise:row.businessFeePaise,...(access==="admin"&&row.businessFeePaise?{businessAccount:row.senderId}:{}),
     id: row.id, version: row.version, status: row.status === "OFFERED" && !open ? "UNCLAIMED" : row.status,
     offerEndsAt: row.offerEndsAt, category: row.category, sizeCm: row.sizeCm, grams: row.grams,
-    distanceMeters: row.distanceMeters, payoutRupees: row.payoutRupees,
+    discountPaise:row.discountPaise,distanceMeters: row.distanceMeters, payoutRupees: row.payoutRupees,
     cashAtDropoff: row.cashAtDropoff, cashReceivedAt: row.cashReceivedAt,
     pickup: privateRoute ? row.pickup : row.pickupArea,
     dropoff: privateRoute ? row.dropoff : row.dropoffArea,
@@ -166,7 +169,7 @@ async function notifyOffer(tx: Prisma.TransactionClient, shipment: AsapShipment)
   }))});
 }
 
-export async function GET() {
+export async function GET(request:Request) {
   const user = await getCurrentUser();
   if (!user || user.status !== "ACTIVE") return reply({error:"Sign in with an active Paustik account."}, 401);
   try {
@@ -176,7 +179,11 @@ export async function GET() {
         prisma.address.findMany({where:{userId:user.id, latitude:{not:null}, longitude:{not:null}},
           select:{id:true, label:true, locality:true, city:true}, orderBy:{isDefault:"desc"}})
       ]);
-      return reply({shipments:rows.map(row => project(row, "owner")), addresses});
+      const offers=new URL(request.url).searchParams.has("checkout")?(await availableCheckoutOffers(prisma,user.id,0,ASAP_INITIAL_RUPEES,true)).flatMap(c=>{
+        const discountPaise=asapDiscount(c.kind,c.firstOrderOnly,c.saving);
+        return [{code:c.code,discountPaise:c.eligible?discountPaise:0}];
+      }):[];
+      return reply({shipments:rows.map(row => project(row, "owner")), addresses,offers});
     }
     if (user.role === "ADMIN") {
       const rows = await prisma.asapShipment.findMany({orderBy:{createdAt:"desc"}, take:50});
@@ -249,7 +256,11 @@ export async function POST(request: Request) {
         const start = {latitude:Number(address.latitude),longitude:Number(address.longitude)};
         const meters = distanceMeters(start,dropoffPin);
         if (!asapDistanceAllowed(meters)) throw new AsapError("Choose a different drop-off within 15 km straight-line distance.",400);
-        const row = await tx.asapShipment.create({data:{
+        const coupon=await validateCoupon(tx,user.id,input.coupon??"",0,ASAP_INITIAL_RUPEES);
+        const discountPaise=coupon?asapDiscount(coupon.coupon.kind,coupon.coupon.firstOrderOnly,coupon.discount):0;
+        if((input.coupon&&!discountPaise)||discountPaise!==input.discountPaise)throw new AsapError("Review the updated delivery discount.");
+        const redemption=coupon?await tx.couponRedemption.create({data:{couponId:coupon.coupon.id,customerId:user.id,orderIds:[],amount:discountPaise/100}}):null;
+        const row = await tx.asapShipment.create({data:{discountPaise,redemptionId:redemption?.id,
           id:randomUUID(), senderId:user.id, evidence:{create:{reference}},
           pickup:[address.addressLine1,address.addressLine2,address.locality,address.city,address.pinCode].filter(Boolean).join(", "),
           pickupArea:[address.locality,address.city].join(", "), dropoff:[input.dropoff,input.dropoffArea].filter(Boolean).join(", "), dropoffArea:input.dropoffArea,
@@ -278,7 +289,8 @@ export async function POST(request: Request) {
         if (action === "cancel") {
           if (!["OFFERED","ACCEPTED"].includes(row.status)) throw new AsapError("Cancel is only available before pickup.");
           if (row.courierId) await lockCourier(tx,row.courierId);
-          await tx.asapShipment.update({where:{id:row.id},data:{status:"CANCELLED"}});
+          await tx.asapShipment.update({where:{id:row.id},data:{status:"CANCELLED",redemptionId:null}});
+          if(row.redemptionId)await tx.couponRedemption.delete({where:{id:row.redemptionId,customerId:row.senderId}});
           return {changed:true};
         }
         if (row.status !== "OFFERED" || row.offerEndsAt.getTime() > Date.now()) throw new AsapError("Wait for the current offer to expire.");
@@ -317,7 +329,7 @@ export async function POST(request: Request) {
       if (row.courierId !== agent.id) throw new AsapError("Request is unavailable.",404);
       const expected = action === "pickup" ? "ACCEPTED" : "PICKED_UP";
       if (row.status !== expected) throw new AsapError("Complete the current delivery step first.");
-      const recordCashReceipt = action === "deliver" && row.cashAtDropoff;
+      const recordCashReceipt = action === "deliver" && row.cashAtDropoff && row.payoutRupees*100>row.discountPaise;
       if (recordCashReceipt && !input.cashReceived) {
         throw new AsapError("Confirm cash received before completing this delivery.", 400);
       }
@@ -347,6 +359,7 @@ export async function POST(request: Request) {
     if (result.notify) scheduleEntityPush([result.notify]);
     return reply({changed:true});
   } catch (error) {
+    if(error instanceof CheckoutError)return reply({error:error.message},409);
     if (error instanceof AsapError) return reply({error:error.message},error.status);
     console.error("ASAP dispatch update failed", error instanceof Error ? error.name : "Unknown error");
     return serviceUnavailable();

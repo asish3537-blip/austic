@@ -1,3 +1,4 @@
+import {menuPrice} from "@/lib/menu-price";
 import {isCashOrder} from "@/lib/cod";
 import {indiaDate,slotAllowed} from "@/lib/service-windows";
 import { NextResponse } from "next/server";
@@ -66,7 +67,7 @@ export async function GET() {
       kitchen: { id:mother.kitchen.id, name: mother.kitchen.name, approved: mother.kitchen.verificationStatus === "APPROVED", acceptingOrders: mother.kitchen.isAcceptingOrders, hasLocation: mother.kitchen.latitude !== null && mother.kitchen.longitude !== null, marketplaceRadiusKm: 25, hasFssai:Boolean(mother.fssaiNumber), fssaiReview:fssaiEvidence?.reviewStatus??null },
       menus: menus.map((menu) => ({
         id: menu.id, mealId: menu.mealId, name: menu.meal.name, description: menu.meal.description,
-        ingredients:menu.meal.ingredients,allergens:menu.meal.allergens,category: menu.meal.category, price: Number(menu.meal.price), serviceDate: menu.serviceDate.toISOString().slice(0, 10),
+        ingredients:menu.meal.ingredients,allergens:menu.meal.allergens,category: menu.meal.category, deliveryIncluded:menu.meal.kitchenNet!=null, price: Number(menu.meal.kitchenNet??menu.meal.price), serviceDate: menu.serviceDate.toISOString().slice(0, 10),
         oneTimeOnly:menu.meal.oneTimeOnly, mealPeriod:menu.mealPeriod, tier: menu.meal.tier, components: menu.meal.components, deliveryTime: menu.deliveryTime,
         servings: menu.stockCount, isAvailable: menu.isAvailable, isPublished: menu.cycle.status === "PUBLISHED",
       })),
@@ -128,7 +129,7 @@ export async function POST(request: Request) {
         oneTimeOnly: parsed.data.oneTimeOnly,
         components: parsed.data.components,
         cuisine: mother.kitchen.cuisine,
-        price: parsed.data.price,
+        price: menuPrice(parsed.data.price),kitchenNet:parsed.data.price,
         ingredients: parsed.data.ingredients.split(",").map((item) => item.trim()).filter(Boolean),
         allergens: parsed.data.allergens.split(",").map((item) => item.trim()).filter(Boolean),
         isAvailable: publish,

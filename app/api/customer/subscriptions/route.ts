@@ -1,3 +1,4 @@
+import {mealSnapshot} from "@/lib/menu-price";
 import {codProvider} from "@/lib/cod";
 import { deliveryPhone } from "@/lib/order-calling";
 import { CheckoutError, priceCheckout, previousCheckout, redeemCoupon, saveCheckout } from "@/lib/checkout-pricing";
@@ -71,7 +72,7 @@ export async function POST(request: Request) {
       if (previous) return previous;
       const cash=parsed.data.cod===true;
       if(cash&&!parsed.data.quoteId) throw new CheckoutError("Review the cash total before confirming.");
-      const pricing = await priceCheckout(tx, user.id, { ...(cash?{cod:true}:{}),  target: "menus:" + sorted.map(m => m.id).sort().join(",") + ":" + parsed.data.quantity, food: sorted.map(m => Number(m.meal.price) * parsed.data.quantity), distanceKm: distance / 1000, couponCode: parsed.data.couponCode }, parsed.data.quoteId);
+      const pricing = await priceCheckout(tx, user.id, { ...(cash?{cod:true}:{}),  included:sorted.map(m=>m.meal.kitchenNet!=null),target: "menus:" + sorted.map(m => m.id).sort().join(",") + ":" + parsed.data.quantity, food: sorted.map(m => Number(m.meal.price) * parsed.data.quantity), distanceKm: distance / 1000, couponCode: parsed.data.couponCode }, parsed.data.quoteId);
       const total = pricing.total;
       if(!await hasOnlineCourier(kitchen,tx))throw new Error("NO_COURIER");
       await lockWallet(tx, user.id);
@@ -107,7 +108,7 @@ export async function POST(request: Request) {
           orderNumber: id, customerId: user.id, motherId: kitchen.motherId, kitchenId, addressId: address.id, subscriptionId: subscription.id,
           status: "ORDER_PLACED", paymentStatus: due === 0 ? "CAPTURED" : "PENDING", scheduledFor,
           subtotal: daySubtotal, deliveryFee: pricing.delivery[index], discountAmount: pricing.discounts[index], taxAmount: 0, totalAmount: dayTotal, currency: "INR",
-          policySnapshot: { ...(cash&&due>0?{paymentMode:"COD"}:{}), feeRule: pricing.feeRule, couponCode: pricing.couponCode, cutoffHours: CANCELLATION_CUTOFF_HOURS, operationFeeINR: CANCELLATION_OPERATION_FEE_INR, cancellation: "Cancel at least five hours before delivery; eligible paid value less the ₹5 processing fee returns to wallet." },
+          policySnapshot: { ...mealSnapshot(menu.meal.kitchenNet,parsed.data.quantity),...(cash&&due>0?{paymentMode:"COD"}:{}), feeRule: pricing.feeRule, couponCode: pricing.couponCode, cutoffHours: CANCELLATION_CUTOFF_HOURS, operationFeeINR: CANCELLATION_OPERATION_FEE_INR, cancellation: "Cancel at least five hours before delivery; eligible paid value less the ₹5 processing fee returns to wallet." },
           items: { create: { mealId: menu.mealId, mealName: menu.meal.name, quantity: parsed.data.quantity, unitPrice: menu.meal.price, lineTotal: daySubtotal, dietarySnapshot: { category: menu.meal.category, tier: menu.meal.tier, components: menu.meal.components, allergens: menu.meal.allergens, menuId: menu.id,mealPeriod:menu.mealPeriod } } },
           ...(due > 0 ? { payments: { create: { provider:cash?codProvider:"not_configured", status: "PENDING", amount: due, currency: "INR" } } } : {}),
           events: { create: { actorUserId: user.id, status: "ORDER_PLACED", detail: cash&&due>0?"Pay cash on this delivery.":due === 0 ? "Weekly meal day reserved using existing wallet credit." : "Meal reserved. Pay the outstanding balance from Orders." } },
