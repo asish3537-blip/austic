@@ -67,6 +67,7 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
   {!discovery.hasDeliveryPin&&<CustomerDeliveryPin/>}
   <KitchenDiscovery initialQuery={query} initialDiet={diet} key={JSON.stringify([mode,query,diet])} initialMode={mode} kitchens={params.preview==="practice"?[]:discovery.kitchens} sampleKitchens={params.preview==="practice"||!nearby.length?sampleCustomerKitchens():[]} hasDeliveryPin={discovery.hasDeliveryPin} deliveryArea={discovery.deliveryArea} available={discovery.available}/>
 
+  <p className="workspace-explore-link"><Link className="text-link" href="/account/settings#email-preferences"><UiText text="Manage order emails and offers"/> →</Link></p>
   <p className="workspace-explore-link"><Link className="text-link" href="/customer/explore"><UiText text="Explore Paustik"/> →</Link></p>
  </main>;
 }
