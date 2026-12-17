@@ -1,3 +1,4 @@
+import {cookies} from "next/headers";
 import Image from "next/image";
 import Link from "next/link";
 import {getCurrentUser,roleHome} from "@/lib/auth";
@@ -13,6 +14,7 @@ import {MealShortcuts} from "@/components/meal-shortcuts";
 import {UiText,MealSearchInput} from "@/components/ui-language";
 
 export async function EditorialHome(){
+ const store=(await cookies()).get("__Host-paustik-store")?.value==="phonepe";
  const user=await getCurrentUser();
  const customer=user?.role==="CUSTOMER";
  return <main className="editorial-home app-landing">
@@ -45,9 +47,9 @@ export async function EditorialHome(){
      <Link href="/join/mother"><strong><UiText text="Paustik Kitchen"/></strong><span><UiText text="Cook for nearby families →"/></span></Link>
      <Link href="/delivery-guide"><strong><UiText text="ASAP Delivery"/></strong><span><UiText text="Deliver meals and tiffins →"/></span></Link>
      <SupportLinks showWhatsApp={false}/>
-     {user&&<Link href="/install"><UiText text="Download Paustik →"/></Link>}
+     {!store&&user&&<Link href="/install"><UiText text="Download Paustik →"/></Link>}
    </section>
-   {!user && <section className="pocket" id="download">
+   {!store && !user && <section className="pocket" id="download">
      <div>
        <small><UiText text="A little home. In your pocket."/></small>
        <h2><UiText text="Your everyday comfort,"/> <em><UiText text="wherever you are."/></em></h2>

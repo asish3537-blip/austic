@@ -1,3 +1,4 @@
+import {cookies} from "next/headers";
 import {SearchVoice} from "@/components/search-voice";
 import { getCurrentUser } from "@/lib/auth";
 import { SignedInWebsite } from "@/components/account-navigation";
@@ -79,6 +80,7 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const store = (await cookies()).get("__Host-paustik-store")?.value === "phonepe";
   const user = await getCurrentUser();
   return (
     <html lang="en" data-scroll-behavior="smooth">
@@ -87,7 +89,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <SessionView identity={user?[user.id,user.role,user.status].join(":"):null}>
         {process.env.PAUSTIK_LOCAL_PILOT==="true"&&<aside className="local-pilot-banner">LOCAL TEST ENVIRONMENT · Sample accounts and test wallet only · No real payments or physical deliveries</aside>}
         <PwaRuntime />
-        <AppDownloadPrompt />
+        {!store && <AppDownloadPrompt />}
         {user ? (
           <SignedInWebsite name={user.name} role={user.role}>{children}</SignedInWebsite>
         ) : (
