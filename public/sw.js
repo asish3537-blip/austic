@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "pausstik-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}v7`;
+const CACHE_NAME = `${CACHE_PREFIX}v8`;
 const SHELL_FILES = [
   "/offline.html",
   "/icons/pausstik-app-192.png",
@@ -8,7 +8,7 @@ const SHELL_FILES = [
   "/icons/pausstik-apple-touch-180.png",
 ];
 
-const ARTWORK = ["/assets/paustik-logo-user.webp", "/assets/home-find-meal-v2.webp", "/assets/home-meal-plans-v2.webp", "/assets/home-homemade-v2.webp"];
+const ARTWORK = ["/assets/asap-wordmark-transparent.webp", "/assets/home-thali.avif", "/assets/home-find-meal-v2.webp", "/assets/home-meal-plans-v2.webp", "/assets/home-homemade-v2.webp"];
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);

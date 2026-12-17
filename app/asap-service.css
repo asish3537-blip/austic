@@ -721,9 +721,22 @@ html body .role-customer .customer-ordering-home .kitchen-result-count {margin:6
 }
 
 /* Customer storefront */
-.pk-welcome{position:fixed;inset:0;z-index:1200;display:grid;place-content:center;justify-items:center;gap:14px;pointer-events:none;color:#123e35;background:radial-gradient(ellipse at top left,#d6f3da,transparent 70%),linear-gradient(145deg,#fffaf1,#ffe0cb);font-size:clamp(21px,5vw,32px);font-weight:750;animation:pk-open 1.15s ease both}
-.pk-welcome span{width:175px;height:80px;background:url(/assets/paustik-logo-user.webp) center/contain no-repeat}
-@keyframes pk-open{0%{opacity:0;transform:translateY(6px)}14%,68%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-9px)}}
+.pk-welcome{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;color:#133e33;background:radial-gradient(ellipse at 10% 90%,#d6f1db,transparent 52%),linear-gradient(150deg,#fee4ca,#fff9ee 67%);animation:pk-open 1.8s ease both;isolation:isolate}
+.pk-welcome:before{content:"";position:absolute;inset:0 0 auto;height:42%;background:linear-gradient(180deg,#fff8ed08,#fff8ed66 38%,#fff8ed 98%),url('/assets/home-thali.avif') center 55%/cover;mask-image:linear-gradient(black 15%,transparent);z-index:-1}
+.pk-greeting{width:min(90vw,430px);box-sizing:border-box;display:grid;justify-items:center;text-align:center;padding:clamp(16px,4vh,38px) 12px;background:linear-gradient(140deg,#fffdf6ed,#fffbf3ac);box-shadow:0 23px 80px #66341719,inset 0 1px 0 white;border-radius:38px;backdrop-filter:blur(14px);animation:pk-rise .52s ease-out both}
+.pk-hello,.pk-brand-pair b{letter-spacing:.16em;text-transform:uppercase;font-size:12px;font-weight:800;color:#195542}
+.pk-greeting>img{width:min(57vw,224px);height:auto;object-fit:contain;max-height:18vh;margin:6px auto}
+.pk-greeting>p{font-size:clamp(16px,4.3vw,21px);line-height:1.35;font-weight:650;margin:4px 0 0;color:#143e32}
+.pk-brand-pair{display:grid;grid-template-columns:1fr 24px 1fr;width:min(100%,300px);align-items:center;margin-top:clamp(12px,4vh,34px);animation:pk-rise .45s .14s ease both}
+.pk-brand-pair>div{display:grid;grid-template-rows:50px auto;align-items:center;justify-items:center;gap:4px}
+.pk-brand-pair i{font-size:21px;font-style:normal;color:#b13a2f}
+.pk-brand-pair b{font-size:11px}
+html body .pk-brand-pair img,html body .pk-brand-pair .asap-wordmark{width:min(26vw,104px);height:50px;object-fit:contain;display:block;margin:0}
+.pk-load-line{height:3px;width:90px;border-radius:8px;background:linear-gradient(90deg,#bc2828,#ee733e,#13854b);transform-origin:left;animation:pk-load 1.45s ease both;margin-top:clamp(12px,4vh,30px)}
+@keyframes pk-load{from{transform:scaleX(.05)}to{transform:scaleX(1)}}
+@keyframes pk-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes pk-open{0%,78%{opacity:1}100%{opacity:0;visibility:hidden}}
+@media(max-height:420px){.pk-greeting{padding:10px}.pk-brand-pair,.pk-load-line{margin-top:8px}}
 .pk-slider{position:relative;min-width:0}
 .pk-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 html body .meal-promos .pk-track .live-meal-offer{flex:0 0 100%;box-sizing:border-box;scroll-snap-align:start;min-width:0;padding:17px 16px 31px;display:grid;align-content:center;justify-items:start;gap:5px}
