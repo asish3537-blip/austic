@@ -57,6 +57,7 @@ export function CheckoutReview({ review }: { review: ReturnType<typeof useChecko
   const q = review.quote;
   const words=useOfferWords();
   return <section className="checkout-review" aria-label="Review your payment">
+    {q && <small><UiText text="The kitchen and assigned rider can call your delivery number during this order."/> <a className="text-link" href="/account/settings#delivery-address"><UiText text="Edit delivery address"/> →</a></small>}
     {q && <p><UiText text="ASAP riders handle delivery. Track pickup and drop-off in your Paustik orders."/></p>}
     <details className="checkout-bill-details voucher-drawer">
       <summary><UiText text="Available coupons & vouchers"/>{q?.couponCode?<strong>{q.couponCode}</strong>:!!q?.offers?.length&&<b>{q.offers.length}</b>}</summary>

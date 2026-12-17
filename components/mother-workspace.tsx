@@ -1,4 +1,5 @@
 "use client";
+import { OrderCalls } from "@/components/order-calls";
 import {MealCatalogPhoto} from "@/components/catalog-meal";
 import Link from "next/link";
 import { KitchenPickupCode } from "@/components/kitchen-pickup-code";
@@ -189,7 +190,7 @@ export function MotherWorkspace() {
   if (!workspace) return <div className="dashboard-banner admin-warning">{problem || "Your kitchen workspace could not load."}</div>;
 
   const todayMeals=workspace.menus.filter(m=>m.serviceDate===localToday);
-  const tomorrow=indiaDate(new Date(Date.now()+86400000));
+  const tomorrow=new Date(Date.parse(localToday)+86400000).toISOString().slice(0,10);
   const toPrepare=workspace.orders.filter(o=>["CONFIRMED","PREPARING","DELIVERY_ASSIGNED"].includes(o.status)&&indiaDate(new Date(o.scheduledFor))===localToday).reduce((n,o)=>n+o.quantity,0);
   return <div className="mother-workspace">    {message && <p className="workspace-message" role="status"><UiText text={message}/></p>}
     {problem && <p className="workspace-message is-error" role="alert"><UiText text={problem}/></p>}
@@ -217,7 +218,7 @@ export function MotherWorkspace() {
         {workspace.orders.length ? <div className="workspace-record-list">{[...workspace.orders].sort((a,b)=>({ORDER_PLACED:0,CONFIRMED:1,PREPARING:2,DELIVERY_ASSIGNED:3,READY_FOR_PICKUP:4}[a.status]??5)-({ORDER_PLACED:0,CONFIRMED:1,PREPARING:2,DELIVERY_ASSIGNED:3,READY_FOR_PICKUP:4}[b.status]??5)).map((order) => <article key={order.id}>
           <div className="workspace-record-head"><strong>{order.orderNumber}</strong><span className={"customer-status customer-status-" + order.status.toLowerCase()}><UiText text={order.status.toLowerCase().replaceAll("_", " ")}/></span></div>
           <p>{order.customer} · {order.items.join(", ")}</p><small><UiText text="For"/>{new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date(order.scheduledFor))} · {money(order.total, "INR")}</small>
-          {order.status === "DELIVERY_ASSIGNED" && <KitchenPickupCode orderId={order.id} />}
+          <OrderCalls key={"calls-"+order.id+order.status} orderId={order.id} status={order.status}/> {order.status === "DELIVERY_ASSIGNED" && <KitchenPickupCode orderId={order.id} />}
           <OrderPhotos key={order.id+order.status} orderId={order.id} writable initiallyOpen={order.status==="PREPARING"||order.status==="DELIVERY_ASSIGNED"}/>
           <div className="workspace-record-actions">
             {order.status === "ORDER_PLACED" && <><button type="button" onClick={() => updateOrder(order, "CONFIRMED")} disabled={busyId === order.id}><UiText text="Accept order"/></button><button type="button" onClick={() => updateOrder(order, "CANCELLED")} disabled={busyId === order.id}><UiText text="Decline"/></button></>}

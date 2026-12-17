@@ -236,4 +236,12 @@ export const journeyCopy:Record<string,readonly [string,string]> = {
   "Manage order emails and offers": ["ऑर्डर ईमेल और ऑफ़र की पसंद बदलें","ଅର୍ଡର ଇମେଲ୍ ଓ ଅଫର୍ ପସନ୍ଦ ବଦଳାନ୍ତୁ"],
   "Newest first. Orders include cancellations. Delivered is shown separately. Practice and known test payments are excluded.": ["नए खाते पहले। रद्द ऑर्डर भी गिने जाते हैं। पहुँचाए गए ऑर्डर अलग दिखते हैं। अभ्यास और पहचाने गए परीक्षण भुगतान शामिल नहीं हैं।","ନୂଆ ଖାତା ପ୍ରଥମେ। ବାତିଲ ଅର୍ଡର ମଧ୍ୟ ଗଣାଯାଏ। ପହଞ୍ଚିଥିବା ଅର୍ଡର ଅଲଗା ଦେଖାଯାଏ। ଅଭ୍ୟାସ ଓ ଚିହ୍ନଟ ହୋଇଥିବା ପରୀକ୍ଷା ଦେୟ ବାଦ ଦିଆଯାଇଛି।"],
   "Delivery contact only": ["केवल डिलीवरी संपर्क","କେବଳ ଡେଲିଭରି ଯୋଗାଯୋଗ"],
+  "Delivery contacts": ["डिलीवरी के संपर्क","ଡେଲିଭରି ଯୋଗାଯୋଗ"],
+  "Call kitchen": ["रसोई को कॉल करें","ରୋଷେଇଘରକୁ କଲ୍ କରନ୍ତୁ"],
+  "Call rider": ["राइडर को कॉल करें","ରାଇଡରଙ୍କୁ କଲ୍ କରନ୍ତୁ"],
+  "Call recipient": ["प्राप्तकर्ता को कॉल करें","ପ୍ରାପ୍ତକର୍ତ୍ତାଙ୍କୁ କଲ୍ କରନ୍ତୁ"],
+  "No contact available · Get help": ["नंबर उपलब्ध नहीं है · मदद लें","ନମ୍ବର ଉପଲବ୍ଧ ନାହିଁ · ସାହାଯ୍ୟ ନିଅନ୍ତୁ"],
+  "Use a number the kitchen and rider can call for delivery.": ["वह नंबर दें जिस पर रसोई और राइडर डिलीवरी के लिए कॉल कर सकें।","ଡେଲିଭରି ପାଇଁ ରୋଷେଇଘର ଓ ରାଇଡର କଲ୍ କରିପାରିବା ପରି ନମ୍ବର ଦିଅନ୍ତୁ।"],
+  "The kitchen and assigned rider can call your delivery number during this order.": ["इस ऑर्डर के दौरान रसोई और तय राइडर आपके डिलीवरी नंबर पर कॉल कर सकते हैं।","ଏହି ଅର୍ଡର ସମୟରେ ରୋଷେଇଘର ଓ ନିଯୁକ୍ତ ରାଇଡର ଆପଣଙ୍କ ଡେଲିଭରି ନମ୍ବରକୁ କଲ୍ କରିପାରିବେ।"],
+  "Add a valid delivery phone number before checkout.": ["चेकआउट से पहले डिलीवरी के लिए सही फ़ोन नंबर जोड़ें।","ଚେକଆଉଟ୍ ପୂର୍ବରୁ ଡେଲିଭରି ପାଇଁ ଏକ ବୈଧ ଫୋନ୍ ନମ୍ବର ଦିଅନ୍ତୁ।"],
 };

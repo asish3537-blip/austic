@@ -1,3 +1,4 @@
+import { OrderCalls } from "@/components/order-calls";
 import {KitchenSamples} from "@/components/market-highlights";
 import {OfferHero} from "@/components/offer-hero";
 import {currentCampaign,otherOffers} from "@/lib/current-campaign";
@@ -47,7 +48,7 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
              <strong>{order.kitchen.name}</strong>
              <p>{order.items.map(item => item.quantity + " × " + item.mealName).join(", ")}</p>
              <small>{order.orderNumber}</small>
-             <CustomerOrderTime scheduledFor={order.scheduledFor.toISOString()} />
+             <OrderCalls key={order.id+order.status} orderId={order.id} status={order.status}/> <CustomerOrderTime scheduledFor={order.scheduledFor.toISOString()} />
            </div>
            <div>
              <span className="customer-status"><UiText text={order.status.toLowerCase().replaceAll("_", " ")} /></span>

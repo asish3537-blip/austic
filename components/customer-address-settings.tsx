@@ -1,5 +1,6 @@
 "use client";
 
+import { deliveryPhone } from "@/lib/order-calling";
 import { useEffect, useState, type FormEvent } from "react";
 import { UiText } from "@/components/ui-language";
 
@@ -64,6 +65,11 @@ export function CustomerAddressSettings() {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!deliveryPhone(address.phone)) {
+      setSaved(false);
+      setMessage("Add a valid delivery phone number before checkout.");
+      return;
+    }
     setBusy(true);
     setMessage("");
     setSaved(false);
@@ -95,6 +101,7 @@ export function CustomerAddressSettings() {
             ...(!freshPin && field.key !== "recipientName" && field.key !== "phone" ? { latitude: null, longitude: null } : {}),
           }));
         }} autoComplete={field.autoComplete} required inputMode={field.key === "pinCode" ? "numeric" : field.key === "phone" ? "tel" : "text"} pattern={field.key === "pinCode" ? "[1-9][0-9]{5}" : undefined} maxLength={field.key === "pinCode" ? 6 : undefined}/>
+        {field.key === "phone" && <small><UiText text="Use a number the kitchen and rider can call for delivery."/></small>}
       </label>)}
     </fieldset>
     <p><UiText text={address.latitude !== null ? "Map pin set." : "Use device location to add a map pin for checkout."}/></p>

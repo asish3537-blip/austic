@@ -1,3 +1,4 @@
+import { deliveryPhone } from "@/lib/order-calling";
 import {separateCharges} from "@/lib/bill-lines";
 import { ensurePilotWallet } from "@/lib/pilot-wallet";
 import { NextResponse } from "next/server";
@@ -24,6 +25,9 @@ export async function POST(request: Request) {
     const product = x.productRequestId ? await prisma.productRequest.findFirst({ where: { id: x.productRequestId, customerId: user.id }, include: { address: true, product: { include: { meal: { include: { kitchen: true } } } } } }) : null;
     const destination = product?.address ?? address;
     const kitchen = product?.product.meal.kitchen ?? menus[0]?.kitchen;
+    if (destination && !deliveryPhone(destination.phone)) {
+      return NextResponse.json({ error: "Add a valid delivery phone number before checkout.", code: "DELIVERY_ADDRESS_UNAVAILABLE" }, { status: 409 });
+    }
     if (!destination || !kitchen || destination.latitude === null || destination.longitude === null || kitchen.latitude === null || kitchen.longitude === null) throw new CheckoutError("Save a delivery pin and choose an available kitchen first.");
     if (x.menuIds && (menus.length !== x.menuIds.length || menus.some(menu => menu.kitchenId !== kitchen.id))) throw new CheckoutError("Choose available menus from one kitchen.");
     if (x.productRequestId && (!product || product.status !== "CUSTOMER_CONFIRM" || product.expiresAt <= new Date())) throw new CheckoutError("This product checkout has expired or is not ready. Choose the product again.");
