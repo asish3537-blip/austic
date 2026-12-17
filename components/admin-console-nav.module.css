@@ -1,0 +1,11 @@
+.menu{display:grid;gap:4px;color:#23473d}
+.menu a,.menu button{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;width:100%;padding:9px 12px;border:0;border-radius:11px;text-align:left;text-decoration:none;font:inherit;font-weight:650;color:inherit;background:transparent;cursor:pointer}
+.menu button[aria-expanded=true]{background:#e6f2e9;color:#114e40}
+.menu button svg{flex:none;transition:transform .2s}
+.menu button[aria-expanded=true] svg{transform:rotate(180deg)}
+.links{border-left:2px solid #d7e7db;margin:5px 0 6px 14px;padding-left:5px}
+.links a{font-weight:500;min-height:39px;line-height:1.35}
+.menu :is(a,button):hover{background:#eef3ec}
+.menu a[aria-current=page]{background:#fcece5;color:#9a2528;font-weight:700}
+.menu :is(a,button):focus-visible{outline:2px solid #15725a;outline-offset:1px}
+@media(max-width:700px){.menu{display:flex;flex-wrap:wrap;margin-top:8px;gap:3px}.menu>div{display:contents}.menu a,.menu button{width:auto;padding:7px 10px;font-size:14px}.links{order:1;flex-basis:100%;margin:2px 0 0}.links:not([hidden]){display:flex;flex-wrap:wrap}.links a{min-height:44px}}

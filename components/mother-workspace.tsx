@@ -16,7 +16,7 @@ import type { FormEvent } from "react";
 
 type MenuItem = { ingredients?:string[]; allergens?:string[]; oneTimeOnly?:boolean; mealPeriod?:string; id: string; mealId: string; name: string; description: string | null; category: string; tier: string; components: string[]; deliveryTime: string; price: number; serviceDate: string; servings: number; isAvailable: boolean; isPublished: boolean };
 type KitchenInfo = { id:string; name: string; approved: boolean; acceptingOrders: boolean; hasLocation: boolean; marketplaceRadiusKm: number; hasFssai:boolean; fssaiReview:string|null };
-type MotherOrder = { quantity:number; id: string; orderNumber: string; status: string; customer: string; items: string[]; total: number; scheduledFor: string; deliveryStatus: string | null };
+type MotherOrder = { cod?:boolean; quantity:number; id: string; orderNumber: string; status: string; customer: string; items: string[]; total: number; scheduledFor: string; deliveryStatus: string | null };
 type Workspace = { kitchen: KitchenInfo; menus: MenuItem[]; orders: MotherOrder[]; earningsRecorded: number; currency: string };
 
 function dateLabel(value: string) {
@@ -216,7 +216,7 @@ export function MotherWorkspace() {
       <article className="dashboard-card mother-orders-panel">
         <div className="workspace-section-heading"><div><span className="eyebrow"><UiText text="Kitchen queue"/></span><h2 id="incoming-orders"><UiText text="Incoming orders"/></h2></div><span className="customer-count">{workspace.orders.length}</span></div>
         {workspace.orders.length ? <div className="workspace-record-list">{[...workspace.orders].sort((a,b)=>({ORDER_PLACED:0,CONFIRMED:1,PREPARING:2,DELIVERY_ASSIGNED:3,READY_FOR_PICKUP:4}[a.status]??5)-({ORDER_PLACED:0,CONFIRMED:1,PREPARING:2,DELIVERY_ASSIGNED:3,READY_FOR_PICKUP:4}[b.status]??5)).map((order) => <article key={order.id}>
-          <div className="workspace-record-head"><strong>{order.orderNumber}</strong><span className={"customer-status customer-status-" + order.status.toLowerCase()}><UiText text={order.status.toLowerCase().replaceAll("_", " ")}/></span></div>
+          <div className="workspace-record-head"><strong>{order.orderNumber}{order.cod&&<> · <UiText text="Cash on delivery"/></>}</strong><span className={"customer-status customer-status-" + order.status.toLowerCase()}><UiText text={order.status.toLowerCase().replaceAll("_", " ")}/></span></div>
           <p>{order.customer} · {order.items.join(", ")}</p><small><UiText text="For"/>{new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date(order.scheduledFor))} · {money(order.total, "INR")}</small>
           <OrderCalls key={"calls-"+order.id+order.status} orderId={order.id} status={order.status}/> {order.status === "DELIVERY_ASSIGNED" && <KitchenPickupCode orderId={order.id} />}
           <OrderPhotos key={order.id+order.status} orderId={order.id} writable initiallyOpen={order.status==="PREPARING"||order.status==="DELIVERY_ASSIGNED"}/>

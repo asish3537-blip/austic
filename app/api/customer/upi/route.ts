@@ -1,3 +1,4 @@
+import {codProvider} from "@/lib/cod";
 import { NextResponse } from "next/server";
 import QRCode from "qrcode";
 import { z } from "zod";
@@ -19,7 +20,7 @@ export async function GET(request: Request) {
   try {
     const order = await prisma.order.findFirst({ where: { id: id.data, customerId: user.id }, select: {
       orderNumber: true, status: true, paymentStatus: true, currency: true, totalAmount: true,
-      payments: { where: { status: "PENDING" }, select: { amount: true } },
+      payments: { where: { provider:{not:codProvider}, status: "PENDING" }, select: { amount: true } },
     } });
     if (!order) return NextResponse.json({ error: "Order not found." }, { status: 404, headers });
     const amount = order.payments.reduce((sum, payment) => sum.plus(payment.amount), new Prisma.Decimal(0));

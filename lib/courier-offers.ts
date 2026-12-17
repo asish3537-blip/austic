@@ -1,3 +1,4 @@
+import {fulfilmentFilter} from "@/lib/cod";
 import {lockCourier} from "@/lib/delivery-batches";
 import { after } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -7,7 +8,7 @@ import { sendPendingPush } from "@/lib/web-push";
 export function scheduleCourierOffers(orderIds: string[]) {
   after(async () => {
     try {
-      const orders = await prisma.order.findMany({ where: { id:{in:orderIds},paymentStatus:"CAPTURED", orderNumber:{not:{startsWith:"TEST-LIFE-"}}, status:{in:["ORDER_PLACED","CONFIRMED","PREPARING","READY_FOR_PICKUP"]} }, include:{kitchen:true} });
+      const orders = await prisma.order.findMany({ where: { id:{in:orderIds},...fulfilmentFilter, orderNumber:{not:{startsWith:"TEST-LIFE-"}}, status:{in:["ORDER_PLACED","CONFIRMED","PREPARING","READY_FOR_PICKUP"]} }, include:{kitchen:true} });
       const agents = await prisma.deliveryAgentProfile.findMany({ where:{isAvailable:true,verificationStatus:"APPROVED",user:{status:"ACTIVE",email:{not:{endsWith:"@paustik.invalid"}}}} });
       const recipients = new Set<string>();
       for(const order of orders) for(const agent of agents.filter(a=>courierCovers(a,order.kitchen)).slice(0,30)) {

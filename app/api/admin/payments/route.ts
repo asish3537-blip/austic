@@ -1,3 +1,4 @@
+import {codProvider} from "@/lib/cod";
 import { scheduleEntityPush } from "@/lib/web-push";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
       if (!order) throw new Error("ORDER_NOT_FOUND");
       if (order.status === "CANCELLED" || order.status === "FAILED" || order.paymentStatus !== "PENDING") throw new Error("ORDER_NOT_PAYABLE");
       const pending = order.payments.filter((payment) => payment.status === "PENDING");
-      if (pending.some(payment => payment.provider === "razorpay")) throw new Error("PAYMENT_CHANGED");
+      if (pending.some(payment => payment.provider === codProvider || payment.provider === "razorpay")) throw new Error("PAYMENT_CHANGED");
       const due = pending.reduce((sum, payment) => sum + Number(payment.amount), 0);
       if (due <= 0) throw new Error("NO_BALANCE_DUE");
       const paymentReference = "pilot:" + parsed.data.provider.toLowerCase() + ":" + parsed.data.reference;

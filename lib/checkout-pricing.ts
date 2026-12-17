@@ -6,7 +6,7 @@ import { loadDispatchPolicy } from "@/lib/dispatch-policy";
 
 type Tx = Prisma.TransactionClient;
 export class CheckoutError extends Error {}
-export type PricingInput = { target: string; food: number[]; distanceKm: number; couponCode?: string };
+export type PricingInput = { cod?:boolean; target: string; food: number[]; distanceKm: number; couponCode?: string };
 export type CheckoutPricing = {
   food: number[]; delivery: number[]; discounts: number[]; totals: number[];
   subtotal: number; deliveryFee: number; discount: number; total: number;

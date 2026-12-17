@@ -1,0 +1,36 @@
+import type {Prisma} from "@/app/generated/prisma/client";
+
+export const codProvider = "cash_on_delivery";
+export function isCashOrder(snapshot:unknown){
+  return !!snapshot && typeof snapshot==="object" && "paymentMode" in snapshot && snapshot.paymentMode==="COD";
+}
+export function canFulfil(order:{paymentStatus:string;policySnapshot:unknown}){
+  return order.paymentStatus==="CAPTURED" || (order.paymentStatus==="PENDING" && isCashOrder(order.policySnapshot));
+}
+export const fulfilmentFilter = {
+  OR:[{paymentStatus:"CAPTURED"},{paymentStatus:"PENDING",
+    policySnapshot:{path:["paymentMode"],equals:"COD"},
+    payments:{some:{provider:codProvider,status:"PENDING",currency:"INR"}}}]
+} satisfies Prisma.OrderWhereInput;
+
+// Called inside the locked delivery transaction, after successful handover verification.
+// The rider holds this cash. It is neither a bank deposit nor a wallet credit.
+export async function recordCash(tx:Prisma.TransactionClient,orderId:string,deliveryId:string,riderId:string,paise:number){
+  const due=await tx.payment.findMany({where:{orderId},select:{id:true,amount:true,provider:true,status:true,currency:true}});
+  const [p]=due;
+  if(due.length!==1 || p.provider!==codProvider || p.status!=="PENDING" || p.currency!=="INR" ||
+    !Number.isSafeInteger(paise)||paise<=0||!p.amount.mul(100).eq(paise))throw Error("CASH_MISMATCH");
+  const reference="cod:"+deliveryId;
+  const receipt=await tx.payment.updateMany({where:{id:p.id,orderId,status:"PENDING",provider:codProvider,
+    order:{status:"OUT_FOR_DELIVERY",paymentStatus:"PENDING",totalAmount:p.amount,currency:"INR",
+      policySnapshot:{path:["paymentMode"],equals:"COD"},delivery:{id:deliveryId,agent:{userId:riderId},status:"OUT_FOR_DELIVERY"}}},
+    data:{providerPaymentId:reference,capturedAt:new Date(),status:"CAPTURED"}});
+  if(receipt.count!==1)throw Error("CASH_MISMATCH");
+  await tx.paymentLedgerEntry.create({data:{paymentId:p.id,orderId,category:"CUSTOMER_CHARGE",amount:p.amount,currency:"INR",
+    reference,metadata:{method:"COD",riderId,deliveryId,settlement:"HELD_BY_RIDER"}}});
+  await tx.order.update({where:{id:orderId},data:{paymentStatus:"CAPTURED"}});
+}
+export async function cancelCash(tx:Prisma.TransactionClient,orderId:string){
+  const result=await tx.payment.updateMany({where:{orderId,provider:codProvider,status:"PENDING"},data:{status:"FAILED"}});
+  if(result.count===1)await tx.order.update({where:{id:orderId},data:{paymentStatus:"FAILED"}});
+}

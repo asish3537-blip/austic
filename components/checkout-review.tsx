@@ -7,15 +7,16 @@ import { incomeMoney } from "@/lib/earnings-estimates";
 import type {CheckoutOffer} from "@/lib/checkout-offers";
 
 export type CheckoutSelection = { menuIds?: string[]; quantity: number; productRequestId?: string };
-export type CheckoutQuote = { walletReview?:boolean; charges?:{platform:number;gstAdded:number;demand:number}|null; offers?:CheckoutOffer[]; quoteId: string; expiresAt: string; subtotal: number; deliveryFee: number; discount: number; total: number; walletApplied: number; amountDue: number; couponCode: string; distanceKm: number; feeRule?: {firstDeliveryFree?: boolean}; selectionKey: string };
+export type CheckoutQuote = { cod?:boolean; totals?:number[]; walletReview?:boolean; charges?:{platform:number;gstAdded:number;demand:number}|null; offers?:CheckoutOffer[]; quoteId: string; expiresAt: string; subtotal: number; deliveryFee: number; discount: number; total: number; walletApplied: number; amountDue: number; couponCode: string; distanceKm: number; feeRule?: {firstDeliveryFree?: boolean}; selectionKey: string };
 
 export function useCheckoutQuote(selection: CheckoutSelection | null) {
+  const [cod,setCod]=useState(false);
   const [code, setCode] = useState("");
   const [appliedCode, setAppliedCode] = useState("");
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<CheckoutQuote | null>(null);
   const [failure, setFailure] = useState<{ selectionKey: string; message: string; addressBlocked: boolean } | null>(null);
-  const selectionKey = JSON.stringify({ ...selection, couponCode: appliedCode });
+  const selectionKey = JSON.stringify({ ...selection,cod, couponCode: appliedCode });
   const enabled = selection !== null;
   useEffect(() => {
     if (!enabled) return;
@@ -44,12 +45,12 @@ export function useCheckoutQuote(selection: CheckoutSelection | null) {
   }, [selectionKey, enabled, revision]);
   const quote = enabled && result?.selectionKey === selectionKey ? result : null;
   const currentFailure = enabled && failure?.selectionKey === selectionKey ? failure : null;
-  return { quote, error: currentFailure?.message ?? "", addressBlocked: currentFailure?.addressBlocked ?? false, code, setCode, useOffer:(value:string)=>{setCode(value);setAppliedCode(value);setRevision(n=>n+1);}, apply: () => { setAppliedCode(code.trim().toUpperCase()); setRevision(n => n + 1); }, clear: () => { setCode(""); setAppliedCode(""); setRevision(n => n + 1); } };
+  return { quote,cod,setCod, error: currentFailure?.message ?? "", addressBlocked: currentFailure?.addressBlocked ?? false, code, setCode, useOffer:(value:string)=>{setCode(value);setAppliedCode(value);setRevision(n=>n+1);}, apply: () => { setAppliedCode(code.trim().toUpperCase()); setRevision(n => n + 1); }, clear: () => { setCode(""); setAppliedCode(""); setRevision(n => n + 1); } };
 }
 
 export function AvailableCheckoutOffers({quote,onUse}:{quote:CheckoutQuote;onUse:(code:string)=>void}){
  const {locale}=useUiLanguage();
- return <div className="checkout-offers"><h3><UiText text="Available coupons & vouchers"/></h3>{quote.feeRule?.firstDeliveryFree&&<p className="checkout-offer-benefit"><UiText text="First delivery free · automatically applied"/></p>}{!quote.offers?.length?<p><UiText text="No additional coupons available for this checkout."/></p>:<ul>{quote.offers.map(o=><li key={o.code}><div><strong>{o.code}</strong><p>{o.kind==="PERCENT"?<UiText text="{percent}% off food · up to {cap}" values={{percent:o.value,cap:incomeMoney(o.maximumDiscount)}}/>:o.kind==="DELIVERY"?<UiText text="Delivery discount · up to {cap}" values={{cap:incomeMoney(Math.min(o.value,o.maximumDiscount))}}/>:<UiText text="{amount} off food" values={{amount:incomeMoney(Math.min(o.value,o.maximumDiscount))}}/>}</p><small><UiText text="Minimum food spend {amount}" values={{amount:incomeMoney(o.minimumSpend)}}/> · <UiText text="Valid until {date}" values={{date:new Intl.DateTimeFormat(locale,{timeZone:"Asia/Kolkata",dateStyle:"medium"}).format(new Date(o.endsAt))}}/>{o.firstOrderOnly&&<> · <UiText text="First order only"/></>}</small><p>{o.eligible?<UiText text="Save {amount} on this checkout" values={{amount:incomeMoney(o.saving)}}/>:<UiText text="Not eligible for this total or delivery charge"/>}</p></div><button type="button" className="button button-quiet" disabled={!o.eligible||quote.couponCode===o.code} onClick={()=>onUse(o.code)}><UiText text={quote.couponCode===o.code?"Applied":"Use coupon"}/></button></li>)}</ul>}<small><UiText text="One coupon per checkout. Eligibility and savings are checked again when you confirm."/></small><h3><UiText text="Payment method & offers"/></h3><p><UiText text={quote.walletReview?"Balance due":quote.amountDue===0?"Wallet credit covers this checkout. No external payment is due.":"Wallet credit is applied first. Choose your payment method on the secure payment screen."}/></p><p><UiText text="No payment-method cashback is confirmed in this quote. Any bank or provider offer must be shown with its eligible method and terms before you pay."/></p></div>;
+ return <div className="checkout-offers"><h3><UiText text="Available coupons & vouchers"/></h3>{quote.feeRule?.firstDeliveryFree&&<p className="checkout-offer-benefit"><UiText text="First delivery free · automatically applied"/></p>}{!quote.offers?.length?<p><UiText text="No additional coupons available for this checkout."/></p>:<ul>{quote.offers.map(o=><li key={o.code}><div><strong>{o.code}</strong><p>{o.kind==="PERCENT"?<UiText text="{percent}% off food · up to {cap}" values={{percent:o.value,cap:incomeMoney(o.maximumDiscount)}}/>:o.kind==="DELIVERY"?<UiText text="Delivery discount · up to {cap}" values={{cap:incomeMoney(Math.min(o.value,o.maximumDiscount))}}/>:<UiText text="{amount} off food" values={{amount:incomeMoney(Math.min(o.value,o.maximumDiscount))}}/>}</p><small><UiText text="Minimum food spend {amount}" values={{amount:incomeMoney(o.minimumSpend)}}/> · <UiText text="Valid until {date}" values={{date:new Intl.DateTimeFormat(locale,{timeZone:"Asia/Kolkata",dateStyle:"medium"}).format(new Date(o.endsAt))}}/>{o.firstOrderOnly&&<> · <UiText text="First order only"/></>}</small><p>{o.eligible?<UiText text="Save {amount} on this checkout" values={{amount:incomeMoney(o.saving)}}/>:<UiText text="Not eligible for this total or delivery charge"/>}</p></div><button type="button" className="button button-quiet" disabled={!o.eligible||quote.couponCode===o.code} onClick={()=>onUse(o.code)}><UiText text={quote.couponCode===o.code?"Applied":"Use coupon"}/></button></li>)}</ul>}<small><UiText text="One coupon per checkout. Eligibility and savings are checked again when you confirm."/></small><h3><UiText text="Payment method & offers"/></h3><p><UiText text={quote.cod?"Cash on delivery":quote.walletReview?"Balance due":quote.amountDue===0?"Wallet credit covers this checkout. No external payment is due.":"Wallet credit is applied first. Choose your payment method on the secure payment screen."}/></p><p><UiText text="No payment-method cashback is confirmed in this quote. Any bank or provider offer must be shown with its eligible method and terms before you pay."/></p></div>;
 }
 
 export function CheckoutReview({ review }: { review: ReturnType<typeof useCheckoutQuote> }) {
@@ -57,6 +58,12 @@ export function CheckoutReview({ review }: { review: ReturnType<typeof useChecko
   const q = review.quote;
   const words=useOfferWords();
   return <section className="checkout-review" aria-label="Review your payment">
+    <div role="group" aria-label={words("Payment method","भुगतान का तरीका","ଦେୟ ପଦ୍ଧତି")} style={{display:"flex",gap:8,flexWrap:"wrap",marginBlock:12}}>
+      {[false,true].map(cash=><button key={String(cash)} type="button" aria-pressed={review.cod===cash}
+        className={review.cod===cash?"button":"button button-quiet"} style={{flex:"1 1 135px",minHeight:44}}
+        onClick={()=>review.setCod(cash)}>{cash?<UiText text="Cash on delivery"/>:words("Wallet / online","वॉलेट / ऑनलाइन","ୱାଲେଟ୍ / ଅନଲାଇନ୍")}</button>)}
+    </div>
+    {q?.cod && q.amountDue>0 && <p role="status">{words("Pay the rider in cash at each delivery. Your wallet will not be charged.","हर डिलीवरी पर राइडर को नकद दें। वॉलेट से पैसे नहीं कटेंगे।","ପ୍ରତି ଡେଲିଭରିରେ ରାଇଡରଙ୍କୁ ନଗଦ ଦିଅନ୍ତୁ। ୱାଲେଟ୍‌ରୁ ଟଙ୍କା କଟିବ ନାହିଁ।")} <strong>{incomeMoney(q.amountDue)}</strong>{q.totals && q.totals.length>1 && <span style={{display:"block"}}>{words("Per delivery","प्रति डिलीवरी","ପ୍ରତି ଡେଲିଭରି")} · {q.totals.map(incomeMoney).join(" / ")}</span>}</p>}
     {q?.walletReview && <p role="status">{words("Pay the full amount with Razorpay from Orders. Your wallet is under review. Cancellation credits go to that wallet and require review before use.","ऑर्डर में Razorpay से पूरी राशि चुकाएँ। वॉलेट की समीक्षा जारी है। रद्द करने पर क्रेडिट इसी वॉलेट में आएगा और समीक्षा के बाद ही इस्तेमाल होगा।","ଅର୍ଡରରେ ରେଜରପେ ଦ୍ୱାରା ପୂରା ରାଶି ଦିଅନ୍ତୁ। ୱାଲେଟ୍ ଯାଞ୍ଚ ଚାଲିଛି। ବାତିଲ ହେଲେ ଟଙ୍କା ଏହି ୱାଲେଟ୍‌କୁ ଫେରିବ ଓ ଯାଞ୍ଚ ପରେ ବ୍ୟବହାର କରିପାରିବେ।")}</p>}
     {q && <small><UiText text="The kitchen and assigned rider can call your delivery number during this order."/> <a className="text-link" href="/account/settings#delivery-address"><UiText text="Edit delivery address"/> →</a></small>}
     {q && <p><UiText text="ASAP riders handle delivery. Track pickup and drop-off in your Paustik orders."/></p>}
@@ -71,7 +78,7 @@ export function CheckoutReview({ review }: { review: ReturnType<typeof useChecko
           {review.code && <button type="button" className="plain-button" onClick={review.clear}><UiText text="Remove" /></button>}
         </div>
     </details>
-    {q&&!q.walletReview&&q.amountDue>0&&!q.selectionKey.includes('"productRequestId"')&&<p className="checkout-handoff">{words("After placing your order, select Pay securely in Orders to open Razorpay for the remaining amount.","ऑर्डर देने के बाद Razorpay के लिए ऑर्डर में सुरक्षित भुगतान चुनें।","ଅର୍ଡର ପରେ ଅବଶିଷ୍ଟ ରାଶି ପାଇଁ ଅର୍ଡରରୁ ସୁରକ୍ଷିତ ପେମେଣ୍ଟ ବାଛନ୍ତୁ।")}</p>}
+    {q&&!q.cod&&!q.walletReview&&q.amountDue>0&&!q.selectionKey.includes('"productRequestId"')&&<p className="checkout-handoff">{words("After placing your order, select Pay securely in Orders to open Razorpay for the remaining amount.","ऑर्डर देने के बाद Razorpay के लिए ऑर्डर में सुरक्षित भुगतान चुनें।","ଅର୍ଡର ପରେ ଅବଶିଷ୍ଟ ରାଶି ପାଇଁ ଅର୍ଡରରୁ ସୁରକ୍ଷିତ ପେମେଣ୍ଟ ବାଛନ୍ତୁ।")}</p>}
     {q && <section className="bill-lines">
           <h3><UiText text="Bill details"/></h3>
           <dl>
@@ -90,7 +97,7 @@ export function CheckoutReview({ review }: { review: ReturnType<typeof useChecko
             </div>}
             <div><dt><UiText text="Order total" /></dt><dd>{incomeMoney(q.total)}</dd></div>
             <div><dt><UiText text="Paustik Pay"/> · <UiText text="Wallet credit" /></dt><dd>−{incomeMoney(q.walletApplied)}</dd></div>
-            <div className="checkout-payable"><dt><UiText text="Remaining payable" /></dt><dd>{incomeMoney(q.amountDue)}</dd></div>
+            <div className="checkout-payable"><dt><UiText text={q.cod?"Cash on delivery":"Remaining payable"} /></dt><dd>{incomeMoney(q.amountDue)}</dd></div>
           </dl>
           <small><UiText text="Quote valid for 15 minutes. Delivery uses the distance between saved pins. Wallet credit is checked again when you confirm." /></small>
 

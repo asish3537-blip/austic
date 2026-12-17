@@ -41,10 +41,10 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
     if (busy || preview || !canReserve || !enoughDays || !delivery?.available || !review.quote) return;
     setBusy(true); setError(false); setMessage("");
     try {
-      const response = await fetch("/api/customer/subscriptions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ menuIds: chosenIds, quantity, quoteId: review.quote.quoteId, couponCode: review.quote.couponCode }) });
+      const response = await fetch("/api/customer/subscriptions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ menuIds: chosenIds, quantity, cod:review.quote.cod, quoteId: review.quote.quoteId, couponCode: review.quote.couponCode }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not reserve those meal days.");
-      setMessage(data.message + (data.orders.some((order: { amountDue: number }) => order.amountDue > 0) ? " Any amount not covered by your wallet remains due; no online payment was taken." : " Wallet credit covered each day."));
+      setMessage(review.quote.cod?"Reserved. Pay each rider in cash at delivery.":data.message + (data.orders.some((order: { amountDue: number }) => order.amountDue > 0) ? " Any amount not covered by your wallet remains due; no online payment was taken." : " Wallet credit covered each day."));
       const due=data.orders.find((o:{amountDue:number})=>o.amountDue>0);
       router.push(due?.id ? "/customer/orders#order-"+encodeURIComponent(due.id) : "/customer/orders#order-history");
       setSelected([]);

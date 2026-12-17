@@ -1,3 +1,4 @@
+import {codProvider} from "@/lib/cod";
 import Link from "next/link";
 import {prisma} from "@/lib/prisma";
 import {requireRole} from "@/lib/auth";
@@ -11,10 +12,12 @@ export async function PlatformStatement({year,days}:{year?:string;days:number}){
  const y=Number(year)===fy-1?fy-1:fy;
  const period={gte:new Date(y+"-04-01T00:00:00+05:30"),lt:y===fy?now:new Date((y+1)+"-04-01T00:00:00+05:30")};
  const where={createdAt:period,currency:"INR",order:{orderNumber:{not:{startsWith:"TEST-LIFE-"}},customer:{email:{not:{endsWith:"@paustik.invalid"}}}}};
- const [rows,partners,cash,live]=await Promise.all([
+ const [rows,partners,cash,cod,live]=await Promise.all([
   prisma.paymentLedgerEntry.groupBy({by:["category"],where,_sum:{amount:true},_count:{_all:true}}),
   prisma.earning.groupBy({by:["beneficiaryRole","status"],where,_sum:{netAmount:true}}),
   prisma.asapShipment.aggregate({where:{cashReceivedAt:period,status:"DELIVERED",sender:{email:{not:{endsWith:"@paustik.invalid"}}}},_sum:{payoutRupees:true},_count:{_all:true}}),
+  prisma.paymentLedgerEntry.aggregate({where:{...where,category:"CUSTOMER_CHARGE",payment:{provider:codProvider,status:"CAPTURED",currency:"INR"},
+    order:{...where.order,status:"DELIVERED",paymentStatus:"CAPTURED"}},_sum:{amount:true},_count:{_all:true}}),
   prisma.paymentLedgerEntry.findMany({
     where:{...where,category:{in:["CUSTOMER_CHARGE","PLATFORM_FEE"]},
      order:{...where.order,status:"DELIVERED",paymentStatus:"CAPTURED",ledgerEntries:{none:{category:"REFUND"}}},
@@ -37,6 +40,7 @@ export async function PlatformStatement({year,days}:{year?:string;days:number}){
   <div className="profit-tools">{[fy,fy-1].map(n=><Link key={n} aria-current={n===y?"page":undefined} href={"?days="+days+"&fy="+n+"#statement"}>{n}–{n+1}</Link>)}</div>
   <p>1 April {y} to {y===fy?"today":"31 March "+(y+1)} · IST. Posting dates, excluding TEST-LIFE orders and placeholder customers. Reconcile any manual or practice entries before reporting.</p>
   <div className="profit-report"><b>Live Razorpay receipts {money(receipts)} · Recorded platform fees {money(fees)}</b><p>ASAP · {cash._count._all} completed cash handovers · rider payout amounts {money(cash._sum.payoutRupees??0)}. Kept separate from platform income.</p></div>
+  <p><b>Meal and product cash received · {money(Number(cod._sum.amount??0))}</b> across {cod._count._all} deliveries. Rider collections require separate deposit reconciliation. Excluded from Razorpay receipts and platform income.</p>
   <p>Only ledger lines linked to live Razorpay captures on delivered orders, excluding recorded refunds. Receipts include partner amounts. Zero fees can mean no separate fee was posted. Reconcile with provider statements.</p>
   {entries.length>0&&<table className="console-table"><thead><tr><th>Month · IST</th><th>Receipts</th><th>Paustik fees</th></tr></thead><tbody>{entries.map(([month,r])=><tr key={month}><td>{month}</td><td>{money(r.charges/100)}</td><td>{money(r.fees/100)}</td></tr>)}</tbody></table>}
   <h3>All ledger sources · may include test records</h3>{!rows.length?<p>No entries in this period.</p>:<table className="console-table"><thead><tr><th>Category</th><th>Entries</th><th>Recorded</th></tr></thead><tbody>{rows.map(r=><tr key={r.category}><td>{r.category.replaceAll("_"," ")}</td><td>{r._count._all}</td><td>{money(Number(r._sum.amount))}</td></tr>)}</tbody></table>}

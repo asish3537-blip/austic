@@ -1,3 +1,4 @@
+import {isCashOrder} from "@/lib/cod";
 import { lockWallet } from "@/lib/marketplace-rules";
 import { expireOverdueOrders } from "@/lib/overdue-orders";
 import { NextResponse } from "next/server";
@@ -67,6 +68,7 @@ export async function POST(request: Request) {
         await lockCourier(tx, candidate.agentId);
         await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"delivery:" + x.deliveryId},0))`;
         const delivery = await tx.delivery.findUniqueOrThrow({ where: { id: x.deliveryId }, include: { order: true } });
+        if(isCashOrder(delivery.order.policySnapshot))throw new Error("NOT_OUT_FOR_DELIVERY");
         if (delivery.status !== "OUT_FOR_DELIVERY" || delivery.order.status !== "OUT_FOR_DELIVERY") throw new Error("NOT_OUT_FOR_DELIVERY");
         await tx.delivery.update({ where: { id: delivery.id }, data: { status: "DELIVERED", deliveredAt: new Date(), handoverMethod: "ADMIN_OVERRIDE", handoverNonce: null, currentLatitude: null, currentLongitude: null, currentAccuracyMeters: null, locationUpdatedAt: null, locationConsentAt: null } });
         await tx.order.update({ where: { id: delivery.orderId }, data: { status: "DELIVERED" } });

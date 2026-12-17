@@ -1,4 +1,6 @@
 export const localDeliveryCopy:Record<string,[string,string]>={
+"Order from live kitchens":["उपलब्ध रसोई से असली ऑर्डर करें","ଉପଲବ୍ଧ ରୋଷେଇଘରରୁ ପ୍ରକୃତ ଅର୍ଡର କରନ୍ତୁ"],
+"Cash on delivery":["डिलीवरी पर नकद","ଡେଲିଭରି ସମୟରେ ନଗଦ ଦେୟ"],
 "Plan your menu":["अपना मेन्यू बनाएँ","ଆପଣଙ୍କ ମେନୁ ତିଆରି କରନ୍ତୁ"],
 "Set the date, portions and price for your next meal.":["अगले भोजन की तारीख, मात्रा और कीमत तय करें।","ପରବର୍ତ୍ତୀ ଭୋଜନର ତାରିଖ, ପରିମାଣ ଓ ମୂଲ୍ୟ ଧାର୍ଯ୍ୟ କରନ୍ତୁ।"],
 "Prepare your orders":["अपने ऑर्डर तैयार करें","ଆପଣଙ୍କ ଅର୍ଡର ପ୍ରସ୍ତୁତ କରନ୍ତୁ"],

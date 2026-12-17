@@ -10,7 +10,7 @@ import { CUSTOMER_DELIVERY_RADIUS_METERS, distanceMeters, lockWallet } from "@/l
 import { CheckoutError, inputHash, priceCheckout } from "@/lib/checkout-pricing";
 import {availableCheckoutOffers} from "@/lib/checkout-offers";
 
-const schema = z.object({ menuIds: z.array(z.string().uuid()).min(1).max(7).optional(), productRequestId: z.string().uuid().optional(), quantity: z.number().int().min(1).max(8).default(1), couponCode: z.string().max(40).optional() }).refine(value => Boolean(value.menuIds) !== Boolean(value.productRequestId));
+const schema = z.object({ cod:z.boolean().optional(), menuIds: z.array(z.string().uuid()).min(1).max(7).optional(), productRequestId: z.string().uuid().optional(), quantity: z.number().int().min(1).max(8).default(1), couponCode: z.string().max(40).optional() }).refine(value => Boolean(value.menuIds) !== Boolean(value.productRequestId));
 export async function POST(request: Request) {
   const blocked = rejectCrossOrigin(request);
   if (blocked) return blocked;
@@ -36,15 +36,15 @@ export async function POST(request: Request) {
     if (!sameCity || distanceKm * 1000 > CUSTOMER_DELIVERY_RADIUS_METERS) {
       return NextResponse.json({ error: "Delivery is unavailable to this address for the selected kitchen.", code: "DELIVERY_ADDRESS_UNAVAILABLE" }, { status: 409 });
     }
-    const input = { target: product ? `product:${product.id}:${product.version}` : `menus:${menus.map(menu => menu.id).sort().join(",")}:${x.quantity}`, food: product ? [Number(product.unitPrice) * product.quantity] : menus.map(menu => Number(menu.meal.price) * x.quantity), distanceKm, couponCode: (x.couponCode || "").trim().toUpperCase() };
+    const input = { ...(x.cod?{cod:true}:{}), target: product ? `product:${product.id}:${product.version}` : `menus:${menus.map(menu => menu.id).sort().join(",")}:${x.quantity}`, food: product ? [Number(product.unitPrice) * product.quantity] : menus.map(menu => Number(menu.meal.price) * x.quantity), distanceKm, couponCode: (x.couponCode || "").trim().toUpperCase() };
     const result = await prisma.$transaction(async tx => {
       await lockWallet(tx, user.id);
-      const funds = await checkoutFunds(tx, user.id);
+      const funds = x.cod ? {review:false,available:0} : await checkoutFunds(tx, user.id);
       const pricing = await priceCheckout(tx, user.id, input);
       const quote = await tx.checkoutQuote.create({ data: { customerId: user.id, inputHash: inputHash(input), payload: pricing, expiresAt: new Date(Date.now() + 15 * 60_000) } });
       const walletApplied = Math.min(funds.available, pricing.total);
       const offers=await availableCheckoutOffers(tx,user.id,pricing.subtotal,pricing.deliveryFee);
-      return { ...pricing, walletReview: funds.review, charges:separateCharges(pricing), offers, quoteId: quote.id, expiresAt: quote.expiresAt, walletApplied, amountDue: Math.round((pricing.total - walletApplied) * 100) / 100 };
+      return { ...pricing, cod:Boolean(x.cod), walletReview: funds.review, charges:separateCharges(pricing), offers, quoteId: quote.id, expiresAt: quote.expiresAt, walletApplied, amountDue: Math.round((pricing.total - walletApplied) * 100) / 100 };
     });
     return NextResponse.json(result, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {

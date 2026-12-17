@@ -1,3 +1,4 @@
+import {isCashOrder} from "@/lib/cod";
 import { OrderCalls } from "@/components/order-calls";
 import {KitchenSamples} from "@/components/market-highlights";
 import {OfferHero} from "@/components/offer-hero";
@@ -19,7 +20,7 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
  const user=await requireRole("CUSTOMER"),params=await searchParams;
  const mode=params.mode==="subscription"||params.mode==="once"?params.mode:"all";
  if(!isLocalAuthMode())await expireOverdueOrders(user.id);
- const [discovered,recent,offer,extra]=await Promise.allSettled([loadCustomerKitchenDiscovery(user.id),isLocalAuthMode()?Promise.resolve([]):prisma.order.findMany({where:{customerId:user.id,status:{notIn:["DELIVERED","CANCELLED","FAILED"]}},orderBy:{orderedAt:"desc"},take:10,select:{productRequest:{select:{id:true}},id:true,orderNumber:true,status:true,paymentStatus:true,scheduledFor:true,kitchen:{select:{name:true}},items:{select:{mealName:true,quantity:true}}}}),isLocalAuthMode()?null:currentCampaign(user.id),isLocalAuthMode()?[]:otherOffers(user.id)]);
+ const [discovered,recent,offer,extra]=await Promise.allSettled([loadCustomerKitchenDiscovery(user.id),isLocalAuthMode()?Promise.resolve([]):prisma.order.findMany({where:{customerId:user.id,status:{notIn:["DELIVERED","CANCELLED","FAILED"]}},orderBy:{orderedAt:"desc"},take:10,select:{productRequest:{select:{id:true}},id:true,orderNumber:true,status:true,policySnapshot:true,paymentStatus:true,scheduledFor:true,kitchen:{select:{name:true}},items:{select:{mealName:true,quantity:true}}}}),isLocalAuthMode()?null:currentCampaign(user.id),isLocalAuthMode()?[]:otherOffers(user.id)]);
  const diet = params.diet === "vegetarian" || params.diet === "non-vegetarian" ? params.diet : "all";
  const query=typeof params.q==="string"?params.q.slice(0,100):"";
  const discovery=discovered.status==="fulfilled"?discovered.value:{kitchens:[],hasDeliveryPin:false,deliveryArea:"",available:false};
@@ -53,7 +54,7 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
            <div>
              <span className="customer-status"><UiText text={order.status.toLowerCase().replaceAll("_", " ")} /></span>
              <Link className="text-link" href={(order.productRequest ? "/customer/purchases#order-" : "/customer/orders#order-") + order.id}>
-               <UiText text={order.paymentStatus === "PENDING" ? "Pay & track" : "Track order"} /> →
+               <UiText text={isCashOrder(order.policySnapshot)?"Track order":order.paymentStatus === "PENDING" ? "Pay & track" : "Track order"} /> →
              </Link>
            </div>
          </li>
@@ -66,7 +67,7 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
 
 
   {!discovery.hasDeliveryPin&&<CustomerDeliveryPin/>}
-  <KitchenDiscovery initialQuery={query} initialDiet={diet} key={JSON.stringify([mode,query,diet])} initialMode={mode} kitchens={params.preview==="practice"?[]:discovery.kitchens} sampleKitchens={params.preview==="practice"||!nearby.length?sampleCustomerKitchens():[]} hasDeliveryPin={discovery.hasDeliveryPin} deliveryArea={discovery.deliveryArea} available={discovery.available}/>
+  <KitchenDiscovery initialQuery={query} initialDiet={diet} key={JSON.stringify([mode,query,diet])} initialMode={mode} kitchens={params.preview==="practice"?[]:discovery.kitchens} sampleKitchens={params.preview==="practice"?sampleCustomerKitchens():[]} hasDeliveryPin={discovery.hasDeliveryPin} deliveryArea={discovery.deliveryArea} available={discovery.available}/>
 
   <p className="workspace-explore-link"><Link className="text-link" href="/account/settings#email-preferences"><UiText text="Manage order emails and offers"/> →</Link></p>
   <p className="workspace-explore-link"><Link className="text-link" href="/customer/explore"><UiText text="Explore Paustik"/> →</Link></p>

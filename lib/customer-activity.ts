@@ -4,7 +4,7 @@ const orderSelect = (customerId:string)=>({
         id: true,
         orderNumber: true,
         status: true,
-        paymentStatus: true,
+        paymentStatus: true, policySnapshot:true,
         payments: { where: { status: "PENDING" }, select: { amount: true } },
         orderedAt: true,
         scheduledFor: true,

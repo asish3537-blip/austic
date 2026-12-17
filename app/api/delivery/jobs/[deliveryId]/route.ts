@@ -1,3 +1,4 @@
+import {recordCash,isCashOrder} from "@/lib/cod";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
@@ -11,7 +12,7 @@ import { matchesHandoverCode } from "@/lib/delivery-handover";
 import { scheduleEntityPush } from "@/lib/web-push";
 
 export const runtime = "nodejs";
-const schema = z.object({ status: z.enum(["GOING_TO_PICKUP", "PICKED_UP", "OUT_FOR_DELIVERY", "DELIVERED"]), method: z.enum(["OTP", "GPS"]).default("GPS"), otp: z.string().regex(/^\d{6}$/).optional() });
+const schema = z.object({ cashPaise:z.number().int().positive().optional(), status: z.enum(["GOING_TO_PICKUP", "PICKED_UP", "OUT_FOR_DELIVERY", "DELIVERED"]), method: z.enum(["OTP", "GPS"]).default("GPS"), otp: z.string().regex(/^\d{6}$/).optional() });
 const nextStatus: Record<string, string> = { ACCEPTED: "GOING_TO_PICKUP", GOING_TO_PICKUP: "PICKED_UP", PICKED_UP: "OUT_FOR_DELIVERY", OUT_FOR_DELIVERY: "DELIVERED" };
 
 export async function PATCH(request: Request, context: { params: Promise<{ deliveryId: string }> }) {
@@ -64,6 +65,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ deliv
         if (distance + Number(delivery.currentAccuracyMeters) > radius) return { error: `Move within ${radius} m with an accurate GPS fix, or use the handover code.`, code: 409 };
         detail = `GPS handover verified within ${radius} m.`;
       }
+      if(x.status==="DELIVERED" && isCashOrder(delivery.order.policySnapshot)){
+        if(!x.cashPaise)return {error:"Confirm Cash received before completing this delivery.",code:409};
+        await recordCash(tx,delivery.orderId,delivery.id,user.id,x.cashPaise);
+        detail+=" Cash received by rider.";
+      }else if(x.cashPaise)return {error:"No cash is due at this step.",code:409};
       await tx.delivery.update({ where: { id: delivery.id }, data: { status: x.status,
         ...(handover ? { handoverAttempts: 0, handoverLockedUntil: null } : {}),
         ...(x.status === "PICKED_UP" ? { pickupAt: now } : {}),
@@ -72,7 +78,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ deliv
       if (x.status !== "GOING_TO_PICKUP") {
         await tx.order.update({ where: { id: delivery.orderId }, data: { status: x.status } });
         await tx.orderEvent.create({ data: { orderId: delivery.orderId, actorUserId: user.id, status: x.status, detail: detail + (x.status === "DELIVERED" && indiaMinutes(now) >= 1260 ? " Late handover after 21:00 IST." : "") } });
-        await tx.notification.create({ data: { userId: delivery.order.customerId, title: x.status === "DELIVERED" ? "Your order has arrived" : "Delivery update", body: delivery.order.orderNumber + " · " + x.status.toLowerCase().replaceAll("_", " "), kind: "DELIVERY", entityId: delivery.orderId } });
+        await tx.notification.create({ data: { userId: delivery.order.customerId, title: x.cashPaise ? "Delivered · Cash received" : x.status === "DELIVERED" ? "Your order has arrived" : "Delivery update", body: delivery.order.orderNumber + " · " + x.status.toLowerCase().replaceAll("_", " "), kind: "DELIVERY", entityId: delivery.orderId } });
         if (x.status === "DELIVERED") await tx.deliveryAgentProfile.update({ where: { id: agent.id }, data: { completedDeliveries: { increment: 1 } } });
         if (x.status === "DELIVERED") await tx.bulkDeliveryRequest.updateMany({ where: { orderId: delivery.orderId, status: "DISPATCHED" }, data: { status: "DELIVERED", version: { increment: 1 } } });
       }
@@ -81,7 +87,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ deliv
     if ("error" in result) return NextResponse.json({ error: result.error }, { status: result.code });
     scheduleEntityPush([result.orderId]);
     return NextResponse.json({ updated: result.updated, status: result.status });
-  } catch {
+  } catch (error) {
+    if(error instanceof Error&&error.message==="CASH_MISMATCH")return NextResponse.json({error:"Cash amount changed. Refresh before collecting."},{status:409});
     return serviceUnavailable();
   }
 }

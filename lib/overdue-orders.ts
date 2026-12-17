@@ -1,3 +1,4 @@
+import {cancelCash,isCashOrder} from "@/lib/cod";
 import { prisma } from "@/lib/prisma";
 import { lockWallet } from "@/lib/marketplace-rules";
 import { lockCourier } from "@/lib/delivery-batches";
@@ -25,6 +26,7 @@ export async function expireOverdueOrders(customerId?: string) {
         await tx.paymentLedgerEntry.create({ data: { orderId: order.id, category: "REFUND", amount: credit, reference: "overdue:" + order.id, metadata: { mode: "wallet-credit", reason: "DELIVERY_OVERDUE" } } });
       }
       await tx.order.update({ where: { id: order.id }, data: { status: "CANCELLED", ...(credit > 0 ? { paymentStatus: "REFUNDED" } : {}) } });
+      if(isCashOrder(order.policySnapshot))await cancelCash(tx,order.id);
       await tx.bulkDeliveryRequest.updateMany({ where: { orderId: order.id }, data: { status: "CANCELLED", version: { increment: 1 } } });
       await tx.payment.updateMany({ where: { orderId: order.id, provider: "not_configured", status: "PENDING" }, data: { status: "FAILED" } });
       await tx.delivery.updateMany({ where: { orderId: order.id }, data: { status: "CANCELLED", failureReason: "One-hour delivery timeout", handoverNonce: null, currentLatitude: null, currentLongitude: null, currentAccuracyMeters: null, locationUpdatedAt: null, locationConsentAt: null } });

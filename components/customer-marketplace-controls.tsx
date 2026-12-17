@@ -50,11 +50,11 @@ export function PlaceOrderButton({ menuId, quantity,mealName,serviceDate,onOrder
     try {
       const response = await fetch("/api/marketplace/orders", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ menuId, quantity, quoteId: review.quote.quoteId, couponCode: review.quote.couponCode }),
+        body: JSON.stringify({ menuId, quantity, cod:review.quote.cod, quoteId: review.quote.quoteId, couponCode: review.quote.couponCode }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not place this order.");
-      setMessage(data.amountDue > 0 ? "Order " + data.orderNumber + " saved. ₹" + data.amountDue + " remains due; no payment was taken." : "Order " + data.orderNumber + " saved using wallet credit.");
+      setMessage(review.quote.cod&&data.amountDue>0?"Order saved. Pay cash at delivery.":data.amountDue > 0 ? "Order " + data.orderNumber + " saved. ₹" + data.amountDue + " remains due; no payment was taken." : "Order " + data.orderNumber + " saved using wallet credit.");
       window.dispatchEvent(new Event("paustik-wallet-updated"));
       onOrdered();
       router.push(data.amountDue>0 && data.orderId ? "/customer/orders#order-"+encodeURIComponent(data.orderId) : "/customer/orders#order-history");

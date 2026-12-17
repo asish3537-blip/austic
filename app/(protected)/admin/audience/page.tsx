@@ -1,3 +1,4 @@
+import {contactKey,subscriberWhere} from "@/lib/campaign-contacts";
 import {startOfIndiaDay,lastSignIn,summarizeActivity} from "@/lib/audience-activity";
 import styles from "./audience.module.css";
 import {UiText} from "@/components/ui-language";
@@ -15,7 +16,7 @@ export default async function Audience({searchParams}:{searchParams:Promise<{gro
  await requireRole("ADMIN");
  const params=await searchParams;
  const base={role:"CUSTOMER",status:"ACTIVE",emailVerifiedAt:{not:null},email:{not:{endsWith:"@paustik.invalid"}}} as const;
- const opt={...base,notifications:{some:{kind:offersEmailConsent}}};
+ const opt=subscriberWhere;
  const groups=[
    {key:"customers",title:"Customer accounts",where:{role:"CUSTOMER" as const}},
    {key:"today",title:"New today",where:{role:"CUSTOMER" as const,createdAt:{gte:startOfIndiaDay(new Date())}}},
@@ -64,7 +65,7 @@ export default async function Audience({searchParams}:{searchParams:Promise<{gro
      const offers=u.notifications.some(n=>n.kind===offersEmailConsent);
      const updates=u.notifications.some(n=>n.kind===orderEmailConsent);
      return <tr key={u.id}>
-      <td><span><UiText text="Name"/></span>{u.name}<small><UiText text={u.status}/></small></td>
+      <td><span><UiText text="Name"/></span>{u.name}<details><summary>Contact ID</summary><code style={{userSelect:"all",overflowWrap:"anywhere"}}>{contactKey(u.id)}</code></details><small><UiText text={u.status}/></small></td>
       {customers&&<>
        <td className={styles.email}><span><UiText text="Email"/></span>{email??"—"}{email&&!u.emailVerifiedAt&&<small><UiText text="Unverified"/></small>}</td>
        <td className={styles.phone}><span><UiText text="Phone"/></span>{contact||"—"}{contact&&!u.phone?<small><UiText text="Delivery contact only"/></small>:u.phone&&!u.phoneVerifiedAt?<small><UiText text="Unverified"/></small>:null}</td>
