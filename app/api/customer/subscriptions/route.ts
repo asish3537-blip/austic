@@ -118,7 +118,7 @@ export async function POST(request: Request) {
         } });
         if (due > 0) await tx.notification.create({ data: { userId: user.id, title:cash?"Cash due at delivery":"Payment due for weekly meal", body: "₹" + due.toFixed(2) + " remains due for " + created.orderNumber + ". No online payment was taken.", kind: "PAYMENT", entityId: created.id } });
         await tx.notification.create({ data: { userId: kitchen.mother.userId, title: "Weekly meal reserved", body: created.orderNumber + " · " + parsed.data.quantity + " serving(s) of " + menu.meal.name, kind: "ORDER", entityId: created.id } });
-        await tx.notification.create({ data: { userId: user.id, title: "Meal day reserved", body: created.orderNumber + " is saved in Your orders & tracking.", kind: "ORDER", entityId: created.id } });
+        await tx.notification.create({ data: { userId: user.id, title: "Meal day reserved", body: created.orderNumber + " has been reserved. Awaiting kitchen confirmation. " + (due === 0 ? "Covered by wallet credit." : cash ? "Cash on delivery: ₹" + due.toFixed(2) + "." : "Payment pending."), kind: "ORDER", entityId: created.id } });
         createdOrders.push({ id: created.id, orderNumber: created.orderNumber, scheduledFor: scheduledFor.toISOString(), amountDue: due });
       }
       await redeemCoupon(tx, user.id, pricing, createdOrders.map(order => order.id));

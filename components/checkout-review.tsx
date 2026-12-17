@@ -10,6 +10,7 @@ export type CheckoutSelection = { menuIds?: string[]; quantity: number; productR
 export type CheckoutQuote = { cod?:boolean; totals?:number[]; walletReview?:boolean; charges?:{platform:number;gstAdded:number;demand:number}|null; offers?:CheckoutOffer[]; quoteId: string; expiresAt: string; subtotal: number; deliveryFee: number; discount: number; total: number; walletApplied: number; amountDue: number; couponCode: string; distanceKm: number; feeRule?: {firstDeliveryFree?: boolean}; selectionKey: string };
 
 export function useCheckoutQuote(selection: CheckoutSelection | null) {
+  const [savingEmails,setSavingEmails] = useState(false);
   const [cod,setCod]=useState(false);
   const [code, setCode] = useState("");
   const [appliedCode, setAppliedCode] = useState("");
@@ -45,7 +46,7 @@ export function useCheckoutQuote(selection: CheckoutSelection | null) {
   }, [selectionKey, enabled, revision]);
   const quote = enabled && result?.selectionKey === selectionKey ? result : null;
   const currentFailure = enabled && failure?.selectionKey === selectionKey ? failure : null;
-  return { quote,cod,setCod, error: currentFailure?.message ?? "", addressBlocked: currentFailure?.addressBlocked ?? false, code, setCode, useOffer:(value:string)=>{setCode(value);setAppliedCode(value);setRevision(n=>n+1);}, apply: () => { setAppliedCode(code.trim().toUpperCase()); setRevision(n => n + 1); }, clear: () => { setCode(""); setAppliedCode(""); setRevision(n => n + 1); } };
+  return { savingEmails,setSavingEmails,quote,cod,setCod, error: currentFailure?.message ?? "", addressBlocked: currentFailure?.addressBlocked ?? false, code, setCode, useOffer:(value:string)=>{setCode(value);setAppliedCode(value);setRevision(n=>n+1);}, apply: () => { setAppliedCode(code.trim().toUpperCase()); setRevision(n => n + 1); }, clear: () => { setCode(""); setAppliedCode(""); setRevision(n => n + 1); } };
 }
 
 export function AvailableCheckoutOffers({quote,onUse}:{quote:CheckoutQuote;onUse:(code:string)=>void}){
@@ -106,6 +107,50 @@ export function CheckoutReview({ review }: { review: ReturnType<typeof useChecko
       <a className="text-link" href="/help"><UiText text="Help & support"/> →</a> : review.addressBlocked ?
       <a className="text-link" href="/account/settings#delivery-address"><UiText text="Edit delivery address"/> →</a> :
       <button type="button" className="plain-button" onClick={review.apply}><UiText text="Retry" /></button>}</p>}
+    {q && <CheckoutEmails saving={review.savingEmails} setSaving={review.setSavingEmails}/>}
     {!q && !review.error && <p role="status"><UiText text="Calculating your delivery and total…" /></p>}
   </section>;
+}
+
+function CheckoutEmails({saving,setSaving}:{saving:boolean;setSaving:(value:boolean)=>void}) {
+  const [orders,setOrders] = useState<boolean|null>(null);
+  const [notice,setNotice] = useState("");
+  const url = "/api/notifications?emailPreferences=1";
+  const words = useOfferWords();
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(url,{cache:"no-store",signal:controller.signal}).then(async response => {
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (typeof data.orders !== "boolean") throw new Error();
+      if (!controller.signal.aborted) setOrders(data.orders);
+    }).catch(() => {
+      if (!controller.signal.aborted) setNotice("Manage order emails and offers");
+    });
+    return () => controller.abort();
+  },[]);
+  async function save(next:boolean) {
+    setSaving(true);
+    setNotice("");
+    try {
+      const response = await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({orders:next}),signal:AbortSignal.timeout(8000)});
+      if (!response.ok || !(await response.json()).saved) throw new Error();
+      setOrders(next);
+      setNotice("Email preferences saved.");
+    } catch {
+      setNotice("Could not save email preferences. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+  if (orders === null) return notice ? <a href="/account/settings#email-preferences"><UiText text={notice}/></a> : null;
+  return <div>
+    <label style={{display:"flex",alignItems:"center",gap:10,minHeight:44,cursor:"pointer"}}>
+      <input style={{flex:"0 0 18px",width:18,height:18,minHeight:18,margin:0}} type="checkbox"
+        checked={orders} disabled={saving} onChange={e=>void save(e.target.checked)}/>
+      <span>{words("Email me confirmations and status updates for my orders","मेरे ऑर्डर की पुष्टि और स्थिति के अपडेट ईमेल से भेजें","ମୋ ଅର୍ଡରର ନିଶ୍ଚିତକରଣ ଓ ସ୍ଥିତି ସମ୍ପର୍କରେ ଇମେଲ୍ ପଠାନ୍ତୁ")}</span>
+    </label>
+    <small role="status">{saving ? words("Saving…","सहेज रहे हैं…","ସଞ୍ଚୟ ହେଉଛି…") : notice && <UiText text={notice}/>}</small>
+  </div>;
 }

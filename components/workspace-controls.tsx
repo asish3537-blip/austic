@@ -1,5 +1,6 @@
 "use client";
 
+import styles from "./header-language.module.css";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -83,6 +84,7 @@ export function WorkspaceControls({ role }: { role: AppRole }) {
           </button>
         </form></dialog>
       </>}
+      <div className={styles.picker}><LanguageSelector/></div>
       <button type="button" aria-label={t("Menu")} className="workspace-control workspace-menu-trigger" onClick={openMenu} aria-expanded={menuOpen} aria-haspopup="dialog">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
         <span><UiText text="Menu"/></span>
@@ -99,7 +101,7 @@ export function WorkspaceControls({ role }: { role: AppRole }) {
           {role!=="DELIVERY_AGENT"&&<Link href="/help" onClick={()=>menu.current?.close()}><AppIcon name="help"/><UiText text="Help & support"/></Link>}
           <Link href="/" aria-current={pathname==="/"?"page":undefined} onClick={()=>menu.current?.close()}><AppIcon name="globe"/><UiText text="Website"/></Link>
         </nav>
-        <div className="drawer-language"><LanguageSelector/></div>
+
       </dialog>
       {role === "CUSTOMER" && <dialog ref={delivery} className="workspace-panel workspace-delivery-panel" aria-labelledby={deliveryTitle} onClose={() => setDeliveryOpen(false)}>
         <header><h2 id={deliveryTitle}><UiText text="Your deliveries"/></h2><button type="button" autoFocus onClick={() => delivery.current?.close()}><UiText text="Close"/></button></header>

@@ -1,4 +1,5 @@
 "use client";
+import {useOrderGreeting} from "@/components/order-greeting";
 
 import { CheckoutReview, useCheckoutQuote } from "@/components/checkout-review";
 import { UiText,useUiLanguage } from "@/components/ui-language";
@@ -42,6 +43,7 @@ export function PlaceOrderButton({ menuId, quantity,mealName,serviceDate,onOrder
   useEffect(()=>{if(checkoutOpen)checkoutDialog.current?.showModal();else checkoutDialog.current?.close();},[checkoutOpen]);
   const review = useCheckoutQuote(checkoutOpen?{ menuIds: [menuId], quantity }:null);
 
+  const greet=useOrderGreeting();
   async function placeOrder() {
     if (!review.quote || busy) return;
     setBusy(true);
@@ -54,7 +56,7 @@ export function PlaceOrderButton({ menuId, quantity,mealName,serviceDate,onOrder
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not place this order.");
-      setMessage(review.quote.cod&&data.amountDue>0?"Order saved. Pay cash at delivery.":data.amountDue > 0 ? "Order " + data.orderNumber + " saved. ₹" + data.amountDue + " remains due; no payment was taken." : "Order " + data.orderNumber + " saved using wallet credit.");
+      setMessage(greet("ORDER_PLACED") + (data.amountDue>0 ? review.quote.cod ? " Pay cash at delivery." : " ₹"+data.amountDue+" remains due." : " Paid with wallet credit."));
       window.dispatchEvent(new Event("paustik-wallet-updated"));
       onOrdered();
       router.push(data.amountDue>0 && data.orderId ? "/customer/orders#order-"+encodeURIComponent(data.orderId) : "/customer/orders#order-history");
@@ -79,7 +81,7 @@ export function PlaceOrderButton({ menuId, quantity,mealName,serviceDate,onOrder
         {!review.addressBlocked&&<p className="meal-delivery-status" role="status"><UiText text={delivery?.message??"Checking delivery partners…"}/></p>}
         {message&&<p role="alert">{message}</p>}
         <div className="customer-order-controls">
-          <button type="button" className="button" disabled={busy||!delivery?.available||!review.quote} onClick={()=>void placeOrder()}><UiText text={busy?"Saving…":"Place order"}/></button>
+          <button type="button" className="button" disabled={busy||!delivery?.available||review.savingEmails || !review.quote} onClick={()=>void placeOrder()}><UiText text={busy?"Saving…":"Place order"}/></button>
         </div>
       </div>
     </dialog>

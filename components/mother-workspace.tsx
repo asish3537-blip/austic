@@ -1,4 +1,5 @@
 "use client";
+import {useOrderGreeting} from "@/components/order-greeting";
 import { OrderCalls } from "@/components/order-calls";
 import {MealCatalogPhoto} from "@/components/catalog-meal";
 import Link from "next/link";
@@ -28,6 +29,7 @@ function money(value: number, currency: string) {
 }
 
 export function MotherWorkspace() {
+  const greet=useOrderGreeting();
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState("");
@@ -155,7 +157,7 @@ export function MotherWorkspace() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not update this order.");
-      setMessage("Order " + order.orderNumber + " updated.");
+      setMessage(greet("MOTHER_"+status));
       await refresh();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not update this order.");

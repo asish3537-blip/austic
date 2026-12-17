@@ -27,7 +27,7 @@ export async function customerEmailSettings(userId: string) {
   return { orders: rows.some(row => row.kind === orderEmailConsent), offers: rows.some(row => row.kind === offersEmailConsent) };
 }
 
-export async function saveCustomerEmailSettings(userId: string, settings: { orders: boolean; offers: boolean }) {
+export async function saveCustomerEmailSettings(userId: string, settings: { orders: boolean; offers?: boolean }) {
   await prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${"customer-email:" + userId}))::text`;
     const rows = await tx.notification.findMany({
@@ -35,6 +35,7 @@ export async function saveCustomerEmailSettings(userId: string, settings: { orde
       select: { kind: true },
     });
     for (const [kind, enabled] of [[orderEmailConsent, settings.orders], [offersEmailConsent, settings.offers]] as const) {
+      if (enabled === undefined) continue;
       const current = rows.some(row => row.kind === kind);
       if (enabled && !current) {
         await tx.notification.create({ data: {

@@ -1,3 +1,4 @@
+import {OrderRecipient} from "@/components/order-greeting";
 import {CustomerWelcome} from "@/components/workspace-welcome";
 import { requireAuthenticatedUser } from "@/lib/auth";
 import { AccountNavigation } from "@/components/account-navigation";
@@ -8,11 +9,11 @@ export default async function ProtectedLayout({ children }: Readonly<{ children:
   if (user.role === "ADMIN") return <>{children}<AppBottomNavigation role="ADMIN" /></>;
 
   return (
-    <div className={`customer-app-shell role-app-shell market-workspace role-${user.role.toLowerCase()}`}>
+    <OrderRecipient name={user.name}><div className={`customer-app-shell role-app-shell market-workspace role-${user.role.toLowerCase()}`}>
       {user.role==="CUSTOMER"&&<CustomerWelcome/>}
       <AccountNavigation name={user.name} role={user.role} />
       {children}
       <AppBottomNavigation role={user.role} />
-    </div>
+    </div></OrderRecipient>
   );
 }

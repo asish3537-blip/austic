@@ -107,7 +107,7 @@ export async function POST(request: Request) {
       await tx.notification.create({
         data: { userId: menu.kitchen.mother.userId, title: "New meal order", body: orderNumber + " · " + parsed.data.quantity + " serving(s) of " + menu.meal.name, kind: "ORDER", entityId: created.id },
       });
-      await tx.notification.create({ data: { userId: user.id, title: "Meal order placed", body: "Your order " + created.orderNumber + " is saved. Follow it in Your orders & tracking.", kind: "ORDER", entityId: created.id } });
+      await tx.notification.create({ data: { userId: user.id, title: "Meal order placed", body: "Your order " + created.orderNumber + " has been placed. Awaiting kitchen confirmation. " + (amountDue === 0 ? "Covered by wallet credit." : cash ? "Cash on delivery: ₹" + amountDue.toFixed(2) + "." : "Payment pending."), kind: "ORDER", entityId: created.id } });
       await redeemCoupon(tx, user.id, pricing, [created.id]);
       const response = { created: true, orderId: created.id, orderNumber: created.orderNumber, total, walletApplied: walletUsed, amountDue, currency: "INR", paymentStatus: created.paymentStatus, message: "Order saved. Follow preparation and delivery in Orders." };
       await saveCheckout(tx, user.id, parsed.data.quoteId, parsed.data, response);

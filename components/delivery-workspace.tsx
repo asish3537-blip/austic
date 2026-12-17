@@ -1,4 +1,5 @@
 "use client";
+import {useOrderGreeting} from "@/components/order-greeting";
 
 import { OrderCalls } from "@/components/order-calls";
 import Link from "next/link";
@@ -25,6 +26,7 @@ const nextAction: Record<string, { status: string; label: string }> = {
 };
 
 export function DeliveryWorkspace() {
+  const greet=useOrderGreeting();
   const {language}=useUiLanguage();
   const copy=(en:string,hi:string,or:string)=>language==="hi"?hi:language==="or"?or:en;
   const [jobs, setJobs] = useState<Jobs>({ available: [], assigned: [], upcoming:[] });
@@ -140,8 +142,8 @@ export function DeliveryWorkspace() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not accept this delivery.");
       setOffer(null);setSelectedJobs([]);window.dispatchEvent(new Event("paustik-income-updated"));
-      setMessage("Batch accepted. Collect each order, then start your delivery route. Use the kitchen/customer code or GPS to confirm handovers.");
       await refresh();
+      setMessage(greet("ACCEPTED") + (ids?.length ? " "+copy("Collect each order before starting the route.","रूट शुरू करने से पहले हर ऑर्डर लें।","ଯାତ୍ରା ପୂର୍ବରୁ ପ୍ରତ୍ୟେକ ଅର୍ଡର ନିଅନ୍ତୁ।") : ""));
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not accept this delivery.");
       setOfferError(error instanceof Error ? error.message : "Could not accept this delivery.");
@@ -179,8 +181,8 @@ export function DeliveryWorkspace() {
       if (!response.ok) throw new Error(data.error || "Could not update the delivery.");
       if (next.status === "DELIVERED") { assignedJobs.current=assignedJobs.current.filter(item=>item.deliveryId!==job.deliveryId); if(!assignedJobs.current.length)stopLocalWatch(); else setWatchingId(assignedJobs.current[0].deliveryId); }
       window.dispatchEvent(new Event("paustik-income-updated"));
-      setMessage("Order " + job.orderNumber + " marked " + next.status.toLowerCase().replaceAll("_", " ") + ".");
       await refresh();
+      setMessage(greet("RIDER_"+next.status));
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not update the delivery.");
     } finally {
