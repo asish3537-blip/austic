@@ -155,10 +155,10 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
       {mode!=="admin" && row.status!=="CANCELLED" && (!rider || row.status!=="OFFERED") &&
         <PhotoDisclosure key={"photos-"+row.status} id={row.id}/>}
       {row.photoKey&&<SharePhotos id={row.id} photoKey={row.photoKey}/>}
-      <p>Pickup <strong>{row.pickup}</strong><br/>Drop-off <strong>{row.dropoff}</strong></p>
-      <p>{(row.distanceMeters/1000).toFixed(1)} km straight line · {row.sizeCm.length?row.sizeCm.join(" × ")+" cm · ":""}{row.grams/1000} kg</p>
+      <p><UiText text="Pickup"/> <strong>{row.pickup}</strong><br/><UiText text="Drop-off"/> <strong>{row.dropoff}</strong></p>
+      <p>{(row.distanceMeters/1000).toFixed(1)} <UiText text="km straight line ·"/> {row.sizeCm.length?row.sizeCm.join(" × ")+" cm · ":""}{row.grams/1000} kg</p>
       <p><strong>{incomeMoney(row.payoutRupees)}</strong> · <ParcelCashStatus parcel={row}/></p>
-      {row.pickupNavigation&&<p><a href={row.pickupNavigation}>Directions to pickup</a> · {row.dropoffNavigation&&<a href={row.dropoffNavigation}>Directions to drop-off</a>}</p>}
+      {row.pickupNavigation&&<p><a href={row.pickupNavigation}><UiText text="Directions to pickup"/></a> · {row.dropoffNavigation&&<a href={row.dropoffNavigation}><UiText text="Directions to drop-off"/></a>}</p>}
       {row.pickupCode&&<p>{t("Pickup code")} <strong>{row.pickupCode}</strong> · {t("Give this to the rider at handover.")}</p>}
       {row.deliveryCode&&<p>{t("Receiving code")} <strong>{row.deliveryCode}</strong> · {t("Share this privately with the recipient.")}</p>}
       {rider && <ParcelJobDetails parcel={row}/>}
@@ -182,17 +182,17 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
       {mode==="sender"&&row.status==="UNCLAIMED"&&<form className="workspace-form" onSubmit={event=>{
         event.preventDefault();const extra=Number(new FormData(event.currentTarget).get("extra"));
         if(window.confirm(`Offer ${incomeMoney(row.payoutRupees+extra)} total, payable in cash at ${row.cashAtDropoff ? "drop-off" : "pickup"}?`))void save({action:"reoffer",id:row.id,version:row.version,extra});
-      }}><label>Extra rider pay (₹)<input name="extra" type="number" min={0} max={ASAP_MAX_RUPEES-row.payoutRupees} defaultValue={0} required/></label>
-        <button className="button" disabled={busy}>Review and send new offer</button></form>}
+      }}><label><UiText text="Extra rider pay (₹)"/><input name="extra" type="number" min={0} max={ASAP_MAX_RUPEES-row.payoutRupees} defaultValue={0} required/></label>
+        <button className="button" disabled={busy}><UiText text="Review and send new offer"/></button></form>}
       {!rider&&["OFFERED","UNCLAIMED","ACCEPTED"].includes(row.status)&&<button className="button button-quiet" disabled={busy}
-        onClick={()=>{if(window.confirm("Cancel this request before pickup?"))void save({action:"cancel",id:row.id,version:row.version});}}>Cancel request</button>}
+        onClick={()=>{if(window.confirm(t("Cancel this request before pickup?")))void save({action:"cancel",id:row.id,version:row.version});}}><UiText text="Cancel request"/></button>}
     </article>;
   return <section id="asap-deliveries" className="sf-workspace">
     {rider&&<><h2><UiText text="Home-to-home tiffins"/></h2><button className="button button-quiet" type="button" aria-pressed={sound.enabled} onClick={()=>void sound.toggle()}><UiText text={sound.enabled?"Mute tiffin sound":"Enable tiffin sound"}/></button></>}
     {rider&&sound.enabled&&<button type="button" className="asap-listen" onClick={()=>void sound.preview()}>{t("Test tiffin ringtone")}</button>}
     {error&&<p role="alert" className="sf-error">{t(error)}</p>}
     {mode==="sender"&&data.addresses&&(!data.addresses.length
-      ? <p><Link href="/account/settings#delivery-address">Save a pickup address with a map pin</Link> to start.</p>
+      ? <p><Link href="/account/settings#delivery-address"><UiText text="Save a pickup address with a map pin"/></Link></p>
       : <details className="sf-card asap-request" open={!rows.some(row=>["OFFERED","UNCLAIMED","ACCEPTED","PICKED_UP"].includes(row.status))}>
         <summary>{t("Send a tiffin to a nearby home")}</summary>
         <form className="tiffin-form" onSubmit={send}>
@@ -205,11 +205,11 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
           <div className="tiffin-location">
             <button type="button" disabled={locating||busy} onClick={useLocation}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 0v4m0 16v4M0 12h4m16 0h4"/></svg>{t("Use current location")}</button>
 
-            {mapPreview&&<a href={mapPreview} target="_blank" rel="noopener noreferrer">Check in Google Maps</a>}
-            {location&&<button className="button button-quiet" type="button" disabled={locating||busy} onClick={()=>{setLocation(null);setLocationMessage("");}}>Remove location</button>}
+            {mapPreview&&<a href={mapPreview} target="_blank" rel="noopener noreferrer"><UiText text="Check in Google Maps"/></a>}
+            {location&&<button className="button button-quiet" type="button" disabled={locating||busy} onClick={()=>{setLocation(null);setLocationMessage("");}}><UiText text="Remove location"/></button>}
           </div>
           {locationMessage&&<p role="status">{locationMessage}</p>}
-          <small>Use GPS only if you’re at the drop-off.</small>
+          <small><UiText text="Use GPS only if you’re at the drop-off."/></small>
           {!location&&<details className="tiffin-pin"><summary>{t("Google Maps pin link (optional)")}</summary><input aria-label={t("Google Maps pin link (optional)")} name="mapLink" type="url" maxLength={2048} placeholder="Paste a Maps link"/></details>}
           </section>
           <section className="tiffin-step">

@@ -49,8 +49,9 @@ export async function POST(request: Request) {
     if (!partner || !["MOTHER", "DELIVERY_AGENT"].includes(partner.role) || partner.status !== "PENDING") {
       return NextResponse.json({ error: "This application is no longer pending." }, { status: 409 });
     }
-    await prisma.$transaction(async (tx) => {
-      await tx.user.update({ where: { id: partner.id }, data: { status: approved ? "ACTIVE" : "REJECTED" } });
+    const reviewed=await prisma.$transaction(async (tx) => {
+      const claim=await tx.user.updateMany({where:{id:partner.id,status:"PENDING",role:partner.role},data:{status:approved?"ACTIVE":"REJECTED"}});
+      if(claim.count!==1)return false;
       if (partner.role === "MOTHER" && partner.motherProfile) {
         await tx.motherProfile.update({ where: { id: partner.motherProfile.id }, data: { verificationStatus: approved ? "APPROVED" : "REJECTED", ...(approved ? { approvedAt: new Date() } : {}) } });
         await tx.kitchen.updateMany({ where: { motherId: partner.motherProfile.id }, data: { verificationStatus: approved ? "APPROVED" : "REJECTED", isAcceptingOrders: approved } });
@@ -64,7 +65,9 @@ export async function POST(request: Request) {
       await tx.notification.create({
         data: { userId: partner.id, title: approved ? "Paustik partner access approved" : "Paustik partner application update", body: approved ? "Your account is approved. Sign in to continue." : "Your partner application was not approved. Contact Paustik support for details.", kind: "ACCOUNT", entityId: partner.id },
       });
+      return true;
     });
+    if(!reviewed)return NextResponse.json({error:"This application is no longer pending."},{status:409});
     scheduleEntityPush([partner.id]);
     return NextResponse.json({ reviewed: true, status: approved ? "ACTIVE" : "REJECTED" });
   } catch (error) {
