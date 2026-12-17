@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "pausstik-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}v6`;
+const CACHE_NAME = `${CACHE_PREFIX}v7`;
 const SHELL_FILES = [
   "/offline.html",
   "/icons/pausstik-app-192.png",
@@ -8,6 +8,7 @@ const SHELL_FILES = [
   "/icons/pausstik-apple-touch-180.png",
 ];
 
+const ARTWORK = ["/assets/paustik-logo-user.webp", "/assets/home-find-meal-v2.webp", "/assets/home-meal-plans-v2.webp", "/assets/home-homemade-v2.webp"];
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
@@ -38,6 +39,19 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  if (request.destination === "image" && ARTWORK.includes(url.pathname) && !url.search) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const hit = await cache.match(request);
+      if (hit) return hit;
+      const response = await fetch(request);
+      if (response.ok && response.headers.get("content-type")?.startsWith("image/")) {
+        await cache.put(request, response.clone()).catch(() => {});
+      }
+      return response;
+    })());
+    return;
+  }
   if (SHELL_FILES.includes(url.pathname) && !url.search) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);

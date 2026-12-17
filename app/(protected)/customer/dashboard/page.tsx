@@ -1,3 +1,4 @@
+import {KitchenSamples} from "@/components/market-highlights";
 import {OfferHero} from "@/components/offer-hero";
 import {currentCampaign,otherOffers} from "@/lib/current-campaign";
 import {AsapWordmark} from "@/components/asap-delivery-brand";
@@ -8,12 +9,12 @@ import {prisma} from "@/lib/prisma";
 import {isLocalAuthMode} from "@/lib/local-auth-mode";
 import {CustomerDeliveryPin} from "@/components/customer-marketplace-controls";
 import {KitchenDiscovery} from "@/components/kitchen-discovery";
-import {loadCustomerKitchenDiscovery} from "@/lib/customer-kitchens";
+import {loadCustomerKitchenDiscovery,sampleCustomerKitchens} from "@/lib/customer-kitchens";
 import {OrdersRefresh} from "@/components/orders-refresh";
 import { CustomerOrderTime } from "@/components/customer-order-time";
 import {AppIcon} from "@/components/app-icon";
 import {UiText} from "@/components/ui-language";
-export default async function CustomerDashboard({searchParams}:{searchParams:Promise<{mode?:string|string[];q?:string|string[];diet?:string|string[]}>}){
+export default async function CustomerDashboard({searchParams}:{searchParams:Promise<{preview?:string;mode?:string|string[];q?:string|string[];diet?:string|string[]}>}){
  const user=await requireRole("CUSTOMER"),params=await searchParams;
  const mode=params.mode==="subscription"||params.mode==="once"?params.mode:"all";
  if(!isLocalAuthMode())await expireOverdueOrders(user.id);
@@ -25,7 +26,7 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
  const nearby=discovery.kitchens.filter(k=>k.canDeliver&&k.distanceKm!=null).sort((a,b)=>a.distanceKm!-b.distanceKm!);
  const recentKitchen=nearby.filter(k=>k.joinedAt).sort((a,b)=>b.joinedAt!-a.joinedAt!)[0];
  const featured=recentKitchen??nearby[0];
- return <main className="dashboard-shell customer-dashboard customer-discovery-home customer-ordering-home"><OfferHero kitchen={featured?{id:featured.id,name:featured.name,fresh:!!recentKitchen}:null} offer={offer.status==="fulfilled"?offer.value:null} extra={extra.status==="fulfilled"?extra.value:null}/><header className="storefront-entry">
+ return <main className="dashboard-shell customer-dashboard customer-discovery-home customer-ordering-home"><OfferHero kitchen={featured?{id:featured.id,name:featured.name,fresh:!!recentKitchen}:null} offer={offer.status==="fulfilled"?offer.value:null} extra={extra.status==="fulfilled"?extra.value:null}/>{params.preview==="menus"&&<KitchenSamples/>}<header className="storefront-entry">
     <div className="neighbourhood-heading"><h1><UiText text="Your neighbourhood"/></h1><Link href="/account/settings#delivery-address"><UiText text={discovery.deliveryArea || "Set delivery address"}/></Link></div>
     <Link className="asap-strip" href="/asap"><AsapWordmark/><span><strong>ASAP Delivery</strong><small>Send a tiffin to a home or school</small></span><b>→</b></Link>
     <nav aria-label="Choose how to order">
@@ -64,7 +65,7 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
 
 
   {!discovery.hasDeliveryPin&&<CustomerDeliveryPin/>}
-  <KitchenDiscovery initialQuery={query} initialDiet={diet} key={JSON.stringify([mode,query,diet])} initialMode={mode} kitchens={discovery.kitchens} sampleKitchens={[]} hasDeliveryPin={discovery.hasDeliveryPin} deliveryArea={discovery.deliveryArea} available={discovery.available}/>
+  <KitchenDiscovery initialQuery={query} initialDiet={diet} key={JSON.stringify([mode,query,diet])} initialMode={mode} kitchens={params.preview==="practice"?[]:discovery.kitchens} sampleKitchens={params.preview==="practice"||!nearby.length?sampleCustomerKitchens():[]} hasDeliveryPin={discovery.hasDeliveryPin} deliveryArea={discovery.deliveryArea} available={discovery.available}/>
 
   <p className="workspace-explore-link"><Link className="text-link" href="/customer/explore"><UiText text="Explore Paustik"/> →</Link></p>
  </main>;

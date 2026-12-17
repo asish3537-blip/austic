@@ -1,0 +1,46 @@
+"use client";
+import Link from "next/link";
+import {useRef,useState,type ReactNode} from "react";
+import {useOfferWords} from "./coupon-shelf";
+
+export function MarketSlides({children}:{children:ReactNode}){
+ const w=useOfferWords(),track=useRef<HTMLDivElement>(null),[slide,setSlide]=useState(0);
+ const titles=[w("Offers","ऑफ़र","ଅଫର୍"),w("Meal plans","भोजन योजना","ଭୋଜନ ଯୋଜନା"),w("Homemade foods","घरेलू उत्पाद","ଘର ତିଆରି ଖାଦ୍ୟ")];
+ return <div className="pk-slider">
+ <div className="pk-track" ref={track} onScroll={e=>{
+ const el=e.currentTarget;
+ setSlide(Math.round(el.scrollLeft/Math.max(1,el.clientWidth)));
+ }}>
+ {children}
+ <section className="live-meal-offer pk-plan"><h2>{titles[1]}</h2>
+ <p>{w("Choose 3–7 days with one kitchen.","एक रसोई से 3–7 दिन चुनें।","ଗୋଟିଏ ରୋଷେଇଘରରୁ ୩–୭ ଦିନ ବାଛନ୍ତୁ।")}</p>
+ <Link href="/customer/dashboard?mode=subscription#customer-discover">{w("Plan meals","भोजन चुनें","ଭୋଜନ ବାଛନ୍ତୁ")} →</Link></section>
+ <section className="live-meal-offer pk-pantry"><h2>{titles[2]}</h2>
+ <p>{w("Sattu, pickles and sweets","सत्तू, अचार और मिठाइयाँ","ଛତୁଆ, ଆଚାର ଓ ମିଠା")}</p>
+ <Link href="/customer/marketplace">{w("Visit food shop","दुकान देखें","ଦୋକାନ ଦେଖନ୍ତୁ")} →</Link></section>
+ </div>
+ <div className="pk-dots">{titles.map((title,i)=><button type="button" key={i} aria-label={title} aria-pressed={slide===i} onClick={()=>{const el=track.current;if(el)el.scrollTo({left:i*el.clientWidth,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"})}}/>)}</div>
+ </div>
+}
+export function ProductChoices({category,choose}:{category:string;choose:(s:string)=>void}){
+ const w=useOfferWords();
+ const items=[
+ ["ALL",w("All","सभी","ସବୁ"),"home-homemade-v2.webp"],
+ ["SATTU",w("Breakfast","नाश्ता","ଜଳଖିଆ"),"sonali-sattu-illustration-v1.webp"],
+ ["SWEETS",w("Sweets","मिठाई","ମିଠା"),"sonali-chhena-poda-illustration-v1.webp"],
+ ["PICKLES",w("Pickles","अचार","ଆଚାର"),"sonali-mango-pickle-illustration-v1.jpg"],
+ ["OTHER",w("Other","अन्य","ଅନ୍ୟ"),"home-regional.avif"]];
+ return <div className="pk-choices" role="group" aria-label={w("Category","श्रेणी","ବର୍ଗ")}>
+ {items.map(([id,name,img])=><button type="button" key={id} aria-pressed={category===id} onClick={()=>choose(id)}><span style={{backgroundImage:"url(/assets/"+img+")"}}/>{name}</button>)}
+ </div>
+}
+export function KitchenSamples(){
+ const w=useOfferWords();
+ const [qty,change]=useState<Record<string,number>>({});
+ const servings=w("Servings","परोस","ପରିବେଷଣ");
+ const menu=[w("Veg lite","वेज लाइट","ଭେଜ୍ ଲାଇଟ୍")+" · ₹69",w("Egg meal","अंडा थाली","ଅଣ୍ଡା ଥାଳି")+" · ₹79",w("Chicken combo","चिकन कॉम्बो","ଚିକେନ କମ୍ବୋ")+" · ₹99"];
+ return <section className="pk-samples">
+ <h2>{w("Kitchen preview","रसोई पूर्वावलोकन","ରୋଷେଇଘର ପୂର୍ବଦୃଶ୍ୟ")}</h2>
+ <p>{w("Proposed lunches through 25 Dec 2026 · Orders closed","25 दिसंबर 2026 तक प्रस्तावित भोजन · ऑर्डर बंद","୨୫ ଡିସେମ୍ବର ୨୦୨୬ ପର୍ଯ୍ୟନ୍ତ ପ୍ରସ୍ତାବିତ ମଧ୍ୟାହ୍ନ ଭୋଜନ · ଅର୍ଡର ବନ୍ଦ")}</p>
+ <div>{[["Lakshmi Kitchen","odia-thali.webp"],["Arnapura Kitchen","pilot-chicken-curry.jpg"]].map(([name,img])=><article key={name}><div style={{backgroundImage:"url(/assets/"+img+")"}}/><h3>{name}</h3>{menu.map(m=><p key={m}><label>{m}<select style={{display:"block",maxWidth:"100%",minHeight:42,marginTop:4}} aria-label={name+" "+m+" "+servings} value={qty[name+m]??1} onChange={e=>change({...qty,[name+m]:Number(e.target.value)})}>{Array.from({length:11},(_,i)=><option value={i} key={i}>{servings} · {i}</option>)}</select></label></p>)}</article>)}</div></section>
+}
