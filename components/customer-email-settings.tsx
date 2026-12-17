@@ -11,6 +11,7 @@ export function CustomerEmailSettings({ initial }: { initial: { orders: boolean;
   return (
     <section id="email-preferences" className="account-settings-card">
       <h2><UiText text="Email preferences"/></h2>
+      <p><UiText text="Offers are optional. Change your choices in your profile anytime."/></p>
       <form className="workspace-form" onSubmit={async event => {
         event.preventDefault();
         setSaving(true);
