@@ -235,4 +235,5 @@ export const journeyCopy:Record<string,readonly [string,string]> = {
   "{count} delivered": ["{count} पहुँचाए गए","{count} ପହଞ୍ଚିଛି"],
   "Manage order emails and offers": ["ऑर्डर ईमेल और ऑफ़र की पसंद बदलें","ଅର୍ଡର ଇମେଲ୍ ଓ ଅଫର୍ ପସନ୍ଦ ବଦଳାନ୍ତୁ"],
   "Newest first. Orders include cancellations. Delivered is shown separately. Practice and known test payments are excluded.": ["नए खाते पहले। रद्द ऑर्डर भी गिने जाते हैं। पहुँचाए गए ऑर्डर अलग दिखते हैं। अभ्यास और पहचाने गए परीक्षण भुगतान शामिल नहीं हैं।","ନୂଆ ଖାତା ପ୍ରଥମେ। ବାତିଲ ଅର୍ଡର ମଧ୍ୟ ଗଣାଯାଏ। ପହଞ୍ଚିଥିବା ଅର୍ଡର ଅଲଗା ଦେଖାଯାଏ। ଅଭ୍ୟାସ ଓ ଚିହ୍ନଟ ହୋଇଥିବା ପରୀକ୍ଷା ଦେୟ ବାଦ ଦିଆଯାଇଛି।"],
+  "Delivery contact only": ["केवल डिलीवरी संपर्क","କେବଳ ଡେଲିଭରି ଯୋଗାଯୋଗ"],
 };

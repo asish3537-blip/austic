@@ -35,6 +35,7 @@ export default async function Audience({searchParams}:{searchParams:Promise<{gro
    where:chosen.where,take:25,skip:25*(page-1),orderBy:[{createdAt:"desc"},{id:"asc"}],
    select:{id:true,name:true,status:true,createdAt:true,role:true,lastLoginAt:true,
     authSessions:{orderBy:{createdAt:"desc"},take:1,select:{createdAt:true}},
+    addresses:["customers","today","all"].includes(chosen.key)?{where:{isDefault:true},orderBy:{updatedAt:"desc"},take:1,select:{phone:true}}:false,
     email:customers,phone:customers,phoneVerifiedAt:customers,emailVerifiedAt:customers,
     notifications:{where:{kind:{in:[offersEmailConsent,orderEmailConsent]}},select:{kind:true}}}
  });
@@ -59,13 +60,14 @@ export default async function Audience({searchParams}:{searchParams:Promise<{gro
    <tbody>{list.map(u=>{
      const orders=activity.get(u.id);
      const email=u.email&&!u.email.toLowerCase().endsWith("@paustik.invalid")?u.email:null;
+     const contact=u.phone||u.addresses?.[0]?.phone;
      const offers=u.notifications.some(n=>n.kind===offersEmailConsent);
      const updates=u.notifications.some(n=>n.kind===orderEmailConsent);
      return <tr key={u.id}>
       <td><span><UiText text="Name"/></span>{u.name}<small><UiText text={u.status}/></small></td>
       {customers&&<>
        <td className={styles.email}><span><UiText text="Email"/></span>{email??"—"}{email&&!u.emailVerifiedAt&&<small><UiText text="Unverified"/></small>}</td>
-       <td className={styles.phone}><span><UiText text="Phone"/></span>{u.phone||"—"}{u.phone&&!u.phoneVerifiedAt&&<small><UiText text="Unverified"/></small>}</td>
+       <td className={styles.phone}><span><UiText text="Phone"/></span>{contact||"—"}{contact&&!u.phone?<small><UiText text="Delivery contact only"/></small>:u.phone&&!u.phoneVerifiedAt?<small><UiText text="Unverified"/></small>:null}</td>
       </>}
       <td><span><UiText text="Joined · IST"/></span>{timestamp(u.createdAt)}</td>
       <td><span><UiText text="Last sign-in · IST"/></span>{timestamp(lastSignIn(u.lastLoginAt,u.authSessions[0]?.createdAt))}</td>
