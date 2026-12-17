@@ -7,7 +7,7 @@ import { incomeMoney } from "@/lib/earnings-estimates";
 import type {CheckoutOffer} from "@/lib/checkout-offers";
 
 export type CheckoutSelection = { menuIds?: string[]; quantity: number; productRequestId?: string };
-export type CheckoutQuote = { offers?:CheckoutOffer[]; quoteId: string; expiresAt: string; subtotal: number; deliveryFee: number; discount: number; total: number; walletApplied: number; amountDue: number; couponCode: string; distanceKm: number; feeRule?: {firstDeliveryFree?: boolean}; selectionKey: string };
+export type CheckoutQuote = { charges?:{platform:number;gstAdded:number;demand:number}|null; offers?:CheckoutOffer[]; quoteId: string; expiresAt: string; subtotal: number; deliveryFee: number; discount: number; total: number; walletApplied: number; amountDue: number; couponCode: string; distanceKm: number; feeRule?: {firstDeliveryFree?: boolean}; selectionKey: string };
 
 export function useCheckoutQuote(selection: CheckoutSelection | null) {
   const [code, setCode] = useState("");
@@ -70,33 +70,31 @@ export function CheckoutReview({ review }: { review: ReturnType<typeof useChecko
         </div>
     </details>
     {q&&q.amountDue>0&&!q.selectionKey.includes('"productRequestId"')&&<p className="checkout-handoff">{words("After placing your order, select Pay securely in Orders to open Razorpay for the remaining amount.","ऑर्डर देने के बाद Razorpay के लिए ऑर्डर में सुरक्षित भुगतान चुनें।","ଅର୍ଡର ପରେ ଅବଶିଷ୍ଟ ରାଶି ପାଇଁ ଅର୍ଡରରୁ ସୁରକ୍ଷିତ ପେମେଣ୍ଟ ବାଛନ୍ତୁ।")}</p>}
-    <details className="checkout-bill-details">
-      <summary>
-        <span><UiText text={words("View bill","बिल देखें","ବିଲ୍ ଦେଖନ୍ତୁ")} /></span>
-        {q && <strong><UiText text="{amount} due" values={{ amount: incomeMoney(q.amountDue) }} /></strong>}
-      </summary>
-      <div className="checkout-bill-body">
-        {q && <>
+    {q && <section className="bill-lines">
+          <h3><UiText text="Bill details"/></h3>
           <dl>
             <div><dt><UiText text="Food subtotal" /></dt><dd>{incomeMoney(q.subtotal)}</dd></div>
             <div>
-              <dt>{q.feeRule?.firstDeliveryFree ? <UiText text="ASAP Delivery · first delivery free" /> : <UiText text="ASAP Delivery · {distance} km estimate" values={{ distance: q.distanceKm.toFixed(1) }} />}</dt>
+              <dt>{q.feeRule?.firstDeliveryFree && q.deliveryFee===0 ? <UiText text="ASAP Delivery · first delivery free" /> : <UiText text="ASAP Delivery · {distance} km estimate" values={{ distance: q.distanceKm.toFixed(1) }} />}</dt>
               <dd>{incomeMoney(q.deliveryFee)}</dd>
             </div>
+            {q.charges && <>
+              <div><dt><UiText text="Platform fee"/></dt><dd>{incomeMoney(q.charges.platform)}</dd></div>
+              <div><dt><UiText text="GST added separately"/></dt><dd>{incomeMoney(q.charges.gstAdded)}</dd></div>
+              <div><dt><UiText text="High-demand surcharge"/></dt><dd>{incomeMoney(q.charges.demand)}</dd></div>
+            </>}
             {q.discount > 0 && <div className="checkout-saving">
               <dt><UiText text="Coupon" /> {q.couponCode}</dt><dd>−{incomeMoney(q.discount)}</dd>
             </div>}
             <div><dt><UiText text="Order total" /></dt><dd>{incomeMoney(q.total)}</dd></div>
-            <div><dt>Paustik Pay · <UiText text="Wallet credit" /></dt><dd>−{incomeMoney(q.walletApplied)}</dd></div>
+            <div><dt><UiText text="Paustik Pay"/> · <UiText text="Wallet credit" /></dt><dd>−{incomeMoney(q.walletApplied)}</dd></div>
             <div className="checkout-payable"><dt><UiText text="Remaining payable" /></dt><dd>{incomeMoney(q.amountDue)}</dd></div>
           </dl>
           <small><UiText text="Quote valid for 15 minutes. Delivery uses the distance between saved pins. Wallet credit is checked again when you confirm." /></small>
 
-        </>}
-
-      </div>
-    </details>
-    {review.error && <p className="checkout-review-error" role="alert"><UiText text={review.error} /> {review.addressBlocked ?
+    </section>}
+    {review.error && <p className="checkout-review-error" role="alert"><UiText text={review.error} /> {review.error.includes("pilot test credit") ?
+      <a className="text-link" href="/help"><UiText text="Help & support"/> →</a> : review.addressBlocked ?
       <a className="text-link" href="/account/settings#delivery-address"><UiText text="Edit delivery address"/> →</a> :
       <button type="button" className="plain-button" onClick={review.apply}><UiText text="Retry" /></button>}</p>}
     {!q && !review.error && <p role="status"><UiText text="Calculating your delivery and total…" /></p>}

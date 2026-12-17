@@ -10,7 +10,7 @@ import {HeroFoodVideo} from "@/components/hero-food-video";
 import {SupportLinks} from "@/components/support-links";
 import {MealShortcuts} from "@/components/meal-shortcuts";
 
-import {UiText} from "@/components/ui-language";
+import {UiText,MealSearchInput} from "@/components/ui-language";
 
 export async function EditorialHome(){
  const user=await getCurrentUser();
@@ -32,20 +32,20 @@ export async function EditorialHome(){
    <div className="landing-inner">
      <form role="search" action={customer?"/customer/dashboard#customer-discover":"/browse#nearby-kitchens"} className="landing-search">
        <label><span className="visually-hidden"><UiText text="Search kitchens or meals"/></span>
-         <input type="search" name="q" placeholder="Dalma, paneer…" maxLength={100}/></label>
+         <MealSearchInput/></label>
 
        <button type="submit"><UiText text="Search"/></button>
      </form>
      <MealShortcuts customer={customer}/>
-     <Link id="asap-delivery" className="asap-strip" href={user?.role==="DELIVERY_AGENT"?"/delivery/dashboard":"/asap"}><AsapWordmark/><span><strong>ASAP Delivery</strong><small>Home to home · ScooFoo school tiffins</small></span><b>→</b></Link>
+     <Link id="asap-delivery" className="asap-strip" href={user?.role==="DELIVERY_AGENT"?"/delivery/dashboard":"/asap"}><AsapWordmark/><span><strong><UiText text="ASAP Delivery"/></strong><small><UiText text="Home to home · ScooFoo school tiffins"/></small></span><b>→</b></Link>
      <TastingInvite signedIn={!!user}/>
    </div>
    <div id="meal-plans"><AppFeatureShowcase/></div>
-   <section className="join-strip"><h2>Join the neighbourhood</h2>
-     <Link href="/join/mother"><strong>Paustik Kitchen</strong><span>Cook for nearby families →</span></Link>
-     <Link href="/delivery-guide"><strong>ASAP Delivery</strong><span>Deliver meals and tiffins →</span></Link>
+   <section className="join-strip"><h2><UiText text="Join the neighbourhood"/></h2>
+     <Link href="/join/mother"><strong><UiText text="Paustik Kitchen"/></strong><span><UiText text="Cook for nearby families →"/></span></Link>
+     <Link href="/delivery-guide"><strong><UiText text="ASAP Delivery"/></strong><span><UiText text="Deliver meals and tiffins →"/></span></Link>
      <SupportLinks showWhatsApp={false}/>
-     {user&&<Link href="/install">Download Paustik →</Link>}
+     {user&&<Link href="/install"><UiText text="Download Paustik →"/></Link>}
    </section>
    {!user && <section className="pocket" id="download">
      <div>

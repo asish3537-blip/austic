@@ -816,3 +816,25 @@ html body .role-customer .customer-ordering-home .storefront-entry nav a:active{
 .pk-tiffin-history{margin:14px 0;padding:12px 14px;background:#fffaf0d9;border-radius:16px;color:#153f35}
 .pk-tiffin-history summary{font-size:16px;line-height:1.4;font-weight:700;cursor:pointer}
 @media(prefers-reduced-motion:reduce){html body .role-customer .customer-ordering-home .storefront-entry nav a{transition:none;transform:none!important}}
+
+/* Keep the city search and results on one visual grid. */
+html body .browse-app.browse-app{background:linear-gradient(145deg,#e2f3e9aa,#fffaf2cc)!important;border-radius:20px;box-sizing:border-box;padding:clamp(12px,3vw,24px);margin-block:16px 90px}
+html body .browse-app :is(.browse-intro,.browse-location.city-picker,.browse-results){padding-inline:0!important;margin-inline:0!important;background:transparent!important;box-shadow:none!important;width:100%;min-width:0}
+html body .browse-app .city-picker form>div{display:flex;align-items:center;gap:4px;min-width:0;padding:5px 6px 5px 12px}
+html body .browse-app .city-picker input{flex:1;min-width:0}
+html body .browse-app .city-picker button{flex-shrink:0}
+html body .food-shortcut-rail button.food-shortcut-arrow{place-items:center!important;inset-block-start:calc(50% - 11px);padding:0;background:linear-gradient(var(--shortcut-fade-direction),#fffaf2ec,transparent)}
+html body :is(.local-delivery-actions a.button,.join-strip a,.asap-strip){align-items:center;gap:8px;line-height:1.45}
+html body .local-delivery-actions a.button{display:inline-flex;justify-content:center;text-align:center;padding:10px 16px}
+html body .join-strip a{padding:14px 18px;box-sizing:border-box}
+html body .asap-strip>b{display:grid;place-items:center;align-self:center}
+#pickup-steps{scroll-margin-top:90px}
+html body .checkout-review .bill-lines{margin:8px 0;padding:12px;border-radius:14px;border:1px solid #56846648;background:#f5f9ef80}
+.bill-lines h3{margin:0 0 6px;font-size:1.04rem}
+.bill-lines dl{display:grid;gap:8px;margin:0 0 10px}
+.bill-lines dl>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.bill-lines dd{white-space:nowrap;font-variant-numeric:tabular-nums;margin:0}
+.bill-lines .checkout-payable{border-top:1px solid #56846648;padding-top:10px;font-weight:750}
+html body .signup-benefits{display:flex;gap:4px;align-items:center;margin:12px 0;border-radius:16px;padding:8px 6px 8px 14px;background:linear-gradient(105deg,#d8f1e3,#fff1db);color:#113f34}
+.signup-benefits strong{flex:1;font-size:1rem;line-height:1.35}
+html body .signup-benefits button{display:grid;place-items:center;min-width:44px;width:44px;height:44px;font-size:19px;color:#174838;border:0;border-radius:50%;background:#ffffff93;cursor:pointer;padding:0}

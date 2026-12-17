@@ -12,7 +12,8 @@ export default async function BrowsePage({searchParams}:{searchParams:Promise<{c
 
   const {city:query,q}=await searchParams;
   const search=typeof q==="string"?q.slice(0,100):"";
-  const city=typeof query==="string"&&query.trim()&&query.trim().length<=80?query.trim():"Bhubaneswar";
+  const rawCity=typeof query==="string"&&query.trim()&&query.trim().length<=80?query.trim():"Bhubaneswar";
+  const city=["ଭୁବନେଶ୍ୱର","भुवनेश्वर"].includes(rawCity)?"Bhubaneswar":rawCity;
   let kitchens:Awaited<ReturnType<typeof loadKitchenDirectory>>=[];
   let available=true;
   try{kitchens=await loadKitchenDirectory(city);}catch{available=false;}

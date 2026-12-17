@@ -41,6 +41,12 @@ export function kitchenMoney(value: number) {
 }
 
 export function kitchenMenuDate(day: string, locale="en-IN") {
+  if(locale.startsWith("or")){
+    const d=new Date(day+"T00:00:00Z");
+    const days="ରବି ସୋମ ମଙ୍ଗଳ ବୁଧ ଗୁରୁ ଶୁକ୍ର ଶନି".split(" ");
+    const months="ଜାନୁଆରୀ ଫେବୃଆରୀ ମାର୍ଚ୍ଚ ଏପ୍ରିଲ ମେ ଜୁନ ଜୁଲାଇ ଅଗଷ୍ଟ ସେପ୍ଟେମ୍ବର ଅକ୍ଟୋବର ନଭେମ୍ବର ଡିସେମ୍ବର".split(" ");
+    return days[d.getUTCDay()]+"ବାର, "+d.getUTCDate()+" "+months[d.getUTCMonth()];
+  }
   return new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(day + "T00:00:00.000Z"));
 }
 

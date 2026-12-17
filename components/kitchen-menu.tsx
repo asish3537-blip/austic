@@ -65,8 +65,8 @@ export function KitchenMenu({ meals, sample, canOrder,cartKey,hasPin,initialQuer
     {dayMeals.length > 0 ? <div className="kitchen-menu-grid">{dayMeals.map((meal) => <article className="kitchen-dish catalog-meal-card" key={meal.menuId ?? meal.id}>
       <MealCatalogPhoto tier={meal.tier}/>
       <div className="kitchen-dish-heading"><span className={"kitchen-diet-badge " + (meal.category === "NON_VEGETARIAN" ? "is-nonveg" : "")}><UiText text={mealCategoryLabel(meal.category)}/></span><strong>{kitchenMoney(meal.price)}</strong></div>
-      <h3>{meal.name}</h3>{meal.oneTimeOnly&&<span className="special-badge"><UiText text={"One-time special"}/></span>}<p className="kitchen-dish-slot">{meal.deliveryTime} IST · <UiText text={sample?"Sample availability":"{count} servings left"} values={{count:meal.servings}}/></p>
-      <CatalogDetail title={meal.name}>{close=><>
+      <h3>{t(meal.name)}</h3>{meal.oneTimeOnly&&<span className="special-badge"><UiText text={"One-time special"}/></span>}<p className="kitchen-dish-slot">{meal.deliveryTime} IST · <UiText text={sample?"Sample availability":"{count} servings left"} values={{count:meal.servings}}/></p>
+      <CatalogDetail title={t(meal.name)}>{close=><>
         <CatalogMealFacts meal={meal} locale={locale} sample={sample}/>
         <div className="meal-add-bar">{addButton(meal,close)}</div>
       </>}</CatalogDetail>
@@ -75,7 +75,7 @@ export function KitchenMenu({ meals, sample, canOrder,cartKey,hasPin,initialQuer
     </article>)}</div> : <div className="kitchen-empty"><h3><UiText text={days.length?"No meals match that preference on this day":"No published meals yet"}/></h3><p><UiText text={days.length?"Choose another day or select “All meals”.":"Check another kitchen or return later for a newly published menu."}/></p>{days.length>0&&<button type="button" className="button" onClick={resetFilters}><UiText text="Clear filters"/></button>}<a className="text-link" href="/customer/dashboard#customer-discover"><UiText text="Explore kitchens"/> →</a></div>}
     {!sample && current && item && <>
       <button className="button cart-dock" type="button" onClick={()=>setCartOpen(true)}>
-        <UiText text="View cart"/> · {quantity} × {current.name} · {kitchenMoney(quantity*current.price)}
+        <UiText text="View cart"/> · {quantity} × {t(current.name)} · {kitchenMoney(quantity*current.price)}
       </button>
       {cartOpen && <dialog ref={openCart} className="meal-checkout-panel meal-order-modal cart-review" onClose={event=>{if(event.target===event.currentTarget)setCartOpen(false);}} aria-label={t("Cart")}>
         <header className="meal-order-modal-header">
@@ -83,7 +83,7 @@ export function KitchenMenu({ meals, sample, canOrder,cartKey,hasPin,initialQuer
           <button type="button" className="meal-order-modal-back" onClick={()=>setCartOpen(false)}>{t("Back to menu")}</button>
         </header>
         <div className="meal-order-modal-body">
-        <div className="meal-order-item"><strong>{current.name}</strong>
+        <div className="meal-order-item"><strong>{t(current.name)}</strong>
           <p>{kitchenMenuDate(current.serviceDate,locale)} · {current.deliveryTime} IST</p>
         </div>
         <label>{t("Servings")}<select value={quantity} onChange={e=>save({...item,quantity:Number(e.target.value)})}>
@@ -93,7 +93,7 @@ export function KitchenMenu({ meals, sample, canOrder,cartKey,hasPin,initialQuer
         <button type="button" className="plain-button" onClick={()=>{save(null);setCartOpen(false);}}>{t("Remove")}</button>
         {!canOrder && <CustomerDeliveryPin initialPinned={hasPin} manage/>}
         <a className="text-link" href="/account/settings#delivery-address">{t("Delivery address")} →</a>
-        {canOrder && quantity>0 && <PlaceOrderButton key={item.id} menuId={item.id} quantity={quantity} mealName={current.name} serviceDate={kitchenMenuDate(current.serviceDate,locale)} onOrdered={()=>{save(null);setCartOpen(false);}}/>}
+        {canOrder && quantity>0 && <PlaceOrderButton key={item.id} menuId={item.id} quantity={quantity} mealName={t(current.name)} serviceDate={kitchenMenuDate(current.serviceDate,locale)} onOrdered={()=>{save(null);setCartOpen(false);}}/>}
         </div>
       </dialog>}
     </>}

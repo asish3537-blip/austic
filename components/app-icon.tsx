@@ -9,7 +9,7 @@ export function AppIcon({name}:{name:IconName}){
   globe:<><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></>,
   menu:<><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></>,
   jobs:<><path d="M3 7h11v12H3ZM14 11h4l3 4v4h-7M6 7V4h5v3"/><circle cx="7" cy="19" r="2"/><circle cx="18" cy="19" r="2"/></>,
-  route:<><circle cx="6" cy="5" r="2"/><circle cx="18" cy="19" r="2"/><path d="M6 7v7a4 4 0 0 0 4 4h1M18 17V7a4 4 0 0 0-4-4h-1"/></>,
+  route:<><path d="M19 8c0 4-6 10-6 10S7 12 7 8a6 6 0 1 1 12 0Z"/><circle cx="13" cy="8" r="2"/><path d="M6 16c-2 .6-3 1.5-3 2.5C3 20.4 7 22 12 22s9-1.6 9-3.5c0-.9-.7-1.6-2-2.1"/></>,
   help:<><circle cx="12" cy="12" r="9"/><path d="M9 8a3 3 0 0 1 6 0c0 2-3 2-3 5M12 17h.01"/></>,
   people:<><circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 4v3"/></>,
   bell:<><path d="M6 9a6 6 0 0 1 12 0v5l2 3H4l2-3ZM10 21h4"/></>,

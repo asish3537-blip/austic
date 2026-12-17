@@ -1,3 +1,4 @@
+import {journeyCopy} from "./journey-copy";
 import type {UiLanguage} from "@/lib/ui-translations";
 const labels:Record<string,readonly [string,string,string]> = {};
 for(const key of ["Meal subscriptions","Meal subscription","Explore subscriptions","Meal Plans","Explore meal subscriptions"])
@@ -128,4 +129,4 @@ Object.assign(labels,{
  "Made by mothers. Shared with care. Supporting local kitchens, one meal at a time.":["Made by mothers. Shared with care. Supporting local kitchens, one meal at a time.","माताओं का बना खाना, प्यार के साथ। हर भोजन से स्थानीय किचन का साथ।","ମା’ଙ୍କ ହାତର ରୋଷେଇ, ଯତ୍ନରେ ପରିବେଷିତ। ପ୍ରତି ଭୋଜନରେ ସ୍ଥାନୀୟ ରୋଷେଇଘରକୁ ସହଯୋଗ।"],
  "Support":["Support","सहायता","ସହାୟତା"]
 });
-export function serviceLabel(text:string,language:UiLanguage){return labels[text]?.[language==="hi"?1:language==="or"?2:0];}
+export function serviceLabel(text:string,language:UiLanguage){if(language!=="en"&&Object.hasOwn(journeyCopy,text))return journeyCopy[text][language==="hi"?0:1];return labels[text]?.[language==="hi"?1:language==="or"?2:0];}

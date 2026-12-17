@@ -3,7 +3,7 @@ import Link from "next/link";
 import {AppIcon} from "@/components/app-icon";
 import {UiText} from "@/components/ui-language";
 
-export function LocalDeliveryStory(){return <section className="local-delivery-story eh-container" id="local-delivery" aria-labelledby="local-delivery-title">
+export function LocalDeliveryStory({guide=false}:{guide?:boolean}){return <section className="local-delivery-story eh-container" id="local-delivery" aria-labelledby="local-delivery-title">
  <span className="eh-eyebrow"><UiText text="Made nearby. Delivered locally."/></span>
  <h2 id="local-delivery-title"><UiText text="Your kitchen, your neighbourhood, your delivery."/></h2>
  <p><UiText text="Order one meal or plan ahead. Food follows the kitchen’s published preparation time, with local delivery subject to coverage and partner availability."/></p>
@@ -12,7 +12,7 @@ export function LocalDeliveryStory(){return <section className="local-delivery-s
   <li><AppIcon name="home"/><h3><UiText text="Prepared and packed with care"/></h3><p><UiText text="The Mother Kitchen prepares your order and marks it ready for pickup. Preparation and handover photos appear in the order timeline when uploaded."/></p></li>
   <li><AppIcon name="jobs"/><h3><UiText text="Picked up by an ASAP Delivery partner"/></h3><p><UiText text="Approved delivery partners go online, review eligible ready orders in their area, accept a pickup and bring it to the customer. Follow pickup and delivery in your account."/></p></li>
  </ol>
- <p className="kitchen-trust-note"><UiText text="Know who is cooking: explore the Mother Kitchen’s profile, menu and available details. Use order support for questions about your meal or delivery."/></p><div className="local-delivery-actions"><Link className="button" href="/delivery-guide"><UiText text="How ASAP Delivery works"/> →</Link><GuestOnly><Link className="button button-light" href="/join/delivery"><UiText text="Become a Delivery Partner"/> →</Link></GuestOnly></div>
+ <p className="kitchen-trust-note"><UiText text="Know who is cooking: explore the Mother Kitchen’s profile, menu and available details. Use order support for questions about your meal or delivery."/></p><div className="local-delivery-actions"><Link className="button" href={guide?"#pickup-steps":"/delivery-guide"}><UiText text={guide?"Before your first pickup":"How ASAP Delivery works"}/> →</Link><GuestOnly><Link className="button button-light" href="/join/delivery"><UiText text="Become a Delivery Partner"/> →</Link></GuestOnly></div>
  </section>;}
 
 export function HomepageRoles(){return <section className="homepage-roles eh-container" aria-labelledby="homepage-roles-title">

@@ -23,3 +23,5 @@ export function LanguageSelector() {
 export function WebsiteSearchInput(){const {t}=useUiLanguage();return <input id="hero-food-query" name="q" placeholder={t("Search a kitchen, cuisine or dish")} maxLength={100}/>;}
 
 export function UiDate({value,dateOnly=false}:{value:string;dateOnly?:boolean}){const {locale}=useUiLanguage();const d=new Date(value);return <>{Number.isFinite(d.getTime())?new Intl.DateTimeFormat(locale,{timeZone:"Asia/Kolkata",dateStyle:"medium",...(dateOnly?{}:{timeStyle:"short" as const})}).format(d):"—"}</>;}
+
+export function MealSearchInput(){const {t}=useUiLanguage();return <input type="search" name="q" placeholder={t("Dalma, paneer…")} maxLength={100}/>;}

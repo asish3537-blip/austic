@@ -1,3 +1,4 @@
+import {separateCharges} from "@/lib/bill-lines";
 import { ensurePilotWallet } from "@/lib/pilot-wallet";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -39,7 +40,7 @@ export async function POST(request: Request) {
       const quote = await tx.checkoutQuote.create({ data: { customerId: user.id, inputHash: inputHash(input), payload: pricing, expiresAt: new Date(Date.now() + 15 * 60_000) } });
       const walletApplied = Math.min(await walletBalance(tx, user.id), pricing.total);
       const offers=await availableCheckoutOffers(tx,user.id,pricing.subtotal,pricing.deliveryFee);
-      return { ...pricing, offers, quoteId: quote.id, expiresAt: quote.expiresAt, walletApplied, amountDue: Math.round((pricing.total - walletApplied) * 100) / 100 };
+      return { ...pricing, charges:separateCharges(pricing), offers, quoteId: quote.id, expiresAt: quote.expiresAt, walletApplied, amountDue: Math.round((pricing.total - walletApplied) * 100) / 100 };
     });
     return NextResponse.json(result, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {

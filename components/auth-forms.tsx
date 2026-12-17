@@ -1,6 +1,6 @@
 "use client";
 
-import { UiText } from "@/components/ui-language";
+import { UiText,useUiLanguage } from "@/components/ui-language";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { EasySignIn } from "./easy-sign-in";
 import { afterSignIn } from "@/lib/kitchen-handoff";
@@ -152,6 +152,23 @@ export function ResendVerificationForm({ initialEmail = "" }: { initialEmail?: s
   </form>;
 }
 
+const benefits=["First delivery free on eligible meal orders","See available coupons before you pay","Choose offer emails below for updates"];
+function SignupBenefits(){
+  const {t}=useUiLanguage();
+  const [index,setIndex]=useState(0);
+  const [paused,setPaused]=useState(false);
+  useEffect(()=>{
+    if(paused||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    const timer=window.setInterval(()=>{if(!document.hidden)setIndex(i=>(i+1)%benefits.length);},6000);
+    return ()=>window.clearInterval(timer);
+  },[paused]);
+  return <div className="signup-benefits">
+    <strong>{t(benefits[index])}</strong>
+    <button type="button" aria-label={t(paused?"Play offers":"Pause offers")} onClick={()=>setPaused(!paused)}>{paused?"▶":"Ⅱ"}</button>
+    <button type="button" aria-label={t("Next offer")} onClick={()=>{setPaused(true);setIndex(i=>(i+1)%benefits.length);}}>→</button>
+  </div>;
+}
+
 export function SignUpForm({ initialRole = "CUSTOMER", channels = [], asap = false, scoofoo=false }: { scoofoo?:boolean; initialRole?: Role; asap?: boolean; channels?: VerificationChannel[] }) {
   const role = initialRole;
   const [busy, setBusy] = useState(false);
@@ -216,6 +233,7 @@ export function SignUpForm({ initialRole = "CUSTOMER", channels = [], asap = fal
     {error && <Alert><UiText text={error}/></Alert>}
     {error && <Link href={role==="DELIVERY_AGENT"?"/sign-in?rider=1":scoofoo?"/scoofoo/app":asap ? "/sign-in?asap=1" : "/sign-in"}>Already registered? Sign in with an email code</Link>}
     {success && <><Alert success><UiText text={success.message}/>{success.verificationUrl && <><br /><Link href={success.verificationUrl}><UiText text={"Verify this development email"}/></Link></>}</Alert>{!success.verificationUrl && <><p className="form-note"><UiText text={"Check your inbox and spam folder at"}/>{" "}<strong>{success.email}</strong><UiText text={". If no email arrives, request another link below."}/></p><ResendVerificationForm initialEmail={success.email} /></>}<p className="form-footer"><UiText text={"After confirming your email,"}/>{" "}<Link className="text-link" href={role==="DELIVERY_AGENT"?"/sign-in?rider=1":scoofoo?"/scoofoo/app":asap ? "/sign-in?asap=1" : "/sign-in"}><UiText text={"sign in with your password"}/></Link></p></>}
+    {!success && role==="CUSTOMER"&&!scoofoo&&!asap&&<SignupBenefits/>}
     {!success && channels.length > 0 && <button type="button" className="plain-button" disabled={sending || busy} onClick={() => { setUsePhoneCode(!usePhoneCode); setCodeSent(false); setCode(""); setError(""); }}><UiText text={usePhoneCode ? "Use email and password" : "Use a mobile code"}/></button>}{!success && <form method="post" onSubmit={submit}>
       <div className="form-grid" style={{ marginTop: 16 }}>
         <div className="field"><label htmlFor="signup-name"><UiText text="Full name"/></label><input id="signup-name" name="name" autoComplete="name" required minLength={2} maxLength={100} /></div>
