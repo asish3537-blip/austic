@@ -27,7 +27,8 @@ export async function POST(request: Request) {
   let body: unknown;
   try { body = JSON.parse(await readBoundedBody(request, 8192)); }
   catch (error) { return NextResponse.json({ error: error instanceof RequestTooLarge ? "Subscription too large." : "Invalid subscription." }, { status: error instanceof RequestTooLarge ? 413 : 400 }); }
-  const parsed = schema.safeParse(body); if (!parsed.success || !validPushEndpoint(parsed.data.endpoint)) return NextResponse.json({ error: "Unsupported push subscription." }, { status: 400 });
+  const parsed = schema.safeParse(body); if (!parsed.success) return NextResponse.json({ error: "Incomplete browser notification subscription. Please enable notifications again." }, {status:400});
+  if (!validPushEndpoint(parsed.data.endpoint)) return NextResponse.json({ error: "This browser’s push service is not supported. Enable notifications in Paustik on Android. Your inbox still works." }, { status: 400 });
   const input = parsed.data, endpointHash = createHash("sha256").update(input.endpoint).digest("hex");
   const token = (await cookies()).get("paustik_session")?.value || "";
   const session = await prisma.authSession.findUnique({ where: { tokenHash: createHash("sha256").update(token).digest("hex") } });

@@ -68,6 +68,12 @@ export function DeliveryWorkspace() {
       if (sequence < lastAppliedRefresh.current) return;
       lastAppliedRefresh.current = sequence;
       setJobs({...data,upcoming:data.upcoming||[]});
+      if ("serviceWorker" in navigator && (!data.area?.online || data.area?.pickupsOpen === false ||
+          ![...data.available, ...data.assigned.filter((j:DeliveryJob)=>j.deliveryStatus==="ASSIGNED")]
+            .some((j:DeliveryJob)=>j.orderStatus==="READY_FOR_PICKUP"&&!j.isUpcoming))) {
+        void navigator.serviceWorker.getRegistration().then(reg=>reg?.getNotifications({tag:"asap-ready"}))
+          .then(notes=>notes?.forEach(note=>note.close())).catch(()=>{});
+      }
       assignedJobs.current=data.assigned||[];
       const offers=[...(data.available||[]),...(data.assigned||[]).filter((job:DeliveryJob)=>job.deliveryStatus==="ASSIGNED"),...(data.upcoming||[])];
       const requestedId=!requestedOfferHandled.current?new URLSearchParams(window.location.search).get("offer"):null;

@@ -62,16 +62,32 @@ self.addEventListener("fetch", (event) => {
 
 self.addEventListener("push", event => {
   let payload = {}; try { payload = event.data ? event.data.json() : {}; } catch {}
-  event.waitUntil(self.registration.showNotification("Paustik update", {
-    body: "Open Paustik to see your latest account update.",
-    icon: "/icons/pausstik-app-192.png?v=4", badge: "/icons/pausstik-app-192.png?v=4",
-    tag: typeof payload.tag === "string" ? payload.tag.slice(0,120) : "paustik-update",
-    data: { url: "/notifications" }
-  }));
+  event.waitUntil((async () => {
+    let ready = false;
+    if (payload.event === "pickup-ready") {
+      // Check the current signed-in rider and the live offer list before ringing.
+      try {
+        const response = await fetch("/api/delivery/jobs", {cache:"no-store", credentials:"same-origin", signal:AbortSignal.timeout(6000)});
+        if (response.ok) {
+          const jobs = await response.json();
+          const offers = [...jobs.available, ...jobs.assigned.filter(job => job.deliveryStatus === "ASSIGNED")];
+          ready = jobs.area?.online && jobs.area.pickupsOpen !== false &&
+            offers.some(job => job.orderStatus === "READY_FOR_PICKUP" && !job.isUpcoming);
+        }
+      } catch { /* Keep the generic notification when availability is uncertain. */ }
+    }
+    return self.registration.showNotification(ready ? "ASAP Delivery · Ready for pickup" : "Paustik update", {
+      body: ready ? "Open to accept or decline" : "Open Paustik to see your latest account update.",
+      icon: "/icons/pausstik-app-192.png?v=4", badge: "/icons/pausstik-app-192.png?v=4",
+      tag: ready ? "asap-ready" : typeof payload.tag === "string" ? payload.tag.slice(0,120) : "paustik-update",
+      ...(ready ? {renotify:true,requireInteraction:true,vibrate:[350,180,350]} : {}),
+      data: { url: ready ? "/delivery/dashboard" : "/notifications" }
+    });
+  })());
 });
 self.addEventListener("notificationclick", event => {
   event.notification.close();
-  const target = self.location.origin + "/notifications";
+  const target = self.location.origin + (event.notification.data?.url === "/delivery/dashboard" ? "/delivery/dashboard" : "/notifications");
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const client of windows) if (new URL(client.url).origin === self.location.origin && "focus" in client) { await client.navigate(target); return client.focus(); }

@@ -7,6 +7,14 @@ import {AppIcon} from "@/components/app-icon";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 const subscribeSupport = () => () => {};
 const pushSupported = () => window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+function subscriptionData(sub: PushSubscription) {
+  const encode = (name: "auth" | "p256dh") => {
+    const raw = sub.getKey(name);
+    if (!raw) throw new Error("This browser did not supply notification keys. Try the installed Android app.");
+    return btoa(String.fromCharCode(...new Uint8Array(raw))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/, "");
+  };
+  return { endpoint: sub.endpoint, keys: { auth: encode("auth"), p256dh: encode("p256dh") } };
+}
 const PUSH_OFF = "paustik-device-push-off";
 const pushPreferenceEvent = "paustik-push-preference-changed";
 let inFlightAutomaticPush: Promise<Response> | null = null;
@@ -83,7 +91,7 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
         if (!active || !automaticPushAllowed()) return;
         const work = fetch("/api/push", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...sub.toJSON(), action: "subscribe", endpoint: sub.endpoint, automatic: true }),
+          body: JSON.stringify({ ...subscriptionData(sub), action: "subscribe", automatic: true }),
         });
         inFlightAutomaticPush = work;
         const result = await work.finally(() => { if (inFlightAutomaticPush === work) inFlightAutomaticPush = null; });
@@ -120,8 +128,8 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
         if (!sub) sub = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: applicationKey(publicKey) });
       }
       if (!sub) throw new Error("Enable this device first.");
-      const r = await fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: action === "enable" ? "subscribe" : action === "disable" ? "unsubscribe" : "test", ...sub.toJSON(), endpoint: sub.endpoint }) });
-      const d = await r.json(); if (!r.ok) { if (action === "enable") await sub.unsubscribe(); throw new Error(d.error || "Notification settings could not save."); }
+      const r = await fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: action === "enable" ? "subscribe" : action === "disable" ? "unsubscribe" : "test", ...(action==="enable" ? subscriptionData(sub) : {endpoint:sub.endpoint}) }) });
+      const d = await r.json(); if (!r.ok) { if (action === "enable" && r.status === 400) await sub.unsubscribe(); throw new Error(d.error || "Notification settings could not save."); }
       if (action === "disable") { savePushPreference(false); await sub.unsubscribe(); setEnabled(false); const shown = await registration.getNotifications(); shown.forEach(n => n.close()); }
       if (action === "enable") { setEnabled(true); savePushPreference(true); }
       setMessage(d.message || (action === "enable" ? "Notifications enabled for this device and sign-in session." : "Notifications disabled on this device."));
