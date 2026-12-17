@@ -2,7 +2,7 @@
 
 import { OrderCalls } from "@/components/order-calls";
 import Link from "next/link";
-import { DeliveryChimeControl, useDeliveryChime, useOfferRing } from "@/components/delivery-chime";
+import { DeliveryChimeControl, useDeliveryChime, useUpcomingChime, useOfferRing } from "@/components/delivery-chime";
 import {AppIcon} from "@/components/app-icon";
 import { PartnerIncomePanel } from "@/components/partner-income-panel";
 import { incomeMoney, type EstimatePolicy } from "@/lib/earnings-estimates";
@@ -49,7 +49,13 @@ export function DeliveryWorkspace() {
   const lastSentAt = useRef(0);
 
   const chime = useDeliveryChime();
-  useOfferRing(chime, jobs.area?.online && jobs.area.pickupsOpen!==false && !busyId && !message && offer?.orderStatus==="READY_FOR_PICKUP"&&!offer.isUpcoming ? offer.deliveryId : undefined);
+  // Follow actionable offers even if the rider closes the details dialog.
+  const pending = [...jobs.available, ...jobs.assigned.filter(job => job.deliveryStatus === "ASSIGNED")]
+    .find(job => job.orderStatus === "READY_FOR_PICKUP" && !job.isUpcoming);
+  useOfferRing(chime, jobs.area?.online && jobs.area.pickupsOpen !== false && !busyId && !message
+    ? pending?.deliveryId : undefined);
+  useUpcomingChime(chime, jobs.area?.online && jobs.area.pickupsOpen !== false && !pending &&
+    offer && offer.orderStatus !== "READY_FOR_PICKUP" ? offer.orderId : undefined);
   const lastAppliedRefresh = useRef(0);
   const refreshSequence = useRef(0);
 

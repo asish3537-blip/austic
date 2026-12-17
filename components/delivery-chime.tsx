@@ -40,7 +40,7 @@ export function useDeliveryChime(scope = "meal", active = true) {
           notes.current.add(tone);
           tone.frequency.value=base*ratio*(j===1?1.013:1);
           env.gain.setValueAtTime(.0001,at);
-          env.gain.exponentialRampToValueAtTime([.15,.083,.035][k],at+.005);
+          env.gain.exponentialRampToValueAtTime([.30,.166,.070][k],at+.005);
           env.gain.exponentialRampToValueAtTime(.0001,at+(j===2?.32:.15));
           tone.connect(env).connect(context.destination);
           tone.onended=()=>{
@@ -131,4 +131,20 @@ export function DeliveryChimeControl({ chime }: { chime: ReturnType<typeof useDe
         : <UiText text="Enable sound to hear new jobs in this tab."/>}
     </small>
   </div>;
+}
+
+export function useUpcomingChime(chime: ReturnType<typeof useDeliveryChime>, id?: string) {
+  const played = useRef(new Set<string>());
+  const {enabled,ready,play}=chime;
+  useEffect(()=>{
+    if(!id || !enabled || !ready || played.current.has(id)) return;
+    const notify=()=>{
+      if(document.hidden || played.current.has(id))return;
+      played.current.add(id);
+      play();
+    };
+    notify();
+    document.addEventListener("visibilitychange",notify);
+    return ()=>document.removeEventListener("visibilitychange",notify);
+  },[id,enabled,ready,play]);
 }
