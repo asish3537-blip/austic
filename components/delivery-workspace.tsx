@@ -1,4 +1,5 @@
 "use client";
+import {ExtraPay} from "./extra-pay";
 import {nextOffer,dueSoon} from "@/lib/rider-inbox";
 import {useOrderGreeting} from "@/components/order-greeting";
 
@@ -13,7 +14,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 type DeliveryJob = {
   service?:string;estimatedPay:number;routeDistanceKm:number|null;alertAt:string;isUpcoming?:boolean;
-  cashPaise?:number; deliveryId: string; orderId: string; orderNumber: string; deliveryStatus: string; orderStatus: string;
+  extraLimit?:number;extraState?:string;cashPaise?:number; deliveryId: string; orderId: string; orderNumber: string; deliveryStatus: string; orderStatus: string;
   trackingReference: string | null; pickup: string; dropoff: string; items: string[]; scheduledFor: string;
   pickupPinned: boolean; dropoffPinned: boolean; isSharingLocation: boolean;
   pickupNavigation: string | null; dropoffNavigation: string | null;
@@ -148,7 +149,7 @@ export function DeliveryWorkspace() {
     setOfferError("");
     try {
       const response = await fetch("/api/delivery/jobs", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(job.deliveryStatus==="UPCOMING" ? {reserveOrderId:job.orderId} : ids ? { deliveryIds: ids } : { deliveryId: job.deliveryId }),
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(job.deliveryStatus==="UPCOMING" ? {reserveOrderId:job.orderId} : ids ? { deliveryIds: ids,expectedPaise:Math.round((batchPreview?.estimate??0)*100) } : { deliveryId: job.deliveryId,expectedPaise:Math.round(job.estimatedPay*100) }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not accept this delivery.");
@@ -314,7 +315,7 @@ export function DeliveryWorkspace() {
               onChange={e=>setCash({...cash,[job.deliveryId]:e.currentTarget.checked?job.cashPaise!:0})}/>
               <UiText text="Cash received"/> · {incomeMoney(job.cashPaise/100)}</label>}</div>}
             <div className="workspace-record-head"><strong>{job.orderNumber}</strong><span className="customer-status customer-status-active"><UiText text={job.deliveryStatus.toLowerCase().replaceAll("_", " ")}/></span></div>
-            {job.deliveryStatus !== "ASSIGNED" && <OrderCalls key={"calls-"+job.orderId+job.deliveryStatus} orderId={job.orderId} status={job.orderStatus}/>} <p>{job.items.join(", ")}</p><strong className="courier-job-pay">{incomeMoney(job.estimatedPay)} <UiText text="accepted estimate"/></strong><small><UiText text="Pickup:"/>{job.pickup} <UiText text="· Drop-off:"/>{job.dropoff}</small>
+            {job.deliveryStatus !== "ASSIGNED" && <OrderCalls key={"calls-"+job.orderId+job.deliveryStatus} orderId={job.orderId} status={job.orderStatus}/>} <p>{job.items.join(", ")}</p><strong className="courier-job-pay">{incomeMoney(job.estimatedPay)} <UiText text="accepted estimate"/></strong>{job.extraLimit!==undefined&&<ExtraPay id={job.deliveryId} max={job.extraLimit} state={job.extraState} refresh={async()=>{await refresh()}}/>}<small><UiText text="Pickup:"/>{job.pickup} <UiText text="· Drop-off:"/>{job.dropoff}</small>
             <div className="delivery-pin-status"><span><UiText text={job.pickupPinned ? "Pickup geofence ready" : "Pickup pin missing"}/></span><span><UiText text={job.dropoffPinned ? "Drop-off geofence ready" : "Drop-off pin missing"}/></span></div>
             <div className="delivery-location-actions">
               {job.deliveryStatus==="ASSIGNED"&&(job.orderStatus==="READY_FOR_PICKUP"?<button type="button" className="button" disabled={Boolean(busyId)||jobs.area?.pickupsOpen===false||!jobs.area?.online} onClick={()=>void claim(job)}><UiText text="Accept delivery"/></button>:<p>{copy("Accept now and collect when the kitchen is ready.","अभी स्वीकार करें और तैयार होने पर लें।","ଏବେ ଗ୍ରହଣ କରନ୍ତୁ ଓ ପ୍ରସ୍ତୁତ ହେଲେ ନିଅନ୍ତୁ।")}</p>)}{job.deliveryStatus==="ASSIGNED"&&<button type="button" className="button button-quiet offer-decline" disabled={Boolean(busyId)} onClick={()=>void decline(job)}><UiText text="Decline"/></button>}{job.deliveryStatus === "ACCEPTED" && <button type="button" className="button button-quiet" onClick={() => advance(job)} disabled={busyId === job.deliveryId}><UiText text={busyId === job.deliveryId ? "Saving…" : "Head to pickup"}/></button>}
@@ -334,7 +335,7 @@ export function DeliveryWorkspace() {
       </article>
       <article className="dashboard-card">
         <div className="workspace-section-heading"><div><span className="eyebrow"><UiText text="Ready nearby"/></span><h2 id="available-jobs"><UiText text="Available deliveries"/></h2></div><span className="customer-count">{jobs.available.length}</span></div>
-        {selectedJobs.length>0&&<button className="button" type="button" disabled={Boolean(busyId)} onClick={()=>void reviewBatch()}><UiText text="Review collection batch ·"/>{selectedJobs.length} <UiText text="orders"/></button>}{batchPreview&&JSON.stringify(batchPreview.deliveryIds)===JSON.stringify(selectedJobs)&&<div className="courier-batch-summary"><h3><UiText text="Review your route before accepting"/></h3><p>{batchPreview.meals} <UiText text="meal units · Additional estimated earnings"/>{incomeMoney(batchPreview.estimate)}</p><ol>{batchPreview.route.map((stop,index)=><li key={index}>{stop.kind} · {stop.orderNumber} · {stop.area}</li>)}</ol><button className="button" type="button" disabled={Boolean(busyId)} onClick={()=>{const job=jobs.available.find(j=>j.deliveryId===selectedJobs[0]);if(job)void claim(job,selectedJobs);}}><UiText text="Accept reviewed batch"/></button></div>}{jobs.available.length ? <div className="workspace-record-list">{jobs.available.map((job) => <article key={job.deliveryId}>
+        <p><small>{copy("First drop ₹19 minimum · Each extra drop on the same route ₹10","पहली डिलीवरी कम से कम ₹19 · उसी रूट पर हर अतिरिक्त डिलीवरी ₹10","ପ୍ରଥମ ଡେଲିଭରି ଅତି କମରେ ₹19 · ସେହି ରୁଟରେ ପ୍ରତି ଅତିରିକ୍ତ ଡେଲିଭରି ₹10")}</small></p>{selectedJobs.length>0&&<button className="button" type="button" disabled={Boolean(busyId)} onClick={()=>void reviewBatch()}><UiText text="Review collection batch ·"/>{selectedJobs.length} <UiText text="orders"/></button>}{batchPreview&&JSON.stringify(batchPreview.deliveryIds)===JSON.stringify(selectedJobs)&&<div className="courier-batch-summary"><h3><UiText text="Review your route before accepting"/></h3><p>{batchPreview.meals} <UiText text="meal units · Additional estimated earnings"/>{incomeMoney(batchPreview.estimate)}</p><ol>{batchPreview.route.map((stop,index)=><li key={index}>{stop.kind} · {stop.orderNumber} · {stop.area}</li>)}</ol><button className="button" type="button" disabled={Boolean(busyId)} onClick={()=>{const job=jobs.available.find(j=>j.deliveryId===selectedJobs[0]);if(job)void claim(job,selectedJobs);}}><UiText text="Accept reviewed batch"/></button></div>}{jobs.available.length ? <div className="workspace-record-list">{jobs.available.map((job) => <article key={job.deliveryId}>
           <label className="batch-select"><input type="checkbox" checked={selectedJobs.includes(job.deliveryId)} disabled={Boolean(busyId)||(!selectedJobs.includes(job.deliveryId)&&selectedJobs.length>=3)} onChange={e=>setSelectedJobs(current=>e.target.checked?[...current,job.deliveryId]:current.filter(id=>id!==job.deliveryId))}/> <UiText text="Add to collection batch"/></label><div className="workspace-record-head"><strong>{job.orderNumber}</strong><span className="customer-status customer-status-active"><UiText text="Ready for pickup"/></span></div>
           <p>{job.items.join(", ")}</p>{!!job.cashPaise&&<p><UiText text="Cash on delivery"/> · {incomeMoney(job.cashPaise/100)}</p>}<strong className="courier-job-pay">{incomeMoney(job.estimatedPay)} <UiText text="estimated pay"/></strong><small><UiText text="Pickup:"/>{job.pickup} <UiText text="· Drop-off:"/>{job.dropoff}</small>
           <div className="delivery-job-actions">

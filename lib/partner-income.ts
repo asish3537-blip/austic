@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { distanceMeters } from "@/lib/marketplace-rules";
-import { DEFAULT_ESTIMATE_POLICY, estimateShares, type EstimatePolicy } from "@/lib/earnings-estimates";
+import { DEFAULT_ESTIMATE_POLICY, routePay, estimateShares, type EstimatePolicy } from "@/lib/earnings-estimates";
 export async function loadEstimatePolicy(): Promise<EstimatePolicy> {
   const p = await prisma.earningsEstimatePolicy.findFirst({ where: { isActive: true }, orderBy: { createdAt: "desc" } });
   return p ? { motherBasisPoints: p.motherBasisPoints, courierBase: Number(p.courierBase), includedKm: Number(p.includedKm), perKm: Number(p.perKm), courierCap: Number(p.courierCap) } : DEFAULT_ESTIMATE_POLICY;
@@ -16,7 +16,7 @@ export async function loadPartnerIncome(userId: string, role: "MOTHER" | "DELIVE
     prisma.earning.findMany({ where: { userId, beneficiaryRole: role, currency: "INR", OR: [{createdAt:{gte:since}},{status:{in:["AVAILABLE","PENDING"]}}], order: { orderNumber: { not: { startsWith: "TEST-LIFE-" } } } }, orderBy: { createdAt: "desc" }, include: { order: { select: { orderNumber: true } } } }),
     prisma.payout.findMany({ where: { userId, currency: "INR", OR:[{requestedAt:{gte:since}},{processedAt:{gte:since}}] }, orderBy: { requestedAt: "desc" } }),
   ]);
-  const rows = orders.map(o => { const shares = estimateShares(Number(o.subtotal), Number(o.deliveryFee), orderDistance(o.kitchen, o.address), policy, o.delivery?.estimatedPayout == null ? null : Number(o.delivery.estimatedPayout)); return { id: o.id, orderNumber: o.orderNumber, kitchen: o.kitchen.name, status: o.status, scheduledFor: o.scheduledFor.toISOString(), estimate: role === "MOTHER" ? shares.mother : shares.courier }; });
+  const rows = orders.map(o => { const shares = estimateShares(Number(o.subtotal), Number(o.deliveryFee), orderDistance(o.kitchen, o.address), policy, o.delivery?.estimatedPayout == null ? null : Number(o.delivery.estimatedPayout)); return { id: o.id, orderNumber: o.orderNumber, kitchen: o.kitchen.name, status: o.status, scheduledFor: o.scheduledFor.toISOString(), estimate: role === "MOTHER" ? shares.mother : o.delivery?.estimatedPayout!=null || ["DELIVERED","FAILED","CANCELLED"].includes(o.status)?shares.courier:routePay(shares.courier,false) }; });
   const total = (status: string) => ledger.filter(r => r.status === status).reduce((n,r) => n + Number(r.netAmount), 0);
   const midnight = new Date(Math.floor((Date.now()+19800000)/86400000)*86400000-19800000);
   const recordedSince = (start:number) => ledger.reduce((n,r)=>n+(r.status!=="REVERSED"&&r.createdAt.getTime()>=start?Number(r.netAmount):0),0);
