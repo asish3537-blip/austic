@@ -629,3 +629,40 @@ html body .role-delivery_agent .asap-choices a { min-width: 0; padding: 8px 4px;
   html body .role-delivery_agent .asap-choices > a:last-child:nth-child(odd) {grid-column: 1/-1; flex-direction: row; align-items: center; gap: 6px; flex-wrap: wrap}
   html body .role-delivery_agent .asap-choices > a:last-child small { margin-top: 0 }
 }
+
+/* Customer detail views and cart controls. */
+html body .role-customer main :is(.kitchen-compact-copy p,.kitchen-result-rating,
+  .kitchen-result-bottom b,.kitchen-section-heading small,.kitchen-detail-header p,
+  .kitchen-detail-facts span,.google-map-actions small,.kitchen-diet-badge,
+  .dashboard-banner,.customer-count,.market-saved-area,.market-saved-area a,
+  .orders-refresh span,.market-shop-heading a,.market-customer > a,
+  .market-customer > .plain-button,.kitchen-detail-header .eyebrow) {
+  font-size: .875rem !important;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+html body .role-customer main :is(.favorite-kitchen-action button,.kitchen-result-save button,
+  .orders-refresh,.settings-links a,.meal-order-modal-back,.meal-order-modal .plain-button,
+  .market-filters label,.catalog-detail-trigger) {
+  font-size: 1rem !important;
+  font-weight: 750;
+  line-height: 1.35;
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+}
+html body .role-customer .kitchen-result-title {align-items: start;gap: 8px}
+html body .role-customer .kitchen-result-rating {white-space: nowrap; flex: none}
+html body .role-customer .kitchen-result-bottom {flex-wrap: wrap;gap: 8px}
+html body .role-customer .kitchen-detail-facts {gap: 6px;flex-wrap: wrap}
+html body .role-customer .kitchen-detail-facts span {height: auto;padding: 5px 8px}
+html body .role-customer .kitchen-dish-heading {flex-wrap: wrap;gap: 6px}
+html body .role-customer .settings-links a {display: inline-flex;align-items: center;box-sizing: border-box}
+html body .role-customer .meal-order-modal.cart-review select {width: 76px;max-width: 100%;padding-inline: 10px 24px}
+html body .role-customer .meal-order-modal .checkout-review-error .plain-button {display: block;padding: 6px 0;text-align: start}
+html body .role-customer #product-catalog .catalog-product-summary > :is(.catalog-stock,.catalog-kitchen,p) {font-size: .875rem;line-height: 1.4}
+html body .role-customer .market-filters :is(input,select) {font-size: 1rem;min-height: 44px}
+@media(max-width: 355px) {
+  html body .role-customer #product-catalog.market-product-grid {grid-template-columns: minmax(0,1fr);gap: 12px}
+  html body .role-customer #product-catalog > article > .market-product-photo {height: 128px}
+}
