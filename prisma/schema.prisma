@@ -301,6 +301,7 @@ model User {
   role                 UserRole
   status               AccountStatus            @default(PENDING)
   emailVerifiedAt      DateTime?                @map("email_verified_at") @db.Timestamptz(6)
+  deliveryPhone        String?                  @map("delivery_phone")
   phoneVerifiedAt      DateTime?                @map("phone_verified_at") @db.Timestamptz(6)
   lastLoginAt          DateTime?                @map("last_login_at") @db.Timestamptz(6)
   createdAt            DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)

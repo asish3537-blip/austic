@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { orderContacts } from "@/lib/order-calling";
 
 const partner = {
-  id: true, name: true, status: true, phone: true,
+  id: true, name: true, status: true, phone: true, deliveryPhone:true,
   addresses: { where: { isDefault: true }, orderBy: { updatedAt: "desc" as const }, take: 1,
     select: { recipientName: true, phone: true } },
 };

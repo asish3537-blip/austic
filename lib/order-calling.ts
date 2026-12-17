@@ -10,7 +10,7 @@ export function activeOrder(status: string) {
 }
 
 type Partner = {
-  id: string; name: string; phone: string | null; status: string;
+  id: string; name: string; phone: string | null; deliveryPhone?:string|null; status: string;
   addresses: {recipientName: string; phone: string}[];
 };
 type Order = {
@@ -23,7 +23,7 @@ type Order = {
 function partnerPhone(user?: Partner) {
   if (user?.status !== "ACTIVE") return null;
   const address = user.addresses[0];
-  return deliveryPhone(user.phone) ?? (address?.recipientName.trim().toLowerCase() === user.name.trim().toLowerCase()
+  return deliveryPhone(user.deliveryPhone) ?? deliveryPhone(user.phone) ?? (address?.recipientName.trim().toLowerCase() === user.name.trim().toLowerCase()
     ? deliveryPhone(address.phone) : null);
 }
 

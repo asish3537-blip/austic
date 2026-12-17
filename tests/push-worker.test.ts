@@ -17,3 +17,16 @@ test("only confirmed actionable pickups raise an ASAP alert",async()=>{
     assert.equal(received,mode==="ready"?"ASAP Delivery · Ready for pickup":"Paustik update");
   }
 });
+
+test("an upcoming job opens the rider dashboard without exposing private details",async()=>{
+ const handlers=new Map();
+ let result=["",""];
+ const self={addEventListener:(kind:string,fn:unknown)=>handlers.set(kind,fn),
+  registration:{showNotification:async(title:string,options:{data:{url:string}})=>{result=[title,options.data.url];}}};
+ const fetch=async()=>({ok:true,json:async()=>({area:{online:true,pickupsOpen:false},available:[],assigned:[],upcoming:[{orderId:"private"}]})});
+ vm.runInNewContext(fs.readFileSync("public/sw.js","utf8"),{self,URL,Response,AbortSignal,fetch});
+ let work=Promise.resolve();
+ handlers.get("push")({data:{json:()=>({event:"upcoming-offer"})},waitUntil:(p:Promise<void>)=>{work=p;}});
+ await work;
+ assert.deepEqual(result,["ASAP Delivery · Upcoming delivery","/delivery/dashboard"]);
+});

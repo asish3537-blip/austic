@@ -1,4 +1,5 @@
 "use client";
+import {nextOffer,dueSoon} from "@/lib/rider-inbox";
 import {useOrderGreeting} from "@/components/order-greeting";
 
 import { OrderCalls } from "@/components/order-calls";
@@ -29,6 +30,7 @@ export function DeliveryWorkspace() {
   const greet=useOrderGreeting();
   const {language}=useUiLanguage();
   const copy=(en:string,hi:string,or:string)=>language==="hi"?hi:language==="or"?or:en;
+  const time=(date:string)=>new Date(date).toLocaleString(language==="or"?"or-IN":language==="hi"?"hi-IN":"en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"})+" IST";
   const [jobs, setJobs] = useState<Jobs>({ available: [], assigned: [], upcoming:[] });
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
@@ -47,7 +49,7 @@ export function DeliveryWorkspace() {
   const [cash,setCash]=useState<Record<string,number>>({});
   const [handoverCodes,setHandoverCodes]=useState<Record<string,string>>({});
   const [areaMessage,setAreaMessage]=useState("");const [areaBusy,setAreaBusy]=useState(false);
-  const modal=useRef<HTMLDialogElement|null>(null);const seen=useRef(new Set<string>());const initialOffers=useRef(true);
+  const modal=useRef<HTMLDialogElement|null>(null);const seen=useRef(new Set<string>());
   const watchId = useRef<number | null>(null);
   const lastSentAt = useRef(0);
 
@@ -55,10 +57,17 @@ export function DeliveryWorkspace() {
   // Follow actionable offers even if the rider closes the details dialog.
   const pending = [...jobs.available, ...jobs.assigned.filter(job => job.deliveryStatus === "ASSIGNED")]
     .find(job => job.orderStatus === "READY_FOR_PICKUP" && !job.isUpcoming);
-  useOfferRing(chime, jobs.area?.online && jobs.area.pickupsOpen !== false && !busyId && !message
+  useOfferRing(chime, jobs.area?.online && jobs.area.pickupsOpen !== false && !busyId
     ? pending?.deliveryId : undefined);
-  useUpcomingChime(chime, jobs.area?.online && jobs.area.pickupsOpen !== false && !pending &&
-    offer && offer.orderStatus !== "READY_FOR_PICKUP" ? offer.orderId : undefined);
+  useEffect(()=>{
+    const timer=window.setTimeout(()=>setOfferError(""),0);
+    return ()=>window.clearTimeout(timer);
+  },[offer?.deliveryId]);
+  const [lastCheck,setLastCheck]=useState(0);
+  const reminders=dueSoon(jobs.assigned,lastCheck);
+  const reminder=reminders[0];
+  useUpcomingChime(chime, !pending && reminder ? "remind:"+reminder.orderId+":"+reminder.scheduledFor :
+    jobs.area?.online && !pending && offer?.isUpcoming ? offer.orderId : undefined);
   const lastAppliedRefresh = useRef(0);
   const refreshSequence = useRef(0);
 
@@ -82,15 +91,17 @@ export function DeliveryWorkspace() {
       const requestedId=!requestedOfferHandled.current?new URLSearchParams(window.location.search).get("offer"):null;
       const requested=requestedId?offers.find((job:DeliveryJob)=>job.orderId===requestedId):null;
       requestedOfferHandled.current=true;
-      const newOffers=offers.filter((job:DeliveryJob)=>{const key=data.userScope+":"+job.deliveryId+":"+job.deliveryStatus+":"+(job.orderStatus==="READY_FOR_PICKUP"?"ready":"scheduled");let stored=false;try{stored=sessionStorage.getItem("paustik-offer:"+key)==="seen";}catch{}return !seen.current.has(key)&&!stored&&(!initialOffers.current||(data.asOf?new Date(data.asOf).getTime():Date.now())-new Date(job.alertAt).getTime()<600000);});
-      for(const job of offers){const key=data.userScope+":"+job.deliveryId+":"+job.deliveryStatus+":"+(job.orderStatus==="READY_FOR_PICKUP"?"ready":"scheduled");seen.current.add(key);try{sessionStorage.setItem("paustik-offer:"+key,"seen");}catch{}}
-      const freshReady = newOffers.find((job: DeliveryJob) => job.orderStatus === "READY_FOR_PICKUP" && !job.isUpcoming);
-      const fresh = freshReady ?? newOffers[0];
-      
-      initialOffers.current=false;
-      setOffer(current=>requested||(current?(offers.find((j:DeliveryJob)=>j.orderId===current.orderId)||fresh||null):(fresh||null)));
+      setLastCheck(Date.parse(data.asOf)||Date.now());
+      const previous=new Set(seen.current);
+      if(!data.area?.online)seen.current.clear();
+      const eligible:DeliveryJob[]=offers;
+      setOffer(current=>nextOffer(eligible,current,requested||undefined,previous,!!data.area?.online,data.area?.pickupsOpen!==false));
       setMessage("");
     } catch (error) {
+      if(sequence < lastAppliedRefresh.current)return;
+      lastAppliedRefresh.current=sequence;
+      setJobs(current=>({...current,available:[],upcoming:[],area:current.area?{...current.area,online:false}:undefined}));
+      setOffer(null);
       setMessage(error instanceof Error ? error.message : "Could not load delivery jobs.");
     } finally {
       setLoading(false);
@@ -100,7 +111,7 @@ export function DeliveryWorkspace() {
   useEffect(() => {
     const firstLoad = window.setTimeout(() => { void refresh(); }, 0);
     const timer = window.setInterval(() => { if (!document.hidden) void refresh(); }, 8000);
-    const refreshVisible = () => { if (!document.hidden) void refresh(); };
+    const refreshVisible = () => { if (!document.hidden) {seen.current.clear();void refresh();} };
     document.addEventListener("visibilitychange", refreshVisible);
     return () => {
       window.clearTimeout(firstLoad);
@@ -279,6 +290,7 @@ export function DeliveryWorkspace() {
   return <div className="delivery-workspace">{message && <p className="workspace-message" role="status"><UiText text={message}/></p>}
     <section className="courier-status-bar"><div><span className="courier-online-dot" data-online={jobs.area?.online?"true":"false"}/><strong><UiText text={areaBusy?"Updating…":jobs.area?.online?"Online for nearby offers":"Offline for new offers"}/></strong><small>{jobs.area?.pin?<>{jobs.area.city} · {jobs.area.radiusKm} <UiText text="km radius."/></>:copy("Save a pickup area in Settings.","सेटिंग्स में पिकअप क्षेत्र सहेजें।","ସେଟିଂସ୍‌ରେ ପିକ୍‌ଅପ୍ ଅଞ୍ଚଳ ସେଭ୍ କରନ୍ତୁ।")}</small></div><div className="courier-status-actions">{jobs.area?.online?<button type="button" className="button button-small" disabled={areaBusy} onClick={()=>void availability(false)}><UiText text="Go offline"/></button>:jobs.area?.pin?<button type="button" className="button button-small" disabled={areaBusy} onClick={()=>void availability(true)}>{copy("Go online","ऑनलाइन जाएँ","ଅନ୍‌ଲାଇନ୍ ହୁଅନ୍ତୁ")}</button>:null}<Link href="/account/settings#delivery-preferences"><UiText text="Settings"/> →</Link></div>{areaMessage&&<p role="status"><UiText text={areaMessage}/></p>}</section>
     <DeliveryChimeControl chime={chime}/>
+    {reminders.map(j=><p key={j.deliveryId} role="status" className="workspace-message">🔔 {copy("Delivery reminder","डिलीवरी अनुस्मारक","ଡେଲିଭରି ସ୍ମାରକ")} · {j.dropoff} · {time(j.scheduledFor)}</p>)}
     <label className="delivery-gps-preference"><input type="checkbox" checked={autoResume} onChange={event => toggleAutoResume(event.target.checked)}/><UiText text="Resume previously allowed GPS sharing for active deliveries"/></label>
     <PartnerIncomePanel role="DELIVERY_AGENT" compact/><section className="delivery-jobs-grid" id="delivery-jobs">
       <article className="dashboard-card">
@@ -286,6 +298,7 @@ export function DeliveryWorkspace() {
         {jobs.assigned.length ? <div className="workspace-record-list">{jobs.assigned.map((job) => {
           const next = nextAction[job.deliveryStatus];
           return <article key={job.deliveryId}>
+            <strong>{copy("Agreed delivery time","तय डिलीवरी समय","ସହମତ ଡେଲିଭରି ସମୟ")} · {time(job.scheduledFor)}</strong>
             {!!job.cashPaise && <div className="profit-report"><strong><UiText text="Cash on delivery"/> · {incomeMoney(job.cashPaise/100)}</strong>
             {job.deliveryStatus==="OUT_FOR_DELIVERY" && <label style={{display:"flex",gap:10,alignItems:"center",minHeight:44}}>
               <input type="checkbox" style={{width:20,height:20}} checked={cash[job.deliveryId]===job.cashPaise}
@@ -326,8 +339,8 @@ export function DeliveryWorkspace() {
     <section className="dashboard-card courier-scheduled-panel"><div className="workspace-section-heading"><h2><UiText text="Scheduled & preparing deliveries"/></h2><span className="customer-count">{jobs.upcoming.length}</span></div>{jobs.upcoming.length>0&&<p><UiText text="Booked orders appear here before the kitchen marks them ready. Accept delivery becomes available when ready."/></p>}{!jobs.upcoming.length&&<p className="courier-scheduled-empty"><UiText text="No scheduled deliveries yet. Published menus become jobs only after a customer books."/></p>}<div className="workspace-record-list">{jobs.upcoming.map(job=><article key={job.orderId}><div className="workspace-record-head"><strong>{job.pickup}</strong><b className="courier-job-pay">{incomeMoney(job.estimatedPay)} <UiText text="estimate"/></b></div><small>{new Date(job.scheduledFor).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} <UiText text="IST ·"/>{job.orderStatus.toLowerCase().replaceAll("_"," ")}</small><button className="plain-button" onClick={()=>{setOfferError("");setOffer(job);}}><UiText text="View upcoming offer"/></button></article>)}</div></section>
     <section className="courier-school-card"><span className="courier-school-icon" aria-hidden="true"><AppIcon name="school"/></span><div><strong>ASAP Delivery · ScooFoo</strong><p>{copy("Dedicated home-to-school tiffin pickups.","घर से स्कूल टिफिन के लिए अलग पिकअप।","ଘରୁ ସ୍କୁଲ୍ ଟିଫିନ୍ ପାଇଁ ଅଲଗା ପିକ୍‌ଅପ୍।")}</p></div><Link className="button button-quiet" href="#school-deliveries">{copy("School pickups →","स्कूल पिकअप →","ସ୍କୁଲ୍ ପିକ୍‌ଅପ୍ →")}</Link></section>
     {Boolean(jobs.capacity?.activeOrders)&&<section className="courier-batch-summary"><h2><UiText text="Your collection batch"/></h2>{jobs.capacity?.arrangedBulk ? <p><UiText text="Arranged bulk delivery ·"/>{jobs.capacity.activeMeals} <UiText text="meal units · use the vehicle agreed with operations."/></p> : <><p>{jobs.capacity?.activeOrders??0} <UiText text="/ 3 orders ·"/>{jobs.capacity?.activeMeals??0} / {jobs.capacity?.mealCapacity??mealCapacity} <UiText text="meal units"/></p><p><UiText text="Collect all orders first. Nearby pickups and drop-offs must fit a 2 km cluster and a 30-minute delivery window."/></p></>}<ol>{jobs.route?.map((stop,index)=><li key={stop.kind+stop.id}>{index+1}. <UiText text={stop.kind==="PICKUP"?"Collect":"Deliver"}/> · {jobs.assigned.find(job=>job.deliveryId===stop.id)?.orderNumber}</li>)}</ol></section>}
-    <dialog ref={modal} className="delivery-offer-dialog" onCancel={e=>{if(busyId)e.preventDefault();else setOffer(null);}} aria-labelledby="delivery-offer-title">{offer&&<>
-      <button className="offer-close" type="button" aria-label="Close delivery offer" disabled={Boolean(busyId)} onClick={()=>setOffer(null)}>×</button>
+    <dialog ref={modal} className="delivery-offer-dialog" onCancel={e=>{if(busyId || (offer && !offer.isUpcoming && jobs.area?.pickupsOpen!==false))e.preventDefault();else {if(offer)seen.current.add(offer.orderId);setOffer(null);}}} aria-labelledby="delivery-offer-title">{offer&&<>
+      {(offer.isUpcoming||jobs.area?.pickupsOpen===false)&&<button className="offer-close" type="button" aria-label="Close delivery offer" disabled={Boolean(busyId)} onClick={()=>{seen.current.add(offer.orderId);setOffer(null)}}>×</button>}
       <span className="eyebrow"><UiText text={offer.isUpcoming?"New nearby order":"Ready for pickup"}/></span>
       <h2 id="delivery-offer-title"><UiText text={offer.isUpcoming?"An upcoming delivery nearby":"New delivery request"}/></h2>
       <strong className="offer-pay">{incomeMoney(offer.estimatedPay)}<small><UiText text="estimated courier pay"/></small></strong>
@@ -335,6 +348,8 @@ export function DeliveryWorkspace() {
       <p>{new Date(offer.scheduledFor).toLocaleString(language==="or"?"or-IN":language==="hi"?"hi-IN":"en-IN",{timeZone:"Asia/Kolkata"})} <UiText text="IST"/></p>
       <small>{offer.routeDistanceKm===null?copy("Distance not available","दूरी उपलब्ध नहीं","ଦୂରତା ଉପଲବ୍ଧ ନାହିଁ"):offer.routeDistanceKm.toFixed(1)+copy(" km straight-line estimate"," किमी सीधी दूरी का अनुमान"," କିମି ସିଧା ଦୂରତା ଆକଳନ")}<UiText text=". Final route and settlement can differ."/></small>
       {offer.isUpcoming&&<p><UiText text="The kitchen is confirming or preparing this order. You can accept once it is ready."/></p>}
+      {jobs.area?.pickupsOpen===false&&<p>{copy("Pickup hours are 6 am to 8:30 pm IST.","पिकअप का समय सुबह 6 से रात 8:30 तक है।","ପିକଅପ୍ ସମୟ ସକାଳ ୬ରୁ ରାତି ୮:୩୦ ପର୍ଯ୍ୟନ୍ତ।")}</p>}
+      {!chime.ready && chime.enabled && <button type="button" className="button button-quiet" onClick={()=>void chime.preview()}><UiText text="Enable delivery sound"/></button>}
       {offerError&&<p role="alert" className="offer-response-error">{offerError}</p>}
       <div className="delivery-offer-actions"><button className="button" type="button" disabled={Boolean(busyId)||Boolean(offer.isUpcoming)||jobs.area?.pickupsOpen===false||!jobs.area?.online} onClick={()=>void claim(offer)}><UiText text={busyId===offer.deliveryId?"Saving…":"Accept delivery"}/></button><button className="button button-quiet offer-decline" type="button" disabled={Boolean(busyId)} onClick={()=>void decline(offer)}><UiText text="Decline"/></button></div>
       <small>{copy("Decline skips this order for you. It does not cancel the customer's order.","अस्वीकार करने पर यह ऑर्डर आपको नहीं दिखेगा। ग्राहक का ऑर्डर रद्द नहीं होगा।","ଅସ୍ୱୀକାର କଲେ ଏହି ଅର୍ଡର ଆପଣଙ୍କୁ ଆଉ ଦେଖାଯିବ ନାହିଁ। ଗ୍ରାହକଙ୍କ ଅର୍ଡର ବାତିଲ ହେବ ନାହିଁ।")}</small>

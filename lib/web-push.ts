@@ -14,8 +14,8 @@ export async function sendPendingPush(userIds: string[], sender: typeof webpush.
   const devices = await prisma.webPushDevice.findMany({ where: { userId: { in: [...new Set(userIds)] }, user: { status: "ACTIVE", email: { not: { endsWith: "@paustik.invalid" } } }, session: { revokedAt: null, expiresAt: { gt: now } } }, include: { session: true, user: { select: { role: true, adminAuthVersion: true } } }, take: 100 });
   await Promise.allSettled(devices.map(async device => {
     if (!validPushEndpoint(device.endpoint) || (device.user.role === "ADMIN" && device.session.adminAuthVersion !== device.user.adminAuthVersion)) return;
-    const pending = () => prisma.$queryRaw<Array<{ id: string; ready: boolean }>>`
-      SELECT n.id, (n.kind = 'DELIVERY' AND n.title = 'Nearby delivery ready for pickup' AND n.created_at > NOW() - INTERVAL '90 seconds') AS ready FROM paustik_marketplace.notifications n
+    const pending = () => prisma.$queryRaw<Array<{ id: string; ready: boolean; upcoming:boolean }>>`
+      SELECT n.id, (n.kind = 'DELIVERY' AND n.title = 'Nearby delivery ready for pickup' AND n.created_at > NOW() - INTERVAL '90 seconds') AS ready, (n.kind = 'DELIVERY' AND n.title = 'New upcoming delivery nearby') AS upcoming FROM paustik_marketplace.notifications n
       JOIN paustik_marketplace.web_push_devices d ON d.id = ${device.id}::uuid
       WHERE n.user_id = d.user_id AND n.created_at > d.last_event_at
       AND n.created_at >= ${new Date(now.getTime() - 86400000)}
@@ -31,7 +31,7 @@ export async function sendPendingPush(userIds: string[], sender: typeof webpush.
     const latest = notifications.at(-1)!;
     const ready = device.user.role === "DELIVERY_AGENT" && notifications.some(n => n.ready);
     try {
-      await sender({ endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth } }, pushPayload(latest.id,ready), { vapidDetails: config, TTL: ready ? 60 : 86400, timeout: 8000, urgency: ready ? "high" : "normal" });
+      await sender({ endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth } }, pushPayload(latest.id,ready,device.user.role === 'DELIVERY_AGENT' && notifications.some(n=>n.upcoming)), { vapidDetails: config, TTL: ready ? 60 : 86400, timeout: 8000, urgency: ready ? "high" : "normal" });
       // Keep PostgreSQL timestamp precision; a JavaScript Date could replay the same microsecond event.
       await prisma.$executeRaw`UPDATE paustik_marketplace.web_push_devices d
         SET last_event_at = n.created_at, last_attempt_at = NULL

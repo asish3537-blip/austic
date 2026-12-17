@@ -70,7 +70,7 @@ export function useDeliveryChime(scope = "meal", active = true) {
   useEffect(() => {
     if (!active) return;
     try { enabledRef.current = localStorage.getItem(preferenceKey) !== "1"; } catch {}
-    const sync = window.setTimeout(() => setEnabled(enabledRef.current), 0);
+    const sync = window.setTimeout(() => {setEnabled(enabledRef.current);if(enabledRef.current)void prepare();}, 0);
     const unlock = (event: Event) => {
       if (event.isTrusted && audio.current?.state !== "running") void prepare();
     };
@@ -98,6 +98,11 @@ export function useDeliveryChime(scope = "meal", active = true) {
     }
   }
 
+  useEffect(()=>{
+    const resume=()=>{if(!document.hidden && enabledRef.current && audio.current?.state!=="running")void prepare();};
+    document.addEventListener("visibilitychange",resume);
+    return ()=>document.removeEventListener("visibilitychange",resume);
+  },[prepare]);
   async function preview(){await prepare();play();}
   return { enabled, ready, unavailable, lastPlayed, toggle, play, silence, preview };
 }
