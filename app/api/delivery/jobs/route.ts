@@ -10,7 +10,7 @@ import { assertBatchCapacity, deliveryStop, DispatchError, lockCourier } from "@
 import { newHandoverNonce } from "@/lib/delivery-handover";
 import {reserveDelivery} from "@/lib/advance-delivery";
 import { loadEstimatePolicy, orderDistance } from "@/lib/partner-income";
-import { estimateShares } from "@/lib/earnings-estimates";
+import { estimateShares,batchPay,routePay } from "@/lib/earnings-estimates";
 import { courierCovers, courierKitchenBounds, courierPin } from "@/lib/courier-area";
 import { scheduleEntityPush } from "@/lib/web-push";
 import { NextResponse } from "next/server";
@@ -20,7 +20,7 @@ import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 
 export const runtime = "nodejs";
-const claimSchema = z.object({ reserveOrderId:z.string().uuid().optional(), deliveryId: z.string().uuid().optional(), deliveryIds: z.array(z.string().uuid()).min(1).max(3).optional() }).refine(x => [x.deliveryId,x.deliveryIds,x.reserveOrderId].filter(Boolean).length===1);
+const claimSchema = z.object({ expectedPaise:z.number().int().positive().optional(), reserveOrderId:z.string().uuid().optional(), deliveryId: z.string().uuid().optional(), deliveryIds: z.array(z.string().uuid()).min(1).max(3).optional() }).refine(x => [x.deliveryId,x.deliveryIds,x.reserveOrderId].filter(Boolean).length===1);
 
 async function approvedAgent(userId: string) {
   return prisma.deliveryAgentProfile.findUnique({ where: { userId }, include: { user: { select: { status: true } } } });
@@ -57,7 +57,7 @@ export async function GET() {
     const mapJob = (delivery: typeof available[number], isAssigned: boolean) => ({
       cashPaise:isCashOrder(delivery.order.policySnapshot)?Number(delivery.order.totalAmount.mul(100)):0,
       service: delivery.order.orderNumber.startsWith("PP-") ? "Homemade product" : delivery.order.subscriptionId ? "Subscription meal" : "One-time meal",
-      estimatedPay: estimateShares(Number(delivery.order.subtotal), Number(delivery.order.deliveryFee), orderDistance(delivery.order.kitchen, delivery.order.address), policy, delivery.estimatedPayout == null ? null : Number(delivery.estimatedPayout)).courier,
+      estimatedPay:routePay(estimateShares(Number(delivery.order.subtotal), Number(delivery.order.deliveryFee), orderDistance(delivery.order.kitchen, delivery.order.address), policy, delivery.estimatedPayout == null ? null : Number(delivery.estimatedPayout)).courier,!isAssigned&&delivery.order.status==="READY_FOR_PICKUP"&&assigned.some(d=>d.status!=="ASSIGNED"),delivery.estimatedPayout==null?null:Number(delivery.estimatedPayout)),
       routeDistanceKm: orderDistance(delivery.order.kitchen, delivery.order.address), alertAt: delivery.updatedAt.toISOString(), isUpcoming: delivery.status==="ASSIGNED"&&(delivery.order.status!=="READY_FOR_PICKUP"||!canFulfil(delivery.order)),
       batchId: delivery.batchId, mealCount: delivery.order.items.reduce((sum, item) => sum + item.quantity, 0),
       deliveryId: delivery.id, orderId: delivery.order.id, orderNumber: delivery.order.orderNumber,
@@ -76,7 +76,7 @@ export async function GET() {
         ? `${delivery.order.address.latitude},${delivery.order.address.longitude}`
         : [delivery.order.address.addressLine1, delivery.order.address.locality, delivery.order.address.city, delivery.order.address.pinCode].join(", "),
     });
-    return NextResponse.json({ asOf:new Date().toISOString(), userScope: user.id, policy, dispatch, zones, route: route.filter(stop=>stop.kind!=="PICKUP"||assigned.some(d=>d.id===stop.id&&["ACCEPTED","GOING_TO_PICKUP"].includes(d.status))), capacity: { arrangedBulk: assigned.some(d => Boolean(d.order.bulkDeliveryRequest)), maxOrders: 3, mealCapacity: agent.mealCapacity, activeOrders: assigned.length, activeMeals: assigned.reduce((sum, d) => sum + d.order.items.reduce((n, item) => n + item.quantity, 0), 0) }, area: { online: agent.isAvailable, city: agent.serviceCity || "", radiusKm: agent.serviceRadiusMeters/1000, pin: courierPin(agent), pickupsOpen: true }, available: available.filter(d=>courierCovers(agent,d.order.kitchen)).slice(0,20).map((delivery) => mapJob(delivery, false)), planned:planned.map(d=>({...mapJob(d,false),deliveryStatus:"PLANNED"})), assigned: assigned.map((delivery) => mapJob(delivery, true)), upcoming: upcoming.filter(o=>courierCovers(agent,o.kitchen)).slice(0,20).map(o=>({ deliveryId:"upcoming:"+o.id,orderId:o.id,orderNumber:o.orderNumber,service:o.orderNumber.startsWith("PP-")?"Homemade product":o.subscriptionId?"Subscription meal":"One-time meal",deliveryStatus:"UPCOMING",orderStatus:o.status,trackingReference:null,pickup:o.kitchen.name+" · "+o.kitchen.locality,dropoff:o.address.locality+", "+o.address.city,items:o.items.map(i=>i.quantity+" × "+i.mealName),scheduledFor:o.scheduledFor.toISOString(),pickupPinned:o.kitchen.latitude!==null,dropoffPinned:o.address.latitude!==null,isSharingLocation:false,pickupNavigation:null,dropoffNavigation:null,estimatedPay:estimateShares(Number(o.subtotal),Number(o.deliveryFee),orderDistance(o.kitchen,o.address),policy).courier,routeDistanceKm:orderDistance(o.kitchen,o.address),alertAt:o.orderedAt.toISOString(),isUpcoming:true})) }, { headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({ asOf:new Date().toISOString(), userScope: user.id, policy, dispatch, zones, route: route.filter(stop=>stop.kind!=="PICKUP"||assigned.some(d=>d.id===stop.id&&["ACCEPTED","GOING_TO_PICKUP"].includes(d.status))), capacity: { arrangedBulk: assigned.some(d => Boolean(d.order.bulkDeliveryRequest)), maxOrders: 3, mealCapacity: agent.mealCapacity, activeOrders: assigned.length, activeMeals: assigned.reduce((sum, d) => sum + d.order.items.reduce((n, item) => n + item.quantity, 0), 0) }, area: { online: agent.isAvailable, city: agent.serviceCity || "", radiusKm: agent.serviceRadiusMeters/1000, pin: courierPin(agent), pickupsOpen: true }, available: available.filter(d=>courierCovers(agent,d.order.kitchen)).slice(0,20).map((delivery) => mapJob(delivery, false)), planned:planned.map(d=>({...mapJob(d,false),deliveryStatus:"PLANNED"})), assigned: assigned.map((delivery) => mapJob(delivery, true)), upcoming: upcoming.filter(o=>courierCovers(agent,o.kitchen)).slice(0,20).map(o=>({ deliveryId:"upcoming:"+o.id,orderId:o.id,orderNumber:o.orderNumber,service:o.orderNumber.startsWith("PP-")?"Homemade product":o.subscriptionId?"Subscription meal":"One-time meal",deliveryStatus:"UPCOMING",orderStatus:o.status,trackingReference:null,pickup:o.kitchen.name+" · "+o.kitchen.locality,dropoff:o.address.locality+", "+o.address.city,items:o.items.map(i=>i.quantity+" × "+i.mealName),scheduledFor:o.scheduledFor.toISOString(),pickupPinned:o.kitchen.latitude!==null,dropoffPinned:o.address.latitude!==null,isSharingLocation:false,pickupNavigation:null,dropoffNavigation:null,estimatedPay:routePay(estimateShares(Number(o.subtotal),Number(o.deliveryFee),orderDistance(o.kitchen,o.address),policy).courier,false),routeDistanceKm:orderDistance(o.kitchen,o.address),alertAt:o.orderedAt.toISOString(),isUpcoming:true})) }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     console.error("Paustik delivery jobs could not load.", error instanceof Error ? error.name : "unknown error");
     return serviceUnavailable();
@@ -113,12 +113,15 @@ export async function POST(request: Request) {
       if(await tx.courierOfferDecline.count({where:{agentId:agent.id,orderId:{in:candidates.map(d=>d.orderId)}}}))throw new DispatchError("You declined this offer. It remains available to other couriers.");
       if (candidates.some(d => !canFulfil(d.order) || !canAcceptReadyDelivery({agentId:d.agentId,status:d.status,orderStatus:d.order.status,bulk:Boolean(d.order.bulkDeliveryRequest),orderNumber:d.order.orderNumber,inArea:courierCovers(agent,d.order.kitchen)},agent.id))) throw new DispatchError("One job changed or needs a separately arranged bulk delivery. Refresh your offers.");
       const active = await assertBatchCapacity(tx, agent.id, candidates, agent.mealCapacity, dispatch);
+      const payById=batchPay(candidates.map(d=>({id:d.id,solo:estimateShares(Number(d.order.subtotal),Number(d.order.deliveryFee),orderDistance(d.order.kitchen,d.order.address),policy).courier,locked:d.estimatedPayout==null?null:Number(d.estimatedPayout)})),active.length);
+      const quoted=[...payById.values()].reduce((sum,n)=>sum+Math.round(n*100),0);
+      if(parsed.data.expectedPaise!==quoted)throw new DispatchError("Your route or earnings changed. Refresh and review the amount before accepting.");
       const batchId = active[0]?.batchId ?? randomUUID();
       await tx.delivery.updateMany({ where: { id: { in: active.map(d => d.id) } }, data: { batchId } });
       for (const candidate of candidates) {
         const km = orderDistance(candidate.order.kitchen, candidate.order.address);
-        const pay = estimateShares(Number(candidate.order.subtotal), Number(candidate.order.deliveryFee), km, policy,candidate.estimatedPayout==null?null:Number(candidate.estimatedPayout)).courier;
-        const claimed = await tx.delivery.updateMany({ where: { id: candidate.id, OR:[{agentId:null},{agentId:agent.id}], status: "ASSIGNED", order: { status: "READY_FOR_PICKUP", ...fulfilmentFilter } }, data: { batchId, handoverNonce: newHandoverNonce(), estimatedPayout: pay, estimatedDistanceKm: km, estimationRule: { ...policy, method: "STRAIGHT_LINE_ESTIMATE" }, agentId: agent.id, status: "ACCEPTED", acceptedAt: new Date(), assignedAt: new Date() } });
+        const pay = payById.get(candidate.id)!;
+        const claimed = await tx.delivery.updateMany({ where: { id: candidate.id, OR:[{agentId:null},{agentId:agent.id}], status: "ASSIGNED", order: { status: "READY_FOR_PICKUP", ...fulfilmentFilter } }, data: { batchId, handoverNonce: newHandoverNonce(), estimatedPayout: pay, estimatedDistanceKm: km, estimationRule: { ...policy, method: "ROUTE_MIN29_EXTRA10" }, agentId: agent.id, status: "ACCEPTED", acceptedAt: new Date(), assignedAt: new Date() } });
         if (claimed.count !== 1) throw new DispatchError("Another courier accepted one of these orders. No part of this batch was assigned.");
         await tx.order.update({ where: { id: candidate.orderId }, data: { status: "DELIVERY_ASSIGNED" } });
         await tx.orderEvent.create({ data: { orderId: candidate.orderId, actorUserId: user.id, status: "DELIVERY_ASSIGNED", detail: "Courier accepted this order in a local collection batch." } });

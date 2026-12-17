@@ -7,3 +7,13 @@ export function estimateShares(food: number, deliveryCharge: number, km: number 
   return { mother: motherPaise / 100, courier: courierPaise / 100, retained: (moneyPaise(food) + moneyPaise(deliveryCharge) - motherPaise - courierPaise) / 100, distanceKnown: km !== null };
 }
 export const incomeMoney = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(value);
+
+export function routePay(soloFare:number,additional:boolean,locked?:number|null){
+ if(locked!=null)return locked;
+ return additional ? 10 : Math.max(29,soloFare);
+}
+export function batchPay(rows:{id:string;solo:number;locked:number|null}[],active:number){
+ const sorted=[...rows].sort((a,b)=>b.solo-a.solo||a.id.localeCompare(b.id));
+ const hasBase=active>0||rows.some(r=>r.locked!=null);
+ return new Map(sorted.map((r,i)=>[r.id,routePay(r.solo,hasBase||i>0,r.locked)]));
+}

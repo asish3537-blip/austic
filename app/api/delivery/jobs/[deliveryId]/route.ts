@@ -78,6 +78,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ deliv
         await tx.order.update({ where: { id: delivery.orderId }, data: { status: x.status } });
         await tx.orderEvent.create({ data: { orderId: delivery.orderId, actorUserId: user.id, status: x.status, detail: detail + (x.status === "DELIVERED" && indiaMinutes(now) >= 1260 ? " Late handover after 21:00 IST." : "") } });
         await tx.notification.create({ data: { userId: delivery.order.customerId, title: x.cashPaise ? "Delivered · Cash received" : x.status === "DELIVERED" ? "Your order has arrived" : "Delivery update", body: delivery.order.orderNumber + " · " + x.status.toLowerCase().replaceAll("_", " "), kind: "DELIVERY", entityId: delivery.orderId } });
+        if(x.status==="DELIVERED" && delivery.estimatedPayout?.gt(0) && !delivery.order.orderNumber.startsWith("TEST-") &&
+          (delivery.order.paymentStatus==="CAPTURED" || x.cashPaise) &&
+          delivery.estimationRule && typeof delivery.estimationRule==="object" && "method" in delivery.estimationRule && delivery.estimationRule.method==="ROUTE_MIN29_EXTRA10"){
+          await tx.earning.create({data:{orderId:delivery.orderId,userId:user.id,agentId:agent.id,beneficiaryRole:"DELIVERY_AGENT",grossAmount:delivery.estimatedPayout,netAmount:delivery.estimatedPayout,status:"PENDING"}});
+        }
         if (x.status === "DELIVERED") await tx.deliveryAgentProfile.update({ where: { id: agent.id }, data: { completedDeliveries: { increment: 1 } } });
         if (x.status === "DELIVERED") await tx.bulkDeliveryRequest.updateMany({ where: { orderId: delivery.orderId, status: "DISPATCHED" }, data: { status: "DELIVERED", version: { increment: 1 } } });
       }

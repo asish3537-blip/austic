@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { rejectCrossOrigin, serviceUnavailable } from "@/lib/http";
 import { loadDispatchPolicy } from "@/lib/dispatch-policy";
 import { loadEstimatePolicy, orderDistance } from "@/lib/partner-income";
-import { estimateShares } from "@/lib/earnings-estimates";
+import { estimateShares,batchPay } from "@/lib/earnings-estimates";
 import { courierCovers } from "@/lib/courier-offers";
 import { batchRoute } from "@/lib/dispatch-rules";
 import { assertBatchCapacity, deliveryStop, DispatchError, lockCourier } from "@/lib/delivery-batches";
@@ -29,7 +29,8 @@ export async function POST(request: Request) {
       if(await tx.courierOfferDecline.count({where:{agentId:agent.id,orderId:{in:candidates.map(d=>d.orderId)}}}))throw new DispatchError("You declined one of these offers. Refresh your jobs.");
       const active = await assertBatchCapacity(tx, agent.id, candidates, agent.mealCapacity, policy);
       const all = [...active, ...candidates];
-      return { deliveryIds: parsed.data.deliveryIds, meals: all.reduce((sum, delivery) => sum + delivery.order.items.reduce((n, item) => n + item.quantity, 0), 0), estimate: candidates.reduce((sum, delivery) => sum + estimateShares(Number(delivery.order.subtotal), Number(delivery.order.deliveryFee), orderDistance(delivery.order.kitchen, delivery.order.address), estimates).courier, 0), route: batchRoute(all.map(delivery => deliveryStop(delivery.id, delivery.order))).map(stop => { const delivery = all.find(delivery => delivery.id === stop.id)!; return { kind: stop.kind, orderNumber: delivery.order.orderNumber, area: stop.kind === "PICKUP" ? delivery.order.kitchen.name + " · " + delivery.order.kitchen.locality : delivery.order.address.locality }; }) };
+      const pay=batchPay(candidates.map(d=>({id:d.id,solo:estimateShares(Number(d.order.subtotal),Number(d.order.deliveryFee),orderDistance(d.order.kitchen,d.order.address),estimates).courier,locked:d.estimatedPayout==null?null:Number(d.estimatedPayout)})),active.length);
+      return { deliveryIds: parsed.data.deliveryIds, meals: all.reduce((sum, delivery) => sum + delivery.order.items.reduce((n, item) => n + item.quantity, 0), 0), estimate: [...pay.values()].reduce((sum,n)=>sum+n,0), route: batchRoute(all.map(delivery => deliveryStop(delivery.id, delivery.order))).map(stop => { const delivery = all.find(delivery => delivery.id === stop.id)!; return { kind: stop.kind, orderNumber: delivery.order.orderNumber, area: stop.kind === "PICKUP" ? delivery.order.kitchen.name + " · " + delivery.order.kitchen.locality : delivery.order.address.locality }; }) };
     });
     return NextResponse.json(result);
   } catch (error) {
