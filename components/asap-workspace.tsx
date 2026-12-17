@@ -87,7 +87,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
     return () => {clearTimeout(first);clearInterval(timer);};
   }, [refresh,rider]);
   const [offerId, offerVersion, offerDeadline] = [data.available?.[0]?.id, data.available?.[0]?.version, data.available?.[0]?.offerEndsAt];
-  useOfferRing(sound, rider && !busy && !error && offerId ? offerId+":"+offerVersion : undefined, offerDeadline);
+  useOfferRing(sound, rider && !busy && !error && offerId ? offerId+":"+offerVersion : undefined, offerDeadline,"asap");
 
   async function save(body: Record<string,unknown>, image?:FormDataEntryValue|null) {
     setBusy(true);setError("");

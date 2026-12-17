@@ -3,6 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { UiText } from "@/components/ui-language";
 
+export const incoming = {
+  meal:"Incoming Paustik delivery",
+  asap:"Incoming ASAP delivery",
+  product:"Incoming home product delivery"
+};
 let nextRingAt = 0;
 export function useDeliveryChime(scope = "meal", active = true) {
   const preferenceKey = "paustik-delivery-sound-off:" + scope;
@@ -19,8 +24,13 @@ export function useDeliveryChime(scope = "meal", active = true) {
     if (context && context.state !== "closed") void context.close().catch(() => {});
   }, []);
 
+  const speaking = useRef<SpeechSynthesisUtterance|null>(null);
   const notes = useRef(new Set<OscillatorNode>());
   const silence = useCallback(() => {
+    if(speaking.current){
+      speaking.current=null;
+      window.speechSynthesis?.cancel();
+    }
     for (const note of notes.current) { try {note.stop();} catch {} }
     notes.current.clear();
   }, []);
@@ -53,6 +63,22 @@ export function useDeliveryChime(scope = "meal", active = true) {
     });
   }, []);
 
+  const announce=useCallback((kind?:keyof typeof incoming)=>{
+    if(!enabledRef.current || document.hidden)return;
+    if(!kind || !window.speechSynthesis || !window.SpeechSynthesisUtterance){play();return;}
+    const engine=window.speechSynthesis;
+    if(engine.speaking||engine.pending)return;
+    try{
+      const line=new SpeechSynthesisUtterance(incoming[kind]);
+      line.lang="en-IN";
+      line.volume=1;
+      line.rate=.94;
+      speaking.current=line;
+      line.onend=()=>{if(speaking.current===line){speaking.current=null;setLastPlayed(Date.now());}};
+      line.onerror=()=>{if(speaking.current===line){speaking.current=null;play();}};
+      engine.speak(line);
+    }catch{speaking.current=null;play();}
+  },[play]);
   const prepare = useCallback(async () => {
     if (!active || !enabledRef.current) return;
     try {
@@ -103,23 +129,23 @@ export function useDeliveryChime(scope = "meal", active = true) {
     document.addEventListener("visibilitychange",resume);
     return ()=>document.removeEventListener("visibilitychange",resume);
   },[prepare]);
-  async function preview(){await prepare();play();}
-  return { enabled, ready, unavailable, lastPlayed, toggle, play, silence, preview };
+  async function preview(kind?:keyof typeof incoming){await prepare();announce(kind??(scope==="asap"?"asap":scope==="meal"?"meal":undefined));}
+  return { enabled, ready, unavailable, lastPlayed, toggle, play, announce, silence, preview };
 }
 
-export function useOfferRing(chime:ReturnType<typeof useDeliveryChime>, key:string|undefined, deadline?:string) {
-  const {enabled,ready,play,silence}=chime;
+export function useOfferRing(chime:ReturnType<typeof useDeliveryChime>, key:string|undefined, deadline?:string,kind?:keyof typeof incoming) {
+  const {enabled,ready,announce,silence}=chime;
   useEffect(()=>{
     if(!key||!enabled||!ready)return;
     const end=deadline?Date.parse(deadline):Infinity;
     if(!(end>Date.now()))return;
-    const ring=()=>{if(!document.hidden&&Date.now()<end)play();else silence();};
+    const ring=()=>{if(!document.hidden&&Date.now()<end)announce(kind);else silence();};
     ring();
     const timer=window.setInterval(ring,3600);
     const expiry=Number.isFinite(end)?window.setTimeout(()=>{window.clearInterval(timer);silence();},Math.min(end-Date.now(),2147483647)):undefined;
     document.addEventListener("visibilitychange",ring);
     return ()=>{window.clearTimeout(expiry);window.clearInterval(timer);document.removeEventListener("visibilitychange",ring);silence();};
-  },[key,enabled,ready,play,silence,deadline]);
+  },[key,enabled,ready,announce,silence,deadline,kind]);
 }
 
 export function DeliveryChimeControl({ chime }: { chime: ReturnType<typeof useDeliveryChime> }) {

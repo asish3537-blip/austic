@@ -10,7 +10,7 @@ export function nextOffer<T extends Job>(offers:T[],current:T|null,requested:T|u
 }
 
 export function dueSoon<T extends Job>(jobs:T[],now:number){
- return jobs.filter(j=>["ACCEPTED","GOING_TO_PICKUP","PICKED_UP","OUT_FOR_DELIVERY"].includes(j.deliveryStatus)
-    && Date.parse(j.scheduledFor)<=now+15*60000)
+ return jobs.filter(j=>["PLANNED","ACCEPTED","GOING_TO_PICKUP","PICKED_UP","OUT_FOR_DELIVERY"].includes(j.deliveryStatus)
+    && Date.parse(j.scheduledFor)<=now+30*60000)
   .sort((a,b)=>Date.parse(a.scheduledFor)-Date.parse(b.scheduledFor));
 }

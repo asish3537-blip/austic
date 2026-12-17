@@ -22,10 +22,10 @@ export async function POST(request:Request) {
       const key={agentId:agent.id,orderId:parsed.data.orderId};
       if(await tx.courierOfferDecline.findUnique({where:{agentId_orderId:key}}))return;
       const order=await tx.order.findUnique({where:{id:parsed.data.orderId},include:{kitchen:true,delivery:true,bulkDeliveryRequest:{select:{id:true}}}});
-      if(!order||order.orderNumber.startsWith("TEST-LIFE-")||!canDeclineDeliveryOffer({orderStatus:order.status,deliveryStatus:order.delivery?.status??null,agentId:order.delivery?.agentId??null,bulk:Boolean(order.bulkDeliveryRequest),offeredHere:order.delivery?.agentId===agent.id||courierCovers(agent,order.kitchen)},agent.id))throw new DispatchError("This offer is no longer available. Accepted deliveries cannot be declined here.");
+      if(!order||order.delivery?.acceptedAt||order.orderNumber.startsWith("TEST-LIFE-")||!canDeclineDeliveryOffer({orderStatus:order.status,deliveryStatus:order.delivery?.status??null,agentId:order.delivery?.agentId??null,bulk:Boolean(order.bulkDeliveryRequest),offeredHere:order.delivery?.agentId===agent.id||courierCovers(agent,order.kitchen)},agent.id))throw new DispatchError("This offer is no longer available. Accepted deliveries cannot be declined here.");
       if(order.delivery){
         // Also locks an unassigned row, so simultaneous accept/decline cannot leave it accepted by this courier.
-        const released=await tx.delivery.updateMany({where:{id:order.delivery.id,status:"ASSIGNED",OR:[{agentId:null},{agentId:agent.id}],order:{status:{in:["ORDER_PLACED","CONFIRMED","PREPARING","READY_FOR_PICKUP"]}}},data:{agentId:null,assignedAt:null,batchId:null,handoverNonce:null}});
+        const released=await tx.delivery.updateMany({where:{id:order.delivery.id,status:"ASSIGNED",acceptedAt:null,OR:[{agentId:null},{agentId:agent.id}],order:{status:{in:["ORDER_PLACED","CONFIRMED","PREPARING","READY_FOR_PICKUP"]}}},data:{agentId:null,assignedAt:null,batchId:null,handoverNonce:null}});
         if(released.count!==1)throw new DispatchError("The delivery changed. Refresh your offers.");
       }
       await tx.courierOfferDecline.create({data:key});

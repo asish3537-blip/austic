@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { rejectCrossOrigin, serviceUnavailable } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
-import { canStartLocalDelivery, indiaMinutes } from "@/lib/service-windows";
+import { indiaMinutes } from "@/lib/service-windows";
 import { distanceMeters, lockWallet } from "@/lib/marketplace-rules";
 import { loadDispatchPolicy } from "@/lib/dispatch-policy";
 import { lockCourier } from "@/lib/delivery-batches";
@@ -39,7 +39,6 @@ export async function PATCH(request: Request, context: { params: Promise<{ deliv
       if (delivery.status === x.status) return { updated: true, status: x.status, orderId: delivery.orderId };
       if (nextStatus[delivery.status] !== x.status || ["CANCELLED", "FAILED"].includes(delivery.order.status)) return { error: "Refresh and complete the current delivery step first.", code: 409 };
       const now = new Date();
-      if (x.status !== "DELIVERED" && !canStartLocalDelivery(now)) return { error: "New pickups and departures close at 20:30 IST. Contact operations.", code: 409 };
       if (x.status === "OUT_FOR_DELIVERY" && delivery.batchId) {
         const pending = await tx.delivery.count({ where: { batchId: delivery.batchId, agentId: agent.id, status: { in: ["ACCEPTED", "GOING_TO_PICKUP"] } } });
         if (pending) return { error: "Collect every order in your batch before starting the delivery route.", code: 409 };

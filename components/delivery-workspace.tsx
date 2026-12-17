@@ -18,7 +18,7 @@ type DeliveryJob = {
   pickupPinned: boolean; dropoffPinned: boolean; isSharingLocation: boolean;
   pickupNavigation: string | null; dropoffNavigation: string | null;
 };
-type Jobs = { available: DeliveryJob[]; assigned: DeliveryJob[]; upcoming:DeliveryJob[];userScope?:string;area?:{online:boolean;city:string;radiusKm:number;pin?:{latitude:number;longitude:number}|null;pickupsOpen?:boolean};zones?:{id:string;name:string;locality:string;city:string}[];policy?:EstimatePolicy;dispatch?:{handoverRadiusMeters:number;allowGpsHandover:boolean};capacity?:{arrangedBulk?:boolean;maxOrders:number;mealCapacity:number;activeOrders:number;activeMeals:number};route?:{id:string;kind:string}[] };
+type Jobs = { planned?:DeliveryJob[]; available: DeliveryJob[]; assigned: DeliveryJob[]; upcoming:DeliveryJob[];userScope?:string;area?:{online:boolean;city:string;radiusKm:number;pin?:{latitude:number;longitude:number}|null;pickupsOpen?:boolean};zones?:{id:string;name:string;locality:string;city:string}[];policy?:EstimatePolicy;dispatch?:{handoverRadiusMeters:number;allowGpsHandover:boolean};capacity?:{arrangedBulk?:boolean;maxOrders:number;mealCapacity:number;activeOrders:number;activeMeals:number};route?:{id:string;kind:string}[] };
 const nextAction: Record<string, { status: string; label: string }> = {
   ACCEPTED: { status: "GOING_TO_PICKUP", label: "Head to pickup" },
   GOING_TO_PICKUP: { status: "PICKED_UP", label: "Confirm pickup" },
@@ -57,17 +57,17 @@ export function DeliveryWorkspace() {
   // Follow actionable offers even if the rider closes the details dialog.
   const pending = [...jobs.available, ...jobs.assigned.filter(job => job.deliveryStatus === "ASSIGNED")]
     .find(job => job.orderStatus === "READY_FOR_PICKUP" && !job.isUpcoming);
-  useOfferRing(chime, jobs.area?.online && jobs.area.pickupsOpen !== false && !busyId
-    ? pending?.deliveryId : undefined);
+  const incoming=pending??offer;
+  useOfferRing(chime,jobs.area?.online && !busyId && incoming ? incoming.deliveryId : undefined,undefined,
+    incoming?.service==="Homemade product"?"product":"meal");
   useEffect(()=>{
     const timer=window.setTimeout(()=>setOfferError(""),0);
     return ()=>window.clearTimeout(timer);
   },[offer?.deliveryId]);
   const [lastCheck,setLastCheck]=useState(0);
-  const reminders=dueSoon(jobs.assigned,lastCheck);
-  const reminder=reminders[0];
-  useUpcomingChime(chime, !pending && reminder ? "remind:"+reminder.orderId+":"+reminder.scheduledFor :
-    jobs.area?.online && !pending && offer?.isUpcoming ? offer.orderId : undefined);
+  const reminders=dueSoon([...(jobs.planned??[]),...jobs.assigned],lastCheck);
+  const reminder=reminders.map(j=>j.orderId+j.scheduledFor).join('|');
+  useUpcomingChime(chime, !incoming && reminder ? "remind:"+reminder : undefined);
   const lastAppliedRefresh = useRef(0);
   const refreshSequence = useRef(0);
 
@@ -148,13 +148,13 @@ export function DeliveryWorkspace() {
     setOfferError("");
     try {
       const response = await fetch("/api/delivery/jobs", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ids ? { deliveryIds: ids } : { deliveryId: job.deliveryId }),
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(job.deliveryStatus==="UPCOMING" ? {reserveOrderId:job.orderId} : ids ? { deliveryIds: ids } : { deliveryId: job.deliveryId }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not accept this delivery.");
       setOffer(null);setSelectedJobs([]);window.dispatchEvent(new Event("paustik-income-updated"));
       await refresh();
-      setMessage(greet("ACCEPTED") + (ids?.length ? " "+copy("Collect each order before starting the route.","रूट शुरू करने से पहले हर ऑर्डर लें।","ଯାତ୍ରା ପୂର୍ବରୁ ପ୍ରତ୍ୟେକ ଅର୍ଡର ନିଅନ୍ତୁ।") : ""));
+      setMessage((data.planned ? greet("ACCEPTED")+" "+time(job.scheduledFor) : job.deliveryStatus==="PLANNED"?copy("Pickup started","पिकअप शुरू","ପିକଅପ୍ ଆରମ୍ଭ"):greet("ACCEPTED")) + (ids?.length ? " "+copy("Collect each order before starting the route.","रूट शुरू करने से पहले हर ऑर्डर लें।","ଯାତ୍ରା ପୂର୍ବରୁ ପ୍ରତ୍ୟେକ ଅର୍ଡର ନିଅନ୍ତୁ।") : ""));
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not accept this delivery.");
       setOfferError(error instanceof Error ? error.message : "Could not accept this delivery.");
@@ -290,6 +290,15 @@ export function DeliveryWorkspace() {
   return <div className="delivery-workspace">{message && <p className="workspace-message" role="status"><UiText text={message}/></p>}
     <section className="courier-status-bar"><div><span className="courier-online-dot" data-online={jobs.area?.online?"true":"false"}/><strong><UiText text={areaBusy?"Updating…":jobs.area?.online?"Online for nearby offers":"Offline for new offers"}/></strong><small>{jobs.area?.pin?<>{jobs.area.city} · {jobs.area.radiusKm} <UiText text="km radius."/></>:copy("Save a pickup area in Settings.","सेटिंग्स में पिकअप क्षेत्र सहेजें।","ସେଟିଂସ୍‌ରେ ପିକ୍‌ଅପ୍ ଅଞ୍ଚଳ ସେଭ୍ କରନ୍ତୁ।")}</small></div><div className="courier-status-actions">{jobs.area?.online?<button type="button" className="button button-small" disabled={areaBusy} onClick={()=>void availability(false)}><UiText text="Go offline"/></button>:jobs.area?.pin?<button type="button" className="button button-small" disabled={areaBusy} onClick={()=>void availability(true)}>{copy("Go online","ऑनलाइन जाएँ","ଅନ୍‌ଲାଇନ୍ ହୁଅନ୍ତୁ")}</button>:null}<Link href="/account/settings#delivery-preferences"><UiText text="Settings"/> →</Link></div>{areaMessage&&<p role="status"><UiText text={areaMessage}/></p>}</section>
     <DeliveryChimeControl chime={chime}/>
+    {!!jobs.planned?.length&&<section className="dashboard-card">
+      <h2>{copy("My planned deliveries","मेरी तय डिलीवरी","ମୋ ଯୋଜିତ ଡେଲିଭରି")} · {jobs.planned.length}</h2>
+      <div className="workspace-record-list">{jobs.planned.map(job=><article key={job.deliveryId}>
+       <strong>{job.pickup} → {job.dropoff}</strong>
+       <p>{copy("Deliver by","डिलीवरी समय","ଡେଲିଭରି ସମୟ")} · {time(job.scheduledFor)}</p>
+       <small>🔔 {time(new Date(Date.parse(job.scheduledFor)-1800000).toISOString())} · {incomeMoney(job.estimatedPay)}</small>
+       {job.orderStatus==="READY_FOR_PICKUP"?<button className="button" disabled={!!busyId||!jobs.area?.online} onClick={()=>void claim(job)}>{copy("Start pickup","पिकअप शुरू करें","ପିକଅପ୍ ଆରମ୍ଭ କରନ୍ତୁ")}</button>:<p>{copy("Waiting for the kitchen to mark it ready","रसोई में तैयार होने की प्रतीक्षा है","ରୋଷେଇଘର ପ୍ରସ୍ତୁତ କରିବାକୁ ଅପେକ୍ଷା")}</p>}
+      </article>)}</div>
+    </section>}
     {reminders.map(j=><p key={j.deliveryId} role="status" className="workspace-message">🔔 {copy("Delivery reminder","डिलीवरी अनुस्मारक","ଡେଲିଭରି ସ୍ମାରକ")} · {j.dropoff} · {time(j.scheduledFor)}</p>)}
     <label className="delivery-gps-preference"><input type="checkbox" checked={autoResume} onChange={event => toggleAutoResume(event.target.checked)}/><UiText text="Resume previously allowed GPS sharing for active deliveries"/></label>
     <PartnerIncomePanel role="DELIVERY_AGENT" compact/><section className="delivery-jobs-grid" id="delivery-jobs">
@@ -308,7 +317,7 @@ export function DeliveryWorkspace() {
             {job.deliveryStatus !== "ASSIGNED" && <OrderCalls key={"calls-"+job.orderId+job.deliveryStatus} orderId={job.orderId} status={job.orderStatus}/>} <p>{job.items.join(", ")}</p><strong className="courier-job-pay">{incomeMoney(job.estimatedPay)} <UiText text="accepted estimate"/></strong><small><UiText text="Pickup:"/>{job.pickup} <UiText text="· Drop-off:"/>{job.dropoff}</small>
             <div className="delivery-pin-status"><span><UiText text={job.pickupPinned ? "Pickup geofence ready" : "Pickup pin missing"}/></span><span><UiText text={job.dropoffPinned ? "Drop-off geofence ready" : "Drop-off pin missing"}/></span></div>
             <div className="delivery-location-actions">
-              {job.deliveryStatus==="ASSIGNED"&&(job.orderStatus==="READY_FOR_PICKUP"?<button type="button" className="button" disabled={Boolean(busyId)||jobs.area?.pickupsOpen===false||!jobs.area?.online} onClick={()=>void claim(job)}><UiText text="Accept delivery"/></button>:<p><UiText text="The kitchen is confirming or preparing this order. You can accept once it is ready."/></p>)}{job.deliveryStatus==="ASSIGNED"&&<button type="button" className="button button-quiet offer-decline" disabled={Boolean(busyId)} onClick={()=>void decline(job)}><UiText text="Decline"/></button>}{job.deliveryStatus === "ACCEPTED" && <button type="button" className="button button-quiet" onClick={() => advance(job)} disabled={busyId === job.deliveryId}><UiText text={busyId === job.deliveryId ? "Saving…" : "Head to pickup"}/></button>}
+              {job.deliveryStatus==="ASSIGNED"&&(job.orderStatus==="READY_FOR_PICKUP"?<button type="button" className="button" disabled={Boolean(busyId)||jobs.area?.pickupsOpen===false||!jobs.area?.online} onClick={()=>void claim(job)}><UiText text="Accept delivery"/></button>:<p>{copy("Accept now and collect when the kitchen is ready.","अभी स्वीकार करें और तैयार होने पर लें।","ଏବେ ଗ୍ରହଣ କରନ୍ତୁ ଓ ପ୍ରସ୍ତୁତ ହେଲେ ନିଅନ୍ତୁ।")}</p>)}{job.deliveryStatus==="ASSIGNED"&&<button type="button" className="button button-quiet offer-decline" disabled={Boolean(busyId)} onClick={()=>void decline(job)}><UiText text="Decline"/></button>}{job.deliveryStatus === "ACCEPTED" && <button type="button" className="button button-quiet" onClick={() => advance(job)} disabled={busyId === job.deliveryId}><UiText text={busyId === job.deliveryId ? "Saving…" : "Head to pickup"}/></button>}
             {next && ["GOING_TO_PICKUP","OUT_FOR_DELIVERY"].includes(job.deliveryStatus) ? <div className="courier-handover"><label><UiText text={job.deliveryStatus==="GOING_TO_PICKUP"?"Kitchen pickup code":"Customer delivery code"}/><input aria-label={job.orderNumber+" handover code"} inputMode="numeric" maxLength={6} value={handoverCodes[job.deliveryId]||""} onChange={e=>setHandoverCodes(current=>({...current,[job.deliveryId]:e.target.value.replace(/\D/g,"")}))}/></label><button type="button" className="button" disabled={busyId===job.deliveryId||!/^\d{6}$/.test(handoverCodes[job.deliveryId]||"")} onClick={()=>void advance(job,"OTP")}><UiText text="Verify code &"/> <UiText text={job.deliveryStatus==="GOING_TO_PICKUP"?"collect":"complete"}/></button>{(job.deliveryStatus==="GOING_TO_PICKUP"||jobs.dispatch?.allowGpsHandover)&&<button type="button" className="button button-quiet" disabled={busyId===job.deliveryId} onClick={()=>void advance(job,"GPS")}><UiText text="Confirm using nearby GPS"/></button>}</div> : next && job.deliveryStatus !== "ACCEPTED" && <button type="button" className="button button-small" onClick={() => advance(job)} disabled={busyId === job.deliveryId}><UiText text={busyId === job.deliveryId ? "Saving…" : next.label}/></button>}
             {job.pickupNavigation && <a className="button button-quiet" href={`https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", destination: job.pickupNavigation, dir_action: "navigate" })}`} target="_blank" rel="noopener noreferrer"><UiText text="Google Maps · Kitchen ↗"/></a>}
               {job.dropoffNavigation && <a className="button button-quiet" href={`https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", destination: job.dropoffNavigation, dir_action: "navigate" })}`} target="_blank" rel="noopener noreferrer"><UiText text="Google Maps · Customer ↗"/></a>}
@@ -332,11 +341,11 @@ export function DeliveryWorkspace() {
             <button className="button button-quiet" type="button" onClick={()=>{setOfferError("");setOffer(job);}}><UiText text="View details"/></button>
             <button className="button button-small" type="button" onClick={() => claim(job)} disabled={busyId === job.deliveryId}><UiText text={busyId === job.deliveryId ? "Accepting…" : "Accept delivery"}/></button><button className="button button-quiet offer-decline" type="button" disabled={Boolean(busyId)} onClick={()=>void decline(job)}><UiText text="Decline"/></button>
           </div>
-        </article>)}</div> : <div className="customer-empty-state"><strong><UiText text="No ready jobs nearby"/></strong><span><UiText text={!jobs.area?.online?"Go online with your location to receive offers.":jobs.area?.pickupsOpen===false?"New pickups are available from 06:00 to 20:30 IST. Your assigned deliveries remain below.":"No unassigned orders are ready within your saved area. Preparing orders appear under Upcoming; kitchen readiness is required before accepting."}/></span></div>}
+        </article>)}</div> : <div className="customer-empty-state"><strong><UiText text="No ready jobs nearby"/></strong><span><UiText text={!jobs.area?.online?"Go online with your location to receive offers.":"No unassigned orders are ready within your saved area."}/></span></div>}
       </article>
     </section>
 
-    <section className="dashboard-card courier-scheduled-panel"><div className="workspace-section-heading"><h2><UiText text="Scheduled & preparing deliveries"/></h2><span className="customer-count">{jobs.upcoming.length}</span></div>{jobs.upcoming.length>0&&<p><UiText text="Booked orders appear here before the kitchen marks them ready. Accept delivery becomes available when ready."/></p>}{!jobs.upcoming.length&&<p className="courier-scheduled-empty"><UiText text="No scheduled deliveries yet. Published menus become jobs only after a customer books."/></p>}<div className="workspace-record-list">{jobs.upcoming.map(job=><article key={job.orderId}><div className="workspace-record-head"><strong>{job.pickup}</strong><b className="courier-job-pay">{incomeMoney(job.estimatedPay)} <UiText text="estimate"/></b></div><small>{new Date(job.scheduledFor).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} <UiText text="IST ·"/>{job.orderStatus.toLowerCase().replaceAll("_"," ")}</small><button className="plain-button" onClick={()=>{setOfferError("");setOffer(job);}}><UiText text="View upcoming offer"/></button></article>)}</div></section>
+    <section className="dashboard-card courier-scheduled-panel"><div className="workspace-section-heading"><h2><UiText text="Scheduled & preparing deliveries"/></h2><span className="customer-count">{jobs.upcoming.length}</span></div>{jobs.upcoming.length>0&&<p>{copy("Accept ahead of time. We’ll remind you 30 minutes before delivery.","पहले स्वीकार करें। डिलीवरी से 30 मिनट पहले याद दिलाएँगे।","ଆଗରୁ ଗ୍ରହଣ କରନ୍ତୁ। ଡେଲିଭରିର ୩୦ ମିନିଟ୍ ପୂର୍ବରୁ ମନେ ପକାଇବୁ।")}</p>}{!jobs.upcoming.length&&<p className="courier-scheduled-empty"><UiText text="No scheduled deliveries yet. Published menus become jobs only after a customer books."/></p>}<div className="workspace-record-list">{jobs.upcoming.map(job=><article key={job.orderId}><div className="workspace-record-head"><strong>{job.pickup}</strong><b className="courier-job-pay">{incomeMoney(job.estimatedPay)} <UiText text="estimate"/></b></div><small>{new Date(job.scheduledFor).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} <UiText text="IST ·"/>{job.orderStatus.toLowerCase().replaceAll("_"," ")}</small><button className="plain-button" onClick={()=>{setOfferError("");setOffer(job);}}><UiText text="View upcoming offer"/></button></article>)}</div></section>
     <section className="courier-school-card"><span className="courier-school-icon" aria-hidden="true"><AppIcon name="school"/></span><div><strong>ASAP Delivery · ScooFoo</strong><p>{copy("Dedicated home-to-school tiffin pickups.","घर से स्कूल टिफिन के लिए अलग पिकअप।","ଘରୁ ସ୍କୁଲ୍ ଟିଫିନ୍ ପାଇଁ ଅଲଗା ପିକ୍‌ଅପ୍।")}</p></div><Link className="button button-quiet" href="#school-deliveries">{copy("School pickups →","स्कूल पिकअप →","ସ୍କୁଲ୍ ପିକ୍‌ଅପ୍ →")}</Link></section>
     {Boolean(jobs.capacity?.activeOrders)&&<section className="courier-batch-summary"><h2><UiText text="Your collection batch"/></h2>{jobs.capacity?.arrangedBulk ? <p><UiText text="Arranged bulk delivery ·"/>{jobs.capacity.activeMeals} <UiText text="meal units · use the vehicle agreed with operations."/></p> : <><p>{jobs.capacity?.activeOrders??0} <UiText text="/ 3 orders ·"/>{jobs.capacity?.activeMeals??0} / {jobs.capacity?.mealCapacity??mealCapacity} <UiText text="meal units"/></p><p><UiText text="Collect all orders first. Nearby pickups and drop-offs must fit a 2 km cluster and a 30-minute delivery window."/></p></>}<ol>{jobs.route?.map((stop,index)=><li key={stop.kind+stop.id}>{index+1}. <UiText text={stop.kind==="PICKUP"?"Collect":"Deliver"}/> · {jobs.assigned.find(job=>job.deliveryId===stop.id)?.orderNumber}</li>)}</ol></section>}
     <dialog ref={modal} className="delivery-offer-dialog" onCancel={e=>{if(busyId || (offer && !offer.isUpcoming && jobs.area?.pickupsOpen!==false))e.preventDefault();else {if(offer)seen.current.add(offer.orderId);setOffer(null);}}} aria-labelledby="delivery-offer-title">{offer&&<>
@@ -347,11 +356,11 @@ export function DeliveryWorkspace() {
       {offer.service&&<p>{offer.service}</p>}<p>{offer.pickup}</p><small><UiText text="Drop-off area:"/>{offer.dropoff}</small>
       <p>{new Date(offer.scheduledFor).toLocaleString(language==="or"?"or-IN":language==="hi"?"hi-IN":"en-IN",{timeZone:"Asia/Kolkata"})} <UiText text="IST"/></p>
       <small>{offer.routeDistanceKm===null?copy("Distance not available","दूरी उपलब्ध नहीं","ଦୂରତା ଉପଲବ୍ଧ ନାହିଁ"):offer.routeDistanceKm.toFixed(1)+copy(" km straight-line estimate"," किमी सीधी दूरी का अनुमान"," କିମି ସିଧା ଦୂରତା ଆକଳନ")}<UiText text=". Final route and settlement can differ."/></small>
-      {offer.isUpcoming&&<p><UiText text="The kitchen is confirming or preparing this order. You can accept once it is ready."/></p>}
-      {jobs.area?.pickupsOpen===false&&<p>{copy("Pickup hours are 6 am to 8:30 pm IST.","पिकअप का समय सुबह 6 से रात 8:30 तक है।","ପିକଅପ୍ ସମୟ ସକାଳ ୬ରୁ ରାତି ୮:୩୦ ପର୍ଯ୍ୟନ୍ତ।")}</p>}
-      {!chime.ready && chime.enabled && <button type="button" className="button button-quiet" onClick={()=>void chime.preview()}><UiText text="Enable delivery sound"/></button>}
+      {offer.isUpcoming&&<p>{copy("Accept now and collect when the kitchen is ready.","अभी स्वीकार करें और तैयार होने पर लें।","ଏବେ ଗ୍ରହଣ କରନ୍ତୁ ଓ ପ୍ରସ୍ତୁତ ହେଲେ ନିଅନ୍ତୁ।")}</p>}
+      {offer.isUpcoming&&<p>🔔 {copy("Reminder","अनुस्मारक","ସ୍ମାରକ")} · {time(new Date(Date.parse(offer.scheduledFor)-1800000).toISOString())}</p>}
+      {!chime.ready && chime.enabled && <button type="button" className="button button-quiet" onClick={()=>void chime.preview(offer.service==="Homemade product"?"product":"meal")}><UiText text="Enable delivery sound"/></button>}
       {offerError&&<p role="alert" className="offer-response-error">{offerError}</p>}
-      <div className="delivery-offer-actions"><button className="button" type="button" disabled={Boolean(busyId)||Boolean(offer.isUpcoming)||jobs.area?.pickupsOpen===false||!jobs.area?.online} onClick={()=>void claim(offer)}><UiText text={busyId===offer.deliveryId?"Saving…":"Accept delivery"}/></button><button className="button button-quiet offer-decline" type="button" disabled={Boolean(busyId)} onClick={()=>void decline(offer)}><UiText text="Decline"/></button></div>
+      <div className="delivery-offer-actions"><button className="button" type="button" disabled={Boolean(busyId)||!jobs.area?.online} onClick={()=>void claim(offer)}><UiText text={busyId===offer.deliveryId?"Saving…":"Accept delivery"}/></button><button className="button button-quiet offer-decline" type="button" disabled={Boolean(busyId)} onClick={()=>void decline(offer)}><UiText text="Decline"/></button></div>
       <small>{copy("Decline skips this order for you. It does not cancel the customer's order.","अस्वीकार करने पर यह ऑर्डर आपको नहीं दिखेगा। ग्राहक का ऑर्डर रद्द नहीं होगा।","ଅସ୍ୱୀକାର କଲେ ଏହି ଅର୍ଡର ଆପଣଙ୍କୁ ଆଉ ଦେଖାଯିବ ନାହିଁ। ଗ୍ରାହକଙ୍କ ଅର୍ଡର ବାତିଲ ହେବ ନାହିଁ।")}</small>
     </>}</dialog>
     <section className="delivery-privacy-note"><strong><UiText text="GPS is opt-in."/></strong> <UiText text="Your location is shared with the customer only while the order is picked up or out for delivery. Paustik stores one latest point and clears it at handover or when you stop sharing."/></section>

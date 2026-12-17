@@ -8,10 +8,10 @@ import { sendPendingPush } from "@/lib/web-push";
 export function scheduleCourierOffers(orderIds: string[]) {
   after(async () => {
     try {
-      const orders = await prisma.order.findMany({ where: { id:{in:orderIds},...fulfilmentFilter, orderNumber:{not:{startsWith:"TEST-LIFE-"}}, status:{in:["ORDER_PLACED","CONFIRMED","PREPARING","READY_FOR_PICKUP"]} }, include:{kitchen:true} });
+      const orders = await prisma.order.findMany({ where: { id:{in:orderIds},...fulfilmentFilter, orderNumber:{not:{startsWith:"TEST-LIFE-"}}, status:{in:["ORDER_PLACED","CONFIRMED","PREPARING","READY_FOR_PICKUP"]} }, include:{kitchen:true,delivery:{select:{agentId:true,acceptedAt:true}}} });
       const agents = await prisma.deliveryAgentProfile.findMany({ where:{isAvailable:true,verificationStatus:"APPROVED",user:{status:"ACTIVE",email:{not:{endsWith:"@paustik.invalid"}}}} });
       const recipients = new Set<string>();
-      for(const order of orders) for(const agent of agents.filter(a=>courierCovers(a,order.kitchen)).slice(0,30)) {
+      for(const order of orders) for(const agent of agents.filter(a=>order.delivery?.agentId ? a.id===order.delivery.agentId : courierCovers(a,order.kitchen)).slice(0,30)) {
         const title=order.status === "READY_FOR_PICKUP" ? "Nearby delivery ready for pickup" : "New upcoming delivery nearby";
         await prisma.$transaction(async tx=>{
           await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"courier-offer:"+order.id+":"+agent.userId},0))`;

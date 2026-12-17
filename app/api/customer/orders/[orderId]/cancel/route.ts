@@ -46,6 +46,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
         reference: "wallet-cancellation:" + cancellation.id, metadata: { mode: "wallet-credit", operationFeeINR: CANCELLATION_OPERATION_FEE_INR },
       } });
       await tx.order.update({ where: { id: order.id }, data: { status: "CANCELLED", paymentStatus: credit > 0 ? (credit >= Number(order.totalAmount) ? "REFUNDED" : "PARTIALLY_REFUNDED") : order.paymentStatus } });
+      await tx.delivery.updateMany({where:{orderId:order.id,status:"ASSIGNED",acceptedAt:{not:null}},data:{status:"CANCELLED"}});
       if(isCashOrder(order.policySnapshot))await cancelCash(tx,order.id);
       await tx.orderEvent.create({ data: { orderId: order.id, actorUserId: user.id, status: "CANCELLED", detail: "Customer cancelled at least five hours before delivery. Wallet credit ₹" + credit.toFixed(2) + "; ₹5 processing fee applies only when paid value is refunded." } });
       await restoreUnpreparedCapacity(tx,order.items);

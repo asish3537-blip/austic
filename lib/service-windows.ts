@@ -15,4 +15,4 @@ export function nextProductDelivery(prepMinutes:number,readyUntil:Date|null,now=
  return null;
 }
 export function canStartLocalDelivery(now=new Date()){const n=indiaMinutes(now);return n>=360&&n<1230;}
-export const DELIVERY_WINDOW_POLICY={deliveryEndIST:"21:00",lastPickupIST:"20:30",travelBufferMinutes:30};
+export const DELIVERY_WINDOW_POLICY={deliveryEndIST:"21:00",travelBufferMinutes:30};

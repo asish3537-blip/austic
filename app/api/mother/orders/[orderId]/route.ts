@@ -52,6 +52,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ order
         if(spent>0)await tx.walletLedgerEntry.create({data:{userId:order.customerId,orderId:order.id,direction:"CREDIT",amount:spent,reference:"kitchen-cancel:"+order.id,description:"Kitchen cancelled; full wallet spend returned, no customer processing fee"}});
       }
       const next = await tx.order.update({ where: { id: order.id }, data: { status: parsed.data.status, ...(kitchenWalletRefund>0?{paymentStatus:"REFUNDED"}:{}) } });
+      if(parsed.data.status==="CANCELLED") await tx.delivery.updateMany({where:{orderId:order.id,status:"ASSIGNED",acceptedAt:{not:null}},data:{status:"CANCELLED"}});
       await tx.orderEvent.create({ data: { orderId: order.id, actorUserId: user.id, status: parsed.data.status, detail: "Kitchen updated order status."+(kitchenWalletRefund>0?" Full wallet credit ₹"+kitchenWalletRefund.toFixed(2)+" returned without a customer fee.":"") } });
       if(parsed.data.status==="CANCELLED" && isCashOrder(live.policySnapshot)) await cancelCash(tx,order.id);
       if (parsed.data.status === "READY_FOR_PICKUP") {

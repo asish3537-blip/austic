@@ -1,3 +1,4 @@
+import {remindRiders} from "@/lib/advance-delivery";
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { expireOverdueOrders } from "@/lib/overdue-orders";
@@ -29,6 +30,7 @@ export async function GET(request: Request) {
     if (outcomes.some(result => result.status === "rejected")) console.error("Paustik scheduled email check was incomplete.");
     return NextResponse.json({ checked: true });
   }
+  await remindRiders().catch(()=>console.error("Rider reminder check failed."));
   const [orders,school]=await Promise.all([expireOverdueOrders(),flagLateSchoolTiffins()]);
   const receipts = await prisma.whatsappSupportReceipt.deleteMany({
     where: {createdAt:{lt:new Date(Date.now()-7*24*60*60*1000)}}
