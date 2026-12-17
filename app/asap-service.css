@@ -372,3 +372,85 @@ body .pp-body :is(input:not([type=checkbox]),select){min-height:44px;min-width:0
 body .pp-body button{border:1px solid #205e50;background:#125244;color:white;border-radius:11px;padding:9px 12px;font-weight:650;min-height:44px;cursor:pointer}
 body .pp-body button:is([aria-pressed=false],.pp-clear){background:none;color:#134638}
 body .pp-body .pp-tabs button{flex:1}
+
+/* Use native disclosure and checkbox controls outside the text-field layout. */
+body details.signup-email-options {
+  grid-column: 1 / -1;
+  min-width: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+body .signup-email-options > summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  list-style: none;
+  font-size: 1rem;
+  font-weight: 750;
+}
+.signup-email-options summary::-webkit-details-marker {display:none}
+.signup-email-options > summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  margin: 0 8px 4px;
+  transform: rotate(45deg);
+}
+.signup-email-options[open] > summary::after {transform: rotate(225deg); margin-block: 4px 0}
+body .auth-panel .signup-email-options > label,
+body #email-preferences .workspace-form label > span {
+  display: grid;
+  grid-template-columns: 18px minmax(0,1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: .9375rem;
+  line-height: 1.4;
+  font-weight: 600;
+  cursor: pointer;
+  margin: 0;
+  padding: 0;
+}
+body :is(.signup-email-options,#email-preferences) input[type=checkbox] {
+  appearance: auto;
+  width: 18px !important;
+  height: 18px !important;
+  min-height: 0 !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  accent-color: #11604b;
+  cursor: pointer;
+}
+.signup-email-options :is(summary,input):focus-visible {outline: 2px solid currentColor; outline-offset: 3px}
+
+/* Kitchen menus and recurring planner inherit the Paustik sign-in typeface. */
+html body .role-app-shell.role-mother :is(.kitchen-links > *, .plan-toggle, .plan-save, .plan-duration label,
+  .mother-menu-steps, .mother-workspace .workspace-form label, .mother-workspace .workspace-record-actions button,
+  .mother-menu-date-controls :is(label,button), .mother-menu-editor .button, .market-editor label,
+  .mother-dashboard summary, .mother-shortcuts > *, .workspace-menu-list strong,
+  .kitchen-today :is(.glass-dishes,.portion-line) strong) {
+  font-size: 1rem !important;
+  font-weight: 750 !important;
+  line-height: 1.4;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+html body .role-app-shell.role-mother :is(.mother-workspace, .market-editor) small {
+  font-size: .875rem !important;
+  font-weight: 550;
+  line-height: 1.45;
+}
+html body .role-mother .kitchen-links > * { min-height: 44px; white-space: normal }
+html body .role-mother .workspace-record-actions {flex-wrap: wrap}
+@media (max-width: 370px) {
+  html body .role-mother .kitchen-links {grid-template-columns: minmax(0,1fr)}
+  html body .role-mother .portion-line {grid-template-columns: 44px minmax(0,1fr)}
+  html body .role-mother .portion-line > :last-child {grid-column: 2; justify-self: start; max-width: 100%}
+}
