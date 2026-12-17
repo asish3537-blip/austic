@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "pausstik-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}v8`;
+const CACHE_NAME = `${CACHE_PREFIX}v9`;
 const SHELL_FILES = [
   "/offline.html",
   "/icons/pausstik-app-192.png",
@@ -32,7 +32,14 @@ self.addEventListener("fetch", (event) => {
 
   // Account pages always use the network. The cache contains only public shell files.
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(async () => {
+    event.respondWith(fetch(request).catch(async (error) => {
+      // Retry only plain page reads. Never replay a callback, mutation or API request.
+      if (!url.search && !request.signal.aborted && ["/","/app","/sign-in","/delivery/dashboard","/customer/dashboard","/mother/dashboard"].includes(url.pathname)) {
+        await new Promise(resolve => setTimeout(resolve, 900));
+        if (request.signal.aborted) throw error;
+        try { return await fetch(request, { cache: "no-store" }); }
+        catch { /* Show the public recovery page below. */ }
+      }
       const cache = await caches.open(CACHE_NAME);
       return (await cache.match("/offline.html")) || Response.error();
     }));

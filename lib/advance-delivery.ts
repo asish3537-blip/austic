@@ -25,6 +25,7 @@ export async function reserveDelivery(orderId:string,agentId:string,userId:strin
   if(order.delivery?.agentId===agentId && order.delivery.acceptedAt)return;
   if(order.delivery)throw new DispatchError("The offer changed. Refresh your jobs.");
   const at=order.scheduledFor.getTime(),windowMs=policy.batchWindowMinutes*60000;
+  if(at<=now+3600000 && await tx.asapShipment.findFirst({where:{courierId:agentId,businessFeePaise:{gt:0},status:{in:["ACCEPTED","PICKED_UP"]}},select:{id:true}}))throw new DispatchError("Finish your business delivery before reserving this pickup.");
   const nearby=await tx.delivery.findMany({where:{agentId,status:{in:["ASSIGNED","ACCEPTED","GOING_TO_PICKUP","PICKED_UP","OUT_FOR_DELIVERY"]},
    order:{scheduledFor:{gte:new Date(at-windowMs),lte:new Date(at+windowMs)},status:{notIn:["CANCELLED","FAILED","DELIVERED"]}}},
    include:{order:{include:{kitchen:true,address:true,items:true}}}});

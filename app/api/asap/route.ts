@@ -1,3 +1,5 @@
+import {businessFee,businessSlot,businessConflict} from "@/lib/asap-business";
+const closedMessage="Business pickups run 2–5 pm and 8:30–10 pm IST.";
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -28,7 +30,7 @@ function checkedPhoto(value?:string) {
 }
 
 const create = z.object({
-  action: z.literal("create"),
+  action: z.literal("create"), feePaise:z.number().int().optional(), business:z.boolean().optional(),
   photo: z.string().max(280000),
   pickupAddressId: z.uuid(),
   dropoff: z.string().trim().max(240),
@@ -44,7 +46,7 @@ const create = z.object({
   cashAtPickup: z.literal(true).optional(),
   cashAtDropoff: z.literal(true).optional()
 });
-const change = z.object({
+const change = z.object({ feePaise:z.number().int().optional(),
   action: z.enum(["accept", "decline", "pickup", "deliver", "cancel", "reoffer"]),
   id: z.uuid(), version: z.number().int().positive(),
   photo: z.string().max(280000).optional(),
@@ -121,6 +123,7 @@ function project(row: AsapShipment, access: "owner" | "offer" | "courier" | "adm
   const open = row.status === "OFFERED" && row.offerEndsAt.getTime() > Date.now();
   const privateRoute = access !== "offer" && !(access === "courier" && row.status==="DELIVERED");
   return {
+    businessFeePaise:row.businessFeePaise,...(access==="admin"&&row.businessFeePaise?{businessAccount:row.senderId}:{}),
     id: row.id, version: row.version, status: row.status === "OFFERED" && !open ? "UNCLAIMED" : row.status,
     offerEndsAt: row.offerEndsAt, category: row.category, sizeCm: row.sizeCm, grams: row.grams,
     distanceMeters: row.distanceMeters, payoutRupees: row.payoutRupees,
@@ -143,15 +146,19 @@ function project(row: AsapShipment, access: "owner" | "offer" | "courier" | "adm
 }
 
 async function notifyOffer(tx: Prisma.TransactionClient, shipment: AsapShipment) {
+  const slot=businessSlot();
+  if(shipment.businessFeePaise && !slot)return;
   const agents = await tx.deliveryAgentProfile.findMany({
-    where: {verificationStatus: "APPROVED", isAvailable: true, user: {status: "ACTIVE"},
+    where: {...(shipment.businessFeePaise && slot?{[slot]:true}:{}),verificationStatus: "APPROVED", isAvailable: true, user: {status: "ACTIVE"},
       vehicleType: {in:["Motorcycle", "Scooter", "Bike", "Motorbike"], mode: "insensitive"},
       serviceLatitude: {not:null}, serviceLongitude:{not:null},
       asapShipments:{none:{status:{in:ASAP_CARRYING_STATES}}},
-      deliveries:{none:{status:{in:[...ACTIVE_DELIVERY_STATES]}}}},
+      deliveries:{none:{OR:[{status:{in:[...ACTIVE_DELIVERY_STATES]}},...(shipment.businessFeePaise?[businessConflict()]:[])]}}},
     take: 100
   });
-  const recipients = agents.filter(agent => courierCovers(agent, pickupPin(shipment)));
+  const nearby=agents.filter(agent => !shipment.declinedBy.includes(agent.id)&&courierCovers(agent, pickupPin(shipment)));
+  const occupied=shipment.businessFeePaise?await tx.scoofooBooking.findMany({where:{courierId:{in:nearby.map(a=>a.id)},serviceDate:{lte:indiaSchoolDate()},status:{in:["CONFIRMED","READY","PICKED_UP","AT_SCHOOL","EXCEPTION"]}},select:{courierId:true}}):[];
+  const recipients=nearby.filter(a=>!occupied.some(o=>o.courierId===a.id));
   if (!recipients.length) return;
   await tx.notification.createMany({data: recipients.map(agent => ({
     userId: agent.userId, kind: "DELIVERY", entityId: shipment.id, title: "ASAP delivery offer",
@@ -181,13 +188,16 @@ export async function GET() {
     const assigned = await prisma.asapShipment.findMany({
       where:{courierId:agent.id, status:{in:[...ASAP_CARRYING_STATES,"DELIVERED"]}}, orderBy:{updatedAt:"desc"}, take:10
     });
+    const slot=businessSlot();
+    const allowBusiness=slot&&agent[slot]&&!await prisma.delivery.findFirst({where:{agentId:agent.id,...businessConflict()},select:{id:true}});
     const available = agent.isAvailable && asapVehicleAllowed(agent.vehicleType) && !await courierBusy(prisma, agent.id)
       ? await prisma.asapShipment.findMany({
-          where:{status:"OFFERED", offerEndsAt:{gt:new Date()}, senderId:{not:user.id},
+          where:{...(allowBusiness?{}:{businessFeePaise:0}),status:"OFFERED", offerEndsAt:{gt:new Date()}, senderId:{not:user.id},
             NOT:{declinedBy:{has:agent.id}}},
           orderBy:{offerEndsAt:"asc"}, take:150
         }) : [];
     return reply({
+      businessAfternoon:agent.businessAfternoon,businessEvening:agent.businessEvening,
       assigned: assigned.map(row => project(row,"courier")),
       available:available.filter(row => courierCovers(agent,pickupPin(row))).map(row => project(row,"offer"))
     });
@@ -202,13 +212,25 @@ export async function POST(request: Request) {
   if (blocked) return blocked;
   const user = await getCurrentUser();
   if (!user || user.status !== "ACTIVE") return reply({error:"Sign in with an active Paustik account."}, 401);
-  const parsed = z.discriminatedUnion("action", [create, change]).safeParse(await request.json().catch(() => null));
+  const parsed = z.discriminatedUnion("action", [create, change,z.object({action:z.literal("availability"),slot:z.enum(["businessAfternoon","businessEvening"]),enabled:z.boolean()})]).safeParse(await request.json().catch(() => null));
   if (!parsed.success) return reply({error:"Check the request details and try again."},400);
   const input = parsed.data;
   try {
+    if(input.action==="availability"){
+      if(user.role!=="DELIVERY_AGENT") return reply({error:"Rider account required."},403);
+      const agent=await approvedAgent(user.id);
+      if(!agent)return reply({error:"Approval required."},403);
+      await prisma.$transaction(async tx=>{
+        await lockCourier(tx,agent.id);
+        await tx.deliveryAgentProfile.update({where:{id:agent.id,userId:user.id,verificationStatus:"APPROVED"},data:{[input.slot]:input.enabled}});
+      });
+      return reply({changed:true});
+    }
     if (input.action === "create") {
       if (!senderRole(user.role)) throw new AsapError("Use a Paustik customer or kitchen account.",403);
-      if (input.category !== "FOOD") throw new AsapError("New ASAP bookings are for sealed food tiffins only.",400);
+      if(input.business && input.feePaise!==businessFee(ASAP_INITIAL_RUPEES))throw new AsapError("Refresh to review the service fee.");
+      if(input.business && !businessSlot())throw new AsapError(closedMessage,400);
+      if (input.category !== "FOOD" && !input.business) throw new AsapError("New ASAP bookings are for sealed food tiffins only.",400);
       if (Boolean(input.cashAtPickup) === Boolean(input.cashAtDropoff)) {
         throw new AsapError("Choose and confirm when the rider will receive cash.", 400);
       }
@@ -234,7 +256,7 @@ export async function POST(request: Request) {
           pickupLatitude:start.latitude,pickupLongitude:start.longitude,
           dropoffLatitude:dropoffPin.latitude,dropoffLongitude:dropoffPin.longitude,
           category:input.category,description:input.description,sizeCm:input.sizeCm??[],grams:input.grams,
-          distanceMeters:Math.round(meters),payoutRupees:ASAP_INITIAL_RUPEES,
+          distanceMeters:Math.round(meters),payoutRupees:ASAP_INITIAL_RUPEES,businessFeePaise:input.business?businessFee(ASAP_INITIAL_RUPEES):0,
           cashAtDropoff:input.cashAtDropoff === true,
           offerEndsAt:new Date(Date.now()+ASAP_OFFER_MS), handoverNonce:newHandoverNonce()
         }});
@@ -260,10 +282,12 @@ export async function POST(request: Request) {
           return {changed:true};
         }
         if (row.status !== "OFFERED" || row.offerEndsAt.getTime() > Date.now()) throw new AsapError("Wait for the current offer to expire.");
+        if(row.businessFeePaise && !businessSlot())throw new AsapError(closedMessage);
         const payoutRupees = row.payoutRupees + (input.extra ?? 0);
         if (payoutRupees > ASAP_MAX_RUPEES) throw new AsapError("The pilot payout cannot exceed ₹299.");
+        if(row.businessFeePaise && input.feePaise!==businessFee(payoutRupees))throw new AsapError("Refresh to review the service fee.");
         const renewed = await tx.asapShipment.update({where:{id:row.id},data:{
-          payoutRupees, version:{increment:1}, declinedBy:[], offerEndsAt:new Date(Date.now()+ASAP_OFFER_MS)
+          payoutRupees, businessFeePaise:row.businessFeePaise?businessFee(payoutRupees):0, version:{increment:1}, declinedBy:[], offerEndsAt:new Date(Date.now()+ASAP_OFFER_MS)
         }});
         await notifyOffer(tx,renewed);
         return {changed:true, notify:row.id};
@@ -283,8 +307,11 @@ export async function POST(request: Request) {
           await tx.asapShipment.update({where:{id:row.id},data:{declinedBy:{push:agent.id}}});
           return {changed:true};
         }
+        const slot=businessSlot();
+        if(row.businessFeePaise && (!slot || !currentAgent[slot] || !currentAgent.isAvailable || await tx.delivery.findFirst({where:{agentId:agent.id,...businessConflict()},select:{id:true}})))throw new AsapError("This job is outside your availability or overlaps a scheduled delivery.");
         if (await courierBusy(tx,agent.id)) throw new AsapError("Finish your active route before accepting an ASAP delivery.");
-        await tx.asapShipment.update({where:{id:row.id},data:{status:"ACCEPTED",courierId:agent.id}});
+        const claim=await tx.asapShipment.updateMany({where:{id:row.id,status:"OFFERED",courierId:null,version:input.version,offerEndsAt:{gt:new Date()}},data:{status:"ACCEPTED",courierId:agent.id}});
+        if(claim.count!==1)throw new AsapError("This offer is no longer available.");
         return {changed:true};
       }
       if (row.courierId !== agent.id) throw new AsapError("Request is unavailable.",404);

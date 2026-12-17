@@ -374,6 +374,8 @@ model MotherProfile {
 }
 
 model DeliveryAgentProfile {
+  businessAfternoon Boolean @default(false) @map("business_afternoon")
+  businessEvening Boolean @default(false) @map("business_evening")
   asapShipments AsapShipment[]
   mealCapacity Int @default(6) @map("meal_capacity")
   serviceCity String? @map("service_city")
@@ -1343,6 +1345,7 @@ model AsapEvidence {
 }
 
 model AsapShipment {
+  businessFeePaise Int @default(0) @map("business_fee_paise")
   evidence         AsapEvidence?
   id               String                @id @default(uuid()) @db.Uuid
   senderId         String                @map("sender_id") @db.Uuid
