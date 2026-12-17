@@ -6,7 +6,7 @@ export function contactKey(id:string){
  return "pk_"+createHash("sha256").update("paustik/contact/v1/"+id).digest("hex").slice(0,32);
 }
 export const subscriberWhere={role:"CUSTOMER",status:"ACTIVE",emailVerifiedAt:{not:null},
- email:{not:{endsWith:"@paustik.invalid",mode:"insensitive"}},notifications:{some:{kind:offersEmailConsent}}} as const;
+ NOT:{email:{endsWith:"@paustik.invalid",mode:"insensitive"}},notifications:{some:{kind:offersEmailConsent}}} as const;
 
 export function subscriberCsv(rows:{id:string;email:string}[]){
  const lines=["contact_id,email"];
