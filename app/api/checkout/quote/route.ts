@@ -1,12 +1,12 @@
 import { deliveryPhone } from "@/lib/order-calling";
 import {separateCharges} from "@/lib/bill-lines";
-import { ensurePilotWallet } from "@/lib/pilot-wallet";
+import { checkoutFunds } from "@/lib/pilot-wallet";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { rejectCrossOrigin, serviceUnavailable } from "@/lib/http";
-import { CUSTOMER_DELIVERY_RADIUS_METERS, distanceMeters, lockWallet, walletBalance } from "@/lib/marketplace-rules";
+import { CUSTOMER_DELIVERY_RADIUS_METERS, distanceMeters, lockWallet } from "@/lib/marketplace-rules";
 import { CheckoutError, inputHash, priceCheckout } from "@/lib/checkout-pricing";
 import {availableCheckoutOffers} from "@/lib/checkout-offers";
 
@@ -39,12 +39,12 @@ export async function POST(request: Request) {
     const input = { target: product ? `product:${product.id}:${product.version}` : `menus:${menus.map(menu => menu.id).sort().join(",")}:${x.quantity}`, food: product ? [Number(product.unitPrice) * product.quantity] : menus.map(menu => Number(menu.meal.price) * x.quantity), distanceKm, couponCode: (x.couponCode || "").trim().toUpperCase() };
     const result = await prisma.$transaction(async tx => {
       await lockWallet(tx, user.id);
-      await ensurePilotWallet(tx, user.id);
+      const funds = await checkoutFunds(tx, user.id);
       const pricing = await priceCheckout(tx, user.id, input);
       const quote = await tx.checkoutQuote.create({ data: { customerId: user.id, inputHash: inputHash(input), payload: pricing, expiresAt: new Date(Date.now() + 15 * 60_000) } });
-      const walletApplied = Math.min(await walletBalance(tx, user.id), pricing.total);
+      const walletApplied = Math.min(funds.available, pricing.total);
       const offers=await availableCheckoutOffers(tx,user.id,pricing.subtotal,pricing.deliveryFee);
-      return { ...pricing, charges:separateCharges(pricing), offers, quoteId: quote.id, expiresAt: quote.expiresAt, walletApplied, amountDue: Math.round((pricing.total - walletApplied) * 100) / 100 };
+      return { ...pricing, walletReview: funds.review, charges:separateCharges(pricing), offers, quoteId: quote.id, expiresAt: quote.expiresAt, walletApplied, amountDue: Math.round((pricing.total - walletApplied) * 100) / 100 };
     });
     return NextResponse.json(result, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {

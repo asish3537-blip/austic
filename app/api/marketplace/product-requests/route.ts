@@ -11,10 +11,10 @@ import {getCurrentUser} from "@/lib/auth";
 import {prisma} from "@/lib/prisma";
 import {rejectCrossOrigin,serviceUnavailable} from "@/lib/http";
 import {productInclude,productTerms,productRequests,availableProduct,assertProductSlot,assertProductArea,MarketError} from "@/lib/food-marketplace";
-import {lockWallet,walletBalance,CANCELLATION_CUTOFF_HOURS,CANCELLATION_OPERATION_FEE_INR} from "@/lib/marketplace-rules";
+import {lockWallet,CANCELLATION_CUTOFF_HOURS,CANCELLATION_OPERATION_FEE_INR} from "@/lib/marketplace-rules";
 import {nextProductDelivery} from "@/lib/service-windows";
 import {DELIVERY_WINDOW_POLICY} from "@/lib/service-windows";
-import {ensurePilotWallet} from "@/lib/pilot-wallet";
+import {checkoutFunds} from "@/lib/pilot-wallet";
 import {scheduleEntityPush} from "@/lib/web-push";
 import {scheduleCourierOffers} from "@/lib/courier-offers";
 import type {Prisma} from "@/app/generated/prisma/client";
@@ -51,10 +51,10 @@ export async function POST(req:Request){const origin=rejectCrossOrigin(req);if(o
     if(!customer||r.status!=="CUSTOMER_CONFIRM")throw new MarketError("This checkout is not ready. Refresh the product and try again.");
     if(!await hasOnlineCourier(r.product.meal.kitchen,tx))throw new MarketError(NO_COURIER_MESSAGE);
     await lockWallet(tx,u.id);
-    await ensurePilotWallet(tx,u.id);
+    const funds = await checkoutFunds(tx, u.id);
     const subtotal = Math.round(Number(r.unitPrice)*100)*r.quantity/100;
     const pricing = await priceCheckout(tx,u.id,{target:"product:"+r.id+":"+r.version,food:[subtotal],distanceKm:orderDistance(r.product.meal.kitchen,r.address)!,couponCode:x.couponCode},x.quoteId);
-    const total=pricing.total,walletUsed=Math.min(await walletBalance(tx,u.id),total),due=Math.round((total-walletUsed)*100)/100;
+    const total=pricing.total,walletUsed=Math.min(funds.available,total),due=Math.round((total-walletUsed)*100)/100;
     // Product and request locks use a consistent order. Stock is reserved only at final customer checkout.
     await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"product:"+r.productId},0))`;
     r.product=await tx.foodProduct.findUniqueOrThrow({where:{id:r.productId},include:productInclude});

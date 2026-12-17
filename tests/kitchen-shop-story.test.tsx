@@ -10,7 +10,7 @@ test("kitchen overview personalizes counts and offers real category controls",()
 });
 test("illustrations are scoped to this kitchen and uploaded photos take precedence",()=>{
  const p={id:'id',name:'Chhena poda',kitchen:'Sonali home cuisine',updatedAt:'now',hasImage:false};
- assert(kitchenPreviewPhoto(p)?.includes('chhena-poda'));assert.equal(kitchenPreviewPhoto({...p,kitchen:'Other kitchen'}),null);assert.equal(kitchenPreviewPhoto({...p,name:'Mango pickle'}),null);
+ assert(kitchenPreviewPhoto(p)?.includes('chhena-poda'));assert.equal(kitchenPreviewPhoto({...p,kitchen:'Other kitchen'}),null);assert.equal(kitchenPreviewPhoto({...p,name:'Mango pickle'}),'/assets/sonali-mango-pickle-illustration-v1.jpg');assert.equal(kitchenPreviewPhoto({...p,name:'Mango pickle',kitchen:'Other kitchen'}),null);
  assert(kitchenPreviewPhoto({...p,name:'Jaggery sattu mix'})?.includes('sattu'));
  const sample=renderToStaticMarkup(<ProductPhoto product={p}/>);assert(sample.includes('Illustrative photo'));assert(sample.includes('sonali-chhena-poda'));
  const actual=renderToStaticMarkup(<ProductPhoto product={{...p,hasImage:true}}/>);assert(actual.includes('/api/marketplace/product-photo'));assert(!actual.includes('Illustrative photo'));assert(!actual.includes('sonali-chhena-poda'));

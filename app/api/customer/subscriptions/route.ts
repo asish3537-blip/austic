@@ -9,9 +9,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { rejectCrossOrigin, serviceUnavailable } from "@/lib/http";
-import { CUSTOMER_DELIVERY_RADIUS_METERS, CANCELLATION_CUTOFF_HOURS, CANCELLATION_OPERATION_FEE_INR, distanceMeters, lockWallet, mealDeliveryInstant, mealPriceAllowed, walletBalance } from "@/lib/marketplace-rules";
+import { CUSTOMER_DELIVERY_RADIUS_METERS, CANCELLATION_CUTOFF_HOURS, CANCELLATION_OPERATION_FEE_INR, distanceMeters, lockWallet, mealDeliveryInstant, mealPriceAllowed } from "@/lib/marketplace-rules";
 import { prisma } from "@/lib/prisma";
-import { ensurePilotWallet } from "@/lib/pilot-wallet";
+import { checkoutFunds } from "@/lib/pilot-wallet";
 
 export const runtime = "nodejs";
 const subscriptionSchema = z.object({ quoteId: z.string().uuid().optional(), couponCode: z.string().max(40).optional(), menuIds: z.array(z.string().uuid()).min(3).max(7), quantity: z.number().int().min(1).max(6).default(1) });
@@ -72,8 +72,8 @@ export async function POST(request: Request) {
       const total = pricing.total;
       if(!await hasOnlineCourier(kitchen,tx))throw new Error("NO_COURIER");
       await lockWallet(tx, user.id);
-      await ensurePilotWallet(tx, user.id);
-      let remainingWallet = await walletBalance(tx, user.id);
+      const funds = await checkoutFunds(tx, user.id);
+      let remainingWallet = funds.available;
       const plan = await tx.mealPlan.create({ data: {
         name: kitchen.name + " · " + sorted.length + " day plan",
         description: "One-week reservation with selected daily meals. Renew manually; this pilot does not auto-renew.",

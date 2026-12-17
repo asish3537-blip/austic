@@ -1,3 +1,4 @@
+import {ensurePilotWallet} from "@/lib/pilot-wallet";
 import {razorpayMode,razorpayOrderReference,readRazorpayOrderReference} from "@/lib/razorpay-order-reference";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -44,6 +45,11 @@ export async function POST(request: Request) {
       const pending = order.payments.filter(p => p.status === "PENDING");
       if (pending.length !== 1 || pending[0].amount.lte(0) || pending[0].amount.gt(order.totalAmount)) throw new Error("Contact support to reconcile this order.");
       const payment = pending[0];
+      // Old pending orders may already include a pilot-funded debit.
+      if (mode === "live" && (order.orderNumber.startsWith("TEST-LIFE-") || user.email.endsWith("@paustik.invalid") ||
+        (payment.amount.lt(order.totalAmount) && await ensurePilotWallet(tx,user.id)))) {
+        throw new Error("WALLET_REVIEW");
+      }
       const amount = Number(payment.amount.mul(100).toFixed(0));
       let providerOrderId = payment.provider === "razorpay" ? readRazorpayOrderReference(payment.idempotencyKey,mode) : null;
       if(payment.provider==="razorpay"&&payment.idempotencyKey&&!providerOrderId)throw new Error("PAYMENT_MODE_CHANGED");
@@ -58,7 +64,7 @@ export async function POST(request: Request) {
     return NextResponse.json(result, { headers });
   } catch (error) {
     console.error("Razorpay checkout failed.", error instanceof Error ? error.name : "unknown");
-    return NextResponse.json({ error: error instanceof Error&&error.message==="PAYMENT_MODE_CHANGED"?"This checkout belongs to the previous payment setup. Contact support before starting a new payment.":"Could not complete this payment step. Refresh your orders or contact support." }, { status: 409, headers });
+    return NextResponse.json({ error: error instanceof Error&&error.message==="WALLET_REVIEW"?"This order requires wallet review. Contact support before paying.":error instanceof Error&&error.message==="PAYMENT_MODE_CHANGED"?"This checkout belongs to the previous payment setup. Contact support before starting a new payment.":"Could not complete this payment step. Refresh your orders or contact support." }, { status: 409, headers });
   }
 }
 

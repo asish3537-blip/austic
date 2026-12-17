@@ -1,3 +1,4 @@
+import {scheduleCourierOffers} from "./courier-offers";
 import {razorpayMode,razorpayOrderReference} from "@/lib/razorpay-order-reference";
 import { scheduleEntityPush } from "@/lib/web-push";
 export { validRazorpaySignature } from "@/lib/razorpay-signature";
@@ -43,6 +44,7 @@ export async function recordRazorpayReceipt(providerOrderId: string, paymentId: 
     return { paid: true, refundReviewRequired: closed };
   });
   scheduleEntityPush([row.orderId]);
+  if(!receipt.refundReviewRequired && mode==="live") scheduleCourierOffers([row.orderId]);
   return receipt;
 }
 

@@ -10,8 +10,8 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { rejectCrossOrigin, serviceUnavailable } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
-import { ensurePilotWallet } from "@/lib/pilot-wallet";
-import { CUSTOMER_DELIVERY_RADIUS_METERS, CANCELLATION_CUTOFF_HOURS, CANCELLATION_OPERATION_FEE_INR, distanceMeters, lockWallet, mealDeliveryInstant, mealPriceAllowed, walletBalance } from "@/lib/marketplace-rules";
+import { checkoutFunds } from "@/lib/pilot-wallet";
+import { CUSTOMER_DELIVERY_RADIUS_METERS, CANCELLATION_CUTOFF_HOURS, CANCELLATION_OPERATION_FEE_INR, distanceMeters, lockWallet, mealDeliveryInstant, mealPriceAllowed } from "@/lib/marketplace-rules";
 
 export const runtime = "nodejs";
 const orderSchema = z.object({ menuId: z.string().uuid(), quoteId: z.string().uuid().optional(), couponCode: z.string().max(40).optional(), quantity: z.number().int().min(1).max(8) });
@@ -70,8 +70,8 @@ export async function POST(request: Request) {
       if (!await hasOnlineCourier(menu.kitchen, tx)) throw new Error("NO_COURIER");
       const pricing = await priceCheckout(tx, user.id, { target: "menus:" + menu.id + ":" + parsed.data.quantity, food: [subtotal], distanceKm: kitchenDistance / 1000, couponCode: parsed.data.couponCode }, parsed.data.quoteId);
       const total = pricing.total;
-      await ensurePilotWallet(tx, user.id);
-      const walletUsed = Math.min(await walletBalance(tx, user.id), total);
+      const funds = await checkoutFunds(tx, user.id);
+      const walletUsed = Math.min(funds.available, total);
       const amountDue = Math.round((total - walletUsed) * 100) / 100;
       const reserved = await tx.menu.updateMany({
         where: { id: menu.id, isAvailable: true, stockCount: { gte: parsed.data.quantity } },
