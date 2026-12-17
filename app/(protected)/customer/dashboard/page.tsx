@@ -22,7 +22,10 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
  const query=typeof params.q==="string"?params.q.slice(0,100):"";
  const discovery=discovered.status==="fulfilled"?discovered.value:{kitchens:[],hasDeliveryPin:false,deliveryArea:"",available:false};
  const orders=recent.status==="fulfilled"?recent.value:[];
- return <main className="dashboard-shell customer-dashboard customer-discovery-home customer-ordering-home"><OfferHero offer={offer.status==="fulfilled"?offer.value:null} extra={extra.status==="fulfilled"?extra.value:[]}/><header className="storefront-entry">
+ const nearby=discovery.kitchens.filter(k=>k.canDeliver&&k.distanceKm!=null).sort((a,b)=>a.distanceKm!-b.distanceKm!);
+ const recentKitchen=nearby.filter(k=>k.joinedAt).sort((a,b)=>b.joinedAt!-a.joinedAt!)[0];
+ const featured=recentKitchen??nearby[0];
+ return <main className="dashboard-shell customer-dashboard customer-discovery-home customer-ordering-home"><OfferHero kitchen={featured?{id:featured.id,name:featured.name,fresh:!!recentKitchen}:null} offer={offer.status==="fulfilled"?offer.value:null} extra={extra.status==="fulfilled"?extra.value:null}/><header className="storefront-entry">
     <div className="neighbourhood-heading"><h1><UiText text="Your neighbourhood"/></h1><Link href="/account/settings#delivery-address"><UiText text={discovery.deliveryArea || "Set delivery address"}/></Link></div>
     <Link className="asap-strip" href="/asap"><AsapWordmark/><span><strong>ASAP Delivery</strong><small>Send a tiffin to a home or school</small></span><b>→</b></Link>
     <nav aria-label="Choose how to order">

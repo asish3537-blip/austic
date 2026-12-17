@@ -59,14 +59,14 @@ async function publishedKitchens(city: string | null | undefined, customerPin?: 
     },
     orderBy: [{ mother: { rating: "desc" } }, { name: "asc" }],
     select: {
-      id: true, name: true, locality: true, city: true, cuisine: true, operatingHours: true, latitude: true, longitude: true, marketplaceRadiusMeters: true,
+      id: true, createdAt: true, name: true, locality: true, city: true, cuisine: true, operatingHours: true, latitude: true, longitude: true, marketplaceRadiusMeters: true,
       mother: { select: { rating: true, user: { select: { name: true } } } },
       menus: { where: menuWhere, orderBy: [{ serviceDate: "asc" }, { meal: { name: "asc" } }], select: { id: true, serviceDate: true,mealPeriod:true, deliveryTime: true, stockCount: true, meal: { select: { id: true, name: true, description: true, oneTimeOnly: true, category: true, tier: true, components: true, ingredients: true, allergens: true, price: true } } } },
     },
   });
 
   const kitchens: CustomerKitchen[] = rows.filter(k=>!city||k.city.trim().toLowerCase()===city.trim().toLowerCase()).map((kitchen) => ({
-    id: kitchen.id, name: kitchen.name, motherName: kitchen.mother.user.name, locality: kitchen.locality, city: kitchen.city,
+    joinedAt:kitchen.createdAt.getTime()>now.getTime()-30*86400000?kitchen.createdAt.getTime():undefined, id: kitchen.id, name: kitchen.name, motherName: kitchen.mother.user.name, locality: kitchen.locality, city: kitchen.city,
     profileImage: readKitchenBranding(kitchen.operatingHours)?.image, imageKind: readKitchenBranding(kitchen.operatingHours)?.kind,
     cuisine: kitchen.cuisine, rating: Number(kitchen.mother.rating), isFavorite: favoriteIds.has(kitchen.id),
     latitude: Number(kitchen.latitude), longitude: Number(kitchen.longitude), marketplaceRadiusKm: CUSTOMER_DELIVERY_RADIUS_METERS / 1000,

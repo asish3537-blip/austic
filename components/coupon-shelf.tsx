@@ -1,0 +1,36 @@
+"use client";
+import {useEffect,useState} from "react";
+import {useUiLanguage} from "./ui-language";
+export type CouponCard={code:string;kind:string;value:number;cap:number;minimum:number;endsAt:string};
+export function useOfferWords(){
+ const {language}=useUiLanguage();
+ return (en:string,hi:string,or:string)=>language==="hi"?hi:language==="or"?or:en;
+}
+export function useCouponTitle(){
+ const w=useOfferWords();
+ return (o:CouponCard)=>{
+ const delivery=o.kind.startsWith("DELIVERY");
+ const discount=o.kind==="PERCENT"||o.kind.startsWith("DELIVERY_")?o.value+"%": "₹"+Math.min(o.value,o.cap);
+ return discount+" "+(delivery?w("off delivery","डिलीवरी पर छूट","ଡେଲିଭରି ଛାଡ଼"):w("off food","खाने पर छूट","ଖାଦ୍ୟରେ ଛାଡ଼"));
+ };
+}
+export function CouponShelf({items}:{items:CouponCard[]|null}){
+ const {locale}=useUiLanguage(),w=useOfferWords(),title=useCouponTitle();
+ const [note,set]=useState("");
+ if(!items)return <p role="status">{w("Couldn’t load offers. Try again later.","ऑफ़र अभी उपलब्ध नहीं हैं।","ଅଫର୍ ଲୋଡ୍ ହେଲା ନାହିଁ।")}</p>;
+ if(!items.length)return <p>{w("No active codes for this account today.","आज इस खाते के लिए कोई कोड नहीं है।","ଆଜି ଏହି ଖାତା ପାଇଁ କୌଣସି କୋଡ୍ ନାହିଁ।")}</p>;
+ return <div className="voucher-list">
+ <p>{w("Use one code at checkout. Your bill confirms the saving.","चेकआउट पर एक कोड लगाएँ। बचत बिल में देखें।","ଚେକଆଉଟ୍‌ରେ ଗୋଟିଏ କୋଡ୍ ଲଗାନ୍ତୁ। ବିଲ୍‌ରେ ଛାଡ଼ ଦେଖନ୍ତୁ।")}</p>
+ {items.map(o=><article key={o.code}><div><strong>{o.code}</strong><div>{title(o)}</div>
+ <small>{w("Up to","अधिकतम","ସର୍ବାଧିକ")} ₹{o.cap}{o.minimum>0&&<> · {w("Min. food","न्यूनतम भोजन","ସର୍ବନିମ୍ନ ଖାଦ୍ୟ")} ₹{o.minimum}</>} · {w("Ends","समाप्ति","ଶେଷ")} {new Date(o.endsAt).toLocaleDateString(locale,{timeZone:"Asia/Kolkata",day:"numeric",month:"short",year:"numeric"})}</small></div>
+ <button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(o.code);set(o.code+" · "+w("Copied","कॉपी हुआ","କପି ହେଲା"))}catch{set(w("Select and copy the code","कोड चुनकर कॉपी करें","କୋଡ୍ ବାଛି କପି କରନ୍ତୁ")+" "+o.code)}}}>{w("Copy","कॉपी","କପି")}</button></article>)}
+ <span role="status">{note}</span></div>
+}
+export function UnquotedOffers(){
+ const [items,set]=useState<CouponCard[]|null|undefined>(undefined);
+ const w=useOfferWords();
+ useEffect(()=>{const c=new AbortController();
+ fetch("/api/customer/offers",{cache:"no-store",signal:c.signal}).then(r=>r.ok?r.json():null).then(d=>{if(!c.signal.aborted)set(d?.offers??null)}).catch(()=>{if(!c.signal.aborted)set(null)});
+ return ()=>c.abort()},[]);
+ return items===undefined?<p>{w("Checking offers…","ऑफ़र खोज रहे हैं…","ଅଫର୍ ଖୋଜୁଛୁ…")}</p>:<CouponShelf items={items}/>;
+}

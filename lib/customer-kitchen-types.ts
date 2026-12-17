@@ -17,6 +17,7 @@ export type KitchenMeal = {
 };
 
 export type CustomerKitchen = {
+  joinedAt?: number;
   id: string;
   name: string;
   motherName: string;

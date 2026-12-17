@@ -57,7 +57,7 @@ export function PlaceOrderButton({ menuId, quantity,mealName,serviceDate,onOrder
       setMessage(data.amountDue > 0 ? "Order " + data.orderNumber + " saved. ₹" + data.amountDue + " remains due; no payment was taken." : "Order " + data.orderNumber + " saved using wallet credit.");
       window.dispatchEvent(new Event("paustik-wallet-updated"));
       onOrdered();
-      router.push("/customer/orders#order-history");
+      router.push(data.amountDue>0 && data.orderId ? "/customer/orders#order-"+encodeURIComponent(data.orderId) : "/customer/orders#order-history");
       router.refresh();
     } catch (cause) {
       setError(true);

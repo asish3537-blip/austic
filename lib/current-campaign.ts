@@ -13,8 +13,8 @@ export async function otherOffers(customerId:string){
  const now=new Date();
  const [count,rows]=await Promise.all([
   prisma.order.count({where:{customerId,status:{notIn:["CANCELLED","FAILED"]}}}),
-  prisma.coupon.findMany({where:{isActive:true,startsAt:{lte:now},endsAt:{gt:now},kind:{in:["FIXED","PERCENT","DELIVERY"]}},orderBy:[{endsAt:"asc"},{code:"asc"}],take:50,select:{code:true,kind:true,value:true,minimumSpend:true,maximumDiscount:true,firstOrderOnly:true,usageLimit:true,perCustomerLimit:true,_count:{select:{redemptions:true}},redemptions:{where:{customerId},select:{id:true}}}})
+  prisma.coupon.findMany({where:{isActive:true,startsAt:{lte:now},endsAt:{gt:now},kind:{in:["FIXED","PERCENT","DELIVERY","DELIVERY_2","DELIVERY_3"]}},orderBy:[{endsAt:"asc"},{code:"asc"}],take:50,select:{endsAt:true,code:true,kind:true,value:true,minimumSpend:true,maximumDiscount:true,firstOrderOnly:true,usageLimit:true,perCustomerLimit:true,_count:{select:{redemptions:true}},redemptions:{where:{customerId},select:{id:true}}}})
  ]);
- return rows.filter(c=>(!c.firstOrderOnly||count===0)&&c._count.redemptions<c.usageLimit&&c.redemptions.length<c.perCustomerLimit)
- .map(c=>c.code+" · "+(c.kind==="PERCENT"?Number(c.value)+"% off food, up to ₹"+Number(c.maximumDiscount):"Up to ₹"+Math.min(Number(c.value),Number(c.maximumDiscount))+" off "+(c.kind==="DELIVERY"?"delivery":"food"))+(Number(c.minimumSpend)>0?" · minimum food ₹"+Number(c.minimumSpend):""));
+ return rows.filter(c=>(!c.kind.startsWith("DELIVERY_")||c.kind==="DELIVERY_"+(count+1))&&(!c.firstOrderOnly||count===0)&&c._count.redemptions<c.usageLimit&&c.redemptions.length<c.perCustomerLimit)
+ .map(c=>({code:c.code,kind:c.kind,value:Number(c.value),cap:Number(c.maximumDiscount),minimum:Number(c.minimumSpend),endsAt:c.endsAt.toISOString()}));
 }

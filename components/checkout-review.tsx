@@ -1,4 +1,5 @@
 "use client";
+import {UnquotedOffers,useOfferWords} from "./coupon-shelf";
 import {UiText,useUiLanguage} from "@/components/ui-language";
 
 import { useEffect, useState } from "react";
@@ -54,11 +55,24 @@ export function AvailableCheckoutOffers({quote,onUse}:{quote:CheckoutQuote;onUse
 export function CheckoutReview({ review }: { review: ReturnType<typeof useCheckoutQuote> }) {
   const {t}=useUiLanguage();
   const q = review.quote;
+  const words=useOfferWords();
   return <section className="checkout-review" aria-label="Review your payment">
     {q && <p><UiText text="ASAP riders handle delivery. Track pickup and drop-off in your Paustik orders."/></p>}
+    <details className="checkout-bill-details voucher-drawer">
+      <summary><UiText text="Available coupons & vouchers"/>{q?.couponCode?<strong>{q.couponCode}</strong>:!!q?.offers?.length&&<b>{q.offers.length}</b>}</summary>
+      {q?<AvailableCheckoutOffers quote={q} onUse={review.useOffer}/>:review.error?<UnquotedOffers/>:null}
+        <div className="coupon-entry">
+          <label><UiText text="Coupon or voucher" />
+            <input aria-label={t("Coupon or voucher")} value={review.code} maxLength={40} onChange={e => review.setCode(e.target.value)} placeholder={t("Enter code")} autoCapitalize="characters" />
+          </label>
+          <button className="button button-quiet" type="button" onClick={review.apply} disabled={!review.code.trim()}><UiText text="Apply" /></button>
+          {review.code && <button type="button" className="plain-button" onClick={review.clear}><UiText text="Remove" /></button>}
+        </div>
+    </details>
+    {q&&q.amountDue>0&&!q.selectionKey.includes('"productRequestId"')&&<p className="checkout-handoff">{words("After placing your order, select Pay securely in Orders to open Razorpay for the remaining amount.","ऑर्डर देने के बाद Razorpay के लिए ऑर्डर में सुरक्षित भुगतान चुनें।","ଅର୍ଡର ପରେ ଅବଶିଷ୍ଟ ରାଶି ପାଇଁ ଅର୍ଡରରୁ ସୁରକ୍ଷିତ ପେମେଣ୍ଟ ବାଛନ୍ତୁ।")}</p>}
     <details className="checkout-bill-details">
       <summary>
-        <span><UiText text="View bill & coupons" /></span>
+        <span><UiText text={words("View bill","बिल देखें","ବିଲ୍ ଦେଖନ୍ତୁ")} /></span>
         {q && <strong><UiText text="{amount} due" values={{ amount: incomeMoney(q.amountDue) }} /></strong>}
       </summary>
       <div className="checkout-bill-body">
@@ -77,15 +91,9 @@ export function CheckoutReview({ review }: { review: ReturnType<typeof useChecko
             <div className="checkout-payable"><dt><UiText text="Remaining payable" /></dt><dd>{incomeMoney(q.amountDue)}</dd></div>
           </dl>
           <small><UiText text="Quote valid for 15 minutes. Delivery uses the distance between saved pins. Wallet credit is checked again when you confirm." /></small>
-          <AvailableCheckoutOffers quote={q} onUse={review.useOffer} />
+
         </>}
-        <div className="coupon-entry">
-          <label><UiText text="Coupon or voucher" />
-            <input aria-label={t("Coupon or voucher")} value={review.code} maxLength={40} onChange={e => review.setCode(e.target.value)} placeholder={t("Enter code")} autoCapitalize="characters" />
-          </label>
-          <button className="button button-quiet" type="button" onClick={review.apply} disabled={!review.code.trim()}><UiText text="Apply" /></button>
-          {review.code && <button type="button" className="plain-button" onClick={review.clear}><UiText text="Remove" /></button>}
-        </div>
+
       </div>
     </details>
     {review.error && <p className="checkout-review-error" role="alert"><UiText text={review.error} /> {review.addressBlocked ?
