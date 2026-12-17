@@ -22,3 +22,7 @@ export function asapParcelFits(sizeCm: number[], grams: number) {
 export function asapVehicleAllowed(vehicle: string) {
   return /^(?:motorcycle|scooter|bike|motorbike)$/i.test(vehicle.trim());
 }
+
+export function validTiffinWeight(grams:number){
+  return Number.isSafeInteger(grams)&&grams>=1&&grams<=ASAP_MAX_GRAMS;
+}

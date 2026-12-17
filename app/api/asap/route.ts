@@ -15,7 +15,7 @@ import { indiaSchoolDate } from "@/lib/scoofoo-rules";
 import { scheduleEntityPush } from "@/lib/web-push";
 import {
   ASAP_CARRYING_STATES, ASAP_INITIAL_RUPEES, ASAP_MAX_RUPEES,
-  ASAP_OFFER_MS, asapDistanceAllowed, asapParcelFits, asapVehicleAllowed
+  ASAP_OFFER_MS, asapDistanceAllowed, asapParcelFits, validTiffinWeight, asapVehicleAllowed
 } from "@/lib/asap-rules";
 
 import {normalizeKitchenImage} from "@/lib/kitchen-branding";
@@ -38,7 +38,7 @@ const create = z.object({
   mapLink: z.string().trim().max(2048).optional(),
   category: z.enum(["FOOD", "SMALL_ITEM"]),
   description: z.string().trim().min(3).max(140),
-  sizeCm: z.tuple([z.number().int(), z.number().int(), z.number().int()]),
+  sizeCm: z.tuple([z.number().int(), z.number().int(), z.number().int()]).optional(),
   grams: z.number().int(),
   packed: z.literal(true),
   cashAtPickup: z.literal(true).optional(),
@@ -212,7 +212,8 @@ export async function POST(request: Request) {
       if (Boolean(input.cashAtPickup) === Boolean(input.cashAtDropoff)) {
         throw new AsapError("Choose and confirm when the rider will receive cash.", 400);
       }
-      if (!asapParcelFits(input.sizeCm,input.grams)) {
+      if (!validTiffinWeight(input.grams)) throw new AsapError("Enter a weight from 0.001 to 5 kg.",400);
+      if ((input.sizeCm && !asapParcelFits(input.sizeCm,input.grams))) {
         throw new AsapError("This package exceeds the scooter limit of 30 × 25 × 20 cm or 5 kg. Use a larger vehicle service.",400);
       }
       const reference=checkedPhoto(input.photo);
@@ -232,7 +233,7 @@ export async function POST(request: Request) {
           pickupArea:[address.locality,address.city].join(", "), dropoff:[input.dropoff,input.dropoffArea].filter(Boolean).join(", "), dropoffArea:input.dropoffArea,
           pickupLatitude:start.latitude,pickupLongitude:start.longitude,
           dropoffLatitude:dropoffPin.latitude,dropoffLongitude:dropoffPin.longitude,
-          category:input.category,description:input.description,sizeCm:input.sizeCm,grams:input.grams,
+          category:input.category,description:input.description,sizeCm:input.sizeCm??[],grams:input.grams,
           distanceMeters:Math.round(meters),payoutRupees:ASAP_INITIAL_RUPEES,
           cashAtDropoff:input.cashAtDropoff === true,
           offerEndsAt:new Date(Date.now()+ASAP_OFFER_MS), handoverNonce:newHandoverNonce()

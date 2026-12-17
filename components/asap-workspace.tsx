@@ -11,7 +11,7 @@ import Link from "next/link";
 import {useCallback, useEffect, useId, useRef, useState, type FormEvent} from "react";
 import {googleAddressUrl, googleMapUrl, type MapPoint} from "@/lib/google-maps";
 import {incomeMoney} from "@/lib/earnings-estimates";
-import {ASAP_INITIAL_RUPEES, ASAP_MAX_RUPEES, asapParcelFits} from "@/lib/asap-rules";
+import {ASAP_INITIAL_RUPEES, ASAP_MAX_RUPEES, validTiffinWeight} from "@/lib/asap-rules";
 
 type Shipment = {
   photoKey?:string|null; id: string; version: number; status: string; offerEndsAt: string; category: string;
@@ -47,7 +47,7 @@ function ParcelJobDetails({ parcel }: { parcel: Shipment }) {
         <dt><UiText text="Pickup"/></dt><dd>{parcel.pickup}</dd>
         <dt><UiText text="Drop-off"/></dt><dd>{parcel.dropoff}</dd>
         <dt><UiText text="Straight-line distance"/></dt><dd>{(parcel.distanceMeters / 1000).toFixed(1)} km</dd>
-        <dt><UiText text="Size and weight"/></dt><dd>{parcel.sizeCm.join(" × ")} cm · {parcel.grams / 1000} kg</dd>
+        <dt><UiText text={parcel.sizeCm.length?"Size and weight":"Weight (kg)"}/></dt><dd>{parcel.sizeCm.length?parcel.sizeCm.join(" × ")+" cm · ":""}{parcel.grams / 1000} kg</dd>
         <dt><UiText text="Rider pay"/></dt><dd>{incomeMoney(parcel.payoutRupees)} · <ParcelCashStatus parcel={parcel}/></dd>
       </dl>
     </dialog>
@@ -128,15 +128,14 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
     event.preventDefault();
     const form=event.currentTarget;
     const f=new FormData(form);
-    const sizeCm=["length","width","height"].map(key=>Number(f.get(key)));
     const grams=Math.round(Number(f.get("kg"))*1000);
-    if (!asapParcelFits(sizeCm,grams)) {
-      setError("This tiffin exceeds 30 × 25 × 20 cm or 5 kg. Use a larger vehicle service.");
+    if (!validTiffinWeight(grams)) {
+      setError("Enter a weight from 0.001 to 5 kg.");
       return;
     }
     if (await save({action:"create",pickupAddressId:f.get("pickup"),dropoff:f.get("dropoff"),dropoffArea:f.get("area"),
       ...location,mapLink:f.get("mapLink")??undefined,category:"FOOD",
-      description:f.get("description"),sizeCm,grams,packed:f.get("packed")==="on",
+      description:f.get("description"),grams,packed:f.get("packed")==="on",
       ...(cashTiming === "dropoff" ? {cashAtDropoff:f.get("cash")==="on"} : {cashAtPickup:f.get("cash")==="on"})},f.get("photo"))) {
       form.reset();
       setDropoff("");
@@ -157,7 +156,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
         <PhotoDisclosure key={"photos-"+row.status} id={row.id}/>}
       {row.photoKey&&<SharePhotos id={row.id} photoKey={row.photoKey}/>}
       <p>Pickup <strong>{row.pickup}</strong><br/>Drop-off <strong>{row.dropoff}</strong></p>
-      <p>{(row.distanceMeters/1000).toFixed(1)} km straight line · {row.sizeCm.join(" × ")} cm · {row.grams/1000} kg</p>
+      <p>{(row.distanceMeters/1000).toFixed(1)} km straight line · {row.sizeCm.length?row.sizeCm.join(" × ")+" cm · ":""}{row.grams/1000} kg</p>
       <p><strong>{incomeMoney(row.payoutRupees)}</strong> · <ParcelCashStatus parcel={row}/></p>
       {row.pickupNavigation&&<p><a href={row.pickupNavigation}>Directions to pickup</a> · {row.dropoffNavigation&&<a href={row.dropoffNavigation}>Directions to drop-off</a>}</p>}
       {row.pickupCode&&<p>{t("Pickup code")} <strong>{row.pickupCode}</strong> · {t("Give this to the rider at handover.")}</p>}
@@ -218,19 +217,10 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
           <label>{t("Tiffin contents")}<input name="description" placeholder="Rice, dal and vegetables" maxLength={140} minLength={3} required/></label>
           <label>{t("Tiffin photo")}<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required/></label>
           <small>{t("Photograph just the sealed tiffin. Leave out faces and address labels.")}</small>
-          <p>{t("Maximum 30 × 25 × 20 cm and 5 kg.")}</p>
-          <div className="asap-measurements">
-            {["Length", "Width", "Height"].map(field => (
-              <label key={field}>
-                {t(field)} (cm)
-                <input name={field.toLowerCase()} type="number" inputMode="numeric" min={1} max={30} required/>
-              </label>
-            ))}
-            <label>
-              {t("Weight (kg)")}
-              <input name="kg" type="number" inputMode="decimal" min={.001} max={5} step=".001" required/>
-            </label>
-          </div>
+          <label style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
+            <span>{t("Weight (kg)")} · {t("Up to 5 kg")}</span>
+            <input name="kg" style={{width:"7rem",maxWidth:"100%"}} type="number" inputMode="decimal" placeholder="0.5" min={.001} max={5} step=".001" required/>
+          </label>
           </section><section className="tiffin-step"><h3><span>3</span>{t("Confirm the delivery fee")} <b>{incomeMoney(ASAP_INITIAL_RUPEES)}</b></h3>
           <fieldset className="tiffin-cash">
             <legend className="cash-question">{t("When will the rider receive cash?")}</legend>
