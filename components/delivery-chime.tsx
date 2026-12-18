@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { UiText } from "@/components/ui-language";
 
-export const incoming = {
-  meal:"Incoming Paustik delivery",
-  asap:"Incoming ASAP delivery",
-  product:"Incoming home product delivery"
-};
 let nextRingAt = 0;
+export const incomingDeliveryLabels = {
+  meal: "Incoming Paustik delivery",
+  kitchen: "Incoming Paustik kitchen order",
+  asap: "Incoming ASAP delivery",
+  product: "Incoming home product delivery",
+  school: "Incoming ScooFoo tiffin delivery",
+} as const;
 export function useDeliveryChime(scope = "meal", active = true) {
   const preferenceKey = "paustik-delivery-sound-off:" + scope;
   const audio = useRef<AudioContext | null>(null);
@@ -24,11 +26,11 @@ export function useDeliveryChime(scope = "meal", active = true) {
     if (context && context.state !== "closed") void context.close().catch(() => {});
   }, []);
 
-  const speaking = useRef<SpeechSynthesisUtterance|null>(null);
   const notes = useRef(new Set<OscillatorNode>());
+  const speaking = useRef<SpeechSynthesisUtterance | null>(null);
   const silence = useCallback(() => {
-    if(speaking.current){
-      speaking.current=null;
+    if (speaking.current) {
+      speaking.current = null;
       window.speechSynthesis?.cancel();
     }
     for (const note of notes.current) { try {note.stop();} catch {} }
@@ -50,7 +52,7 @@ export function useDeliveryChime(scope = "meal", active = true) {
           notes.current.add(tone);
           tone.frequency.value=base*ratio*(j===1?1.013:1);
           env.gain.setValueAtTime(.0001,at);
-          env.gain.exponentialRampToValueAtTime([.30,.166,.070][k],at+.005);
+          env.gain.exponentialRampToValueAtTime([.15,.083,.035][k],at+.005);
           env.gain.exponentialRampToValueAtTime(.0001,at+(j===2?.32:.15));
           tone.connect(env).connect(context.destination);
           tone.onended=()=>{
@@ -63,22 +65,22 @@ export function useDeliveryChime(scope = "meal", active = true) {
     });
   }, []);
 
-  const announce=useCallback((kind?:keyof typeof incoming)=>{
-    if(!enabledRef.current || document.hidden)return;
-    if(!kind || !window.speechSynthesis || !window.SpeechSynthesisUtterance){play();return;}
-    const engine=window.speechSynthesis;
-    if(engine.speaking||engine.pending)return;
-    try{
-      const line=new SpeechSynthesisUtterance(incoming[kind]);
-      line.lang="en-IN";
-      line.volume=1;
-      line.rate=.94;
-      speaking.current=line;
-      line.onend=()=>{if(speaking.current===line){speaking.current=null;setLastPlayed(Date.now());}};
-      line.onerror=()=>{if(speaking.current===line){speaking.current=null;play();}};
+  const announce = useCallback((kind?: keyof typeof incomingDeliveryLabels) => {
+    if (!enabledRef.current || document.hidden) return;
+    if (!kind || !window.speechSynthesis || !window.SpeechSynthesisUtterance) { play(); return; }
+    const engine = window.speechSynthesis;
+    if (engine.speaking || engine.pending) { play(); return; }
+    play();
+    try {
+      const line = new SpeechSynthesisUtterance(incomingDeliveryLabels[kind]);
+      line.lang = "en-IN"; line.rate = .94; line.volume = 1;
+      speaking.current = line;
+      line.onend = () => { if (speaking.current === line) { speaking.current = null; setLastPlayed(Date.now()); } };
+      line.onerror = () => { if (speaking.current === line) speaking.current = null; };
       engine.speak(line);
-    }catch{speaking.current=null;play();}
-  },[play]);
+    } catch { speaking.current = null; }
+  }, [play]);
+
   const prepare = useCallback(async () => {
     if (!active || !enabledRef.current) return;
     try {
@@ -96,7 +98,7 @@ export function useDeliveryChime(scope = "meal", active = true) {
   useEffect(() => {
     if (!active) return;
     try { enabledRef.current = localStorage.getItem(preferenceKey) !== "1"; } catch {}
-    const sync = window.setTimeout(() => {setEnabled(enabledRef.current);if(enabledRef.current)void prepare();}, 0);
+    const sync = window.setTimeout(() => setEnabled(enabledRef.current), 0);
     const unlock = (event: Event) => {
       if (event.isTrusted && audio.current?.state !== "running") void prepare();
     };
@@ -124,34 +126,31 @@ export function useDeliveryChime(scope = "meal", active = true) {
     }
   }
 
-  useEffect(()=>{
-    const resume=()=>{if(!document.hidden && enabledRef.current && audio.current?.state!=="running")void prepare();};
-    document.addEventListener("visibilitychange",resume);
-    return ()=>document.removeEventListener("visibilitychange",resume);
-  },[prepare]);
-  async function preview(kind?:keyof typeof incoming){await prepare();announce(kind??(scope==="asap"?"asap":scope==="meal"?"meal":undefined));}
+  async function preview(kind?:keyof typeof incomingDeliveryLabels){await prepare();announce(kind??(scope==="asap"?"asap":scope==="kitchen"?"kitchen":scope==="school"?"school":scope==="meal"?"meal":undefined));}
   return { enabled, ready, unavailable, lastPlayed, toggle, play, announce, silence, preview };
 }
 
-export function useOfferRing(chime:ReturnType<typeof useDeliveryChime>, key:string|undefined, deadline?:string,kind?:keyof typeof incoming) {
-  const {enabled,ready,announce,silence}=chime;
+export function useOfferRing(chime:ReturnType<typeof useDeliveryChime>, key:string|undefined, deadline?:string,kind?:keyof typeof incomingDeliveryLabels) {
+  const {enabled,ready,play,announce,silence}=chime;
+  const announcedKey=useRef<string|undefined>(undefined);
   useEffect(()=>{
     if(!key||!enabled||!ready)return;
     const end=deadline?Date.parse(deadline):Infinity;
     if(!(end>Date.now()))return;
-    const ring=()=>{if(!document.hidden&&Date.now()<end)announce(kind);else silence();};
+    const ring=()=>{if(!document.hidden&&Date.now()<end){if(announcedKey.current!==key){announcedKey.current=key;announce(kind);}else play();}else silence();};
     ring();
     const timer=window.setInterval(ring,3600);
     const expiry=Number.isFinite(end)?window.setTimeout(()=>{window.clearInterval(timer);silence();},Math.min(end-Date.now(),2147483647)):undefined;
     document.addEventListener("visibilitychange",ring);
     return ()=>{window.clearTimeout(expiry);window.clearInterval(timer);document.removeEventListener("visibilitychange",ring);silence();};
-  },[key,enabled,ready,announce,silence,deadline,kind]);
+  },[key,enabled,ready,play,announce,silence,deadline,kind]);
 }
 
 export function DeliveryChimeControl({ chime }: { chime: ReturnType<typeof useDeliveryChime> }) {
+  const needsUnlock = chime.enabled && !chime.ready;
   return <div className="delivery-chime-control">
-    <button type="button" className="button button-small" aria-pressed={chime.enabled} onClick={() => void chime.toggle()}>
-      <UiText text={chime.enabled ? "Mute delivery sound" : "Enable delivery sound"}/>
+    <button type="button" className="button button-small" aria-pressed={chime.enabled} onClick={() => void (needsUnlock ? chime.preview() : chime.toggle())}>
+      <UiText text={needsUnlock ? "Enable delivery sound" : chime.enabled ? "Mute delivery sound" : "Enable delivery sound"}/>
     </button>
     {chime.enabled&&<button type="button" className="asap-listen" onClick={()=>void chime.preview()}><UiText text="Test ringtone"/></button>}
     <small role="status">
