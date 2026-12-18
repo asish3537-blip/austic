@@ -11,6 +11,7 @@ export const incomingDeliveryLabels = {
   product: "Incoming home product delivery",
   school: "Incoming ScooFoo tiffin delivery",
 } as const;
+export const incoming = incomingDeliveryLabels;
 export function useDeliveryChime(scope = "meal", active = true) {
   const preferenceKey = "paustik-delivery-sound-off:" + scope;
   const audio = useRef<AudioContext | null>(null);
