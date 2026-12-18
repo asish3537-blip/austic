@@ -1,4 +1,5 @@
 "use client";
+import {loadCheckout} from "./razorpay-payment";
 import {useOfferWords} from "./coupon-shelf";
 import { UiText } from "@/components/ui-language";
 import { useEffect, useRef, useState } from "react";
@@ -19,13 +20,31 @@ export function PilotCustomerWallet() {
     }
     void load(); const refresh = () => { void load(); }; window.addEventListener("paustik-wallet-updated", refresh); return () => { active = false; window.removeEventListener("paustik-wallet-updated", refresh); };
   }, []);
-  async function addCredit() {
-    setBusy(true); setMessage(""); setError(""); requestId.current ??= crypto.randomUUID();
-    try {
-      const r = await fetch("/api/customer/wallet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "topup", amount, requestId: requestId.current }) }); const d = await r.json();
-      if (!r.ok) throw new Error(d.error || "Could not add test credit.");
-      requestId.current = null; const fresh = await fetch("/api/customer/wallet", { cache: "no-store" }); if (!fresh.ok) throw new Error("Credit saved. Refresh to load your balance."); setWallet(await fresh.json()); setMessage(d.message); router.refresh();
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not add credit."); } finally { setBusy(false); }
+  async function addCredit(){
+    setBusy(true);setMessage("");setError("");requestId.current??=crypto.randomUUID();
+    const send=async(body:unknown)=>{
+      const r=await fetch("/api/customer/wallet",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+      const d=await r.json();
+      if(!r.ok)throw Error(d.error||"Test checkout unavailable.");
+      return d;
+    };
+    try{
+      await loadCheckout();
+      const d=await send({action:"topup",amount,requestId:requestId.current});
+      if(!window.Razorpay||!d.key.startsWith("rzp_test_")||d.amount!==amount*100)throw Error("Test checkout unavailable.");
+      const checkout=new window.Razorpay({key:d.key,amount:d.amount,currency:"INR",order_id:d.providerOrderId,name:"Paustik Pay",description:"Test top-up · no real money",theme:{color:"#155443"},
+        handler:async(result:{razorpay_payment_id:string;razorpay_signature:string})=>{
+          try{
+            const confirmation=await send({action:"confirm",order:d.providerOrderId,payment:result.razorpay_payment_id,signature:result.razorpay_signature});
+            setMessage(confirmation.paid?"Test credit confirmed. No real money added.":"Awaiting capture. Check wallet activity.");
+          }catch{setError("Check wallet activity before retrying.")}
+          finally{requestId.current=null;setBusy(false);window.dispatchEvent(new Event("paustik-wallet-updated"));router.refresh()}
+        },
+        modal:{ondismiss:()=>setBusy(false)}
+      });
+      checkout.on("payment.failed",()=>{setBusy(false);setError("Test payment failed.")});
+      checkout.open();
+    }catch(e){setBusy(false);setError(e instanceof Error?e.message:"Could not open test checkout.")}
   }
   async function older(){
     if(!wallet?.next||busy)return;
