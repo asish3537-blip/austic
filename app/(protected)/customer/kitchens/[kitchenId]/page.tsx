@@ -11,10 +11,10 @@ import { KitchenMenu } from "@/components/kitchen-menu";
 
 export const metadata = { title: "Kitchen menu & subscription" };
 
-export default async function KitchenPage({ params, searchParams }: { params: Promise<{ kitchenId: string }>;searchParams:Promise<{q?:string|string[];mode?:string|string[]}> }) {
+export default async function KitchenPage({ params, searchParams }: { params: Promise<{ kitchenId: string }>;searchParams:Promise<{q?:string|string[];mode?:string|string[];meal?:string;day?:string}> }) {
   const user = await requireRole("CUSTOMER");
   const { kitchenId } = await params;
-  const {q, mode} = await searchParams;
+  const {q, mode, meal, day} = await searchParams;
   const query = typeof q === "string" ? q.slice(0,100) : "";
   const subscription = mode === "subscription";
   const sample = kitchenId.startsWith("sample-");
@@ -58,6 +58,6 @@ export default async function KitchenPage({ params, searchParams }: { params: Pr
       <WeeklyPlanPicker kitchenName={kitchen.name} preview={sample} canReserve={hasDeliveryPin&&kitchen.canDeliver!==false} menus={kitchen.meals.filter(meal=>!meal.oneTimeOnly).map((meal) => ({ menuId: meal.menuId ?? meal.id,mealPeriod:meal.mealPeriod, name: meal.name, serviceDate: meal.serviceDate, price: meal.price, servings: meal.servings, category: meal.category, components: meal.components, description: meal.description, ingredients: meal.ingredients, allergens: meal.allergens, deliveryTime: meal.deliveryTime }))} />
     </section>
     <aside className="kitchen-policy"><h2><UiText text={"Good to know before you reserve"}/></h2><div><p><strong><UiText text={"A flexible week"}/></strong><UiText text={"Subscriptions cover your selected 3–7 days in one week. Renew manually when you are ready."}/></p><p><strong><UiText text={"Need to skip a day?"}/></strong><UiText text={"Cancel at least five hours before delivery. Eligible paid value, less the ₹5 processing fee, returns to your Paustik wallet."}/></p><p><strong><UiText text={"Pilot payments"}/></strong><UiText text={"Wallet credit is used first. Any remaining amount appears in checkout."}/></p></div><Link className="text-link" href="/help#customer-workspace"><UiText text={"Need help with your subscription? →"}/></Link></aside>
-    </> : <KitchenMenu cartKey={JSON.stringify(["paustik-cart",user.id,kitchen.id])} hasPin={hasDeliveryPin} key={kitchen.id+query} initialQuery={query} meals={kitchen.meals} sample={sample} canOrder={hasDeliveryPin&&kitchen.canDeliver!==false} />}
+    </> : <KitchenMenu cartKey={JSON.stringify(["paustik-cart",user.id,kitchen.id])} hasPin={hasDeliveryPin} key={kitchen.id+query+(meal??"")+(day??"")} initialQuery={query} initialMenuId={typeof meal==="string"?meal:undefined} initialDay={typeof day==="string"?day:undefined} meals={kitchen.meals} sample={sample} canOrder={hasDeliveryPin&&kitchen.canDeliver!==false} />}
   </main>;
 }

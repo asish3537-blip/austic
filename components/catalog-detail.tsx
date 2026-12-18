@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { UiText, useUiLanguage } from "@/components/ui-language";
 
-export function CatalogDetail({ title, trigger = "View details", children, busy = false, defaultOpen = false, onOpen }: {
+export function CatalogDetail({ title, trigger = "View details", children, busy = false, defaultOpen = false, onOpen, triggerContent }: {
   title: string;
   trigger?: string;
+  triggerContent?:ReactNode;
   children: (close: () => void) => ReactNode;
   busy?: boolean;
   defaultOpen?: boolean;
@@ -22,7 +23,7 @@ export function CatalogDetail({ title, trigger = "View details", children, busy 
       onOpen?.();
       setOpen(true);
 
-    }}>{t(trigger)}<span className="visually-hidden"> · {title}</span></button>
+    }}>{triggerContent??t(trigger)}<span className="visually-hidden"> · {title}</span></button>
     <dialog className="catalog-detail-dialog" ref={dialog} aria-labelledby={id} onClose={() => setOpen(false)} onCancel={event => {
       if (busy) event.preventDefault();
     }}>

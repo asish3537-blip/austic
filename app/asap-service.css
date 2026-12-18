@@ -974,3 +974,23 @@ html body .compact-app-row .quick-search-panel .workspace-search > button[type="
   display: inline-grid;
   place-items: center;
 }
+
+.one-time-meal-info{display:grid;gap:3px;min-width:0}
+.one-time-meal-info h3,.one-time-meal-info p{margin:0;overflow-wrap:anywhere}
+/* Customer meal rows use the same compact spacing as the kitchen menu. */
+html body .one-time-meal-list,html body .single-meal-menu-list{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:0;border:1px solid #ffffff9e;border-radius:20px;overflow:hidden;background:#fffaf3b5;
+}
+html body .one-time-meal-row,html body .customer-compact-meal > .catalog-detail-trigger {
+ display:grid;grid-template-columns:56px minmax(0,1fr) 16px;align-items:center;gap:12px;width:100%;padding:11px 12px;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none;text-align:left;text-decoration:none;color:inherit;min-height:78px;
+}
+html body .one-time-meal-row:not(:last-child),html body .customer-compact-meal:not(:last-child){border-bottom:1px solid #8c9c8a38}
+html body :is(.one-time-meal-row,.customer-compact-meal) .catalog-meal-photo {width:56px;height:56px;margin:0;overflow:hidden;border-radius:12px;grid-row:auto;}
+html body :is(.one-time-meal-row,.customer-compact-meal) .catalog-meal-photo img{width:100%;height:100%;object-fit:cover}
+html body :is(.one-time-meal-row,.customer-compact-meal) .catalog-meal-photo span{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+html body .customer-compact-meal-copy{display:grid;gap:3px;min-width:0}
+html body .customer-compact-meal-copy strong,html body .one-time-meal-info h3{font-size:15px;line-height:1.25;font-weight:650}
+html body .customer-compact-meal-copy small,html body .one-time-meal-info small,html body .one-time-meal-info p{font-size:12px;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+html body .customer-compact-chevron{font-size:23px;text-align:center;font-weight:700;color:inherit}
+html body .one-time-meal-row:is(:hover,:focus-visible),html body .customer-compact-meal > .catalog-detail-trigger:is(:hover,:focus-visible){background:#e9f5e9bb}
+@media(prefers-color-scheme:dark){html body .one-time-meal-list,html body .single-meal-menu-list{background:#152d26b5;border-color:#a7c7ad40}html body .one-time-meal-row:is(:hover,:focus-visible),html body .customer-compact-meal > .catalog-detail-trigger:is(:hover,:focus-visible){background:#335445}}

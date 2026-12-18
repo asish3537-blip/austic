@@ -85,9 +85,10 @@ export function PlaceOrderButton({ menuId, quantity,mealName,serviceDate,onOrder
         </div>
       </div>
     </dialog>
-    <button type="button" className="button" onClick={()=>{setMessage("");setCheckoutOpen(true);}} disabled={busy}>
+    <button type="button" className="button" onClick={()=>{setMessage("");review.setCod(false);setCheckoutOpen(true);}} disabled={busy}>
       <UiText text="Review order"/> →
     </button>
+    <button type="button" className="button button-quiet" disabled={busy} onClick={()=>{setMessage("");review.setCod(true);setCheckoutOpen(true);}}><UiText text="Cash on delivery"/> →</button>
     {<p className="customer-order-message" role="status"><UiText text={delivery?.message??"Checking delivery partners…"}/></p>}
     {delivery&&!delivery.available&&<div className="delivery-empty-actions"><p><UiText text="Delivery is not confirmed yet. Check again or choose another menu time or kitchen."/></p><button type="button" className="plain-button" onClick={()=>setDeliveryRetry(n=>n+1)}><UiText text="Check delivery again"/></button><a className="text-link" href="/customer/dashboard#customer-discover"><UiText text="Explore kitchens"/> →</a></div>}
     {message && <p className={"customer-order-message " + (error ? "is-error" : "")}><UiText text={message}/></p>}

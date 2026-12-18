@@ -163,5 +163,5 @@ function CustomerProductCard({item,update,product:p,busy,problem,onRequest,onOpe
 function ProductCheckout({requestId,busy,available,onConfirm,initiallyOpen=false}:{initiallyOpen?:boolean;requestId:string;busy:boolean;available:boolean;onConfirm:(quote:CheckoutQuote)=>void}) {
  const [open,setOpen]=useState(initiallyOpen);
  const review=useCheckoutQuote(open?{productRequestId:requestId,quantity:1}:null);
- return <details className="product-checkout" open={open} onToggle={e=>setOpen(e.currentTarget.open)}><summary><UiText text="Review & checkout"/></summary><CheckoutReview review={review}/><button type="button" className="button" disabled={busy||!available||review.savingEmails || !review.quote} onClick={()=>{if(review.quote)onConfirm(review.quote);}}><UiText text="Place product order"/></button></details>;
+ return <details className="product-checkout" open={open} onToggle={e=>setOpen(e.currentTarget.open)}><summary><UiText text="Review & checkout"/> · <UiText text="Cash on delivery"/></summary><CheckoutReview review={review}/><button type="button" className="button" disabled={busy||!available||review.savingEmails || !review.quote} onClick={()=>{if(review.quote)onConfirm(review.quote);}}><UiText text="Place product order"/></button></details>;
 }
