@@ -944,3 +944,33 @@ html body .compact-app-row .app-notification-badge{top:1px;right:1px;min-width:1
 .notification-panel .notification-view-content{display:block;color:#124c40;font-size:12px;font-weight:650;margin:6px 0}
 @media(max-width:650px){html body .compact-app-row .notification-header .notification-panel{position:fixed;inset:60px 10px auto auto;width:min(390px,calc(100vw - 20px));max-height:calc(100dvh - 78px);z-index:1000}html body .compact-app-row .app-brand-link{max-width:calc(100vw - 264px)}html body .compact-app-row .asap-top{max-width:68px}}
 @media(min-width:651px){html body .compact-app-row .notification-header .notification-panel{right:-44px}}
+
+/* Keep the typed search, microphone and submit controls in distinct slots. */
+html body .compact-app-row .quick-search-panel .workspace-search {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+html body .compact-app-row .quick-search-panel .workspace-search input {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  padding-inline-end: 10px !important;
+}
+html body .compact-app-row .quick-search-panel .workspace-search > button {
+  position: static !important;
+  flex: 0 0 44px;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html body .compact-app-row .quick-search-panel .workspace-search > button.voice-field-trigger {
+  order: 1;
+}
+html body .compact-app-row .quick-search-panel .workspace-search > button[type="submit"] {
+  order: 2;
+  display: inline-grid;
+  place-items: center;
+}
