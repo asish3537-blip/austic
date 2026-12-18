@@ -3621,3 +3621,54 @@ const templateTranslations=Object.entries(uiTranslations).filter(([key])=>/\{\w+
 });
 
 Object.assign(uiTranslations, {"Coming soon":["जल्द आ रहा है","ଶୀଘ୍ର ଆସୁଛି"]});
+
+Object.assign(uiTranslations, {
+  "Send a tiffin to a home or school": [
+    "घर या स्कूल में टिफ़िन भेजें",
+    "ଘର କିମ୍ବା ସ୍କୁଲକୁ ଟିଫିନ୍ ପଠାନ୍ତୁ"
+  ],
+  "Voice search": [
+    "बोलकर खोजें",
+    "କହିକି ଖୋଜନ୍ତୁ"
+  ],
+  "Say a dish, kitchen or search term. Review the words in the search field. No order will be placed.": [
+    "व्यंजन, रसोई या खोज शब्द बोलें। खोज बॉक्स में लिखे शब्द जाँचें। कोई ऑर्डर नहीं होगा।",
+    "ଖାଦ୍ୟ, ରୋଷେଇଘର କିମ୍ବା ଖୋଜିବା ଶବ୍ଦ କୁହନ୍ତୁ। ଖୋଜା ବାକ୍ସରେ ଶବ୍ଦ ଯାଞ୍ଚ କରନ୍ତୁ। କୌଣସି ଅର୍ଡର ହେବ ନାହିଁ।"
+  ],
+  "Speech may be processed by your browser’s voice service or sent to Paustik’s transcription provider. Avoid personal details.": [
+    "आपकी आवाज़ ब्राउज़र की वॉइस सेवा या पौष्टिक की लिप्यंतरण सेवा द्वारा संसाधित हो सकती है। निजी जानकारी न बोलें।",
+    "ଆପଣଙ୍କ ସ୍ୱର ବ୍ରାଉଜରର ସ୍ୱର ସେବା କିମ୍ବା ପୌଷ୍ଟିକର ଲିପ୍ୟନ୍ତରଣ ସେବା ଦ୍ୱାରା ପ୍ରକ୍ରିୟାକରଣ ହୋଇପାରେ। ବ୍ୟକ୍ତିଗତ ସୂଚନା କୁହନ୍ତୁ ନାହିଁ।"
+  ],
+  "Start speaking": [
+    "बोलना शुरू करें",
+    "କହିବା ଆରମ୍ଭ କରନ୍ତୁ"
+  ],
+  "Opening microphone…": [
+    "माइक्रोफ़ोन खुल रहा है…",
+    "ମାଇକ୍ରୋଫୋନ୍ ଖୋଲୁଛି…"
+  ],
+  "Listening…": [
+    "सुन रहे हैं…",
+    "ଶୁଣୁଛି…"
+  ],
+  "Recording…": [
+    "रिकॉर्ड हो रहा है…",
+    "ରେକର୍ଡ ହେଉଛି…"
+  ],
+  "Transcribing…": [
+    "लिखा जा रहा है…",
+    "ଲେଖା ହେଉଛି…"
+  ],
+  "Stop & transcribe": [
+    "रोकें और लिखें",
+    "ବନ୍ଦ କରି ଲେଖନ୍ତୁ"
+  ],
+  "No speech detected. Try again or type instead.": [
+    "आवाज़ नहीं मिली। फिर कोशिश करें या टाइप करें।",
+    "ସ୍ୱର ମିଳିଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ କିମ୍ବା ଟାଇପ୍ କରନ୍ତୁ।"
+  ],
+  "Voice input is unavailable here. Use your keyboard microphone or type instead.": [
+    "यहाँ आवाज़ से खोज उपलब्ध नहीं है। कीबोर्ड माइक्रोफ़ोन इस्तेमाल करें या टाइप करें।",
+    "ଏଠାରେ ସ୍ୱର ଇନପୁଟ୍ ଉପଲବ୍ଧ ନାହିଁ। କୀବୋର୍ଡ ମାଇକ୍ କିମ୍ବା ଟାଇପ୍ ବ୍ୟବହାର କରନ୍ତୁ।"
+  ]
+});

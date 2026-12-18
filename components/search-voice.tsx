@@ -52,30 +52,31 @@ function VoiceField({input}:{input:HTMLInputElement}){
    <button type="button" ref={button} className="voice-field-trigger" aria-label={t("Search Paustik by voice")} aria-haspopup="dialog" onClick={e=>{e.preventDefault();setNote("");dialog.current?.showModal()}}>
     <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-3 0h6"/></svg>
    </button>
-   {createPortal(<dialog ref={dialog} className="voice-review" aria-label="Voice search" onClose={()=>{cancel.current?.();setPhase("")}}>
+   {createPortal(<dialog ref={dialog} className="voice-review" aria-label={t("Voice search")} onClose={()=>{cancel.current?.();setPhase("")}}>
     <h2>{t("Search Paustik by voice")}</h2>
-    <p>Say a dish, kitchen or search term. Review the words in the search field. No order will be placed.</p>
-    <small>Speech may be processed by your browser’s voice service or sent to Paustik’s transcription provider. Avoid personal details.</small>
-    <p role="status">{phase||note}</p>
-    {!phase&&<button type="button" onClick={start}>Start speaking</button>}
-    {phase==="Recording…"&&<button type="button" onClick={()=>finish.current?.()}>Stop & transcribe</button>}
+    <p>{t("Say a dish, kitchen or search term. Review the words in the search field. No order will be placed.")}</p>
+    <small>{t("Speech may be processed by your browser’s voice service or sent to Paustik’s transcription provider. Avoid personal details.")}</small>
+    <p role="status">{t(phase||note)}</p>
+    {!phase&&<button type="button" onClick={start}>{t("Start speaking")}</button>}
+    {phase==="Recording…"&&<button type="button" onClick={()=>finish.current?.()}>{t("Stop & transcribe")}</button>}
     <button type="button" onClick={()=>dialog.current?.close()}>{t("Cancel")}</button>
    </dialog>,document.body)}
  </>;
 }
 export function SearchVoice(){
- const [fields,setFields]=useState<HTMLInputElement[]>([]);
+ const [fields,setFields]=useState<{input:HTMLInputElement;id:number}[]>([]);
  const ids=useRef(new WeakMap<HTMLInputElement,number>()),seq=useRef(0);
  useEffect(()=>{
   let frame=0;
   const scan=()=>{
     const next=Array.from(document.querySelectorAll<HTMLInputElement>('input[type="search"], input[name="q"], input[placeholder*="search" i], input[aria-label*="search" i],input#browse-city')).filter(i=>!i.disabled&&!i.readOnly&&["text","search"].includes(i.type)&&!!i.parentElement&&!i.closest(".admin-console"));
     for(const i of next)if(!ids.current.has(i))ids.current.set(i,++seq.current);
-    setFields(prev=>prev.length===next.length&&prev.every((x,i)=>x===next[i])?prev:next);
+    const keyed = next.map(input => ({input,id:ids.current.get(input)!}));
+    setFields(prev=>prev.length===keyed.length&&prev.every((x,i)=>x.input===keyed[i].input)?prev:keyed);
   };
   const m=new MutationObserver(()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(scan)});
   m.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["disabled","open"]});scan();
   return ()=>{m.disconnect();cancelAnimationFrame(frame)};
  },[]);
- return <>{fields.map(i=>i.parentElement?createPortal(<VoiceField input={i}/>,i.parentElement,String(ids.current.get(i))):null)}</>;
+ return <>{fields.map(({input,id})=>input.parentElement?createPortal(<VoiceField input={input}/>,input.parentElement,String(id)):null)}</>;
 }
