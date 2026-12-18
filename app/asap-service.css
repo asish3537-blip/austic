@@ -993,4 +993,19 @@ html body .customer-compact-meal-copy strong,html body .one-time-meal-info h3{fo
 html body .customer-compact-meal-copy small,html body .one-time-meal-info small,html body .one-time-meal-info p{font-size:12px;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
 html body .customer-compact-chevron{font-size:23px;text-align:center;font-weight:700;color:inherit}
 html body .one-time-meal-row:is(:hover,:focus-visible),html body .customer-compact-meal > .catalog-detail-trigger:is(:hover,:focus-visible){background:#e9f5e9bb}
-@media(prefers-color-scheme:dark){html body .one-time-meal-list,html body .single-meal-menu-list{background:#152d26b5;border-color:#a7c7ad40}html body .one-time-meal-row:is(:hover,:focus-visible),html body .customer-compact-meal > .catalog-detail-trigger:is(:hover,:focus-visible){background:#335445}}
+@media (prefers-color-scheme: dark) {
+  html body :is(.one-time-meal-list,.single-meal-menu-list) {
+    background:#25463b;
+    border-color:#a7c7ad60;
+    color:#fff;
+  }
+  html body :is(.one-time-meal-row,.customer-compact-meal > .catalog-detail-trigger),
+  html body :is(.one-time-meal-info,.customer-compact-meal-copy) :is(h3,strong,p,small),
+  html body .customer-compact-chevron {
+    color:#fff!important;
+  }
+  html body .one-time-meal-row:is(:hover,:focus-visible),
+  html body .customer-compact-meal > .catalog-detail-trigger:is(:hover,:focus-visible) {
+    background:#335445;
+  }
+}
