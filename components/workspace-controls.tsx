@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { AppIcon } from "@/components/app-icon";
 import { CustomerOrderTime } from "@/components/customer-order-time";
-import {NotificationCenter} from "@/components/notification-center";
 import {HeaderBrand} from "@/components/header-brand";
 import { LanguageSelector, UiText, useUiLanguage } from "@/components/ui-language";
 import { activeNavigationIndex, appNavigation, type AppRole } from "@/lib/app-navigation";
@@ -93,7 +92,6 @@ export function WorkspaceControls({ role }: { role: AppRole }) {
         <header><h2 id={menuTitle}>{role==="DELIVERY_AGENT"?"ASAP Delivery":role==="MOTHER"?"Paustik Kitchen":"Paustik"}</h2><button type="button" autoFocus onClick={() => menu.current?.close()}><UiText text="Close"/></button></header>
         <nav aria-label={t("App menu")}>
           {role==="CUSTOMER"&&<button type="button" className="drawer-deliveries" onClick={()=>{menu.current?.close();openDelivery()}} aria-expanded={deliveryOpen} aria-haspopup="dialog"><AppIcon name="jobs"/><UiText text="Deliveries"/></button>}
-          <NotificationCenter iconOnly onNavigate={()=>menu.current?.close()}/>
           {appNavigation[role].slice(0,-1).map((item, index) => <Link key={item.href} href={item.href} aria-current={active === index ? "page" : undefined} onClick={() => menu.current?.close()}>
             <AppIcon name={item.icon}/><UiText text={item.label}/>
           </Link>)}

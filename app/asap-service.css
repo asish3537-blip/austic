@@ -934,3 +934,13 @@ html body .customer-compact-orders .customer-record-list>li{display:flex;flex-di
 html body .customer-compact-orders .customer-record-meta{order:-1;width:100%}}
 
 .coin-choice{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 0}.coin-choice small,.pk-coins summary small{display:block;font-size:.87rem}.pk-wallet-page .pk-coins,.pk-wallet-page .pk-money{padding:12px 14px;border:1px solid #39806838;border-radius:16px;margin-block:10px}.pk-wallet-page summary{font-weight:650;cursor:pointer}.pk-wallet-page .pk-coins p,.pk-wallet-page .pk-money p{font-size:.92rem;line-height:1.5}.pk-wallet-page .pk-money>.pilot-wallet-topup{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.pk-wallet-page .pilot-wallet-topup button[aria-pressed=true]{background:#124f40;color:white}
+
+/* Header inbox stays beside the account avatar on every signed-in workspace. */
+html body .compact-app-row .notification-header{flex:0 0 auto;position:relative}
+html body .compact-app-row .app-notification-link{background:transparent!important;border:0!important;position:relative;box-shadow:none!important}
+html body .compact-app-row .app-notification-badge{top:1px;right:1px;min-width:17px;min-height:17px;padding:1px 3px;font-size:10px;line-height:13px}
+.notification-panel .notification-open-item{display:block;text-decoration:none;color:inherit;border-radius:8px}
+.notification-panel .notification-open-item:focus-visible{outline:2px solid #124c40;outline-offset:4px}
+.notification-panel .notification-view-content{display:block;color:#124c40;font-size:12px;font-weight:650;margin:6px 0}
+@media(max-width:650px){html body .compact-app-row .notification-header .notification-panel{position:fixed;inset:60px 10px auto auto;width:min(390px,calc(100vw - 20px));max-height:calc(100dvh - 78px);z-index:1000}html body .compact-app-row .app-brand-link{max-width:calc(100vw - 264px)}html body .compact-app-row .asap-top{max-width:68px}}
+@media(min-width:651px){html body .compact-app-row .notification-header .notification-panel{right:-44px}}

@@ -34,7 +34,7 @@ function applicationKey(value: string) {
   const bytes = atob((value + padding).replace(/-/g, "+").replace(/_/g, "/"));
   return Uint8Array.from(bytes, char => char.charCodeAt(0));
 }
-type Item = { id: string; title: string; body: string; createdAt: string; readAt: string | null;entityId?:string|null;kind?:string };
+type Item = { id: string; title: string; body: string; createdAt: string; readAt: string | null;entityId?:string|null;kind?:string;href?:string };
 export function NotificationCenter({ full = false, settings = false, iconOnly = false, onNavigate }: { full?: boolean; settings?: boolean; iconOnly?:boolean; onNavigate?:()=>void }) {
   const {t,language}=useUiLanguage();const panelId=useId();const root=useRef<HTMLDivElement>(null);const trigger=useRef<HTMLButtonElement>(null);
   const [asOf,setAsOf]=useState<number|undefined>(undefined);
@@ -137,7 +137,17 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
     } catch (e) { setMessage(e instanceof Error ? e.message : "Notification settings are unavailable."); } finally { setBusy(false); }
   }
   async function markRead(id?: string) {
-    try { const r = await fetch("/api/notifications", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(id ? { id } : { all: true }) }); if (!r.ok) throw new Error(); setItems(current => current.map(item => !id || item.id === id ? { ...item, readAt: new Date().toISOString() } : item)); setUnread(n => id ? Math.max(0,n-(items.some(item=>item.id===id&&isNewNotification(item,asOf))?1:0)) : 0); window.dispatchEvent(new Event("paustik-notifications-changed")); } catch { setMessage("Could not mark notifications as read. Try again."); }
+    try { const r = await fetch("/api/notifications", { method: "POST", keepalive:true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(id ? { id } : { all: true }) }); if (!r.ok) throw new Error(); setItems(current => current.map(item => !id || item.id === id ? { ...item, readAt: new Date().toISOString() } : item)); setUnread(n => id ? Math.max(0,n-(items.some(item=>item.id===id&&isNewNotification(item,asOf))?1:0)) : 0); window.dispatchEvent(new Event("paustik-notifications-changed")); } catch { setMessage("Could not mark notifications as read. Try again."); }
+  }
+  function destination(item:Item){
+    if(item.href)return item.href;
+    if(/scoofoo|school pickup|SF-/i.test(item.title+" "+item.body))return ordersHref.startsWith("/delivery/")?"/delivery/dashboard#school-deliveries":"/school-tiffins";
+    if(/ASAP/i.test(item.title))return ordersHref.startsWith("/delivery/")?"/delivery/dashboard#asap-deliveries":"/asap";
+    if(/product (request|checkout)|\bPP-/i.test(item.title+" "+item.body)&&ordersHref.startsWith("/customer/"))return "/customer/purchases";
+    if(item.kind==="ACCOUNT")return "/account/settings";
+    if(item.kind==="OFFER_CAMPAIGN")return "/customer/dashboard";
+    if(ordersHref.startsWith("/delivery/")&&item.kind==="DELIVERY"&&item.entityId)return "/delivery/dashboard?offer="+encodeURIComponent(item.entityId)+"#delivery-jobs";
+    return ordersHref;
   }
   const newItems=items.filter(item=>isNewNotification(item,asOf));
   const shown=(view==="new"?newItems:items.filter(item=>!isNewNotification(item,asOf)));
@@ -148,7 +158,14 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
       {settings&&<div className="notification-settings"><strong><UiText text={enabled ? "Device push is on" : "Stay updated"}/></strong><p><UiText text={"Order, kitchen, payment and delivery updates. Lock-screen messages hide account details."}/></p><button type="button" disabled={busy || (!enabled && !configured)} onClick={() => void manage(enabled ? "disable" : "enable")}><UiText text={busy ? "Updating…" : enabled ? "Turn off device push" : "Enable device push"}/></button>{enabled && <button type="button" disabled={busy} onClick={() => void manage("test")}><UiText text={"Send test notification"}/></button>}{!configured && <small><UiText text={"Push activation is pending. In-app updates are available now."}/></small>}{!supported && <small><UiText text={"Use a browser with Web Push support. On iPhone/iPad, open the installed Home Screen app."}/></small>}</div>}
       {message && <p className="notification-message" role="status"><UiText text={message}/></p>}
       <nav className="notification-feed-tabs" aria-label="Notification view"><button type="button" aria-pressed={view==="new"} onClick={()=>setView("new")}><UiText text="New updates"/> <b>{newItems.length}</b></button><button type="button" aria-pressed={view==="earlier"} onClick={()=>setView("earlier")}><UiText text="Earlier updates"/></button><Link href={ordersHref}><UiText text="Explore orders"/> ↗</Link></nav><p className="notification-feed-note"><UiText text={view==="new"?"Unread updates from the last 24 hours. View active orders for the full status.":"Older and read updates stay here. No records have been removed."}/></p>{view==="earlier"&&items.some(item=>!item.readAt)&&<button type="button" className="plain-button" onClick={()=>void markRead()}><UiText text="Mark all updates as read"/></button>}
-      <ul>{shown.slice(0,full ? 30 : 5).map(item => <li key={item.id} className={item.readAt ? "is-read" : "is-unread"}><span className="notification-row-icon" aria-hidden="true"><AppIcon name="bell"/></span><NoticeText item={item} customer={ordersHref.startsWith("/customer/")}/>{/scoofoo/i.test(item.title)&&<Link href="/school-tiffins"><UiText text={"Open ScooFoo →"}/></Link>}{ordersHref.startsWith("/delivery/")&&item.kind==="DELIVERY"&&item.entityId&&item.title==="ASAP delivery offer"&&<Link href="/delivery/dashboard#asap-deliveries">Open ASAP delivery offer</Link>}{ordersHref.startsWith("/delivery/")&&item.kind==="DELIVERY"&&item.entityId&&item.title!=="ASAP delivery offer"&&<Link className="notification-delivery-action" href={"/delivery/dashboard?offer="+item.entityId+"#delivery-jobs"} onClick={event=>{if(window.location.pathname==="/delivery/dashboard"){event.preventDefault();window.dispatchEvent(new CustomEvent("paustik-open-delivery-offer",{detail:item.entityId}));}}}>{language==="hi"?"डिलीवरी प्रस्ताव देखें →":language==="or"?"ଡେଲିଭରି ପ୍ରସ୍ତାବ ଦେଖନ୍ତୁ →":"View delivery offer →"}</Link>}<small><UiDate value={item.createdAt}/>{" "}<UiText text={"IST"}/></small>{!item.readAt && <button type="button" onClick={() => void markRead(item.id)}><UiText text={"Mark as read"}/></button>}</li>)}</ul>{!shown.length && <p className="notification-empty"><AppIcon name="bell"/><UiText text={loading ? "Loading your updates…" : view==="new"?"You’re all caught up. New order updates will appear here.":"No earlier updates yet."}/></p>}{!full && <Link href="/notifications"><UiText text={"Open notification inbox →"}/></Link>}
+      <ul>{shown.slice(0,full ? 30 : 5).map(item => <li key={item.id} className={item.readAt ? "is-read" : "is-unread"}><span className="notification-row-icon" aria-hidden="true"><AppIcon name="bell"/></span><Link className="notification-open-item" href={destination(item)} onClick={event=>{
+    if(!item.readAt)void markRead(item.id);
+    if(ordersHref.startsWith("/delivery/")&&item.kind==="DELIVERY"&&item.entityId&&destination(item).includes("?offer=")&&window.location.pathname==="/delivery/dashboard"){
+      event.preventDefault();
+      window.dispatchEvent(new CustomEvent("paustik-open-delivery-offer",{detail:item.entityId}));
+    }
+    if(!full)setOpen(false);
+  }}><NoticeText item={item} customer={ordersHref.startsWith("/customer/")}/><span className="notification-view-content">{language==="hi"?"विवरण देखें →":language==="or"?"ବିବରଣୀ ଦେଖନ୍ତୁ →":"View details →"}</span></Link><small><UiDate value={item.createdAt}/>{" "}<UiText text={"IST"}/></small>{!item.readAt && <button type="button" onClick={() => void markRead(item.id)}><UiText text={"Mark as read"}/></button>}</li>)}</ul>{!shown.length && <p className="notification-empty"><AppIcon name="bell"/><UiText text={loading ? "Loading your updates…" : view==="new"?"You’re all caught up. New order updates will appear here.":"No earlier updates yet."}/></p>}{!full && <Link href="/notifications"><UiText text={"Open notification inbox →"}/></Link>}
     </section>}
   </div>;
 }

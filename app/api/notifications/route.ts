@@ -19,7 +19,11 @@ export async function GET(request: Request) {
   const [items, unread] = await Promise.all([prisma.notification.findMany({ where: { userId: user.id, kind: { notIn: ["DEMO", ...customerEmailConsentKinds] } }, orderBy: { createdAt: "desc" }, take: 30, select: { id: true, title: true, body: true, kind: true, entityId:true, createdAt: true, readAt: true } }), prisma.notification.count({ where: { userId: user.id, readAt: null, createdAt:{gte:new Date(Date.now()-24*60*60*1000)}, kind: { notIn: ["DEMO", ...customerEmailConsentKinds] } } })]);
   after(async () => {await Promise.allSettled([sendPendingPush([user.id]),sendPendingOrderEmails([user.id])]);});
   const ordersHref=user.role==="MOTHER"?"/mother/dashboard#incoming-orders":user.role==="DELIVERY_AGENT"?"/delivery/dashboard#delivery-route":user.role==="ADMIN"?"/admin/orders":"/customer/orders";
-  return NextResponse.json({ items, unread,ordersHref,asOf:new Date().toISOString() }, { headers: { "Cache-Control": "private, no-store" } });
+  const orderIds=items.flatMap(item=>item.entityId&&["ORDER","PAYMENT","DELIVERY"].includes(item.kind)?[item.entityId]:[]);
+  const customerOrders=user.role==="CUSTOMER"&&orderIds.length?await prisma.order.findMany({where:{id:{in:orderIds},customerId:user.id},select:{id:true,productRequest:{select:{id:true}}}}):[];
+  const destinations=new Map(customerOrders.map(order=>[order.id,(order.productRequest?"/customer/purchases":"/customer/orders")+"#order-"+order.id]));
+  const linkedItems=items.map(item=>({...item,href:item.entityId&&destinations.get(item.entityId)||undefined}));
+  return NextResponse.json({ items:linkedItems, unread,ordersHref,asOf:new Date().toISOString() }, { headers: { "Cache-Control": "private, no-store" } });
 }
 export async function POST(request: Request) {
   const blocked = rejectCrossOrigin(request); if (blocked) return blocked;

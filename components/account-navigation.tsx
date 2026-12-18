@@ -5,6 +5,7 @@ import { usePathname,useSelectedLayoutSegments } from "next/navigation";
 import type { AppRole } from "@/lib/app-navigation";
 import { WorkspaceControls } from "@/components/workspace-controls";
 
+import { AppNotificationLink } from "@/components/app-notification-link";
 import { AccountMenu } from "@/components/account-menu";
 
 
@@ -19,6 +20,7 @@ export function AccountNavigation({ name, role }: Account) {
         <div className="app-header-tools">
 
 
+          <AppNotificationLink />
           <AccountMenu name={name} role={role} />
         </div>
       </header>
