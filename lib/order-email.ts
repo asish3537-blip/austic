@@ -1,3 +1,5 @@
+import {brandedEmail} from "./branded-email";
+import {snapshotFee} from "./settlement";
 import {greeting,orderGreeting} from "./order-greeting";
 import {prisma} from "@/lib/prisma";
 import {emailConfig} from "@/lib/email";
@@ -16,30 +18,43 @@ export function orderEmailContent(notification:{title:string;body:string},role:s
 }
 
 type EmailOrder = {
- id:string;orderNumber:string;status:string;paymentStatus:string;scheduledFor:Date;currency:string;subtotal:{toString():string};deliveryFee:{toString():string};discountAmount:{toString():string};taxAmount:{toString():string};totalAmount:{toString():string};kitchen:{name:string};
+ policySnapshot?:unknown;id:string;orderNumber:string;status:string;paymentStatus:string;scheduledFor:Date;currency:string;subtotal:{toString():string};deliveryFee:{toString():string};discountAmount:{toString():string};taxAmount:{toString():string};totalAmount:{toString():string};kitchen:{name:string};
  items:{mealName:string;quantity:number;unitPrice:{toString():string};lineTotal:{toString():string}}[];
  payments:{amount:{toString():string};capturedAt:Date|null}[];
 };
 function inr(value:{toString():string},currency:string){return new Intl.NumberFormat("en-IN",{style:"currency",currency:currency.trim(),maximumFractionDigits:2}).format(Number(value));}
 async function orderDetails(notification:{entityId:string|null;userId:string},role:string):Promise<EmailOrder|null>{
  if(!notification.entityId)return null;
- return prisma.order.findFirst({where:{id:notification.entityId,...(role==="MOTHER"?{mother:{userId:notification.userId}}:{customerId:notification.userId})},select:{id:true,orderNumber:true,status:true,paymentStatus:true,scheduledFor:true,currency:true,subtotal:true,deliveryFee:true,discountAmount:true,taxAmount:true,totalAmount:true,kitchen:{select:{name:true}},items:{select:{mealName:true,quantity:true,unitPrice:true,lineTotal:true}},payments:{where:{status:"CAPTURED"},orderBy:{capturedAt:"desc"},select:{amount:true,capturedAt:true}}}});
+ return prisma.order.findFirst({where:{id:notification.entityId,...(role==="MOTHER"?{mother:{userId:notification.userId}}:{customerId:notification.userId})},select:{policySnapshot:true,id:true,orderNumber:true,status:true,paymentStatus:true,scheduledFor:true,currency:true,subtotal:true,deliveryFee:true,discountAmount:true,taxAmount:true,totalAmount:true,kitchen:{select:{name:true}},items:{select:{mealName:true,quantity:true,unitPrice:true,lineTotal:true}},payments:{where:{status:"CAPTURED"},orderBy:{capturedAt:"desc"},select:{amount:true,capturedAt:true}}}});
 }
+export function senderBrand(kind:string,role:string){return role==="MOTHER"?"Paustik Kitchen":kind==="DELIVERY"?"ASAP Delivery":"Paustik";}
 export function transactionalOrderEmail(notification:{title:string;body:string;kind:string},order:EmailOrder|null,role:string,name=""){
+ const brand=senderBrand(notification.kind,role);
  const basic=orderEmailContent(notification,role,name);
- if(!order)return basic;
+ if(!order)return {...basic,...brandedEmail({brand,category:"Order update",title:notification.title,intro:notification.body,path:role==="MOTHER"?"/mother/dashboard":/scoofoo|\bSF-/i.test(notification.body)?"/school-tiffins":/\bPP-/i.test(notification.body)?"/customer/purchases":"/customer/orders",action:"View update",note:"This update does not confirm payment.",preferences:role==="CUSTOMER"})};
  const delivered=/delivered|arrived/i.test(notification.title+" "+notification.body)||(notification.kind==="DELIVERY"&&order.status==="DELIVERED");
  const paid=notification.kind==="PAYMENT"||/payment received/i.test(notification.title);
- const items=order.items.map(item=>`• ${item.quantity} × ${item.mealName} — ${inr(item.lineTotal,order.currency)}`).join("\n");
  const date=new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"}).format(order.scheduledFor)+" IST";
- const bill=`Order: ${order.orderNumber}\nKitchen: ${order.kitchen.name}\nScheduled: ${date}\n\nItems\n${items}\n\nFood subtotal: ${inr(order.subtotal,order.currency)}\nDelivery: ${inr(order.deliveryFee,order.currency)}\nDiscount: −${inr(order.discountAmount,order.currency)}\nTax: ${inr(order.taxAmount,order.currency)}\nOrder total: ${inr(order.totalAmount,order.currency)}\nPayment status: ${order.paymentStatus.toLowerCase().replaceAll("_"," ")}`;
- const payment=order.payments[0];
- const paymentReceipt=paid&&payment?`\n\nPayment received: ${inr(payment.amount,order.currency)}${payment.capturedAt?` · ${new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"}).format(payment.capturedAt)} IST`:""}\nThis receipt confirms the captured payment for this Paustik order.`:"";
- const feedback=delivered?`\n\nYour order was delivered successfully. Please rate the meal and delivery and share feedback:\nhttps://paustik.in/customer/orders#order-${order.id}`:"";
- const subject=paid?`Paustik · Payment receipt for ${order.orderNumber}`:delivered?`Paustik · Your order was delivered`:basic.subject;
- const customerName=name.replace(/[\r\n]+/g," ").trim();
- const greeting=role==="CUSTOMER"&&customerName?`Hello ${customerName},\n\n`:"";
- return {subject:`Paustik · ${customerName&&role==="CUSTOMER"?customerName+", ":""}${paid?"payment receipt":delivered?"order delivered":"order update"} · ${order.orderNumber}`,text:`${greeting}${notification.title}\n${notification.body}\n\n${bill}${paymentReceipt}${feedback}\n\nOpen your Paustik account: https://paustik.in${role==="MOTHER"?"/mother/dashboard#incoming-orders":"/customer/orders"}\nManage email preferences: https://paustik.in/account/settings#email-preferences`};
+ const amount=(v:{toString():string})=>inr(v,order.currency);
+ const lines:[string,string][]=[
+  ["Order",order.orderNumber],["Kitchen",order.kitchen.name],["Scheduled",date],
+  ...order.items.map((i):[string,string]=>[i.quantity+" × "+i.mealName,amount(i.lineTotal)]),
+  ["Food subtotal",amount(order.subtotal)],["Delivery",amount(order.deliveryFee)],
+  ["Platform fee",amount(snapshotFee(order.policySnapshot))]
+ ];
+ if(Number(order.discountAmount)>0)lines.push(["Discount","−"+amount(order.discountAmount)]);
+ if(Number(order.taxAmount)>0)lines.push(["Tax",amount(order.taxAmount)]);
+ lines.push(["Order total",amount(order.totalAmount)],["Payment status",order.paymentStatus.toLowerCase().replaceAll("_"," ")]);
+ const receipt=paid&&order.paymentStatus==="CAPTURED"&&!!order.payments[0]?.capturedAt;
+ if(receipt)lines.push(["Payment received",amount(order.payments[0].amount)]);
+ const customer=role==="CUSTOMER",product=order.orderNumber.startsWith("PP-");
+ const path=customer?(product?"/customer/purchases":"/customer/orders")+"?history=1#order-"+order.id:product?"/mother/marketplace":"/mother/dashboard#incoming-orders";
+ const title=receipt?"Payment received":delivered?"Your order was delivered":notification.title;
+ return {subject:brand+" · "+title.replace(/[\r\n]/g," ").slice(0,100)+" · "+order.orderNumber,
+  ...brandedEmail({brand,category:receipt?"Payment receipt":"Order update",title,lines,path,preferences:customer,
+    intro:(name?"Hello "+name.split(" ")[0]+",\n":"")+(delivered&&customer?"How was your food and delivery? Your feedback helps the kitchen.":notification.body),
+    action:delivered&&customer?"Rate your order":customer?"View order":"Open kitchen",
+    note:receipt?"Keep this payment receipt for your records. Never share a payment PIN.":"This is an order update. Check payment status before paying. Share a delivery code only at handover."})};
 }
 
 // New notifications are the outbox. Older records explicitly remain email_pending=false.
@@ -64,9 +79,9 @@ export async function sendPendingOrderEmails(userIds?:string[],sender:typeof fet
   try{
    const order=welcome?null:await orderDetails(n,n.user.role);
    if(n.kind==="PAYMENT"&&!order){await prisma.notification.updateMany({where:{id:n.id,emailSentAt:null},data:{emailPending:false}});return;}
-   const response=await sender("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+config.apiKey,"Content-Type":"application/json","Idempotency-Key":"paustik-notification/"+n.id},body:JSON.stringify({from:config.from,to:[n.user.email],...(welcome?{
+   const response=await sender("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+config.apiKey,"Content-Type":"application/json","Idempotency-Key":"paustik-notification/"+n.id},body:JSON.stringify({from:config.from.replace(/^Paustik /,senderBrand(n.kind,n.user.role)+" "),to:[n.user.email],...(welcome?{
     subject:n.title,
-    text:n.body+"\n\nExplore Paustik: https://paustik.in/customer/dashboard\nManage email preferences: https://paustik.in/account/settings#email-preferences",
+    ...brandedEmail({category:"Welcome",title:n.title,intro:n.body,path:"/customer/dashboard",action:"Explore kitchens",note:"You received this because your account was verified. Manage optional offers in email preferences."}),
    }:transactionalOrderEmail(n,order,n.user.role,n.user.name))}),cache:"no-store",signal:AbortSignal.timeout(8000)});
    if(response.ok)await prisma.notification.update({where:{id:n.id},data:{emailPending:false,emailSentAt:new Date()}});
    else console.error("Paustik order email not accepted",response.status);

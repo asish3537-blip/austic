@@ -6,6 +6,6 @@ export async function GET(){
  const headers={"Cache-Control":"private, no-store"};
  const user=await getCurrentUser();
  if(!user||user.status!=="ACTIVE"||user.role!=="CUSTOMER")return NextResponse.json({offers:null},{status:403,headers});
- try{return NextResponse.json({offers:await otherOffers(user.id)},{headers})}
+ try{return NextResponse.json({offers:await otherOffers()},{headers})}
  catch{return NextResponse.json({offers:null},{status:503,headers})}
 }

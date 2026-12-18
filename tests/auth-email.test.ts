@@ -57,7 +57,7 @@ test("email configuration trims sender and credential before sending", async () 
   process.env.EMAIL_FROM = `  ${TEST_FROM}  `;
   assert.equal(isEmailConfigured(), true);
   assert.equal(await sendAuthEmail(TEST_RECIPIENT, "verify", TEST_TOKEN), true);
-  assert.equal(sentBody().from, TEST_FROM);
+  assert.equal(sentBody().from, "Paustik <"+TEST_FROM.split("<")[1]);
   assert.equal(new Headers(requests[0].init?.headers).get("Authorization"), `Bearer ${TEST_KEY}`);
 });
 

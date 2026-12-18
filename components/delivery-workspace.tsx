@@ -1,4 +1,5 @@
 "use client";
+import {OrderStrip} from "./order-strip";
 import {ExtraPay} from "./extra-pay";
 import {nextOffer,dueSoon} from "@/lib/rider-inbox";
 import {useOrderGreeting} from "@/components/order-greeting";
@@ -291,9 +292,17 @@ export function DeliveryWorkspace() {
   return <div className="delivery-workspace">{message && <p className="workspace-message" role="status"><UiText text={message}/></p>}
     <section className="courier-status-bar"><div><span className="courier-online-dot" data-online={jobs.area?.online?"true":"false"}/><strong><UiText text={areaBusy?"Updating…":jobs.area?.online?"Online for nearby offers":"Offline for new offers"}/></strong><small>{jobs.area?.pin?<>{jobs.area.city} · {jobs.area.radiusKm} <UiText text="km radius."/></>:copy("Save a pickup area in Settings.","सेटिंग्स में पिकअप क्षेत्र सहेजें।","ସେଟିଂସ୍‌ରେ ପିକ୍‌ଅପ୍ ଅଞ୍ଚଳ ସେଭ୍ କରନ୍ତୁ।")}</small></div><div className="courier-status-actions">{jobs.area?.online?<button type="button" className="button button-small" disabled={areaBusy} onClick={()=>void availability(false)}><UiText text="Go offline"/></button>:jobs.area?.pin?<button type="button" className="button button-small" disabled={areaBusy} onClick={()=>void availability(true)}>{copy("Go online","ऑनलाइन जाएँ","ଅନ୍‌ଲାଇନ୍ ହୁଅନ୍ତୁ")}</button>:null}<Link href="/account/settings#delivery-preferences"><UiText text="Settings"/> →</Link></div>{areaMessage&&<p role="status"><UiText text={areaMessage}/></p>}</section>
     <DeliveryChimeControl chime={chime}/>
+    <OrderStrip rows={[...jobs.assigned,...(jobs.planned??[]),...jobs.available,...jobs.upcoming].filter((job,i,list)=>list.findIndex(j=>j.orderId===job.orderId)===i).map(job=>({
+      id:job.orderId,time:job.scheduledFor,title:job.pickup+" → "+job.dropoff,
+      status:job.deliveryStatus==="PLANNED"?copy("Planned delivery","तय डिलीवरी","ଯୋଜିତ ଡେଲିଭରି"):job.deliveryStatus.toLowerCase().replaceAll("_"," "),
+      detail:incomeMoney(job.estimatedPay),
+      action:jobs.assigned.includes(job)&&job.deliveryStatus!=="ASSIGNED"||job.deliveryStatus==="PLANNED"
+        ?<a href={"#job-"+job.deliveryId}><UiText text="View details"/> →</a>
+        :<button type="button" className="strip-link" onClick={()=>{setOfferError("");setOffer(job)}}><UiText text="View details"/> →</button>
+    }))}/>
     {!!jobs.planned?.length&&<section className="dashboard-card">
       <h2>{copy("My planned deliveries","मेरी तय डिलीवरी","ମୋ ଯୋଜିତ ଡେଲିଭରି")} · {jobs.planned.length}</h2>
-      <div className="workspace-record-list">{jobs.planned.map(job=><article key={job.deliveryId}>
+      <div className="workspace-record-list">{jobs.planned.map(job=><article id={"job-"+job.deliveryId} key={job.deliveryId}>
        <strong>{job.pickup} → {job.dropoff}</strong>
        <p>{copy("Deliver by","डिलीवरी समय","ଡେଲିଭରି ସମୟ")} · {time(job.scheduledFor)}</p>
        <small>🔔 {time(new Date(Date.parse(job.scheduledFor)-1800000).toISOString())} · {incomeMoney(job.estimatedPay)}</small>
@@ -307,7 +316,7 @@ export function DeliveryWorkspace() {
         <div className="workspace-section-heading"><div><span className="eyebrow"><UiText text="Your route"/></span><h2 id="delivery-route"><UiText text="Assigned deliveries"/></h2></div><span className="customer-count">{jobs.assigned.length}</span></div>
         {jobs.assigned.length ? <div className="workspace-record-list">{jobs.assigned.map((job) => {
           const next = nextAction[job.deliveryStatus];
-          return <article key={job.deliveryId}>
+          return <article id={"job-"+job.deliveryId} key={job.deliveryId}>
             <strong>{copy("Agreed delivery time","तय डिलीवरी समय","ସହମତ ଡେଲିଭରି ସମୟ")} · {time(job.scheduledFor)}</strong>
             {!!job.cashPaise && <div className="profit-report"><strong><UiText text="Cash on delivery"/> · {incomeMoney(job.cashPaise/100)}</strong>
             {job.deliveryStatus==="OUT_FOR_DELIVERY" && <label style={{display:"flex",gap:10,alignItems:"center",minHeight:44}}>

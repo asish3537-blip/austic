@@ -9,7 +9,7 @@ export function mealSnapshot(net:unknown,qty:number){
 export function kitchenShare(snapshot:unknown,fallback:number){
  if(!snapshot||typeof snapshot!=="object"||!("kitchenNetPaise" in snapshot))return fallback;
  const n=snapshot.kitchenNetPaise;
- return typeof n==="number"&&Number.isSafeInteger(n)&&n>0?n/100:fallback;
+ return typeof n==="number"&&Number.isSafeInteger(n)&&n>=0?n/100:fallback;
 }
 export function includedDelivery(food:number,included?:boolean){
  return !!included||Math.round(food*100)>=20000;

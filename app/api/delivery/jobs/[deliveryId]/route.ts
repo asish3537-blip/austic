@@ -1,3 +1,4 @@
+import {snapshotFee} from "@/lib/settlement";
 import {kitchenShare} from "@/lib/menu-price";
 import {recordCash,isCashOrder} from "@/lib/cod";
 import { NextResponse } from "next/server";
@@ -82,7 +83,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ deliv
         const kitchenNet=kitchenShare(delivery.order.policySnapshot,0);
         if(x.status==="DELIVERED" && kitchenNet>0 && !delivery.order.orderNumber.startsWith("TEST-") && (delivery.order.paymentStatus==="CAPTURED"||x.cashPaise)){
           const mother=await tx.motherProfile.findUniqueOrThrow({where:{id:delivery.order.motherId},select:{userId:true}});
-          await tx.earning.create({data:{orderId:delivery.orderId,userId:mother.userId,motherId:delivery.order.motherId,beneficiaryRole:"MOTHER",grossAmount:kitchenNet,netAmount:kitchenNet,status:"PENDING"}});
+          await tx.earning.create({data:{orderId:delivery.orderId,userId:mother.userId,motherId:delivery.order.motherId,beneficiaryRole:"MOTHER",grossAmount:Math.round((kitchenNet+snapshotFee(delivery.order.policySnapshot,"kitchenCommissionPaise"))*100)/100,commissionAmount:snapshotFee(delivery.order.policySnapshot,"kitchenCommissionPaise"),netAmount:kitchenNet,status:"PENDING"}});
         }
         if(x.status==="DELIVERED" && delivery.estimatedPayout?.gt(0) && !delivery.order.orderNumber.startsWith("TEST-") &&
           (delivery.order.paymentStatus==="CAPTURED" || x.cashPaise) &&

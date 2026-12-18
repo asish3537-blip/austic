@@ -68,6 +68,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
   const feeLabel=(fare:number,fee:number)=>words("Business fee due separately to Paustik on delivery","डिलीवरी पर पौष्टिक को अलग से देय शुल्क","ଡେଲିଭରି ପରେ ପୌଷ୍ଟିକକୁ ଅଲଗା ଦେୟ")+" ₹"+(fee/100).toFixed(2)+" · "+words("Total","कुल","ମୋଟ")+" ₹"+(fare+fee/100).toFixed(2);
   const slots="2–5 pm · 8:30–10 pm IST";
   const [data,setData] = useState<Dispatch>({});
+  const creditName=(c:string)=>c==="PAUSTIK:COINS"?"Paustik Coins":c==="PAUSTIK:WALLET"?"Paustik Pay":c;
   const discount=data.offers?.find(o=>o.code===coupon)?.discountPaise??0;
   const cash=routeCash(ASAP_INITIAL_RUPEES,discount);
   const [error,setError] = useState("");
@@ -174,7 +175,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
       {row.businessFeePaise>0&&<p><b>{words("Business delivery","व्यावसायिक डिलीवरी","ବ୍ୟବସାୟିକ ଡେଲିଭରି")}</b>
       {row.businessAccount&&<small style={{display:"block",overflowWrap:"anywhere"}}>{row.businessAccount} · {row.id}</small>}
       {!rider&&row.status!=="CANCELLED"&&<span style={{display:"block"}}>{feeLabel(routeCash(row.payoutRupees,row.discountPaise),row.businessFeePaise)}</span>}</p>}
-    {row.discountPaise>0&&<p>{words("Coupon","कूपन","କୁପନ")} −{incomeMoney(row.discountPaise/100)} · {words("Cash","नकद","ନଗଦ")} {incomeMoney(routeCash(row.payoutRupees,row.discountPaise))}{mode!=="sender"&&<> · {words("Paustik share due to rider after delivery","डिलीवरी के बाद पौष्टिक का देय हिस्सा","ଡେଲିଭରି ପରେ ପୌଷ୍ଟିକର ଦେୟ")} {incomeMoney(row.discountPaise/100)}</>}</p>}
+    {row.discountPaise>0&&<p>{words("Credit or coupon","क्रेडिट या कूपन","କ୍ରେଡିଟ୍ କିମ୍ବା କୁପନ")} −{incomeMoney(row.discountPaise/100)} · {words("Cash","नकद","ନଗଦ")} {incomeMoney(routeCash(row.payoutRupees,row.discountPaise))}{mode!=="sender"&&<> · {words("Paustik share due to rider after delivery","डिलीवरी के बाद पौष्टिक का देय हिस्सा","ଡେଲିଭରି ପରେ ପୌଷ୍ଟିକର ଦେୟ")} {incomeMoney(row.discountPaise/100)}</>}</p>}
     <p><strong>{incomeMoney(mode==="sender"?routeCash(row.payoutRupees,row.discountPaise):row.payoutRupees)} </strong> · <ParcelCashStatus parcel={row}/></p>
       {row.pickupNavigation&&<p><a href={row.pickupNavigation}><UiText text="Directions to pickup"/></a> · {row.dropoffNavigation&&<a href={row.dropoffNavigation}><UiText text="Directions to drop-off"/></a>}</p>}
       {row.pickupCode&&<p>{t("Pickup code")} <strong>{row.pickupCode}</strong> · {t("Give this to the rider at handover.")}</p>}
@@ -247,11 +248,12 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
           </label>
           </section>{!checkout?<button className="button" disabled={busy||locating}>{words("Review delivery","डिलीवरी देखें","ଡେଲିଭରି ଦେଖନ୍ତୁ")} →</button>:<><section className="tiffin-step"><h3><span>3</span>{t("Confirm the delivery fee")} <b>{incomeMoney(ASAP_INITIAL_RUPEES)}</b></h3>
           <label>{words("Search coupons","कूपन खोजें","କୁପନ ଖୋଜନ୍ତୁ")}<input type="search" value={filter} onChange={e=>search(e.target.value)}/></label>
-          <label>{words("Delivery coupon","डिलीवरी कूपन","ଡେଲିଭରି କୁପନ")}<select value={coupon} onChange={e=>choose(e.target.value)}>
+          <label>{words("Delivery credit or coupon","डिलीवरी क्रेडिट या कूपन","ଡେଲିଭରି କ୍ରେଡିଟ୍ କିମ୍ବା କୁପନ")}<select value={coupon} onChange={e=>choose(e.target.value)}>
             <option value="">{words("No coupon","बिना कूपन","କୁପନ ବିନା")}</option>
-            {data.offers?.filter(o=>o.code===coupon||o.code.toLowerCase().includes(filter.trim().toLowerCase())).map(o=><option disabled={!o.discountPaise} value={o.code} key={o.code}>{o.code} · {o.discountPaise?"−"+incomeMoney(o.discountPaise/100):words("Not eligible","पात्र नहीं","ଯୋଗ୍ୟ ନୁହେଁ")}</option>)}
+            {data.offers?.filter(o=>o.code.startsWith("PAUSTIK:")||o.code===coupon||o.code.toLowerCase().includes(filter.trim().toLowerCase())).map(o=><option disabled={!o.discountPaise} value={o.code} key={o.code}>{creditName(o.code)} · {o.discountPaise?"−"+incomeMoney(o.discountPaise/100):words("Not eligible","पात्र नहीं","ଯୋଗ୍ୟ ନୁହେଁ")}</option>)}
             {coupon&&!data.offers?.some(o=>o.code===coupon)&&<option value={coupon}>{words("Offer expired","ऑफ़र समाप्त","ଅଫର୍ ଶେଷ")}</option>}
           </select></label>
+          {coupon.startsWith("PAUSTIK:")?<small>{words("Reserved now. Used on delivery and released on cancellation.","अभी आरक्षित। डिलीवरी पर कटेगा और रद्द करने पर वापस होगा।","ଏବେ ସଂରକ୍ଷିତ। ଡେଲିଭରି ପରେ କଟିବ ଓ ବାତିଲ କଲେ ଫେରିବ।")}</small>:coupon&&<button type="button" className="text-link" onClick={async()=>{try{await navigator.clipboard.writeText(coupon);search(coupon)}catch{search(coupon)}}}>{words("Copy","कॉपी","କପି")} {coupon}</button>}
           <strong>{words("Cash due","देय नकद","ଦେୟ ନଗଦ")} {incomeMoney(cash)}</strong>
           {business&&<p>{feeLabel(cash,businessFee(ASAP_INITIAL_RUPEES))}</p>}
           <fieldset hidden={!cash} className="tiffin-cash">

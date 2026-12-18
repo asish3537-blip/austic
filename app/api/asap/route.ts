@@ -1,3 +1,7 @@
+import {coinAccount} from "@/lib/coin-account";
+import {asapCredit,reserveAsap,settleAsap} from "@/lib/asap-credit";
+import {checkoutFunds} from "@/lib/pilot-wallet";
+import {lockWallet} from "@/lib/marketplace-rules";
 import {validateCoupon,CheckoutError} from "@/lib/checkout-pricing";
 import {availableCheckoutOffers} from "@/lib/checkout-offers";
 import {asapDiscount} from "@/lib/asap-coupon";
@@ -183,6 +187,10 @@ export async function GET(request:Request) {
         const discountPaise=asapDiscount(c.kind,c.firstOrderOnly,c.saving);
         return [{code:c.code,discountPaise:c.eligible?discountPaise:0}];
       }):[];
+      if(user.role==="CUSTOMER"&&new URL(request.url).searchParams.has("checkout")){
+        const [coins,funds]=await prisma.$transaction(async tx=>Promise.all([coinAccount(tx,user.id),checkoutFunds(tx,user.id)]));
+        offers.push({code:"PAUSTIK:COINS",discountPaise:asapCredit(coins.total)},{code:"PAUSTIK:WALLET",discountPaise:asapCredit(Math.round(funds.available*100))});
+      }
       return reply({shipments:rows.map(row => project(row, "owner")), addresses,offers});
     }
     if (user.role === "ADMIN") {
@@ -256,8 +264,12 @@ export async function POST(request: Request) {
         const start = {latitude:Number(address.latitude),longitude:Number(address.longitude)};
         const meters = distanceMeters(start,dropoffPin);
         if (!asapDistanceAllowed(meters)) throw new AsapError("Choose a different drop-off within 15 km straight-line distance.",400);
-        const coupon=await validateCoupon(tx,user.id,input.coupon??"",0,ASAP_INITIAL_RUPEES);
-        const discountPaise=coupon?asapDiscount(coupon.coupon.kind,coupon.coupon.firstOrderOnly,coupon.discount):0;
+        const kind=input.coupon==="PAUSTIK:WALLET"?"wallet":input.coupon==="PAUSTIK:COINS"?"coins":null;
+        if(kind&&user.role!=="CUSTOMER")throw new AsapError("Customer account required.",403);
+        if(kind)await lockWallet(tx,user.id);
+        const credit=kind==="wallet"?asapCredit(Math.round((await checkoutFunds(tx,user.id)).available*100)):kind==="coins"?asapCredit((await coinAccount(tx,user.id)).total):0;
+        const coupon=kind?null:await validateCoupon(tx,user.id,input.coupon??"",0,ASAP_INITIAL_RUPEES);
+        const discountPaise=coupon?asapDiscount(coupon.coupon.kind,coupon.coupon.firstOrderOnly,coupon.discount):credit;
         if((input.coupon&&!discountPaise)||discountPaise!==input.discountPaise)throw new AsapError("Review the updated delivery discount.");
         const redemption=coupon?await tx.couponRedemption.create({data:{couponId:coupon.coupon.id,customerId:user.id,orderIds:[],amount:discountPaise/100}}):null;
         const row = await tx.asapShipment.create({data:{discountPaise,redemptionId:redemption?.id,
@@ -271,6 +283,7 @@ export async function POST(request: Request) {
           cashAtDropoff:input.cashAtDropoff === true,
           offerEndsAt:new Date(Date.now()+ASAP_OFFER_MS), handoverNonce:newHandoverNonce()
         }});
+        if(kind)await reserveAsap(tx,user.id,row.id,kind,discountPaise);
         await notifyOffer(tx,row);
         return row;
       });
@@ -289,6 +302,7 @@ export async function POST(request: Request) {
         if (action === "cancel") {
           if (!["OFFERED","ACCEPTED"].includes(row.status)) throw new AsapError("Cancel is only available before pickup.");
           if (row.courierId) await lockCourier(tx,row.courierId);
+          if(row.discountPaise&&!row.redemptionId)await lockWallet(tx,row.senderId);
           await tx.asapShipment.update({where:{id:row.id},data:{status:"CANCELLED",redemptionId:null}});
           if(row.redemptionId)await tx.couponRedemption.delete({where:{id:row.redemptionId,customerId:row.senderId}});
           return {changed:true};
@@ -352,6 +366,10 @@ export async function POST(request: Request) {
         status:action === "pickup" ? "PICKED_UP" : "DELIVERED",failedAttempts:0,lockedUntil:null,
         ...(recordCashReceipt && {cashReceivedAt:new Date()})
       }});
+      if(action==="deliver"&&row.discountPaise&&!row.redemptionId){
+        await lockWallet(tx,row.senderId);
+        await settleAsap(tx,row);
+      }
       if (action === "deliver") await tx.deliveryAgentProfile.update({where:{id:agent.id},data:{completedDeliveries:{increment:1}}});
       return {changed:true};
     });

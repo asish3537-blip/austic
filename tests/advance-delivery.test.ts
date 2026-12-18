@@ -4,7 +4,7 @@ import {DEFAULT_DISPATCH} from "../lib/dispatch-rules";
 import {incoming} from "../components/delivery-chime";
 
 test("spoken alerts identify the type of job",()=>{
- assert.deepEqual(Object.values(incoming),["Incoming Paustik delivery","Incoming ASAP delivery","Incoming home product delivery"]);
+ assert.deepEqual(Object.values(incoming),["Incoming Paustik delivery","Incoming Paustik kitchen order","Incoming ASAP delivery","Incoming home product delivery","Incoming ScooFoo tiffin delivery"]);
 });
 
 test("advance acceptance reserves one rider, does not start pickup, and rejects a lost race",async()=>{

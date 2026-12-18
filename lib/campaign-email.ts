@@ -1,4 +1,5 @@
 "use server";
+import {brandedEmail} from "./branded-email";
 import {getCurrentUser} from "@/lib/auth";
 import {prisma} from "@/lib/prisma";
 import {currentCampaign} from "@/lib/current-campaign";
@@ -21,6 +22,6 @@ export async function emailCurrentCampaign(id:string){
   return tx.notification.create({data:{userId,kind,entityId:id,title:c.headline,body:c.text,emailPending:false,emailAttemptAt:new Date(),emailAttempts:1}});
  });
  if(!claim)return;
- const res=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+config.apiKey,"Content-Type":"application/json","Idempotency-Key":"offer-"+claim.id},body:JSON.stringify({from:config.from,to:[u.email],subject:"Paustik · "+c.headline,text:c.text+"\n\nBrowse meals https://paustik.in/customer/dashboard\n\nYou opted into Paustik offers. Turn off offer emails in your settings https://paustik.in/account/settings#email-preferences"}),signal:AbortSignal.timeout(8000),cache:"no-store"});
+ const res=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+config.apiKey,"Content-Type":"application/json","Idempotency-Key":"offer-"+claim.id},body:JSON.stringify({from:config.from,to:[u.email],subject:"Paustik · "+c.headline,...brandedEmail({category:"Promotional offer",title:c.headline,intro:c.text,path:"/customer/dashboard",action:"View offer",unsubscribe:claim.id,note:"You subscribed to Paustik offers. Unsubscribing stops offers and keeps your order updates."})}),signal:AbortSignal.timeout(8000),cache:"no-store"});
  if(res.ok)await prisma.notification.update({where:{id:claim.id},data:{emailSentAt:new Date()}});
 }

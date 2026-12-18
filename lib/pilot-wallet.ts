@@ -1,7 +1,7 @@
+import {heldWallet} from "./asap-credit";
 import {walletBalance} from "./marketplace-rules";
 import {livePaymentKey,allowPilotCredit,needsLiveWalletReview} from "@/lib/pilot-wallet-policy";
 import type { Prisma } from "@/app/generated/prisma/client";
-export const PILOT_STARTER_CREDIT = 555;
 export const PILOT_TOPUP_LIMIT = 500;
 export function livePaymentMode(){return livePaymentKey(process.env.RAZORPAY_KEY_ID);}
 export function pilotWalletEnabled() { return allowPilotCredit(process.env.PAUSTIK_PILOT_WALLET_ENABLED,process.env.RAZORPAY_KEY_ID); }
@@ -14,14 +14,13 @@ export async function ensurePilotWallet(tx: Prisma.TransactionClient, userId: st
     ]);
     return needsLiveWalletReview(true,Boolean(pilotCredit),Boolean(testPayment));
   }
-  if (!pilotWalletEnabled()) return;
-  const reference = "pilot-starter:" + userId;
-  if (await tx.walletLedgerEntry.findUnique({ where: { reference } })) return;
-  await tx.walletLedgerEntry.create({ data: { userId, direction: "CREDIT", amount: PILOT_STARTER_CREDIT, currency: "INR", reference, description: "Pilot test credit · not a cash deposit", metadata: { testCredit: true, withdrawable: false, source: "PILOT_STARTER" } } });
+  return false;
 }
 
 /** Requires the customer wallet lock. Keep historical balances intact for review. */
 export async function checkoutFunds(tx: Prisma.TransactionClient,userId:string){
   const review = Boolean(await ensurePilotWallet(tx,userId));
-  return {review, available: review ? 0 : await walletBalance(tx,userId)};
+  if(review)return {review,available:0};
+  const [balance,held]=await Promise.all([walletBalance(tx,userId),heldWallet(tx,userId)]);
+  return {review,available:Math.max(0,Math.round((balance-held)*100)/100)};
 }

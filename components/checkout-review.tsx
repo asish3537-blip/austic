@@ -7,7 +7,7 @@ import { incomeMoney } from "@/lib/earnings-estimates";
 import type {CheckoutOffer} from "@/lib/checkout-offers";
 
 export type CheckoutSelection = { menuIds?: string[]; quantity: number; productRequestId?: string };
-export type CheckoutQuote = { cod?:boolean; totals?:number[]; walletReview?:boolean; charges?:{platform:number;gstAdded:number;demand:number}|null; offers?:CheckoutOffer[]; quoteId: string; expiresAt: string; subtotal: number; deliveryFee: number; discount: number; total: number; walletApplied: number; amountDue: number; couponCode: string; distanceKm: number; feeRule?: {included?:boolean;firstDeliveryFree?: boolean}; selectionKey: string };
+export type CheckoutQuote = { availableCoins?:number; coinsUsed?:number; cod?:boolean; totals?:number[]; walletReview?:boolean; charges?:{platform:number;gstAdded:number;demand:number}|null; offers?:CheckoutOffer[]; quoteId: string; expiresAt: string; subtotal: number; deliveryFee: number; discount: number; total: number; walletApplied: number; amountDue: number; couponCode: string; distanceKm: number; feeRule?: {included?:boolean;firstDeliveryFree?: boolean}; selectionKey: string };
 
 export function useCheckoutQuote(selection: CheckoutSelection | null) {
   const [savingEmails,setSavingEmails] = useState(false);
@@ -46,14 +46,26 @@ export function useCheckoutQuote(selection: CheckoutSelection | null) {
   }, [selectionKey, enabled, revision]);
   const quote = enabled && result?.selectionKey === selectionKey ? result : null;
   const currentFailure = enabled && failure?.selectionKey === selectionKey ? failure : null;
-  return { savingEmails,setSavingEmails,quote,cod,setCod, error: currentFailure?.message ?? "", addressBlocked: currentFailure?.addressBlocked ?? false, code, setCode, useOffer:(value:string)=>{setCode(value);setAppliedCode(value);setRevision(n=>n+1);}, apply: () => { setAppliedCode(code.trim().toUpperCase()); setRevision(n => n + 1); }, clear: () => { setCode(""); setAppliedCode(""); setRevision(n => n + 1); } };
+  return { savingEmails,setSavingEmails,quote,cod,setCod, error: currentFailure?.message ?? "", addressBlocked: currentFailure?.addressBlocked ?? false, code, setCode, useOffer:(value:string)=>{setCode(value==="PAUSTIK:COINS"?"":value);setAppliedCode(value);setRevision(n=>n+1);}, apply: () => { setAppliedCode(code.trim().toUpperCase()); setRevision(n => n + 1); }, clear: () => { setCode(""); setAppliedCode(""); setRevision(n => n + 1); } };
 }
 
 export function AvailableCheckoutOffers({quote,onUse}:{quote:CheckoutQuote;onUse:(code:string)=>void}){
  const {locale}=useUiLanguage();
- const [search,find]=useState("");const w=useOfferWords();
+ const [search,find]=useState("");
+ const [copied,setCopied]=useState("");
+ const [checked,check]=useState("");
+ const reason=(o:CheckoutOffer)=>{
+   switch(o.reason){
+     case "used":return w("Already used","पहले इस्तेमाल हो चुका है","ପୂର୍ବରୁ ବ୍ୟବହାର ହୋଇଛି");
+     case "limit":return w("Offer limit reached","ऑफ़र की सीमा पूरी","ଅଫର ସୀମା ଶେଷ");
+     case "first":return w("First order only","केवल पहला ऑर्डर","କେବଳ ପ୍ରଥମ ଅର୍ଡର");
+     case "minimum":return w("Minimum food spend","न्यूनतम भोजन राशि","ସର୍ବନିମ୍ନ ଖାଦ୍ୟ ମୂଲ୍ୟ")+" "+incomeMoney(o.minimumSpend);
+     case "stage":return w("Only for order","केवल ऑर्डर","କେବଳ ଅର୍ଡର")+" #"+o.stage;
+     default:return w("No eligible delivery fee","योग्य डिलीवरी शुल्क नहीं है","ଯୋଗ୍ୟ ଡେଲିଭରି ଶୁଳ୍କ ନାହିଁ");
+   }
+ };const w=useOfferWords();
  const shown=quote.offers?.filter(o=>o.code.toLowerCase().includes(search.trim().toLowerCase()));
- return <div className="checkout-offers"><h3><UiText text="Available coupons & vouchers"/></h3><label>{w("Search coupons","कूपन खोजें","କୁପନ ଖୋଜନ୍ତୁ")}<input type="search" value={search} onChange={e=>find(e.target.value)} placeholder={w("Coupon code","कूपन कोड","କୁପନ କୋଡ୍")}/></label>{!quote.feeRule?.included&&quote.deliveryFee===0&&!quote.feeRule?.firstDeliveryFree&&quote.subtotal>=200&&<strong>{w("Free delivery · ₹200 or more per delivery","₹200 या अधिक पर मुफ़्त डिलीवरी","₹200 କିମ୍ବା ଅଧିକ ପାଇଁ ମାଗଣା ଡେଲିଭରି")}</strong>}{quote.feeRule?.included&&<strong>{w("Delivery included in menu prices","मेन्यू मूल्य में डिलीवरी शामिल है","ମେନୁ ମୂଲ୍ୟରେ ଡେଲିଭରି ସାମିଲ ଅଛି")}</strong>}{quote.feeRule?.firstDeliveryFree&&<p className="checkout-offer-benefit"><UiText text="First delivery free · automatically applied"/></p>}{!shown?.length?<p><UiText text="No additional coupons available for this checkout."/></p>:<ul>{shown.map(o=><li key={o.code}><div><strong>{o.code}</strong><p>{o.kind==="PERCENT"?<UiText text="{percent}% off food · up to {cap}" values={{percent:o.value,cap:incomeMoney(o.maximumDiscount)}}/>:o.kind==="DELIVERY"?<UiText text="Delivery discount · up to {cap}" values={{cap:incomeMoney(Math.min(o.value,o.maximumDiscount))}}/>:<UiText text="{amount} off food" values={{amount:incomeMoney(Math.min(o.value,o.maximumDiscount))}}/>}</p><small><UiText text="Minimum food spend {amount}" values={{amount:incomeMoney(o.minimumSpend)}}/> · <UiText text="Valid until {date}" values={{date:new Intl.DateTimeFormat(locale,{timeZone:"Asia/Kolkata",dateStyle:"medium"}).format(new Date(o.endsAt))}}/>{o.firstOrderOnly&&<> · <UiText text="First order only"/></>}</small><p>{o.eligible?<UiText text="Save {amount} on this checkout" values={{amount:incomeMoney(o.saving)}}/>:<UiText text="Not eligible for this total or delivery charge"/>}</p></div><button type="button" className="button button-quiet" disabled={!o.eligible||quote.couponCode===o.code} onClick={()=>onUse(o.code)}><UiText text={quote.couponCode===o.code?"Applied":"Use coupon"}/></button></li>)}</ul>}<small><UiText text="One coupon per checkout. Eligibility and savings are checked again when you confirm."/></small><h3><UiText text="Payment method & offers"/></h3><p><UiText text={quote.cod?"Cash on delivery":quote.walletReview?"Balance due":quote.amountDue===0?"Wallet credit covers this checkout. No external payment is due.":"Wallet credit is applied first. Choose your payment method on the secure payment screen."}/></p><p><UiText text="No payment-method cashback is confirmed in this quote. Any bank or provider offer must be shown with its eligible method and terms before you pay."/></p></div>;
+ return <div className="checkout-offers"><h3><UiText text="Available coupons & vouchers"/></h3><label>{w("Search coupons","कूपन खोजें","କୁପନ ଖୋଜନ୍ତୁ")}<input type="search" value={search} onChange={e=>find(e.target.value)} placeholder={w("Coupon code","कूपन कोड","କୁପନ କୋଡ୍")}/></label>{!quote.feeRule?.included&&quote.deliveryFee===0&&!quote.feeRule?.firstDeliveryFree&&quote.subtotal>=200&&<strong>{w("Free delivery · ₹200 or more per delivery","₹200 या अधिक पर मुफ़्त डिलीवरी","₹200 କିମ୍ବା ଅଧିକ ପାଇଁ ମାଗଣା ଡେଲିଭରି")}</strong>}{quote.feeRule?.included&&<strong>{w("Delivery included in menu prices","मेन्यू मूल्य में डिलीवरी शामिल है","ମେନୁ ମୂଲ୍ୟରେ ଡେଲିଭରି ସାମିଲ ଅଛି")}</strong>}{quote.feeRule?.firstDeliveryFree&&<p className="checkout-offer-benefit"><UiText text="First delivery free · automatically applied"/></p>}{!shown?.length?<p><UiText text="No additional coupons available for this checkout."/></p>:<ul>{shown.map(o=><li key={o.code}><div><strong>{o.code}</strong> <button type="button" className="plain-button" onClick={async()=>{try{await navigator.clipboard.writeText(o.code);setCopied(o.code)}catch{setCopied("!"+o.code)}}}>{copied===o.code?w("Copied","कॉपी हुआ","କପି ହେଲା"):w("Copy","कॉपी","କପି")}</button>{copied==="!"+o.code&&<input readOnly value={o.code} onFocus={e=>e.currentTarget.select()}/>}<p>{o.percent?o.percent+w("% off delivery","% डिलीवरी छूट","% ଡେଲିଭରି ଛାଡ଼"):o.kind==="PERCENT"?<UiText text="{percent}% off food · up to {cap}" values={{percent:o.value,cap:incomeMoney(o.maximumDiscount)}}/>:o.kind==="DELIVERY"?<UiText text="Delivery discount · up to {cap}" values={{cap:incomeMoney(Math.min(o.value,o.maximumDiscount))}}/>:<UiText text="{amount} off food" values={{amount:incomeMoney(Math.min(o.value,o.maximumDiscount))}}/>}</p><small><UiText text="Minimum food spend {amount}" values={{amount:incomeMoney(o.minimumSpend)}}/> · <UiText text="Valid until {date}" values={{date:new Intl.DateTimeFormat(locale,{timeZone:"Asia/Kolkata",dateStyle:"medium"}).format(new Date(o.endsAt))}}/>{o.firstOrderOnly&&<> · <UiText text="First order only"/></>}</small><p>{o.eligible?<UiText text="Save {amount} on this checkout" values={{amount:incomeMoney(o.saving)}}/>:<span role="status">{checked===o.code?w("Not eligible · ","पात्र नहीं · ","ଯୋଗ୍ୟ ନୁହେଁ · "):""}{reason(o)}</span>}</p></div><button type="button" className="button button-quiet" disabled={quote.couponCode===o.code} onClick={()=>o.eligible?onUse(o.code):check(o.code)}><UiText text={quote.couponCode===o.code?"Applied":"Use coupon"}/></button></li>)}</ul>}<small><UiText text="One coupon per checkout. Eligibility and savings are checked again when you confirm."/></small><h3><UiText text="Payment method & offers"/></h3><p><UiText text={quote.cod?"Cash on delivery":quote.walletReview?"Balance due":quote.amountDue===0?"Wallet credit covers this checkout. No external payment is due.":"Wallet credit is applied first. Choose your payment method on the secure payment screen."}/></p><p><UiText text="No payment-method cashback is confirmed in this quote. Any bank or provider offer must be shown with its eligible method and terms before you pay."/></p></div>;
 }
 
 export function CheckoutReview({ review }: { review: ReturnType<typeof useCheckoutQuote> }) {
@@ -70,15 +82,18 @@ export function CheckoutReview({ review }: { review: ReturnType<typeof useChecko
     {q?.walletReview && <p role="status">{words("Pay the full amount with Razorpay from Orders. Your wallet is under review. Cancellation credits go to that wallet and require review before use.","ऑर्डर में Razorpay से पूरी राशि चुकाएँ। वॉलेट की समीक्षा जारी है। रद्द करने पर क्रेडिट इसी वॉलेट में आएगा और समीक्षा के बाद ही इस्तेमाल होगा।","ଅର୍ଡରରେ ରେଜରପେ ଦ୍ୱାରା ପୂରା ରାଶି ଦିଅନ୍ତୁ। ୱାଲେଟ୍ ଯାଞ୍ଚ ଚାଲିଛି। ବାତିଲ ହେଲେ ଟଙ୍କା ଏହି ୱାଲେଟ୍‌କୁ ଫେରିବ ଓ ଯାଞ୍ଚ ପରେ ବ୍ୟବହାର କରିପାରିବେ।")}</p>}
     {q && <small><UiText text="The kitchen and assigned rider can call your delivery number during this order."/> <a className="text-link" href="/account/settings#delivery-address"><UiText text="Edit delivery address"/> →</a></small>}
     {q && <p><UiText text="ASAP riders handle delivery. Track pickup and drop-off in your Paustik orders."/></p>}
-    <details className="checkout-bill-details voucher-drawer">
-      <summary><span aria-hidden="true">⌕ </span><UiText text="Available coupons & vouchers"/>{q?.couponCode?<strong>{q.couponCode}</strong>:!!q?.offers?.length&&<b>{q.offers.length}</b>}</summary>
+    {q&&<div className="coin-choice"><div><strong>Paustik Coins · {q.availableCoins}</strong>
+    <small>{q.coinsUsed?words("Applied to delivery","डिलीवरी पर लागू","ଡେଲିଭରିରେ ଲାଗିଛି")+" −"+incomeMoney(q.discount):!q.deliveryFee?words("No separate delivery fee","अलग डिलीवरी शुल्क नहीं है","ଅଲଗା ଡେଲିଭରି ଶୁଳ୍କ ନାହିଁ"):words("Use instead of a coupon","कूपन की जगह इस्तेमाल करें","କୁପନ ବଦଳରେ ବ୍ୟବହାର କରନ୍ତୁ")}</small></div>
+    {q.coinsUsed?<button type="button" className="text-link" onClick={review.clear}>{words("Remove","हटाएँ","ହଟାନ୍ତୁ")}</button>:!!q.availableCoins&&q.deliveryFee>0&&<button type="button" className="button button-small" onClick={()=>review.useOffer("PAUSTIK:COINS")}>{words("Use","लगाएँ","ବ୍ୟବହାର କରନ୍ତୁ")} {incomeMoney(Math.min(q.deliveryFee,q.availableCoins/100))}</button>}</div>}
+    <details className="checkout-bill-details voucher-drawer" open>
+      <summary><span aria-hidden="true">⌕ </span><UiText text="Available coupons & vouchers"/>{q?.couponCode&&!q.coinsUsed?<strong>{q.couponCode}</strong>:!!q?.offers?.length&&<b>{q.offers.length}</b>}</summary>
       {q?<AvailableCheckoutOffers quote={q} onUse={review.useOffer}/>:review.error?<UnquotedOffers/>:null}
         <div className="coupon-entry">
           <label><UiText text="Coupon or voucher" />
             <input aria-label={t("Coupon or voucher")} value={review.code} maxLength={40} onChange={e => review.setCode(e.target.value)} placeholder={t("Enter code")} autoCapitalize="characters" />
           </label>
           <button className="button button-quiet" type="button" onClick={review.apply} disabled={!review.code.trim()}><UiText text="Apply" /></button>
-          {review.code && <button type="button" className="plain-button" onClick={review.clear}><UiText text="Remove" /></button>}
+          {(review.code||review.error) && <button type="button" className="plain-button" onClick={review.clear}><UiText text="Remove" /></button>}
         </div>
     </details>
     {q&&!q.cod&&!q.walletReview&&q.amountDue>0&&!q.selectionKey.includes('"productRequestId"')&&<p className="checkout-handoff">{words("After placing your order, select Pay securely in Orders to open Razorpay for the remaining amount.","ऑर्डर देने के बाद Razorpay के लिए ऑर्डर में सुरक्षित भुगतान चुनें।","ଅର୍ଡର ପରେ ଅବଶିଷ୍ଟ ରାଶି ପାଇଁ ଅର୍ଡରରୁ ସୁରକ୍ଷିତ ପେମେଣ୍ଟ ବାଛନ୍ତୁ।")}</p>}
@@ -92,11 +107,11 @@ export function CheckoutReview({ review }: { review: ReturnType<typeof useChecko
             </div>
             {q.charges && <>
               <div><dt><UiText text="Platform fee"/></dt><dd>{incomeMoney(q.charges.platform)}</dd></div>
-              <div><dt><UiText text="GST added separately"/></dt><dd>{incomeMoney(q.charges.gstAdded)}</dd></div>
-              <div><dt><UiText text="High-demand surcharge"/></dt><dd>{incomeMoney(q.charges.demand)}</dd></div>
+              {q.charges.gstAdded>0&&<div><dt><UiText text="GST added separately"/></dt><dd>{incomeMoney(q.charges.gstAdded)}</dd></div>}
+              {q.charges.demand>0&&<div><dt><UiText text="High-demand surcharge"/></dt><dd>{incomeMoney(q.charges.demand)}</dd></div>}
             </>}
             {q.discount > 0 && <div className="checkout-saving">
-              <dt><UiText text="Coupon" /> {q.couponCode}</dt><dd>−{incomeMoney(q.discount)}</dd>
+              <dt>{q.coinsUsed?"Paustik Coins":<><UiText text="Coupon" /> {q.couponCode}</>}</dt><dd>−{incomeMoney(q.discount)}</dd>
             </div>}
             <div><dt><UiText text="Order total" /></dt><dd>{incomeMoney(q.total)}</dd></div>
             <div><dt><UiText text="Paustik Pay"/> · <UiText text="Wallet credit" /></dt><dd>−{incomeMoney(q.walletApplied)}</dd></div>

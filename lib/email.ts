@@ -20,7 +20,7 @@ export function emailConfig() {
   if (!apiKey || !from || /[\r\n]/.test(from)) return null;
   const address = from.includes("<") ? from.match(/^[^<>]+<([^<>]+)>$/)?.[1]?.trim() : from;
   if (!address || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(address)) return null;
-  return { apiKey, from };
+  return { apiKey, from: "Paustik <"+address+">" };
 }
 
 // Configuration presence is not proof of sender verification or inbox delivery.

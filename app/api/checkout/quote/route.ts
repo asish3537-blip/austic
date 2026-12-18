@@ -1,3 +1,4 @@
+import {coinAccount} from "@/lib/coin-account";
 import { deliveryPhone } from "@/lib/order-calling";
 import {separateCharges} from "@/lib/bill-lines";
 import { checkoutFunds } from "@/lib/pilot-wallet";
@@ -41,10 +42,10 @@ export async function POST(request: Request) {
       await lockWallet(tx, user.id);
       const funds = x.cod ? {review:false,available:0} : await checkoutFunds(tx, user.id);
       const pricing = await priceCheckout(tx, user.id, input);
-      const quote = await tx.checkoutQuote.create({ data: { customerId: user.id, inputHash: inputHash(input), payload: pricing, expiresAt: new Date(Date.now() + 15 * 60_000) } });
       const walletApplied = Math.min(funds.available, pricing.total);
+      const quote = await tx.checkoutQuote.create({ data: { customerId: user.id, inputHash: inputHash(input), payload: {...pricing,walletApplied}, expiresAt: new Date(Date.now() + 15 * 60_000) } });
       const offers=await availableCheckoutOffers(tx,user.id,pricing.subtotal,pricing.deliveryFee);
-      return { ...pricing, cod:Boolean(x.cod), walletReview: funds.review, charges:separateCharges(pricing), offers, quoteId: quote.id, expiresAt: quote.expiresAt, walletApplied, amountDue: Math.round((pricing.total - walletApplied) * 100) / 100 };
+      return { ...pricing, availableCoins:pricing.coinsUsed??(await coinAccount(tx,user.id)).total, cod:Boolean(x.cod), walletReview: funds.review, charges:separateCharges(pricing), offers, quoteId: quote.id, expiresAt: quote.expiresAt, walletApplied, amountDue: Math.round((pricing.total - walletApplied) * 100) / 100 };
     });
     return NextResponse.json(result, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
