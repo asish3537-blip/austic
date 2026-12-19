@@ -1,4 +1,13 @@
 export const journeyCopy:Record<string,readonly [string,string]> = {
+  "A little home. A shared opportunity.":["घर का अपनापन। साथ बढ़ने का अवसर।","ଘରର ଆପଣାପଣ। ଏକାଠି ବଢ଼ିବାର ସୁଯୋଗ।"],
+  "Cook, deliver or find your next meal. There is a place for you here.":["खाना बनाएँ, पहुँचाएँ या अपने लिए भोजन चुनें। यहाँ आपके लिए भी जगह है।","ରାନ୍ଧନ୍ତୁ, ପହଞ୍ଚାନ୍ତୁ ବା ନିଜ ଭୋଜନ ବାଛନ୍ତୁ। ଏଠି ଆପଣଙ୍କ ପାଇଁ ମଧ୍ୟ ସ୍ଥାନ ଅଛି।"],
+  "Share your home-style cooking with nearby families. List meals and homemade foods from your kitchen.":["अपना घर जैसा खाना आसपास के परिवारों तक पहुँचाएँ। अपने किचन के भोजन और घर में बने उत्पाद सूचीबद्ध करें।","ନିଜ ହାତରନ୍ଧା ଖାଦ୍ୟ ପାଖ ପରିବାର ସହ ବାଣ୍ଟନ୍ତୁ। ରୋଷେଇଘରର ଭୋଜନ ଓ ଘରତିଆ ଖାଦ୍ୟ ତାଲିକାଭୁକ୍ତ କରନ୍ତୁ।"],
+  "Help good food reach your neighbourhood. Explore local meal and tiffin delivery opportunities.":["अच्छा खाना अपने पड़ोस तक पहुँचाएँ। स्थानीय भोजन और टिफ़िन डिलीवरी के अवसर जानें।","ଭଲ ଖାଦ୍ୟ ନିଜ ପଡ଼ୋଶରେ ପହଞ୍ଚାନ୍ତୁ। ସ୍ଥାନୀୟ ଭୋଜନ ଓ ଟିଫିନ୍ ଡେଲିଭରି ସୁଯୋଗ ଦେଖନ୍ତୁ।"],
+  "Nearby kitchens, your meals and order updates, together in the Android app.":["पास के किचन, आपका भोजन और ऑर्डर अपडेट, सभी Android ऐप में।","ପାଖ ରୋଷେଇଘର, ଆପଣଙ୍କ ଭୋଜନ ଓ ଅର୍ଡର ଅଦ୍ୟତନ, ସବୁ Android ଆପ୍‌ରେ।"],
+  "Start your kitchen":["अपना किचन शुरू करें","ନିଜ ରୋଷେଇଘର ଆରମ୍ଭ କରନ୍ତୁ"],
+  "Explore delivery work":["डिलीवरी का काम जानें","ଡେଲିଭରି କାମ ବିଷୟରେ ଜାଣନ୍ତୁ"],
+  "Take Paustik with you":["पौष्टिक को साथ रखें","ପୌଷ୍ଟିକ୍‌କୁ ସାଥିରେ ରଖନ୍ତୁ"],
+  "A Paustik service":["पौष्टिक की सेवा","ପୌଷ୍ଟିକ୍‌ର ଏକ ସେବା"],
   "Already registered?": ["पहले से पंजीकृत हैं?","ଆଗରୁ ପଞ୍ଜୀକରଣ କରିଛନ୍ତି କି?"],
   "Sign in to ASAP Delivery →": ["एएसएपी डिलीवरी में साइन इन करें →","ଏଏସଏପି ଡେଲିଭରିରେ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ →"],
   "Apply once. After approval, set your pickup area and go online for Paustik orders and tiffin jobs.": ["एक बार आवेदन करें। मंज़ूरी के बाद पिकअप क्षेत्र चुनें और ऑर्डर व टिफ़िन पहुँचाने के लिए ऑनलाइन आएँ।","ଥରେ ଆବେଦନ କରନ୍ତୁ। ଅନୁମୋଦନ ପରେ ପିକଅପ୍ ଅଞ୍ଚଳ ବାଛନ୍ତୁ ଓ ଅର୍ଡର ଏବଂ ଟିଫିନ୍ ପହଞ୍ଚାଇବାକୁ ଅନଲାଇନ୍ ହୁଅନ୍ତୁ।"],

@@ -1,0 +1,28 @@
+import type {UiLanguage} from "./ui-translations";
+export const deliveryUpdateCopy:Record<string,[string,string]>={
+  "Order update":["ऑर्डर अपडेट","ଅର୍ଡର ଅଦ୍ୟତନ"],
+  "Payment receipt":["भुगतान रसीद","ପେମେଣ୍ଟ ରସିଦ"],
+  "Payment received":["भुगतान प्राप्त हुआ","ଦେୟ ମିଳିଛି"],
+  "Delivery update":["डिलीवरी अपडेट","ଡେଲିଭରି ଅଦ୍ୟତନ"],
+  "View order":["ऑर्डर देखें","ଅର୍ଡର ଦେଖନ୍ତୁ"],
+  "View update":["अपडेट देखें","ଅଦ୍ୟତନ ଦେଖନ୍ତୁ"],
+  "View deliveries":["डिलीवरी देखें","ଡେଲିଭରି ଦେଖନ୍ତୁ"],
+  "Open kitchen":["किचन खोलें","ରୋଷେଇଘର ଖୋଲନ୍ତୁ"],
+  "Rate your order":["ऑर्डर की रेटिंग दें","ଅର୍ଡରର ରେଟିଂ ଦିଅନ୍ତୁ"],
+  "Your order was delivered":["आपका ऑर्डर पहुँच गया","ଆପଣଙ୍କ ଅର୍ଡର ପହଞ୍ଚିଛି"],
+  "Courier released delivery":["डिलीवरी पार्टनर ने काम छोड़ा","ଡେଲିଭରି ପାର୍ଟନର କାମ ଛାଡ଼ିଛନ୍ତି"],
+  "Delivery released":["डिलीवरी छोड़ दी गई","ଡେଲିଭରି ଛାଡ଼ିଦିଆଗଲା"],
+  "Finding another courier":["दूसरे डिलीवरी पार्टनर की तलाश है","ଅନ୍ୟ ଡେଲିଭରି ପାର୍ଟନର ଖୋଜା ଚାଲିଛି"],
+  "Handover help requested":["हैंडओवर के लिए सहायता माँगी गई","ହସ୍ତାନ୍ତର ପାଇଁ ସହାୟତା ମଗାଯାଇଛି"],
+  "Courier handover help required":["पार्टनर को हैंडओवर में मदद चाहिए","ପାର୍ଟନରଙ୍କୁ ହସ୍ତାନ୍ତରରେ ସହାୟତା ଦରକାର"],
+  "Delivery support is helping":["डिलीवरी सहायता टीम मदद कर रही है","ଡେଲିଭରି ସହାୟତା ଦଳ ସାହାଯ୍ୟ କରୁଛି"],
+  "Delivery status":["डिलीवरी की स्थिति","ଡେଲିଭରି ସ୍ଥିତି"],
+  "Payment status":["भुगतान की स्थिति","ପେମେଣ୍ଟ ସ୍ଥିତି"],
+  "Order":["ऑर्डर","ଅର୍ଡର"],"Kitchen":["किचन","ରୋଷେଇଘର"],"Scheduled":["निर्धारित समय","ନିର୍ଦ୍ଧାରିତ ସମୟ"],
+  "Food subtotal":["भोजन का मूल्य","ଖାଦ୍ୟ ମୂଲ୍ୟ"],"Delivery":["डिलीवरी","ଡେଲିଭରି"],"Platform fee":["प्लेटफ़ॉर्म शुल्क","ପ୍ଲାଟଫର୍ମ ଶୁଳ୍କ"],"Discount":["छूट","ରିହାତି"],"Tax":["कर","କର"],"Order total":["ऑर्डर का कुल मूल्य","ଅର୍ଡରର ମୋଟ ମୂଲ୍ୟ"],
+  "Your deliveries have an update. Open your account to see the current assignment and available actions.":["आपकी डिलीवरी में अपडेट है। मौजूदा काम और उपलब्ध विकल्प अपने खाते में देखें।","ଆପଣଙ୍କ ଡେଲିଭରିର ଅଦ୍ୟତନ ଅଛି। ନିଜ ଆକାଉଣ୍ଟରେ ଏବେର କାମ ଓ ଉପଲବ୍ଧ ବିକଳ୍ପ ଦେଖନ୍ତୁ।"],
+  "Check the current status in your account. This update does not confirm payment.":["मौजूदा स्थिति अपने खाते में देखें। यह अपडेट भुगतान की पुष्टि नहीं है।","ଏବେର ସ୍ଥିତି ନିଜ ଆକାଉଣ୍ଟରେ ଦେଖନ୍ତୁ। ଏହି ଅଦ୍ୟତନ ପେମେଣ୍ଟର ନିଶ୍ଚିତତା ନୁହେଁ।"],
+  "This is an order update. Check payment status before paying. Share a delivery code only at handover.":["यह ऑर्डर की सूचना है। भुगतान से पहले उसकी स्थिति जाँचें। डिलीवरी कोड केवल हैंडओवर के समय दें।","ଏହା ଅର୍ଡର ସୂଚନା। ଦେୟ ଦେବା ପୂର୍ବରୁ ପେମେଣ୍ଟ ସ୍ଥିତି ଦେଖନ୍ତୁ। କେବଳ ହସ୍ତାନ୍ତର ସମୟରେ ଡେଲିଭରି କୋଡ୍ ଦିଅନ୍ତୁ।"],
+  "Keep this payment receipt for your records. Never share a payment PIN.":["यह भुगतान रसीद सुरक्षित रखें। भुगतान PIN कभी साझा न करें।","ଏହି ପେମେଣ୍ଟ ରସିଦ ସୁରକ୍ଷିତ ରଖନ୍ତୁ। ପେମେଣ୍ଟ PIN କେବେ ଦିଅନ୍ତୁ ନାହିଁ।"],
+};
+export function deliveryUpdateText(text:string,language:UiLanguage){return language==="en"?text:deliveryUpdateCopy[text]?.[language==="hi"?0:1]??text;}

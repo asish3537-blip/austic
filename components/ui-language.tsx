@@ -17,7 +17,7 @@ export function UiText({ text, values }: { text: string; values?:Record<string,s
 export function LanguageSelector() {
   const { language } = useUiLanguage(); const id = useId();
   const ready = useSyncExternalStore(hydrationSubscribe, () => true, () => false);
-  return <label className="language-selector" htmlFor={id}><span>Language / ଭାଷା</span><select id={id} value={language} disabled={!ready} onChange={e => { try { localStorage.setItem(key, e.target.value); document.cookie = `${key}=${e.target.value}; Path=/; Max-Age=31536000; SameSite=Lax`; } catch {} window.dispatchEvent(new Event("paustik-language")); }}><option value="en">English</option><option value="hi">हिन्दी</option><option value="or">ଓଡ଼ିଆ</option></select></label>;
+  return <label className="language-selector" htmlFor={id}><span>Language / ଭାଷା</span><select id={id} value={language} disabled={!ready} onChange={e => { try { localStorage.setItem(key, e.target.value); document.cookie = `${key}=${e.target.value}; Path=/; Max-Age=31536000; SameSite=Lax`; } catch {} window.dispatchEvent(new Event("paustik-language")); void fetch("/api/account/language",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({language:e.target.value})}).catch(()=>{}); }}><option value="en">English</option><option value="hi">हिन्दी</option><option value="or">ଓଡ଼ିଆ</option></select></label>;
 }
 
 export function WebsiteSearchInput(){const {t}=useUiLanguage();return <input id="hero-food-query" name="q" placeholder={t("Search a kitchen, cuisine or dish")} maxLength={100}/>;}

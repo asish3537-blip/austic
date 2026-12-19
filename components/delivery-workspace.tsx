@@ -1,4 +1,5 @@
 "use client";
+import {DeliveryReleaseForm} from "@/components/delivery-release-form";
 import {OrderStrip} from "./order-strip";
 import {ExtraPay} from "./extra-pay";
 import {nextOffer,dueSoon} from "@/lib/rider-inbox";
@@ -44,6 +45,7 @@ export function DeliveryWorkspace() {
   const [offer,setOffer]=useState<DeliveryJob|null>(null);
   const [offerError,setOfferError]=useState("");
   const requestedOfferHandled=useRef(false);
+  const requestedDeliveryHandled=useRef(false);
   const assignedJobs = useRef<DeliveryJob[]>([]);
   const [batchPreview,setBatchPreview]=useState<{deliveryIds:string[];meals:number;estimate:number;route:{kind:string;orderNumber:string;area:string}[]}|null>(null);
   const [selectedJobs,setSelectedJobs]=useState<string[]>([]);
@@ -128,6 +130,21 @@ export function DeliveryWorkspace() {
     const openOffer=(event:Event)=>{const id=(event as CustomEvent<string>).detail;const job=[...jobs.available,...jobs.upcoming,...jobs.assigned.filter(item=>item.deliveryStatus==="ASSIGNED")].find(item=>item.orderId===id);if(job){setOfferError("");setOffer(job);}else setMessage("The delivery changed. Refresh your offers.");};
     window.addEventListener("paustik-open-delivery-offer",openOffer);return()=>window.removeEventListener("paustik-open-delivery-offer",openOffer);
   },[jobs]);
+  useEffect(()=>{
+    const reveal=(id:string|null)=>{
+      if(!id)return;
+      const job=[...jobs.assigned,...(jobs.planned??[])].find(item=>item.deliveryId===id);
+      const card=job?document.getElementById("job-"+job.deliveryId):null;
+      if(card){card.tabIndex=-1;card.scrollIntoView({behavior:"smooth",block:"center"});card.focus({preventScroll:true});}
+      else setMessage(copy("This delivery changed. Refresh your route.","यह डिलीवरी बदल गई है। अपना रूट रीफ़्रेश करें।","ଏହି ଡେଲିଭରି ବଦଳିଛି। ନିଜ ରୁଟ୍ ରିଫ୍ରେଶ୍ କରନ୍ତୁ।"));
+    };
+    const openDelivery=(event:Event)=>reveal((event as CustomEvent<string>).detail);
+    window.addEventListener("paustik-open-assigned-delivery",openDelivery);
+    if(!loading&&!requestedDeliveryHandled.current){requestedDeliveryHandled.current=true;reveal(new URLSearchParams(window.location.search).get("delivery"));}
+    return()=>window.removeEventListener("paustik-open-assigned-delivery",openDelivery);
+  // Language changes refresh the listener without moving the rider's current card again.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[jobs,loading,language]);
   async function availability(online:boolean){
     setAreaBusy(true);setAreaMessage("");
     try{
@@ -307,6 +324,7 @@ export function DeliveryWorkspace() {
        <p>{copy("Deliver by","डिलीवरी समय","ଡେଲିଭରି ସମୟ")} · {time(job.scheduledFor)}</p>
        <small>🔔 {time(new Date(Date.parse(job.scheduledFor)-1800000).toISOString())} · {incomeMoney(job.estimatedPay)}</small>
        {job.orderStatus==="READY_FOR_PICKUP"?<button className="button" disabled={!!busyId||!jobs.area?.online} onClick={()=>void claim(job)}>{copy("Start pickup","पिकअप शुरू करें","ପିକଅପ୍ ଆରମ୍ଭ କରନ୍ତୁ")}</button>:<p>{copy("Waiting for the kitchen to mark it ready","रसोई में तैयार होने की प्रतीक्षा है","ରୋଷେଇଘର ପ୍ରସ୍ତୁତ କରିବାକୁ ଅପେକ୍ଷା")}</p>}
+       <DeliveryReleaseForm deliveryId={job.deliveryId} onComplete={async()=>{window.dispatchEvent(new Event("paustik-notifications-changed"));await refresh();}}/>
       </article>)}</div>
     </section>}
     {reminders.map(j=><p key={j.deliveryId} role="status" className="workspace-message">🔔 {copy("Delivery reminder","डिलीवरी अनुस्मारक","ଡେଲିଭରି ସ୍ମାରକ")} · {j.dropoff} · {time(j.scheduledFor)}</p>)}
@@ -339,6 +357,7 @@ export function DeliveryWorkspace() {
               {watchingId === job.deliveryId && <small>{gpsState || "Waiting for GPS…"}</small>}
             </div>}
 
+            {job.deliveryStatus!=="ASSIGNED"&&<DeliveryReleaseForm deliveryId={job.deliveryId} collected={["PICKED_UP","OUT_FOR_DELIVERY"].includes(job.deliveryStatus)} arranged={jobs.capacity?.arrangedBulk} onComplete={async released=>{if(released&&watchingId===job.deliveryId)stopLocalWatch();setSelectedJobs(current=>current.filter(id=>id!==job.deliveryId));window.dispatchEvent(new Event("paustik-notifications-changed"));await refresh();}}/>}
           </article>;
         })}</div> : <div className="customer-empty-state"><strong><UiText text="No delivery assigned"/></strong><span><UiText text="Accept a job when you are ready to take it."/></span></div>}
       </article>

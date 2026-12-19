@@ -1,3 +1,4 @@
+import {deliveryUpdateCopy} from "./delivery-update-copy";
 import {asapDeliveryCopy} from "@/lib/asap-delivery-copy";
 import {pilotStartCopy} from "@/lib/pilot-start-copy";
 import {localDeliveryCopy} from "@/lib/local-delivery-copy";
@@ -8,6 +9,7 @@ import {usabilityTranslations} from "@/lib/usability-translations";
 export type UiLanguage = "en" | "hi" | "or";
 export const uiTranslations: Record<string, [string, string]> = {
 ...localDeliveryCopy,
+...deliveryUpdateCopy,
 ...asapDeliveryCopy,
 "Download the installer and open it on your phone. Requires Android 7 or newer.":["इंस्टॉलर डाउनलोड करके अपने फोन पर खोलें। Android 7 या नया संस्करण आवश्यक है।","ଇନଷ୍ଟଲର୍ ଡାଉନଲୋଡ୍ କରି ନିଜ ଫୋନ୍‌ରେ ଖୋଲନ୍ତୁ। Android 7 କିମ୍ବା ନୂଆ ସଂସ୍କରଣ ଆବଶ୍ୟକ।"],
 "Install Paustik app":["Paustik ऐप इंस्टॉल करें","Paustik ଆପ୍ ଇନଷ୍ଟଲ୍ କରନ୍ତୁ"],

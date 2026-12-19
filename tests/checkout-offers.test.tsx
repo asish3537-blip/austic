@@ -14,11 +14,11 @@ test("offer savings obey minimum spend, caps and delivery fees",()=>{
  assert.equal(checkoutOffer({...coupon,kind:"DELIVERY",value:100},200,0).eligible,false);
  assert.equal(checkoutOffer({...coupon,kind:"DELIVERY",value:100},200,20).saving,20);
 });
-test("available list omits exhausted, personally used and first-order-only codes",async()=>{
+test("unavailable coupons stay visible with truthful reasons and zero savings",async()=>{
  const rows=[{...coupon,id:"good",usageLimit:10,perCustomerLimit:1},{...coupon,id:"used",code:"USED",usageLimit:10,perCustomerLimit:1},{...coupon,id:"full",code:"FULL",usageLimit:2,perCustomerLimit:1},{...coupon,id:"first",code:"FIRST",firstOrderOnly:true,usageLimit:10,perCustomerLimit:1}];
  let queries=0;
  const tx={coupon:{findMany:async(args:unknown)=>{assert(JSON.stringify(args).includes('"isActive":true'));return rows;}},couponRedemption:{groupBy:async(args:{where:{customerId?:string}})=>{queries++;return args.where.customerId?[{couponId:"used",_count:{_all:1}}]:[{couponId:"full",_count:{_all:2}}];}},order:{count:async()=>1}};
- const list=await availableCheckoutOffers(tx as never,"customer",200,20);assert.equal(queries,2);assert.deepEqual(list.map(c=>c.code),["FOOD10"]);
+ const list=await availableCheckoutOffers(tx as never,"customer",200,20);assert.equal(queries,2);assert.deepEqual(list.filter(c=>c.eligible).map(c=>c.code),["FOOD10"]);assert.deepEqual(list.filter(c=>!c.eligible).map(c=>[c.code,c.reason,c.saving]),[["USED","used",0],["FULL","limit",0],["FIRST","first",0]]);
 });
 const quote={subtotal:200,deliveryFee:0,discount:0,total:200,walletApplied:0,amountDue:200,couponCode:"",offers:[checkoutOffer(coupon,200,0)],feeRule:{firstDeliveryFree:true}} as CheckoutQuote;
 test("checkout presents selectable coupons, savings, terms and honest payment offers",()=>{

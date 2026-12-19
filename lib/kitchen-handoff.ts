@@ -1,3 +1,4 @@
+import {safeOrderReturn} from "./notification-target";
 // Accept a kitchen identifier, never a caller-provided redirect URL.
 export function kitchenId(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
@@ -11,6 +12,9 @@ export function signInLink(path: "/sign-in" | "/password-sign-in", value?: strin
 }
 
 export function afterSignIn(destination: string, value?: string, scoofoo = false, asap = false) {
+  if(!value&&!scoofoo&&!asap&&["/customer/dashboard","/mother/dashboard","/delivery/dashboard"].includes(destination)&&typeof window!=="undefined"){
+    try{const raw=sessionStorage.getItem("paustik-order-return");sessionStorage.removeItem("paustik-order-return");if(raw){const intent=JSON.parse(raw),path=safeOrderReturn(intent.path);if(path&&typeof intent.expiresAt==="number"&&intent.expiresAt>Date.now()&&intent.expiresAt<=Date.now()+600000)return path;}}catch{/* Continue to the normal account destination. */}
+  }
   if (asap && (destination === "/customer/dashboard" || destination === "/mother/dashboard")) return "/asap#asap-deliveries";
   if (scoofoo && ["/customer/dashboard", "/mother/dashboard", "/delivery/dashboard"].includes(destination)) return "/scoofoo/app";
   const id = kitchenId(value);

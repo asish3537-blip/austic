@@ -8,7 +8,7 @@ import {AsapWordmark} from "@/components/asap-delivery-brand";
 
 
 import {HeroFoodVideo} from "@/components/hero-food-video";
-import {SupportLinks} from "@/components/support-links";
+import {CommunityJoin} from "@/components/community-join";
 import {MealShortcuts} from "@/components/meal-shortcuts";
 
 import {UiText,MealSearchInput} from "@/components/ui-language";
@@ -43,24 +43,20 @@ export async function EditorialHome(){
      <TastingInvite signedIn={!!user}/>
    </div>
    <div id="meal-plans"><AppFeatureShowcase/></div>
-   <section className="join-strip"><h2><UiText text="Join the neighbourhood"/></h2>
-     <Link href="/join/mother"><strong><UiText text="Paustik Kitchen"/></strong><span><UiText text="Cook for nearby families →"/></span></Link>
-     <Link href="/delivery-guide"><strong><UiText text="ASAP Delivery"/></strong><span><UiText text="Deliver meals and tiffins →"/></span></Link>
-     <SupportLinks showWhatsApp={false}/>
-     {!store&&user&&<Link href="/install"><UiText text="Download Paustik →"/></Link>}
-   </section>
+   <CommunityJoin download={store?"hidden":user?"link":"anchor"}/>
    {!store && !user && <section className="pocket" id="download">
      <div>
+       <div className="pocket-copy">
        <small><UiText text="A little home. In your pocket."/></small>
        <h2><UiText text="Your everyday comfort,"/> <em><UiText text="wherever you are."/></em></h2>
        <p><UiText text="Find nearby Mother Kitchens, choose your meals and follow your order. Your Paustik day, all in one place."/></p>
-       <hr/>
+       </div><div className="pocket-screen">
        <Image src="/assets/paustik-green-k-wordmark.png" alt="Paustik" width={150} height={70}/>
        <h3><UiText text="Scan to get the app."/></h3>
        <Image className="pocket-qr" src="/assets/app-install-qr.png" width={180} height={180} alt="paustik.in/install" unoptimized/>
        <p>Android 2.0.5</p>
        <a className="button" href="/downloads/Paustik-2.0.5-Android.apk" download><UiText text="Download Android app"/> ↓</a>
-       <Link href="/install"><UiText text="Install Paustik app"/> →</Link>
+       <Link href="/install"><UiText text="Install Paustik app"/> →</Link></div>
      </div>
    </section>}
 

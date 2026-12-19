@@ -34,9 +34,10 @@ function applicationKey(value: string) {
   const bytes = atob((value + padding).replace(/-/g, "+").replace(/_/g, "/"));
   return Uint8Array.from(bytes, char => char.charCodeAt(0));
 }
-type Item = { id: string; title: string; body: string; createdAt: string; readAt: string | null;entityId?:string|null;kind?:string;href?:string };
+type Item = { id: string; title: string; body: string; createdAt: string; readAt: string | null;entityId?:string|null;kind?:string;href?:string;action?:string };
 export function NotificationCenter({ full = false, settings = false, iconOnly = false, onNavigate }: { full?: boolean; settings?: boolean; iconOnly?:boolean; onNavigate?:()=>void }) {
   const {t,language}=useUiLanguage();const panelId=useId();const root=useRef<HTMLDivElement>(null);const trigger=useRef<HTMLButtonElement>(null);
+  const feedVersion=useRef(0),reading=useRef(new Set<string>());
   const [asOf,setAsOf]=useState<number|undefined>(undefined);
   const [view,setView]=useState<"new"|"earlier">("new");
   const [ordersHref,setOrdersHref]=useState("/app");
@@ -56,7 +57,8 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
     let active = true;
     const load = async () => {
       if (document.visibilityState !== "visible") return;
-      try { const r = await fetch("/api/notifications", { cache: "no-store" }); if (!r.ok) throw new Error("Inbox unavailable."); if (r.ok) { const d = await r.json(); if (active) { setItems(d.items); setUnread(d.unread); if(d.asOf) setAsOf(new Date(d.asOf).getTime());setOrdersHref(d.ordersHref||"/app"); } } } catch { if (active) setMessage("Updates could not load. They will retry when your connection returns."); } finally { if (active) setLoading(false); }
+      const version=++feedVersion.current;
+      try { const r = await fetch("/api/notifications", { cache: "no-store" }); if (!r.ok) throw new Error("Inbox unavailable."); if (r.ok) { const d = await r.json(); if (active&&version===feedVersion.current) { setItems(d.items); setUnread(d.unread);setMessage(""); if(d.asOf) setAsOf(new Date(d.asOf).getTime());setOrdersHref(d.ordersHref||"/app"); } } } catch { if (active&&version===feedVersion.current) setMessage("Updates could not load. They will retry when your connection returns."); } finally { if (active) setLoading(false); }
     };
     void load();
     let checkingPush = false;
@@ -105,9 +107,9 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
     };
     void checkPush();
     window.addEventListener(pushPreferenceEvent, checkPush);
-    const timer = setInterval(load, 30000); window.addEventListener("focus", load);window.addEventListener("paustik-notifications-changed",load);
+    const timer = setInterval(load, open?5000:30000); window.addEventListener("focus", load);window.addEventListener("paustik-notifications-changed",load);
     return () => { active = false; clearInterval(timer); window.removeEventListener("focus", load);window.removeEventListener("paustik-notifications-changed",load); window.removeEventListener(pushPreferenceEvent, checkPush); };
-  }, [iconOnly]);
+  }, [iconOnly,open]);
   async function manage(action: "enable" | "disable" | "test") {
     setBusy(true); setMessage("");
     try {
@@ -137,7 +139,8 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
     } catch (e) { setMessage(e instanceof Error ? e.message : "Notification settings are unavailable."); } finally { setBusy(false); }
   }
   async function markRead(id?: string) {
-    try { const r = await fetch("/api/notifications", { method: "POST", keepalive:true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(id ? { id } : { all: true }) }); if (!r.ok) throw new Error(); setItems(current => current.map(item => !id || item.id === id ? { ...item, readAt: new Date().toISOString() } : item)); setUnread(n => id ? Math.max(0,n-(items.some(item=>item.id===id&&isNewNotification(item,asOf))?1:0)) : 0); window.dispatchEvent(new Event("paustik-notifications-changed")); } catch { setMessage("Could not mark notifications as read. Try again."); }
+    const key=id??"all";if(reading.current.has(key))return;reading.current.add(key);++feedVersion.current;
+    try { const r = await fetch("/api/notifications", { method: "POST", keepalive:true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(id ? { id } : { all: true }) }); if (!r.ok) throw new Error();const data=await r.json();++feedVersion.current;setItems(current => current.map(item => !id || item.id === id ? { ...item, readAt: new Date().toISOString() } : item)); if(Number.isSafeInteger(data.unread)&&data.unread>=0)setUnread(data.unread);window.dispatchEvent(new Event("paustik-notifications-changed")); } catch { setMessage("Could not mark notifications as read. Try again."); }finally{reading.current.delete(key);}
   }
   function destination(item:Item){
     if(item.href)return item.href;
@@ -160,7 +163,9 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
       <nav className="notification-feed-tabs" aria-label="Notification view"><button type="button" aria-pressed={view==="new"} onClick={()=>setView("new")}><UiText text="New updates"/> <b>{newItems.length}</b></button><button type="button" aria-pressed={view==="earlier"} onClick={()=>setView("earlier")}><UiText text="Earlier updates"/></button><Link href={ordersHref}><UiText text="Explore orders"/> ↗</Link></nav><p className="notification-feed-note"><UiText text={view==="new"?"Unread updates from the last 24 hours. View active orders for the full status.":"Older and read updates stay here. No records have been removed."}/></p>{view==="earlier"&&items.some(item=>!item.readAt)&&<button type="button" className="plain-button" onClick={()=>void markRead()}><UiText text="Mark all updates as read"/></button>}
       <ul>{shown.slice(0,full ? 30 : 5).map(item => <li key={item.id} className={item.readAt ? "is-read" : "is-unread"}><span className="notification-row-icon" aria-hidden="true"><AppIcon name="bell"/></span><Link className="notification-open-item" href={destination(item)} onClick={event=>{
     if(!item.readAt)void markRead(item.id);
-    if(ordersHref.startsWith("/delivery/")&&item.kind==="DELIVERY"&&item.entityId&&destination(item).includes("?offer=")&&window.location.pathname==="/delivery/dashboard"){
+    if(item.action==="VIEW_DELIVERY"&&window.location.pathname==="/delivery/dashboard"){
+      event.preventDefault();const id=new URL(destination(item),window.location.origin).searchParams.get("delivery");window.dispatchEvent(new CustomEvent("paustik-open-assigned-delivery",{detail:id}));
+    }else if(ordersHref.startsWith("/delivery/")&&item.kind==="DELIVERY"&&item.entityId&&destination(item).includes("?offer=")&&window.location.pathname==="/delivery/dashboard"){
       event.preventDefault();
       window.dispatchEvent(new CustomEvent("paustik-open-delivery-offer",{detail:item.entityId}));
     }

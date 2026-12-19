@@ -5,22 +5,27 @@ import { prisma } from "@/lib/prisma";
 import { courierCovers } from "@/lib/courier-area";
 export { courierCovers, type CourierArea } from "@/lib/courier-area";
 import { sendPendingPush } from "@/lib/web-push";
-export function scheduleCourierOffers(orderIds: string[]) {
+export function scheduleCourierOffers(orderIds: string[], options:{reofferAt?:string}={}) {
   after(async () => {
     try {
-      const orders = await prisma.order.findMany({ where: { id:{in:orderIds},...fulfilmentFilter, orderNumber:{not:{startsWith:"TEST-LIFE-"}}, status:{in:["ORDER_PLACED","CONFIRMED","PREPARING","READY_FOR_PICKUP"]} }, include:{kitchen:true,delivery:{select:{agentId:true,acceptedAt:true}}} });
+      const orders = await prisma.order.findMany({ where: { id:{in:orderIds},...fulfilmentFilter,bulkDeliveryRequest:null, orderNumber:{not:{startsWith:"TEST-LIFE-"}}, status:{in:["ORDER_PLACED","CONFIRMED","PREPARING","READY_FOR_PICKUP"]} }, include:{kitchen:true,delivery:{select:{agentId:true,acceptedAt:true}}} });
       const agents = await prisma.deliveryAgentProfile.findMany({ where:{isAvailable:true,verificationStatus:"APPROVED",user:{status:"ACTIVE",email:{not:{endsWith:"@paustik.invalid"}}}} });
       const recipients = new Set<string>();
       for(const order of orders) for(const agent of agents.filter(a=>order.delivery?.agentId ? a.id===order.delivery.agentId : courierCovers(a,order.kitchen)).slice(0,30)) {
-        const title=order.status === "READY_FOR_PICKUP" ? "Nearby delivery ready for pickup" : "New upcoming delivery nearby";
-        await prisma.$transaction(async tx=>{
+        const offered=await prisma.$transaction(async tx=>{
           await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"courier-offer:"+order.id+":"+agent.userId},0))`;
           await lockCourier(tx,agent.id);
-          if(await tx.courierOfferDecline.findUnique({where:{agentId_orderId:{agentId:agent.id,orderId:order.id}}}))return;
-          const exists=await tx.notification.findFirst({where:{userId:agent.userId,entityId:order.id,title,kind:"DELIVERY"}});
-          if(!exists)await tx.notification.create({data:{userId:agent.userId,entityId:order.id,title,kind:"DELIVERY",body:order.kitchen.name+" · "+order.kitchen.locality+". Open Your deliveries for the estimated pay and pickup time. Assignment is not guaranteed."}});
+          if(await tx.courierOfferDecline.findUnique({where:{agentId_orderId:{agentId:agent.id,orderId:order.id}}}))return false;
+          const current=await tx.order.findFirst({where:{id:order.id,...fulfilmentFilter,bulkDeliveryRequest:null,status:{in:["ORDER_PLACED","CONFIRMED","PREPARING","READY_FOR_PICKUP"]}},include:{delivery:{select:{agentId:true}},kitchen:true}});
+          if(!current||(current.delivery?.agentId?current.delivery.agentId!==agent.id:!courierCovers(agent,current.kitchen)))return false;
+          const title=current.status==="READY_FOR_PICKUP"?"Nearby delivery ready for pickup":"New upcoming delivery nearby";
+          const since=options.reofferAt&&Number.isFinite(Date.parse(options.reofferAt))?new Date(options.reofferAt):null;
+          const exists=await tx.notification.findFirst({where:{userId:agent.userId,entityId:order.id,title,kind:"DELIVERY",...(since?{createdAt:{gte:since}}:{})}});
+          if(exists)return false;
+          await tx.notification.create({data:{userId:agent.userId,entityId:order.id,title,kind:"DELIVERY",body:order.kitchen.name+" · "+order.kitchen.locality+". Open Your deliveries for the estimated pay and pickup time. Assignment is not guaranteed."}});
+          return true;
         });
-        recipients.add(agent.userId);
+        if(offered)recipients.add(agent.userId);
       }
       await sendPendingPush([...recipients]);
     }catch{console.error("Nearby courier offer dispatch could not finish.");}

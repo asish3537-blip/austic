@@ -257,6 +257,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     if ("Home".equals(title) && !practiceMode) {
       Button menu = new Button(this);
       menu.setText(t("Menu"));
+      menu.setTag("action:Menu");
       menu.setAllCaps(false);
       menu.setMinWidth(0);
       menu.setMinimumWidth(0);
@@ -275,6 +276,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
                     (a, w) -> {
                       language = new String[] {"en", "hi", "or"}[w];
                       getPreferences(0).edit().putString("language", language).apply();
+                      if(user!=null&&!practiceMode){final String chosen=language;worker.execute(()->{try{api.post("/api/account/language",j("language",chosen));}catch(Exception ignored){}});}
                       home();
                     })
                 .show());
@@ -2395,7 +2397,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
                     + " km",
                 17,
                 true);
-          String[] groups = {"assigned", "available", "upcoming"};
+          String[] groups = {"assigned", "planned", "available", "upcoming"};
           for (String group : groups) {
             label(
                 group.equals("assigned")
@@ -2447,7 +2449,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
                     "Accept delivery",
                     () ->
                         request(
-                            () -> api.post("/api/delivery/jobs", j("deliveryId", id)),
+                            () -> api.post("/api/delivery/jobs", j("deliveryId", id,"expectedPaise",Math.round(job.optDouble("estimatedPay")*100))),
                             r -> courier()));
                 button(
                     "Decline offer",
@@ -2458,7 +2460,11 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
                                     "/api/delivery/offers/decline",
                                     j("orderId", job.optString("orderId"))),
                             r -> courier()));
+              } else if (group.equals("planned")) {
+                if (job.optString("orderStatus").equals("READY_FOR_PICKUP")) button("Accept delivery", () -> request(() -> api.post("/api/delivery/jobs", j("deliveryId",id,"expectedPaise",Math.round(job.optDouble("estimatedPay")*100))), r -> courier()));
+                button("Release this delivery", () -> releaseCourierJob(job));
               } else if (group.equals("assigned")) {
+                if (!status.equals("ASSIGNED")) button(status.equals("PICKED_UP")||status.equals("OUT_FOR_DELIVERY")?"Ask support for handover help":"Release this delivery", () -> releaseCourierJob(job));
                 String next =
                     status.equals("ACCEPTED")
                         ? "GOING_TO_PICKUP"
@@ -2481,6 +2487,29 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
             }
           }
         });
+  }
+
+  private void releaseCourierJob(JSONObject job) {
+    String[] reasons={"VEHICLE_BREAKDOWN","EMERGENCY","DISTANCE","INCORRECT_ADDRESS","KITCHEN_DELAY","CUSTOMER_UNAVAILABLE","ACCEPTED_BY_MISTAKE","OTHER"};
+    String[] labels={"Vehicle breakdown","Emergency","Distance or route problem","Incorrect address","Kitchen delay","Customer unavailable","Accepted by mistake","Other reason"};
+    for(int i=0;i<labels.length;i++)labels[i]=t(labels[i]);
+    new AlertDialog.Builder(this).setTitle(t("Choose a reason")).setItems(labels,(dialog,index)->{
+      EditText note=new EditText(this);note.setHint(t("Details"));note.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(240)});
+      AlertDialog confirm=new AlertDialog.Builder(this).setTitle(t("Cannot complete this delivery?"))
+          .setMessage(t("Before pickup, only your assignment is released. After pickup or for arranged bulk jobs, support must confirm a safe handover. The customer order and payment stay unchanged."))
+          .setView(note).setPositiveButton(t("Confirm"),null).setNegativeButton(t("Cancel"),null).create();
+      confirm.setOnShowListener(ignored->confirm.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+        String text=note.getText().toString().trim();
+        if(index==7&&text.length()<10){note.setError(t("Add at least 10 characters for Other."));return;}
+        confirm.dismiss();
+        request(()->api.post("/api/delivery/jobs/"+Uri.encode(job.optString("deliveryId"))+"/release",j("reason",reasons[index],"note",text)),result->{
+          courier();
+          new AlertDialog.Builder(this).setTitle(t(result.optBoolean("released")?"Delivery released":"Handover help requested"))
+              .setMessage(t(result.optBoolean("released")?"Your route is updated. The customer order and payment are unchanged.":"Contact support. Keep this delivery until the team confirms a handover or replacement."))
+              .setPositiveButton(t("OK"),null).show();
+        });
+      }));confirm.show();
+    }).show();
   }
 
   private void stopRiderAlert() {
@@ -2578,7 +2607,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       request(() -> api.post("/api/scoofoo", j("action", action, "bookingId", row.optString("id"))),
           data -> riderSchool());
     } else if (accept) {
-      request(() -> api.post("/api/delivery/jobs", j("deliveryId", row.optString("deliveryId"))), data -> courier());
+      request(() -> api.post("/api/delivery/jobs", j("deliveryId", row.optString("deliveryId"),"expectedPaise",Math.round(row.optDouble("estimatedPay")*100))), data -> courier());
     } else {
       request(() -> api.post("/api/delivery/offers/decline", j("orderId", row.optString("orderId"))), data -> courier());
     }

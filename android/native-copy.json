@@ -578,5 +578,81 @@
   "One-time and subscription meals": {
     "hi": "एक बार और सदस्यता वाले भोजन",
     "or": "ଥରକର ଓ ସଦସ୍ୟତା ଭୋଜନ"
+  },
+  "Vehicle breakdown": {
+    "hi": "वाहन खराब हो गया",
+    "or": "ଗାଡ଼ି ଖରାପ ହୋଇଗଲା"
+  },
+  "Emergency": {
+    "hi": "आपात स्थिति",
+    "or": "ଜରୁରୀ ପରିସ୍ଥିତି"
+  },
+  "Distance or route problem": {
+    "hi": "दूरी या रास्ते की समस्या",
+    "or": "ଦୂରତା ବା ରାସ୍ତା ସମସ୍ୟା"
+  },
+  "Incorrect address": {
+    "hi": "गलत पता",
+    "or": "ଭୁଲ୍ ଠିକଣା"
+  },
+  "Kitchen delay": {
+    "hi": "किचन में देरी",
+    "or": "ରୋଷେଇଘରରେ ବିଳମ୍ବ"
+  },
+  "Customer unavailable": {
+    "hi": "ग्राहक उपलब्ध नहीं",
+    "or": "ଗ୍ରାହକ ଉପଲବ୍ଧ ନାହାନ୍ତି"
+  },
+  "Accepted by mistake": {
+    "hi": "गलती से स्वीकार किया",
+    "or": "ଭୁଲ୍‌ରେ ଗ୍ରହଣ କରିଛି"
+  },
+  "Other reason": {
+    "hi": "अन्य कारण",
+    "or": "ଅନ୍ୟ କାରଣ"
+  },
+  "Choose a reason": {
+    "hi": "कारण चुनें",
+    "or": "କାରଣ ବାଛନ୍ତୁ"
+  },
+  "Details": {
+    "hi": "विवरण",
+    "or": "ବିବରଣୀ"
+  },
+  "Release this delivery": {
+    "hi": "यह डिलीवरी छोड़ें",
+    "or": "ଏହି ଡେଲିଭରି ଛାଡ଼ନ୍ତୁ"
+  },
+  "Ask support for handover help": {
+    "hi": "हैंडओवर के लिए सहायता माँगें",
+    "or": "ହସ୍ତାନ୍ତର ପାଇଁ ସହାୟତା ମାଗନ୍ତୁ"
+  },
+  "Cannot complete this delivery?": {
+    "hi": "यह डिलीवरी पूरी नहीं कर सकते?",
+    "or": "ଏହି ଡେଲିଭରି ପୂରଣ କରିପାରିବେ ନାହିଁ?"
+  },
+  "Add at least 10 characters for Other.": {
+    "hi": "अन्य कारण में कम से कम 10 अक्षर लिखें।",
+    "or": "ଅନ୍ୟ କାରଣ ପାଇଁ ଅତି କମରେ ୧୦ଟି ଅକ୍ଷର ଲେଖନ୍ତୁ।"
+  },
+  "Delivery released": {
+    "hi": "डिलीवरी छोड़ दी गई",
+    "or": "ଡେଲିଭରି ଛାଡ଼ିଦିଆଗଲା"
+  },
+  "Handover help requested": {
+    "hi": "हैंडओवर के लिए सहायता माँगी गई",
+    "or": "ହସ୍ତାନ୍ତର ପାଇଁ ସହାୟତା ମଗାଯାଇଛି"
+  },
+  "Your route is updated. The customer order and payment are unchanged.": {
+    "hi": "रूट अपडेट हो गया। ग्राहक का ऑर्डर और भुगतान नहीं बदला है।",
+    "or": "ରୁଟ୍ ଅଦ୍ୟତନ ହୋଇଛି। ଗ୍ରାହକଙ୍କ ଅର୍ଡର ଓ ଦେୟ ବଦଳିନାହିଁ।"
+  },
+  "Contact support. Keep this delivery until the team confirms a handover or replacement.": {
+    "hi": "सहायता टीम से संपर्क करें। हैंडओवर या दूसरे पार्टनर की पुष्टि तक डिलीवरी अपने पास रखें।",
+    "or": "ସହାୟତା ଦଳକୁ ଯୋଗାଯୋଗ କରନ୍ତୁ। ହସ୍ତାନ୍ତର ବା ବଦଳ ପାର୍ଟନର ନିଶ୍ଚିତ ହେବା ପର୍ଯ୍ୟନ୍ତ ଡେଲିଭରି ରଖନ୍ତୁ।"
+  },
+  "Before pickup, only your assignment is released. After pickup or for arranged bulk jobs, support must confirm a safe handover. The customer order and payment stay unchanged.": {
+    "hi": "पिकअप से पहले केवल आपका काम हटेगा। पिकअप के बाद या बल्क डिलीवरी में सहायता टीम सुरक्षित हैंडओवर तय करेगी। ग्राहक का ऑर्डर और भुगतान नहीं बदलेगा।",
+    "or": "ପିକଅପ୍ ପୂର୍ବରୁ କେବଳ ଆପଣଙ୍କ କାମ ଛଡ଼ାଯିବ। ପିକଅପ୍ ପରେ ବା ବଲ୍କ ଡେଲିଭରିରେ ସହାୟତା ଦଳ ସୁରକ୍ଷିତ ହସ୍ତାନ୍ତର ନିଶ୍ଚିତ କରିବ। ଗ୍ରାହକଙ୍କ ଅର୍ଡର ଓ ଦେୟ ବଦଳିବ ନାହିଁ।"
   }
 }
