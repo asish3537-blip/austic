@@ -42,12 +42,12 @@ export async function GET() {
       !bounds ? Promise.resolve([]) : prisma.delivery.findMany({
         where: { agentId: null, status: "ASSIGNED", order: { courierDeclines: { none: { agentId: agent.id } }, status: "READY_FOR_PICKUP", ...fulfilmentFilter, orderNumber: { not: { startsWith: "TEST-LIFE-" } }, bulkDeliveryRequest: null, kitchen: bounds! } },
         orderBy: { createdAt: "asc" }, take: 100,
-        include: { order: { include: { kitchen: true, address: true, items: { select: { mealName: true, quantity: true } } } } },
+        include: { order: { include: { kitchen: true, address: true, payments:{where:{status:"PENDING"},select:{amount:true}}, items: { select: { mealName: true, quantity: true } } } } },
       }),
       prisma.delivery.findMany({
         where: { agentId: agent.id, status: { notIn: ["DELIVERED", "FAILED", "CANCELLED"] } },
         orderBy: { order:{scheduledFor:"asc"} },
-        include: { order: { include: { kitchen: true, address: true, items: { select: { mealName: true, quantity: true } }, bulkDeliveryRequest: {select:{id:true}} } } },
+        include: { order: { include: { kitchen: true, address: true, payments:{where:{status:"PENDING"},select:{amount:true}}, items: { select: { mealName: true, quantity: true } }, bulkDeliveryRequest: {select:{id:true}} } } },
       }),
       !bounds ? Promise.resolve([]) : prisma.order.findMany({ where: { courierDeclines: { none: { agentId: agent.id } }, bulkDeliveryRequest: null, delivery:null, ...fulfilmentFilter,status: { in: ["ORDER_PLACED","CONFIRMED","PREPARING"] }, orderNumber: { not: { startsWith: "TEST-LIFE-" } }, kitchen: bounds!, scheduledFor: { gte: new Date(Date.now()-3600000), lte: new Date(Date.now()+7*86400000) } }, include: { kitchen: true, address: true, items: { select: { mealName:true,quantity:true } } }, orderBy: { scheduledFor:"asc" },take:100 }),
     ]);
@@ -60,7 +60,8 @@ export async function GET() {
        const r=ruleSchema.safeParse(delivery.estimationRule).data;
        return r?{extraLimit:Math.floor(r.courierCap-Number(delivery.estimatedPayout)),extraState:r.supplement?.state}:{};
       })():{}),
-      cashPaise:isCashOrder(delivery.order.policySnapshot)?Number(delivery.order.totalAmount.mul(100)):0,
+      paymentStatus:delivery.order.paymentStatus,
+      cashPaise:delivery.order.paymentStatus==="PENDING"&&isCashOrder(delivery.order.policySnapshot)?delivery.order.payments.reduce((sum,p)=>sum+Number(p.amount.mul(100)),0):0,
       service: delivery.order.orderNumber.startsWith("PP-") ? "Homemade product" : delivery.order.subscriptionId ? "Subscription meal" : "One-time meal",
       estimatedPay:routePay(estimateShares(Number(delivery.order.subtotal), Number(delivery.order.deliveryFee), orderDistance(delivery.order.kitchen, delivery.order.address), policy, delivery.estimatedPayout == null ? null : Number(delivery.estimatedPayout)).courier,!isAssigned&&delivery.order.status==="READY_FOR_PICKUP"&&assigned.some(d=>d.status!=="ASSIGNED"),delivery.estimatedPayout==null?null:Number(delivery.estimatedPayout)),
       routeDistanceKm: orderDistance(delivery.order.kitchen, delivery.order.address), alertAt: delivery.updatedAt.toISOString(), isUpcoming: delivery.status==="ASSIGNED"&&(delivery.order.status!=="READY_FOR_PICKUP"||!canFulfil(delivery.order)),

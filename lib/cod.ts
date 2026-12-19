@@ -10,7 +10,7 @@ export function canFulfil(order:{paymentStatus:string;policySnapshot:unknown}){
 export const fulfilmentFilter = {
   OR:[{paymentStatus:"CAPTURED"},{paymentStatus:"PENDING",
     policySnapshot:{path:["paymentMode"],equals:"COD"},
-    payments:{some:{provider:codProvider,status:"PENDING",currency:"INR"}}}]
+    payments:{some:{provider:{in:[codProvider,"razorpay"]},status:"PENDING",currency:"INR"}}}]
 } satisfies Prisma.OrderWhereInput;
 
 // Called inside the locked delivery transaction, after successful handover verification.

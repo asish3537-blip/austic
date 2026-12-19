@@ -110,10 +110,10 @@ export async function POST(request: Request) {
           orderNumber: id, customerId: user.id, motherId: kitchen.motherId, kitchenId, addressId: address.id, subscriptionId: subscription.id,
           status: "ORDER_PLACED", paymentStatus: due === 0 ? "CAPTURED" : "PENDING", scheduledFor,
           subtotal: daySubtotal, deliveryFee: pricing.delivery[index], discountAmount: pricing.discounts[index], taxAmount: 0, totalAmount: dayTotal, currency: "INR",
-          policySnapshot: { ...(pricing.coinsUsed?{coinsUsed:Math.round(pricing.discounts[index]*100)}:{}), ...(menu.meal.kitchenNet==null?splitFood(daySubtotal):mealSnapshot(menu.meal.kitchenNet,parsed.data.quantity)),...(cash&&due>0?{paymentMode:"COD"}:{}), feeRule: pricing.feeRule, couponCode: pricing.couponCode, cutoffHours: CANCELLATION_CUTOFF_HOURS, operationFeeINR: CANCELLATION_OPERATION_FEE_INR, cancellation: "Cancel at least five hours before delivery; eligible paid value less the ₹5 processing fee returns to wallet." },
+          policySnapshot: { ...(pricing.coinsUsed?{coinsUsed:Math.round(pricing.discounts[index]*100)}:{}), ...(menu.meal.kitchenNet==null?splitFood(daySubtotal):mealSnapshot(menu.meal.kitchenNet,parsed.data.quantity)),...(cash&&due>0?{paymentMode:"COD"}:{}), feeRule: pricing.feeRule, couponCode: pricing.couponCode, cutoffHours: CANCELLATION_CUTOFF_HOURS, operationFeeINR: CANCELLATION_OPERATION_FEE_INR, cancellation: "Cancel at least four hours before delivery; eligible paid value less the ₹5 processing fee returns to wallet." },
           items: { create: { mealId: menu.mealId, mealName: menu.meal.name, quantity: parsed.data.quantity, unitPrice: menu.meal.price, lineTotal: daySubtotal, dietarySnapshot: { category: menu.meal.category, tier: menu.meal.tier, components: menu.meal.components, allergens: menu.meal.allergens, menuId: menu.id,mealPeriod:menu.mealPeriod } } },
           ...(due > 0 ? { payments: { create: { provider:cash?codProvider:"not_configured", status: "PENDING", amount: due, currency: "INR" } } } : {}),
-          events: { create: { actorUserId: user.id, status: "ORDER_PLACED", detail: cash&&due>0?"Pay cash on this delivery.":due === 0 ? "Weekly meal day reserved using existing wallet credit." : "Meal reserved. Pay the outstanding balance from Orders." } },
+          events: { create: { actorUserId: user.id, status: "ORDER_PLACED", detail: cash&&due>0?"Pay by UPI on this delivery.":due === 0 ? "Weekly meal day reserved using existing wallet credit." : "Meal reserved. Pay the outstanding balance from Orders." } },
         } });
         if (walletUsed > 0) await tx.walletLedgerEntry.create({ data: {
           userId: user.id, orderId: created.id, subscriptionId: subscription.id, direction: "DEBIT", amount: walletUsed,
@@ -121,7 +121,7 @@ export async function POST(request: Request) {
         } });
         if (due > 0) await tx.notification.create({ data: { userId: user.id, title:cash?"Cash due at delivery":"Payment due for weekly meal", body: "₹" + due.toFixed(2) + " remains due for " + created.orderNumber + ". No online payment was taken.", kind: "PAYMENT", entityId: created.id } });
         await tx.notification.create({ data: { userId: kitchen.mother.userId, title: "Weekly meal reserved", body: created.orderNumber + " · " + parsed.data.quantity + " serving(s) of " + menu.meal.name, kind: "ORDER", entityId: created.id } });
-        await tx.notification.create({ data: { userId: user.id, title: "Meal day reserved", body: created.orderNumber + " has been reserved. Awaiting kitchen confirmation. " + (due === 0 ? "Covered by wallet credit." : cash ? "Cash on delivery: ₹" + due.toFixed(2) + "." : "Payment pending."), kind: "ORDER", entityId: created.id } });
+        await tx.notification.create({ data: { userId: user.id, title: "Meal day reserved", body: created.orderNumber + " has been reserved. Awaiting kitchen confirmation. " + (due === 0 ? "Covered by wallet credit." : cash ? "Pay on delivery (UPI): ₹" + due.toFixed(2) + "." : "Payment pending."), kind: "ORDER", entityId: created.id } });
         createdOrders.push({ id: created.id, orderNumber: created.orderNumber, scheduledFor: scheduledFor.toISOString(), amountDue: due });
       }
       await redeemCoupon(tx, user.id, pricing, createdOrders.map(order => order.id));

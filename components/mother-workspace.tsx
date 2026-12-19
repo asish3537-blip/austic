@@ -151,12 +151,16 @@ export function MotherWorkspace() {
     }
   }
 
-  async function updateOrder(order: MotherOrder, status: string) {
+  const [cancelOrder,setCancelOrder]=useState<MotherOrder|null>(null);
+  const [cancelReason,setCancelReason]=useState("");
+  const [cancelNote,setCancelNote]=useState("");
+  async function updateOrder(order: MotherOrder, status: string, reason?:string,note?:string) {
+    if(status==="CANCELLED"&&!reason){setMessage("Choose a cancellation reason.");return;}
     setBusyId(order.id);
     setMessage("");
     try {
       const response = await fetch("/api/mother/orders/" + order.id, {
-        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }),
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status,reason,note }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not update this order.");
@@ -219,16 +223,16 @@ export function MotherWorkspace() {
     </section>
     
       <article className="dashboard-card mother-orders-panel">
-        <div className="workspace-section-heading"><div><span className="eyebrow"><UiText text="Kitchen queue"/></span><h2 id="incoming-orders"><UiText text="Incoming orders"/></h2></div><span className="customer-count">{workspace.orders.length}</span></div>
+        {cancelOrder&&<form className="dashboard-card" onSubmit={event=>{event.preventDefault();void updateOrder(cancelOrder,"CANCELLED",cancelReason,cancelNote);setCancelOrder(null);setCancelReason("");setCancelNote("");}}><h3><UiText text="Cancel order"/> · {cancelOrder.orderNumber}</h3><label><UiText text="Reason"/><select required value={cancelReason} onChange={e=>setCancelReason(e.target.value)}><option value="">Select reason</option>{[["PAYMENT_PENDING","Payment not received"],["KITCHEN_ISSUE","Kitchen issue"],["EMERGENCY","Emergency"],["INGREDIENTS","Ingredients unavailable"],["OTHER","Other reason"]].map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><textarea value={cancelNote} onChange={e=>setCancelNote(e.target.value)} required={cancelReason==="OTHER"} minLength={cancelReason==="OTHER"?10:undefined} maxLength={240} placeholder="Details"/><button type="submit">Confirm cancellation</button><button type="button" onClick={()=>setCancelOrder(null)}>Close</button></form>}<div className="workspace-section-heading"><div><span className="eyebrow"><UiText text="Kitchen queue"/></span><h2 id="incoming-orders"><UiText text="Incoming orders"/></h2></div><span className="customer-count">{workspace.orders.length}</span></div>
         {workspace.orders.length ? <div className="workspace-record-list">{[...workspace.orders].sort((a,b)=>({ORDER_PLACED:0,CONFIRMED:1,PREPARING:2,DELIVERY_ASSIGNED:3,READY_FOR_PICKUP:4}[a.status]??5)-({ORDER_PLACED:0,CONFIRMED:1,PREPARING:2,DELIVERY_ASSIGNED:3,READY_FOR_PICKUP:4}[b.status]??5)).map((order) => <article key={order.id} id={"order-"+order.id}>
-          <div className="workspace-record-head"><strong>{order.orderNumber}{order.cod&&<> · <UiText text="Cash on delivery"/></>}</strong><span className={"customer-status customer-status-" + order.status.toLowerCase()}><UiText text={order.status.toLowerCase().replaceAll("_", " ")}/></span></div>
+          <div className="workspace-record-head"><strong>{order.orderNumber}{order.cod&&<> · <UiText text="Pay on delivery (UPI)"/></>}</strong><span className={"customer-status customer-status-" + order.status.toLowerCase()}><UiText text={order.status.toLowerCase().replaceAll("_", " ")}/></span></div>
           <p>{order.customer} · {order.items.join(", ")}</p><small><UiText text="For"/>{new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date(order.scheduledFor))} · {money(order.total, "INR")}</small>
           <OrderCalls key={"calls-"+order.id+order.status} orderId={order.id} status={order.status}/> {order.status === "DELIVERY_ASSIGNED" && <KitchenPickupCode orderId={order.id} />}
           <OrderPhotos key={order.id+order.status} orderId={order.id} writable initiallyOpen={order.status==="PREPARING"||order.status==="DELIVERY_ASSIGNED"}/>
           <div className="workspace-record-actions">
-            {order.status === "ORDER_PLACED" && <><button type="button" onClick={() => updateOrder(order, "CONFIRMED")} disabled={busyId === order.id}><UiText text="Accept order"/></button><button type="button" onClick={() => updateOrder(order, "CANCELLED")} disabled={busyId === order.id}><UiText text="Decline"/></button></>}
-            {order.status === "CONFIRMED" && <><button type="button" onClick={() => updateOrder(order, "PREPARING")} disabled={busyId === order.id}><UiText text="Start cooking"/></button><button type="button" onClick={() => updateOrder(order, "CANCELLED")} disabled={busyId === order.id}><UiText text="Cancel"/></button></>}
-            {order.status === "PREPARING" && <><button type="button" onClick={() => updateOrder(order, "READY_FOR_PICKUP")} disabled={busyId === order.id}><UiText text="Ready for courier"/></button><button type="button" onClick={() => updateOrder(order, "CANCELLED")} disabled={busyId === order.id}><UiText text="Cancel"/></button></>}
+            {order.status === "ORDER_PLACED" && <><button type="button" onClick={() => updateOrder(order, "CONFIRMED")} disabled={busyId === order.id}><UiText text="Accept order"/></button><button type="button" onClick={()=>setCancelOrder(order)} disabled={busyId === order.id}><UiText text="Decline"/></button></>}
+            {order.status === "CONFIRMED" && <><button type="button" onClick={() => updateOrder(order, "PREPARING")} disabled={busyId === order.id}><UiText text="Start cooking"/></button><button type="button" onClick={()=>setCancelOrder(order)} disabled={busyId === order.id}><UiText text="Cancel"/></button></>}
+            {["READY_FOR_PICKUP","DELIVERY_ASSIGNED"].includes(order.status)&&<button type="button" onClick={()=>setCancelOrder(order)}><UiText text="Cancel order"/></button>}{order.status === "PREPARING" && <><button type="button" onClick={() => updateOrder(order, "READY_FOR_PICKUP")} disabled={busyId === order.id}><UiText text="Ready for courier"/></button><button type="button" onClick={()=>setCancelOrder(order)} disabled={busyId === order.id}><UiText text="Cancel"/></button></>}
             {order.status === "READY_FOR_PICKUP" && <span><UiText text="Waiting for an approved courier to claim."/></span>}
             {order.status === "DELIVERY_ASSIGNED" && <span><UiText text="Courier accepted this delivery."/></span>}
             {order.status === "PICKED_UP" && <span><UiText text="Courier picked up this order."/></span>}

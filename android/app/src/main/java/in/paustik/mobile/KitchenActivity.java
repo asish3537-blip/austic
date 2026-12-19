@@ -2926,7 +2926,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
           }
         });
     label("Refund & Cancellation Policy", 20, true);
-    label("Real meal cancellation closes five hours before delivery and is available only before preparation. Eligible paid value less the ₹5 fee is credited to the Paustik wallet. Test refunds return through Razorpay Test Mode; no real money moves.", 15, false);
+    label("Real meal cancellation closes four hours before delivery and is available only before preparation. Eligible paid value less the ₹5 fee is credited to the Paustik wallet. Test refunds return through Razorpay Test Mode; no real money moves.", 15, false);
     TextView refundPolicy = label("Full ordering, delivery & refund policy: https://paustik.in/help#ordering-policies", 14, false);
     refundPolicy.setAutoLinkMask(android.text.util.Linkify.WEB_URLS);
     TextView policy = label("Privacy Policy: https://paustik.in/privacy", 14, false);

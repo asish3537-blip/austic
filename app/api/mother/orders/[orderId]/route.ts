@@ -12,7 +12,7 @@ import { lockWallet } from "@/lib/marketplace-rules";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
-const statusSchema = z.object({ status: z.enum(["CONFIRMED", "PREPARING", "READY_FOR_PICKUP", "CANCELLED"]) });
+const statusSchema = z.object({ status: z.enum(["CONFIRMED", "PREPARING", "READY_FOR_PICKUP", "CANCELLED"]), reason:z.enum(["PAYMENT_PENDING","KITCHEN_ISSUE","EMERGENCY","INGREDIENTS","OTHER"]).optional(), note:z.string().trim().max(240).optional() });
 
 export async function PATCH(request: Request, context: { params: Promise<{ orderId: string }> }) {
   const originError = rejectCrossOrigin(request);
@@ -23,6 +23,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ order
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Choose the next order status." }, { status: 400 }); }
   const parsed = statusSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Choose a valid order action." }, { status: 400 });
+  if(parsed.data.status==="CANCELLED"&&(!parsed.data.reason||(parsed.data.reason==="OTHER"&&(parsed.data.note??"").length<10)))return NextResponse.json({error:"Choose a cancellation reason; explain Other."},{status:400});
   const { orderId } = await context.params;
   try {
     const mother = await prisma.motherProfile.findUnique({ where: { userId: user.id }, select: { id: true } });
@@ -34,6 +35,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ order
       ORDER_PLACED: ["CONFIRMED", "CANCELLED"],
       CONFIRMED: ["PREPARING", "CANCELLED"],
       PREPARING: ["READY_FOR_PICKUP", "CANCELLED"],
+      READY_FOR_PICKUP:["CANCELLED"],
+      DELIVERY_ASSIGNED:["CANCELLED"],
     };
     if (!transitions[order.status]?.includes(parsed.data.status)) {
       return NextResponse.json({ error: "That order can no longer move to the selected status." }, { status: 409 });
@@ -43,18 +46,19 @@ export async function PATCH(request: Request, context: { params: Promise<{ order
       const live = await tx.order.findUniqueOrThrow({ where: { id: order.id }, include: { payments: true } });
       if (!transitions[live.status]?.includes(parsed.data.status)) throw new Error("ORDER_CHANGED");
       if(!isCashOrder(live.policySnapshot)&&paymentBlocksPreparation(parsed.data.status,live.paymentStatus))throw new Error("ORDER_CHANGED");
-      if (parsed.data.status === "CANCELLED" && live.payments.some(payment => payment.status === "CAPTURED" || payment.provider === "razorpay")) throw new Error("PAYMENT_REVIEW_REQUIRED");
+      if(parsed.data.status==="CANCELLED"){const delivery=await tx.delivery.findUnique({where:{orderId:order.id}});if(delivery?.pickupAt||delivery&&["PICKED_UP","OUT_FOR_DELIVERY","DELIVERED"].includes(delivery.status))throw new Error("ORDER_CHANGED");}
       let kitchenWalletRefund=0;
       if (parsed.data.status === "CANCELLED") {
-        if(live.status!=="PREPARING")await restoreUnpreparedCapacity(tx,order.items);
+        if(["ORDER_PLACED","CONFIRMED"].includes(live.status))await restoreUnpreparedCapacity(tx,order.items);
         const spent=Number((await tx.walletLedgerEntry.aggregate({where:{orderId:order.id,direction:"DEBIT"},_sum:{amount:true}}))._sum.amount??0);
-        kitchenWalletRefund=spent;
-        if(spent>0)await tx.walletLedgerEntry.create({data:{userId:order.customerId,orderId:order.id,direction:"CREDIT",amount:spent,reference:"kitchen-cancel:"+order.id,description:"Kitchen cancelled; full wallet spend returned, no customer processing fee"}});
+        kitchenWalletRefund=Math.min(Number(live.totalAmount),spent+live.payments.filter(p=>p.status==="CAPTURED").reduce((sum,p)=>sum+Number(p.amount),0));
+        if(kitchenWalletRefund>0)await tx.walletLedgerEntry.create({data:{userId:order.customerId,orderId:order.id,direction:"CREDIT",amount:kitchenWalletRefund,reference:"kitchen-cancel:"+order.id,description:"Kitchen cancelled; full wallet spend returned, no customer processing fee"}});
       }
       const next = await tx.order.update({ where: { id: order.id }, data: { status: parsed.data.status, ...(kitchenWalletRefund>0?{paymentStatus:"REFUNDED"}:{}) } });
-      if(parsed.data.status==="CANCELLED") await tx.delivery.updateMany({where:{orderId:order.id,status:"ASSIGNED",acceptedAt:{not:null}},data:{status:"CANCELLED"}});
-      await tx.orderEvent.create({ data: { orderId: order.id, actorUserId: user.id, status: parsed.data.status, detail: "Kitchen updated order status."+(kitchenWalletRefund>0?" Full wallet credit ₹"+kitchenWalletRefund.toFixed(2)+" returned without a customer fee.":"") } });
+      if(parsed.data.status==="CANCELLED"){const assigned=await tx.delivery.findUnique({where:{orderId:order.id},select:{agent:{select:{userId:true}}}});if(assigned?.agent)await tx.notification.create({data:{userId:assigned.agent.userId,entityId:order.id,kind:"DELIVERY",title:"Order cancelled by kitchen",body:order.orderNumber+" · Do not collect this order."}});await tx.delivery.updateMany({where:{orderId:order.id,status:{in:["ASSIGNED","ACCEPTED","GOING_TO_PICKUP"]},pickupAt:null},data:{status:"CANCELLED",handoverNonce:null}});await tx.cancellationRequest.create({data:{userId:order.customerId,orderId:order.id,subscriptionId:live.subscriptionId,status:"APPROVED",refundAmount:kitchenWalletRefund,decidedAt:new Date(),ruleSnapshot:{reason:parsed.data.reason,note:parsed.data.note??"",operationFeeINR:0,mode:"wallet-credit"}}});if(kitchenWalletRefund>0)await tx.paymentLedgerEntry.create({data:{orderId:order.id,category:"REFUND",amount:kitchenWalletRefund,currency:live.currency,reference:"kitchen-cancellation:"+order.id,metadata:{mode:"wallet-credit"}}});}
+      await tx.orderEvent.create({ data: { orderId: order.id, actorUserId: user.id, status: parsed.data.status, detail: (parsed.data.status==="CANCELLED"?"Kitchen cancelled: "+parsed.data.reason+(parsed.data.note?" · "+parsed.data.note:""):"Kitchen updated order status.")+(kitchenWalletRefund>0?" Full wallet credit ₹"+kitchenWalletRefund.toFixed(2)+" returned without a customer fee.":"") } });
       if(parsed.data.status==="CANCELLED" && isCashOrder(live.policySnapshot)) await cancelCash(tx,order.id);
+      if(parsed.data.status==="CANCELLED")await tx.payment.updateMany({where:{orderId:order.id,status:"PENDING",provider:"not_configured"},data:{status:"FAILED"}});
       if (parsed.data.status === "READY_FOR_PICKUP") {
         await tx.delivery.upsert({
           where: { orderId: order.id },

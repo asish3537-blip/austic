@@ -10,6 +10,7 @@ export type UiLanguage = "en" | "hi" | "or";
 export const uiTranslations: Record<string, [string, string]> = {
 ...localDeliveryCopy,
 ...deliveryUpdateCopy,
+"Pay on delivery (UPI)":["डिलीवरी पर UPI भुगतान","ଡେଲିଭରି ସମୟରେ UPI ଦେୟ"],
 ...asapDeliveryCopy,
 "Download the installer and open it on your phone. Requires Android 7 or newer.":["इंस्टॉलर डाउनलोड करके अपने फोन पर खोलें। Android 7 या नया संस्करण आवश्यक है।","ଇନଷ୍ଟଲର୍ ଡାଉନଲୋଡ୍ କରି ନିଜ ଫୋନ୍‌ରେ ଖୋଲନ୍ତୁ। Android 7 କିମ୍ବା ନୂଆ ସଂସ୍କରଣ ଆବଶ୍ୟକ।"],
 "Install Paustik app":["Paustik ऐप इंस्टॉल करें","Paustik ଆପ୍ ଇନଷ୍ଟଲ୍ କରନ୍ତୁ"],
@@ -1907,9 +1908,9 @@ Object.assign(uiTranslations,{
   "आपकी सुविधानुसार योजना",
   "ଆପଣଙ୍କ ସୁବିଧା ଅନୁସାରେ ଯୋଜନା"
  ],
- "Cancel at least five hours before delivery. Eligible paid value, less the ₹5 processing fee, goes to your Paustik wallet.": [
-  "डिलीवरी से कम से कम पाँच घंटे पहले रद्द करें। पात्र भुगतान से ₹5 शुल्क काटकर Paustik वॉलेट में लौटेगा।",
-  "ଡେଲିଭରିର ଅତିକମରେ ପାଞ୍ଚ ଘଣ୍ଟା ପୂର୍ବରୁ ବାତିଲ୍ କରନ୍ତୁ। ଯୋଗ୍ୟ ଦେୟରୁ ₹୫ ଶୁଳ୍କ କଟି Paustik ୱାଲେଟ୍‌କୁ ଫେରିବ।"
+ "Cancel at least four hours before delivery. Eligible paid value, less the ₹5 processing fee, goes to your Paustik wallet.": [
+  "डिलीवरी से कम से कम चार घंटे पहले रद्द करें। पात्र भुगतान से ₹5 शुल्क काटकर Paustik वॉलेट में लौटेगा।",
+  "ଡେଲିଭରିର ଅତିକମରେ ଚାରି ଘଣ୍ଟା ପୂର୍ବରୁ ବାତିଲ୍ କରନ୍ତୁ। ଯୋଗ୍ୟ ଦେୟରୁ ₹୫ ଶୁଳ୍କ କଟି Paustik ୱାଲେଟ୍‌କୁ ଫେରିବ।"
  ],
  "Updates retry every 15 seconds while this panel is open.": [
   "पैनल खुला रहने पर हर 15 सेकंड में अपडेट होगा।",
@@ -2387,9 +2388,9 @@ Object.assign(uiTranslations,{
   "एक दिन छोड़ना है?",
   "ଗୋଟିଏ ଦିନ ଛାଡ଼ିବେ?"
  ],
- "Cancel at least five hours before delivery. Eligible paid value, less the ₹5 processing fee, returns to your Paustik wallet.": [
-  "डिलीवरी से कम से कम पाँच घंटे पहले रद्द करें। पात्र राशि से ₹5 काटकर वॉलेट में लौटेगी।",
-  "ଡେଲିଭରିର ଅତିକମରେ ପାଞ୍ଚ ଘଣ୍ଟା ପୂର୍ବରୁ ବାତିଲ୍ କରନ୍ତୁ। ଯୋଗ୍ୟ ରାଶିରୁ ₹୫ କଟି ୱାଲେଟ୍‌କୁ ଫେରିବ।"
+ "Cancel at least four hours before delivery. Eligible paid value, less the ₹5 processing fee, returns to your Paustik wallet.": [
+  "डिलीवरी से कम से कम चार घंटे पहले रद्द करें। पात्र राशि से ₹5 काटकर वॉलेट में लौटेगी।",
+  "ଡେଲିଭରିର ଅତିକମରେ ଚାରି ଘଣ୍ଟା ପୂର୍ବରୁ ବାତିଲ୍ କରନ୍ତୁ। ଯୋଗ୍ୟ ରାଶିରୁ ₹୫ କଟି ୱାଲେଟ୍‌କୁ ଫେରିବ।"
  ],
  "Pilot payments": [
   "पायलट भुगतान",

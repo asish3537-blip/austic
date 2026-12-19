@@ -1,6 +1,6 @@
 import {snapshotFee} from "@/lib/settlement";
 import {kitchenShare} from "@/lib/menu-price";
-import {recordCash,isCashOrder} from "@/lib/cod";
+
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
@@ -66,11 +66,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ deliv
         if (distance + Number(delivery.currentAccuracyMeters) > radius) return { error: `Move within ${radius} m with an accurate GPS fix, or use the handover code.`, code: 409 };
         detail = `GPS handover verified within ${radius} m.`;
       }
-      if(x.status==="DELIVERED" && isCashOrder(delivery.order.policySnapshot)){
-        if(!x.cashPaise)return {error:"Confirm Cash received before completing this delivery.",code:409};
-        await recordCash(tx,delivery.orderId,delivery.id,user.id,x.cashPaise);
-        detail+=" Cash received by rider.";
-      }else if(x.cashPaise)return {error:"No cash is due at this step.",code:409};
+      if (x.status==="DELIVERED" && delivery.order.paymentStatus!=="CAPTURED") return {error:"Payment must be verified by Paustik before handover. Ask the customer to pay online.",code:409};
+      if(x.cashPaise)return {error:"Cash collection is no longer supported. Use verified online payment.",code:409};
       await tx.delivery.update({ where: { id: delivery.id }, data: { status: x.status,
         ...(handover ? { handoverAttempts: 0, handoverLockedUntil: null } : {}),
         ...(x.status === "PICKED_UP" ? { pickupAt: now } : {}),
@@ -79,14 +76,14 @@ export async function PATCH(request: Request, context: { params: Promise<{ deliv
       if (x.status !== "GOING_TO_PICKUP") {
         await tx.order.update({ where: { id: delivery.orderId }, data: { status: x.status } });
         await tx.orderEvent.create({ data: { orderId: delivery.orderId, actorUserId: user.id, status: x.status, detail: detail + (x.status === "DELIVERED" && indiaMinutes(now) >= 1260 ? " Late handover after 21:00 IST." : "") } });
-        await tx.notification.create({ data: { userId: delivery.order.customerId, title: x.cashPaise ? "Delivered · Cash received" : x.status === "DELIVERED" ? "Your order has arrived" : "Delivery update", body: delivery.order.orderNumber + " · " + x.status.toLowerCase().replaceAll("_", " "), kind: "DELIVERY", entityId: delivery.orderId } });
+        await tx.notification.create({ data: { userId: delivery.order.customerId, title: x.status === "DELIVERED" ? "Your order has arrived" : "Delivery update", body: delivery.order.orderNumber + " · " + x.status.toLowerCase().replaceAll("_", " "), kind: "DELIVERY", entityId: delivery.orderId } });
         const kitchenNet=kitchenShare(delivery.order.policySnapshot,0);
-        if(x.status==="DELIVERED" && kitchenNet>0 && !delivery.order.orderNumber.startsWith("TEST-") && (delivery.order.paymentStatus==="CAPTURED"||x.cashPaise)){
+        if(x.status==="DELIVERED" && kitchenNet>0 && !delivery.order.orderNumber.startsWith("TEST-") && delivery.order.paymentStatus==="CAPTURED"){
           const mother=await tx.motherProfile.findUniqueOrThrow({where:{id:delivery.order.motherId},select:{userId:true}});
           await tx.earning.create({data:{orderId:delivery.orderId,userId:mother.userId,motherId:delivery.order.motherId,beneficiaryRole:"MOTHER",grossAmount:Math.round((kitchenNet+snapshotFee(delivery.order.policySnapshot,"kitchenCommissionPaise"))*100)/100,commissionAmount:snapshotFee(delivery.order.policySnapshot,"kitchenCommissionPaise"),netAmount:kitchenNet,status:"PENDING"}});
         }
         if(x.status==="DELIVERED" && delivery.estimatedPayout?.gt(0) && !delivery.order.orderNumber.startsWith("TEST-") &&
-          (delivery.order.paymentStatus==="CAPTURED" || x.cashPaise) &&
+          delivery.order.paymentStatus==="CAPTURED" &&
           delivery.estimationRule && typeof delivery.estimationRule==="object" && "method" in delivery.estimationRule && delivery.estimationRule.method==="ROUTE_MIN19_EXTRA10"){
           await tx.earning.create({data:{orderId:delivery.orderId,userId:user.id,agentId:agent.id,beneficiaryRole:"DELIVERY_AGENT",grossAmount:delivery.estimatedPayout,netAmount:delivery.estimatedPayout,status:"PENDING"}});
         }

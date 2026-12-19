@@ -56,7 +56,7 @@ export function PlaceOrderButton({ menuId, quantity,mealName,serviceDate,onOrder
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not place this order.");
-      setMessage(greet("ORDER_PLACED") + (data.amountDue>0 ? review.quote.cod ? " Pay cash at delivery." : " ₹"+data.amountDue+" remains due." : " Paid with wallet credit."));
+      setMessage(greet("ORDER_PLACED") + (data.amountDue>0 ? review.quote.cod ? " Pay by UPI at delivery." : " ₹"+data.amountDue+" remains due." : " Paid with wallet credit."));
       window.dispatchEvent(new Event("paustik-wallet-updated"));
       onOrdered();
       router.push(data.amountDue>0 && data.orderId ? "/customer/orders#order-"+encodeURIComponent(data.orderId) : "/customer/orders#order-history");
@@ -88,7 +88,7 @@ export function PlaceOrderButton({ menuId, quantity,mealName,serviceDate,onOrder
     <button type="button" className="button" onClick={()=>{setMessage("");review.setCod(false);setCheckoutOpen(true);}} disabled={busy}>
       <UiText text="Review order"/> →
     </button>
-    <button type="button" className="button button-quiet" disabled={busy} onClick={()=>{setMessage("");review.setCod(true);setCheckoutOpen(true);}}><UiText text="Cash on delivery"/> →</button>
+    <button type="button" className="button button-quiet" disabled={busy} onClick={()=>{setMessage("");review.setCod(true);setCheckoutOpen(true);}}><UiText text="Pay on delivery (UPI)"/> →</button>
     {<p className="customer-order-message" role="status"><UiText text={delivery?.message??"Checking delivery partners…"}/></p>}
     {delivery&&!delivery.available&&<div className="delivery-empty-actions"><p><UiText text="Delivery is not confirmed yet. Check again or choose another menu time or kitchen."/></p><button type="button" className="plain-button" onClick={()=>setDeliveryRetry(n=>n+1)}><UiText text="Check delivery again"/></button><a className="text-link" href="/customer/dashboard#customer-discover"><UiText text="Explore kitchens"/> →</a></div>}
     {message && <p className={"customer-order-message " + (error ? "is-error" : "")}><UiText text={message}/></p>}
@@ -125,7 +125,7 @@ export function CancelOrderButton({ orderId, scheduledFor, orderStatus }: { orde
   const [message, setMessage] = useState("");
   const eligible = ["ORDER_PLACED", "CONFIRMED"].includes(orderStatus);
   if (!eligible) return null;
-  const cutoffAt = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(new Date(scheduledFor).getTime() - 5 * 60 * 60 * 1000));
+  const cutoffAt = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(new Date(scheduledFor).getTime() - 4 * 60 * 60 * 1000));
   async function cancelDay() {
     if (!window.confirm("Cancel this meal day? Eligible paid value will return to your Paustik wallet after a ₹5 processing fee.")) return;
     setBusy(true); setMessage("");
@@ -139,7 +139,7 @@ export function CancelOrderButton({ orderId, scheduledFor, orderStatus }: { orde
     } catch (cause) { setMessage(cause instanceof Error ? cause.message : "Could not cancel this meal day."); }
     finally { setBusy(false); }
   }
-  return <div className="customer-cancel-action"><small><UiText text={"Cancel by"}/>{" "}{cutoffAt}</small><button type="button" onClick={cancelDay} disabled={busy}><UiText text={busy ? "Cancelling…" : "Cancel this day"}/></button>{message && <small role="status"><UiText text={message}/></small>}</div>;
+  return <div className="customer-cancel-action"><small><UiText text={"Cancel by"}/>{" "}{cutoffAt}</small><button type="button" onClick={cancelDay} disabled={busy||Date.now()>new Date(scheduledFor).getTime()-4*3600000}><UiText text={busy ? "Cancelling…" : "Cancel this day"}/></button>{message && <small role="status"><UiText text={message}/></small>}</div>;
 }
 
 export { OrderTracking as CustomerDeliveryTracking } from "@/components/order-tracking";
