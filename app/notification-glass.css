@@ -397,6 +397,26 @@ html body .mother-dashboard .kitchen-shop-entry {
 .kitchen-shop-entry strong { font-size: .91rem; }
 .kitchen-shop-entry small { font-size: .78rem; }
 .kitchen-shop-entry:is(:hover,:focus-visible) strong { text-decoration: underline; }
+html body .mother-dashboard .kitchen-profile-card {
+  min-height: 0;
+  padding: 10px 12px;
+}
+.kitchen-profile-card > summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  cursor: pointer;
+  list-style: none;
+}
+.kitchen-profile-card > summary::-webkit-details-marker { display: none; }
+.kitchen-profile-card > summary .kitchen-avatar { width: 44px; height: 44px; min-width: 44px; }
+.kitchen-profile-card-copy { display: grid; gap: 2px; overflow-wrap: anywhere; }
+.kitchen-profile-card-copy :is(small, span) { font-size: .8rem; }
+.kitchen-profile-chevron { justify-self: end; line-height: 1; }
+.kitchen-profile-card[open] .kitchen-profile-chevron { transform: rotate(180deg); }
+.kitchen-profile-card .kitchen-branding-editor { margin: 10px 0 0; padding: 12px; }
 html body .order-float-panel .strip-row :is(a,.strip-link) {
   border: 0;
   background: transparent;

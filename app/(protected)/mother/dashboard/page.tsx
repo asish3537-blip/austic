@@ -7,7 +7,7 @@ import { requireRole } from "@/lib/auth";
 import { MotherWorkspace } from "@/components/mother-workspace";
 
 export default async function MotherDashboardPage() {
-  await requireRole("MOTHER");
+  const user = await requireRole("MOTHER");
   return <main className="dashboard-shell mother-dashboard">
 
     <MotherWorkspace />
@@ -17,6 +17,6 @@ export default async function MotherDashboardPage() {
       <span aria-hidden="true">→</span>
     </Link>
     
-    <details className="dashboard-card"><summary><UiText text="Kitchen profile & logo"/></summary><KitchenBrandingEditor /></details>
+    <KitchenBrandingEditor ownerName={user.name} />
   </main>;
 }
