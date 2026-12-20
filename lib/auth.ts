@@ -90,7 +90,9 @@ export const getSecuritySetupUser = cache(async (): Promise<SessionUser | null> 
   }
   const session = await prisma.authSession.findUnique({
     where: { tokenHash: sha256(rawToken) },
-    include: { user: { include: {adminAuthenticator: {select: {enabledAt:true}}} } },
+    select: { userId: true, revokedAt: true, expiresAt: true, adminAuthVersion: true,
+      user: { select: { id: true, name: true, email: true, role: true, status: true, emailVerifiedAt: true, adminAuthVersion: true, adminAuthenticator: {select: {enabledAt:true}} } },
+    },
   });
   if (!session || session.revokedAt || session.expiresAt <= new Date()) return null;
   if (session.user.role === "ADMIN" && session.adminAuthVersion !== session.user.adminAuthVersion) return null;

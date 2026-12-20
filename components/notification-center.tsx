@@ -57,10 +57,12 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
   },[full,open]);
   useEffect(() => {
     let active = true;
+    let inFlight=false;
     const load = async () => {
-      if (document.visibilityState !== "visible") return;
+      if (!active || document.visibilityState !== "visible" || inFlight) return;
+      inFlight=true;
       const version=++feedVersion.current;
-      try { const r = await fetch("/api/notifications", { cache: "no-store" }); if (!r.ok) throw new Error("Inbox unavailable."); if (r.ok) { const d = await r.json(); if (active&&version===feedVersion.current) { setItems(d.items); setUnread(d.unread);setMessage(""); if(d.asOf) setAsOf(new Date(d.asOf).getTime());setOrdersHref(d.ordersHref||"/app"); } } } catch { if (active&&version===feedVersion.current) setMessage("Updates could not load. They will retry when your connection returns."); } finally { if (active) setLoading(false); }
+      try { const r = await fetch("/api/notifications", { cache: "no-store" }); if (!r.ok) throw new Error("Inbox unavailable."); if (r.ok) { const d = await r.json(); if (active&&version===feedVersion.current) { setItems(d.items); setUnread(d.unread);setMessage(""); if(d.asOf) setAsOf(new Date(d.asOf).getTime());setOrdersHref(d.ordersHref||"/app"); } } } catch { if (active&&version===feedVersion.current) setMessage("Updates could not load. Refresh your notifications to try again."); } finally { inFlight=false; if (active) setLoading(false); }
     };
     void load();
     let checkingPush = false;
@@ -112,8 +114,8 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
     const receivePush = (event: MessageEvent) => { if (event.data?.type === "paustik-delivery-nearby") void load(); };
     const worker = navigator.serviceWorker;
     worker?.addEventListener("message", receivePush);
-    const timer = setInterval(load, open?5000:30000); window.addEventListener("focus", load);window.addEventListener("paustik-notifications-changed",load);
-    return () => { active = false; clearInterval(timer); window.removeEventListener("focus", load);window.removeEventListener("paustik-notifications-changed",load); window.removeEventListener(pushPreferenceEvent, checkPush); worker?.removeEventListener("message", receivePush); };
+    window.addEventListener("paustik-notifications-changed",load);
+    return () => { active = false; window.removeEventListener("paustik-notifications-changed",load); window.removeEventListener(pushPreferenceEvent, checkPush); worker?.removeEventListener("message", receivePush); };
   }, [iconOnly,open]);
   async function manage(action: "enable" | "disable" | "test") {
     setBusy(true); setMessage("");
@@ -167,6 +169,7 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
       <div className="notification-panel-head">
         <strong><UiText text="Your updates"/>{unread>0&&<> · <UiText text="{count} unread" values={{count:unread}}/></>}</strong>
         <div className="notification-head-actions">
+          <button type="button" className="notification-mark-all" onClick={()=>window.dispatchEvent(new Event("paustik-notifications-changed"))}><UiText text="Refresh"/></button>
           <button type="button" className="notification-mark-all" disabled={!canMarkAll} onClick={()=>void markRead()}><UiText text="Mark all as read"/></button>
           {!full&&<button type="button" className="notification-close notification-dismiss" aria-label={t("Close notifications")} onClick={()=>{setOpen(false);trigger.current?.focus();}}>×</button>}
         </div>

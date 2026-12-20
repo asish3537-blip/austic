@@ -1,7 +1,7 @@
 "use client";
 
 import {OrderStrip} from "./order-strip";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { DeliveryChimeControl, useDeliveryChime, useOfferRing } from "@/components/delivery-chime";
 import { UiText } from "@/components/ui-language";
@@ -16,13 +16,6 @@ export function MotherOrderDock({ initialOrders }: { initialOrders: IncomingOrde
   const order = initialOrders.find(item => item.status === "ORDER_PLACED") ?? initialOrders[0];
   const incoming = initialOrders.find(item => item.status === "ORDER_PLACED");
   useOfferRing(chime, incoming?.id, undefined, "kitchen");
-
-  useEffect(() => {
-    const refresh = () => { if (document.visibilityState === "visible") router.refresh(); };
-    const timer = window.setInterval(refresh, 10000);
-    window.addEventListener("focus", refresh);
-    return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); };
-  }, [initialOrders.length, router]);
 
   if (!order) return null;
   async function acceptOrder() {

@@ -54,7 +54,7 @@ export async function EditorialHome(){
        <Image src="/assets/paustik-green-k-wordmark.png" alt="Paustik" width={150} height={70}/>
        <h3><UiText text="Scan to get the app."/></h3>
        <Image className="pocket-qr" src="/assets/app-install-qr.png" width={180} height={180} alt="paustik.in/install" unoptimized/>
-       <p>Android 2.0.5</p>
+       <p>Android installer 2.0.5 · Web release 2.1.1</p>
        <a className="button" href="/downloads/Paustik-2.0.5-Android.apk" download><UiText text="Download Android app"/> ↓</a>
        <Link href="/install"><UiText text="Install Paustik app"/> →</Link></div>
      </div>
