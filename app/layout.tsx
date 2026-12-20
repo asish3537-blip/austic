@@ -94,7 +94,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <PwaRuntime />
         <GrowthTracker />
         <GoToTop />
-        {!store && <AppDownloadPrompt />}
+        {!store && user?.role === "CUSTOMER" && user.status === "ACTIVE" && <AppDownloadPrompt />}
         {user ? (
           <SignedInWebsite name={user.name} role={user.role}>{children}</SignedInWebsite>
         ) : (

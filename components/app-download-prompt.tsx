@@ -8,7 +8,8 @@ const nextReminderKey = "paustik-install-reminder-next";
 const sessionReminderKey = "paustik-install-reminders-shown";
 const sessionReminderLimit = 2;
 const firstDelay = 15_000;
-const reminderDelay = 5 * 60_000;
+const reminderDelay = 15 * 60_000;
+const installedKey = "paustik-install-detected";
 
 type InstallNavigator = Navigator & {
   standalone?: boolean;
@@ -54,7 +55,7 @@ export function AppDownloadPrompt(){
 
   function schedule(wait = Math.max(0, dueAt() - Date.now())) {
    clearTimeout(timer);
-   if (!disposed && remindersShown() < sessionReminderLimit) timer = setTimeout(() => void show(), wait);
+   if (!disposed && !installedInThisTab && remindersShown() < sessionReminderLimit) timer = setTimeout(() => void show(), wait);
   }
 
   async function show() {
@@ -66,14 +67,16 @@ export function AppDownloadPrompt(){
     schedule(firstDelay);
     return;
    }
-   if (standalone.matches || installNavigator.standalone) { schedule(reminderDelay); return; }
+   if (standalone.matches || installNavigator.standalone) { onInstalled(); return; }
    let installed = installedInThisTab;
    try {
+    installed ||= localStorage.getItem(installedKey) === "1";
     const apps = await installNavigator.getInstalledRelatedApps?.();
-    if (apps) installed = apps.some(app => app.platform === "webapp" || app.id === "in.paustik.mobile.web");
+    if (apps) installed ||= apps.some(app => app.platform === "webapp" || ["in.paustik.mobile.web", "in.paustik.mobile.website", "in.paustik.mobile"].includes(app.id ?? ""));
    } catch {}
    if (disposed || element.open || remindersShown() >= sessionReminderLimit) return;
-   if (installed || document.hidden || dueAt() > Date.now()) { schedule(installed ? reminderDelay : firstDelay); return; }
+   if (installed) { onInstalled(); return; }
+   if (document.hidden || dueAt() > Date.now()) { schedule(firstDelay); return; }
    if (document.querySelector('.mobile-nav[open], dialog[open], [role="dialog"][aria-modal="true"]')) { schedule(firstDelay); return; }
    element.showModal();
    shownInSession.current = remindersShown() + 1;
@@ -88,11 +91,13 @@ export function AppDownloadPrompt(){
 
   function onInstalled() {
    installedInThisTab = true;
+   try { localStorage.setItem(installedKey, "1"); } catch {}
    if (element.open) element.close();
-   schedule(reminderDelay);
+   clearTimeout(timer);
   }
 
   function onStorage(event: StorageEvent) {
+   if (event.key === installedKey && event.newValue === "1") onInstalled();
    if (event.key === nextReminderKey && !element.open) schedule();
   }
 
@@ -110,7 +115,7 @@ export function AppDownloadPrompt(){
   };
  }, []);
  return <dialog ref={dialog} className="app-download-prompt" aria-labelledby="app-download-prompt-title" aria-describedby="app-download-description">
-  <button className="app-download-close" type="button" aria-label={copy.close} onClick={()=>dialog.current?.close()}>×</button>
+  <button className="app-download-close notification-dismiss" type="button" aria-label={copy.close} onClick={()=>dialog.current?.close()}>×</button>
   <div className="app-download-phone" aria-hidden="true"><div className="app-download-phone-screen"><span className="app-download-phone-name">Paustik</span><div className="app-download-phone-food"/><span>Made with care.</span><span>Delivered with love.</span></div></div>
   <div className="app-download-copy"><h2 id="app-download-prompt-title">{copy.title}</h2><p id="app-download-description">{copy.body}</p><PwaInstallButton/><a className="app-download-link" href="/downloads/Paustik-2.0.5-Android.apk" download><UiText text="Download Paustik for Android"/> <span aria-hidden="true">↓</span></a><small>{copy.note}</small></div>
  </dialog>;

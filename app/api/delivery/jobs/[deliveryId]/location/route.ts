@@ -3,6 +3,10 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { rejectCrossOrigin, serviceUnavailable } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
+import { distanceMeters } from "@/lib/marketplace-rules";
+import { isDeliveryNearby, nearbyDeliveryBody, nearbyDeliveryTitle } from "@/lib/delivery-proximity";
+import { after } from "next/server";
+import { sendPendingPush } from "@/lib/web-push";
 
 export const runtime = "nodejs";
 const fixSchema = z.object({
@@ -11,15 +15,6 @@ const fixSchema = z.object({
   accuracyMeters: z.number().positive().max(50),
   sharingConsent: z.literal(true),
 });
-
-function metersBetween(lat1: number, lon1: number, lat2: number, lon2: number) {
-  const earth = 6371000;
-  const rad = (value: number) => value * Math.PI / 180;
-  const deltaLat = rad(lat2 - lat1);
-  const deltaLon = rad(lon2 - lon1);
-  const a = Math.sin(deltaLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(deltaLon / 2) ** 2;
-  return earth * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
 
 export async function POST(request: Request, context: { params: Promise<{ deliveryId: string }> }) {
   const originError = rejectCrossOrigin(request);
@@ -40,17 +35,34 @@ export async function POST(request: Request, context: { params: Promise<{ delive
     if (delivery.locationUpdatedAt && now.getTime() - delivery.locationUpdatedAt.getTime() < 5000) return NextResponse.json({ error: "Location update received. Wait a few seconds before sending the next one." }, { status: 429 });
     if (delivery.currentLatitude !== null && delivery.currentLongitude !== null && delivery.locationUpdatedAt) {
       const elapsedSeconds = (now.getTime() - delivery.locationUpdatedAt.getTime()) / 1000;
-      const distance = metersBetween(Number(delivery.currentLatitude), Number(delivery.currentLongitude), parsed.data.latitude, parsed.data.longitude);
+      const distance = distanceMeters({ latitude: Number(delivery.currentLatitude), longitude: Number(delivery.currentLongitude) }, parsed.data);
       if (elapsedSeconds > 0 && distance / elapsedSeconds > 55) return NextResponse.json({ error: "That GPS update moved too far to verify. Try again after your location settles." }, { status: 400 });
     }
-    const saved = await prisma.delivery.updateMany({ where: { id: delivery.id, agentId: agent.id, status: { notIn: ["DELIVERED", "CANCELLED", "FAILED"] } }, data: {
-      currentLatitude: parsed.data.latitude,
-      currentLongitude: parsed.data.longitude,
-      currentAccuracyMeters: parsed.data.accuracyMeters,
-      locationUpdatedAt: now,
-      locationConsentAt: delivery.locationUpdatedAt ? undefined : now,
-    } });
-    if (!saved.count) return NextResponse.json({ error: "Delivery already closed." }, { status: 409 });
+    const result = await prisma.$transaction(async tx => {
+      const saved = await tx.delivery.updateMany({ where: { id: delivery.id, agentId: agent.id, locationUpdatedAt: delivery.locationUpdatedAt, status: { notIn: ["DELIVERED", "CANCELLED", "FAILED"] } }, data: {
+        currentLatitude: parsed.data.latitude,
+        currentLongitude: parsed.data.longitude,
+        currentAccuracyMeters: parsed.data.accuracyMeters,
+        locationUpdatedAt: now,
+        locationConsentAt: delivery.locationUpdatedAt ? undefined : now,
+      } });
+      if (!saved.count || delivery.status !== "OUT_FOR_DELIVERY") return { saved: saved.count, customerId: null };
+      const active = await tx.delivery.findFirst({ where: { id: delivery.id, status: "OUT_FOR_DELIVERY", order: { status: "OUT_FOR_DELIVERY", orderNumber: { not: { startsWith: "TEST-LIFE-" } }, customer: { status: "ACTIVE" } } }, select: { order: { select: {
+        id: true, customerId: true, policySnapshot: true, address: { select: { latitude: true, longitude: true } },
+      } } } });
+      const order = active?.order;
+      const snapshot = order?.policySnapshot;
+      if (!order || order.address.latitude === null || order.address.longitude === null ||
+          (snapshot && typeof snapshot === "object" && "testRecord" in snapshot && snapshot.testRecord === true) ||
+          !isDeliveryNearby(parsed.data, { latitude: Number(order.address.latitude), longitude: Number(order.address.longitude) })) return { saved: 1, customerId: null };
+      // The location update holds the delivery row lock until the alert has been recorded.
+      const key = { userId: order.customerId, entityId: order.id, kind: "DELIVERY", title: nearbyDeliveryTitle };
+      if (await tx.notification.findFirst({ where: key, select: { id: true } })) return { saved: 1, customerId: null };
+      await tx.notification.create({ data: { ...key, body: nearbyDeliveryBody, emailPending: false } });
+      return { saved: 1, customerId: order.customerId };
+    });
+    if (!result.saved) return NextResponse.json({ error: "The delivery location changed. Try again with a fresh GPS fix." }, { status: 409 });
+    if (result.customerId) { const customerId = result.customerId; after(() => sendPendingPush([customerId])); }
     return NextResponse.json({ saved: true, updatedAt: now.toISOString() });
   } catch (error) {
     console.error("Paustik courier location update failed.", error instanceof Error ? error.name : "unknown error");

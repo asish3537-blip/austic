@@ -2,9 +2,10 @@
 import { CatalogDetail } from "@/components/catalog-detail";
 import { CatalogMealFacts } from "@/components/catalog-meal";
 import { CheckoutReview, useCheckoutQuote } from "@/components/checkout-review";
+import {useAddressDeliveryAvailability} from "./saved-delivery-address";
 import { UiText, useUiLanguage } from "@/components/ui-language";
 import Link from "next/link";
-import { useEffect,useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { kitchenMenuDate, kitchenMoney, mealCategoryLabel } from "@/lib/customer-kitchen-types";
 import { groupPlanMenus, planTotals, selectedPlanMenus, togglePlanMenu, type PlanMenu } from "@/lib/customer-plan-selection";
@@ -17,8 +18,6 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
   const [selected, setSelected] = useState<string[]>([]);
   const [quantity, setQuantity] = useState(1);
   const [busy, setBusy] = useState(false);
-  const [delivery,setDelivery]=useState<{available:boolean;message:string}|null>(null);const menuId=allMenus[0]?.menuId;
-  useEffect(()=>{if(preview||!menuId)return;let active=true;const refresh=async()=>{try{const r=await fetch("/api/marketplace/delivery-availability?menuId="+encodeURIComponent(menuId),{cache:"no-store"});const d=await r.json();if(active)setDelivery(r.ok?d:{available:false,message:d.error||"Delivery availability could not load."});}catch{if(active)setDelivery({available:false,message:"Delivery availability could not load. Please refresh."});}};void refresh();const timer=setInterval(()=>{if(document.visibilityState==="visible")void refresh();},30000);return()=>{active=false;clearInterval(timer);};},[menuId,preview]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState(false);
   const groups = groupPlanMenus(menus);
@@ -27,6 +26,7 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
   const availableDays = groups.filter(([, options]) => options.some((menu) => menu.servings >= quantity));
   const totals = planTotals(chosen, quantity);
   const review = useCheckoutQuote(preview || chosen.length < 3 ? null : { menuIds: chosenIds, quantity });
+  const delivery = useAddressDeliveryAvailability(preview ? undefined : chosen[0]?.menuId ?? allMenus[0]?.menuId, review.quote?.addressId ?? review.addressId);
   const enoughDays = chosen.length >= 3 && chosen.length <= 7;
   function choose(menu: PlanMenu) {
     if (busy || menu.servings < quantity) return;
@@ -38,10 +38,10 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
     setMessage("");
   }
   async function createPlan() {
-    if (busy || preview || !canReserve || !enoughDays || !delivery?.available || !review.quote) return;
+    if (busy || preview || (!canReserve && !review.addressId) || !enoughDays || !delivery?.available || !review.quote) return;
     setBusy(true); setError(false); setMessage("");
     try {
-      const response = await fetch("/api/customer/subscriptions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ menuIds: chosenIds, quantity, cod:review.quote.cod, quoteId: review.quote.quoteId, couponCode: review.quote.couponCode }) });
+      const response = await fetch("/api/customer/subscriptions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ menuIds: chosenIds, quantity, cod:review.quote.cod, quoteId: review.quote.quoteId, addressId: review.quote.addressId, couponCode: review.quote.couponCode }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not reserve those meal days.");
       setMessage(review.quote.cod?"Reserved. Pay each rider in cash at delivery.":data.message + (data.orders.some((order: { amountDue: number }) => order.amountDue > 0) ? " Any amount not covered by your wallet remains due; no online payment was taken." : " Wallet credit covered each day."));
@@ -78,9 +78,9 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
       {chosen.length ? <ul className="kitchen-plan-chosen">{chosen.map((menu) => <li key={menu.menuId}><span><strong>{kitchenMenuDate(menu.serviceDate,locale)}</strong><small>{quantity} × {t(menu.name)}</small></span><b>{kitchenMoney(menu.price * quantity)}</b></li>)}</ul> : <p className="kitchen-plan-placeholder"><UiText text={"Your chosen meals and total will appear here."}/></p>}
       {preview ? <dl className="kitchen-plan-totals"><div><dt><UiText text={"Meals ·"}/>{" "}{chosen.length * quantity}{" "}<UiText text={"servings"}/></dt><dd>{kitchenMoney(totals.meals)}</dd></div><div><dt><UiText text={"Delivery ·"}/>{" "}{chosen.length} × ₹30</dt><dd>{kitchenMoney(totals.delivery)}</dd></div><div className="kitchen-plan-total"><dt><UiText text="Total before wallet credit"/></dt><dd>{kitchenMoney(totals.total)}</dd></div></dl> : enoughDays ? <CheckoutReview review={review}/> : <p><UiText text={"Select three different days to see the delivery quote and apply a coupon."}/></p>}
       <p className="kitchen-plan-payment"><UiText text={preview ? "Preview total only. No booking or payment is created." : "Wallet credit is applied at checkout. Review any remaining balance before confirming."}/></p>
-      {!preview&&<p className="kitchen-plan-notice" role="status">{t(delivery?.message??"Checking delivery partners…")}</p>}{!preview && !canReserve && <p className="kitchen-plan-notice"><UiText text={"Set your delivery pin above to confirm delivery before reserving."}/></p>}
+      {!preview&&<p className="kitchen-plan-notice" role="status">{t(delivery?.message??"Checking delivery partners…")}</p>}{!preview && !canReserve && !review.addressId && <p className="kitchen-plan-notice"><UiText text={"Set your delivery pin above to confirm delivery before reserving."}/></p>}
       {!preview && !enoughDays && <p className="kitchen-plan-notice" id="reservation-minimum"><UiText text="A subscription requires at least three different days; multiple servings on one day still count as one day."/>{availableDays.length >= 3 && <button type="button" className="button button-light" disabled={busy} onClick={() => selectFirstDays(3)}><UiText text="Select first 3 available days"/></button>}</p>}
-      <button className="button" type="button" aria-describedby={!enoughDays ? "reservation-minimum" : undefined} disabled={busy || !enoughDays || preview || !canReserve || !delivery?.available || review.savingEmails || !review.quote} onClick={createPlan}><UiText text={preview ? "Sample subscription" : busy ? "Reserving your meals…" : !enoughDays ? "Choose at least 3 days" : "Reserve selected meal days"}/></button>
+      <button className="button" type="button" aria-describedby={!enoughDays ? "reservation-minimum" : undefined} disabled={busy || !enoughDays || preview || (!canReserve && !review.addressId) || !delivery?.available || review.savingEmails || !review.quote} onClick={createPlan}><UiText text={preview ? "Sample subscription" : busy ? "Reserving your meals…" : !enoughDays ? "Choose at least 3 days" : "Reserve selected meal days"}/></button>
       <small className="kitchen-plan-terms"><UiText text={"One week only. No automatic renewal. Cancel a day 5+ hours before delivery; eligible paid value less ₹5 returns to your wallet."}/></small>
       {message && <div className={"kitchen-plan-message " + (error ? "is-error" : "")} role={error ? "alert" : "status"}><p><UiText text={message}/></p>{!error && <Link href="/customer/orders#order-history"><UiText text={"View my orders and plans →"}/></Link>}</div>}
     </aside>

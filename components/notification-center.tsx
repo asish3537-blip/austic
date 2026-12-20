@@ -4,6 +4,7 @@ import {UiText,UiDate,useUiLanguage} from "@/components/ui-language";
 
 import Link from "next/link";
 import {isNewNotification} from "@/lib/notification-feed";
+import {useNearbyDeliveryBell} from "@/components/nearby-delivery-bell";
 import {AppIcon} from "@/components/app-icon";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 const subscribeSupport = () => () => {};
@@ -42,6 +43,7 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
   const [view,setView]=useState<"new"|"latest">("latest");
   const [ordersHref,setOrdersHref]=useState("/app");
   const [items, setItems] = useState<Item[]>([]), [unread, setUnread] = useState(0), [open, setOpen] = useState(full);
+  useNearbyDeliveryBell(items);
   const [configured, setConfigured] = useState(false), [publicKey, setPublicKey] = useState("");
   const supported = useSyncExternalStore(subscribeSupport, pushSupported, () => false);
   const [loading, setLoading] = useState(true);
@@ -107,8 +109,11 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
     };
     void checkPush();
     window.addEventListener(pushPreferenceEvent, checkPush);
+    const receivePush = (event: MessageEvent) => { if (event.data?.type === "paustik-delivery-nearby") void load(); };
+    const worker = navigator.serviceWorker;
+    worker?.addEventListener("message", receivePush);
     const timer = setInterval(load, open?5000:30000); window.addEventListener("focus", load);window.addEventListener("paustik-notifications-changed",load);
-    return () => { active = false; clearInterval(timer); window.removeEventListener("focus", load);window.removeEventListener("paustik-notifications-changed",load); window.removeEventListener(pushPreferenceEvent, checkPush); };
+    return () => { active = false; clearInterval(timer); window.removeEventListener("focus", load);window.removeEventListener("paustik-notifications-changed",load); window.removeEventListener(pushPreferenceEvent, checkPush); worker?.removeEventListener("message", receivePush); };
   }, [iconOnly,open]);
   async function manage(action: "enable" | "disable" | "test") {
     setBusy(true); setMessage("");
@@ -163,7 +168,7 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
         <strong><UiText text="Your updates"/>{unread>0&&<> · <UiText text="{count} unread" values={{count:unread}}/></>}</strong>
         <div className="notification-head-actions">
           <button type="button" className="notification-mark-all" disabled={!canMarkAll} onClick={()=>void markRead()}><UiText text="Mark all as read"/></button>
-          {!full&&<button type="button" className="notification-close" aria-label={t("Close notifications")} onClick={()=>{setOpen(false);trigger.current?.focus();}}>×</button>}
+          {!full&&<button type="button" className="notification-close notification-dismiss" aria-label={t("Close notifications")} onClick={()=>{setOpen(false);trigger.current?.focus();}}>×</button>}
         </div>
       </div>
       {settings&&<div className="notification-settings"><strong><UiText text={enabled ? "Device push is on" : "Stay updated"}/></strong><p><UiText text={"Order, kitchen, payment and delivery updates. Lock-screen messages hide account details."}/></p><button type="button" disabled={busy || (!enabled && !configured)} onClick={() => void manage(enabled ? "disable" : "enable")}><UiText text={busy ? "Updating…" : enabled ? "Turn off device push" : "Enable device push"}/></button>{enabled && <button type="button" disabled={busy} onClick={() => void manage("test")}><UiText text={"Send test notification"}/></button>}{!configured && <small><UiText text={"Push activation is pending. In-app updates are available now."}/></small>}{!supported && <small><UiText text={"Use a browser with Web Push support. On iPhone/iPad, open the installed Home Screen app."}/></small>}</div>}

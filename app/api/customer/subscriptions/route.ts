@@ -17,7 +17,7 @@ import { prisma } from "@/lib/prisma";
 import { checkoutFunds } from "@/lib/pilot-wallet";
 
 export const runtime = "nodejs";
-const subscriptionSchema = z.object({ cod:z.boolean().optional(), quoteId:z.string().uuid().optional(), couponCode: z.string().max(40).optional(), menuIds: z.array(z.string().uuid()).min(3).max(7), quantity: z.number().int().min(1).max(6).default(1) });
+const subscriptionSchema = z.object({ cod:z.boolean().optional(), quoteId:z.string().uuid().optional(), addressId:z.string().uuid().optional(), couponCode: z.string().max(40).optional(), menuIds: z.array(z.string().uuid()).min(3).max(7), quantity: z.number().int().min(1).max(6).default(1) });
 
 function orderNumber() {
   return "PS-" + Date.now().toString(36).toUpperCase() + "-" + randomBytes(2).toString("hex").toUpperCase();
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     const replay = await prisma.$transaction(tx => previousCheckout(tx, user.id, parsed.data.quoteId, parsed.data));
     if (replay) return NextResponse.json(replay, { status: 201 });
     const [address, menus] = await Promise.all([
-      prisma.address.findFirst({ where: { userId: user.id }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }] }),
+      prisma.address.findFirst({ where: { userId: user.id, id:parsed.data.addressId }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }] }),
       prisma.menu.findMany({ where: { id: { in: parsed.data.menuIds } }, include: { meal: true, cycle: true, kitchen: { include: { mother: { include: { user: true } } } } } }),
     ]);
     if (!address) return NextResponse.json({ error: "Add a delivery address before selecting a weekly meal plan." }, { status: 409 });
@@ -73,7 +73,7 @@ export async function POST(request: Request) {
       if (previous) return previous;
       const cash=parsed.data.cod===true;
       if(cash&&!parsed.data.quoteId) throw new CheckoutError("Review the cash total before confirming.");
-      const pricing = await priceCheckout(tx, user.id, { ...(cash?{cod:true}:{}),  included:sorted.map(m=>m.meal.kitchenNet!=null),target: "menus:" + sorted.map(m => m.id).sort().join(",") + ":" + parsed.data.quantity, food: sorted.map(m => Number(m.meal.price) * parsed.data.quantity), distanceKm: distance / 1000, couponCode: parsed.data.couponCode }, parsed.data.quoteId);
+      const pricing = await priceCheckout(tx, user.id, { ...(cash?{cod:true}:{}),  included:sorted.map(m=>m.meal.kitchenNet!=null),target: "menus:" + sorted.map(m => m.id).sort().join(",") + ":" + parsed.data.quantity + ":" + address.id, food: sorted.map(m => Number(m.meal.price) * parsed.data.quantity), distanceKm: distance / 1000, couponCode: parsed.data.couponCode }, parsed.data.quoteId);
       if(pricing.platformFee>0 && !parsed.data.quoteId) throw new CheckoutError("Review the total with the platform fee before confirming.");
       const total = pricing.total;
       if(!await hasOnlineCourier(kitchen,tx))throw new Error("NO_COURIER");

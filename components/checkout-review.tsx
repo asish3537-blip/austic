@@ -5,19 +5,21 @@ import {UiText,useUiLanguage} from "@/components/ui-language";
 import { useEffect, useState } from "react";
 import { incomeMoney } from "@/lib/earnings-estimates";
 import type {CheckoutOffer} from "@/lib/checkout-offers";
+import {SavedDeliveryAddressPicker} from "./saved-delivery-address";
 
 export type CheckoutSelection = { menuIds?: string[]; quantity: number; productRequestId?: string };
-export type CheckoutQuote = { availableCoins?:number; coinsUsed?:number; cod?:boolean; totals?:number[]; walletReview?:boolean; charges?:{platform:number;gstAdded:number;demand:number}|null; offers?:CheckoutOffer[]; quoteId: string; expiresAt: string; subtotal: number; deliveryFee: number; discount: number; total: number; walletApplied: number; amountDue: number; couponCode: string; distanceKm: number; feeRule?: {included?:boolean;firstDeliveryFree?: boolean}; selectionKey: string };
+export type CheckoutQuote = { availableCoins?:number; coinsUsed?:number; cod?:boolean; totals?:number[]; walletReview?:boolean; charges?:{platform:number;gstAdded:number;demand:number}|null; offers?:CheckoutOffer[]; quoteId: string; addressId?:string; deliveryAddress?:string; expiresAt: string; subtotal: number; deliveryFee: number; discount: number; total: number; walletApplied: number; amountDue: number; couponCode: string; distanceKm: number; feeRule?: {included?:boolean;firstDeliveryFree?: boolean}; selectionKey: string };
 
 export function useCheckoutQuote(selection: CheckoutSelection | null) {
   const [savingEmails,setSavingEmails] = useState(false);
   const [cod,setCod]=useState(false);
+  const [addressId,setAddressId] = useState("");
   const [code, setCode] = useState("");
   const [appliedCode, setAppliedCode] = useState("");
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<CheckoutQuote | null>(null);
   const [failure, setFailure] = useState<{ selectionKey: string; message: string; addressBlocked: boolean } | null>(null);
-  const selectionKey = JSON.stringify({ ...selection,cod, couponCode: appliedCode });
+  const selectionKey = JSON.stringify({ ...selection,...(addressId&&!selection?.productRequestId?{addressId}:{}),cod, couponCode: appliedCode });
   const enabled = selection !== null;
   useEffect(() => {
     if (!enabled) return;
@@ -46,7 +48,7 @@ export function useCheckoutQuote(selection: CheckoutSelection | null) {
   }, [selectionKey, enabled, revision]);
   const quote = enabled && result?.selectionKey === selectionKey ? result : null;
   const currentFailure = enabled && failure?.selectionKey === selectionKey ? failure : null;
-  return { savingEmails,setSavingEmails,quote,cod,setCod, error: currentFailure?.message ?? "", addressBlocked: currentFailure?.addressBlocked ?? false, code, setCode, useOffer:(value:string)=>{setCode(value==="PAUSTIK:COINS"?"":value);setAppliedCode(value);setRevision(n=>n+1);}, apply: () => { setAppliedCode(code.trim().toUpperCase()); setRevision(n => n + 1); }, clear: () => { setCode(""); setAppliedCode(""); setRevision(n => n + 1); } };
+  return { savingEmails,setSavingEmails,quote,cod,setCod,addressId,setAddressId, product:Boolean(selection?.productRequestId), error: currentFailure?.message ?? "", addressBlocked: currentFailure?.addressBlocked ?? false, code, setCode, useOffer:(value:string)=>{setCode(value==="PAUSTIK:COINS"?"":value);setAppliedCode(value);setRevision(n=>n+1);}, apply: () => { setAppliedCode(code.trim().toUpperCase()); setRevision(n => n + 1); }, clear: () => { setCode(""); setAppliedCode(""); setRevision(n => n + 1); } };
 }
 
 export function AvailableCheckoutOffers({quote,onUse}:{quote:CheckoutQuote;onUse:(code:string)=>void}){
@@ -73,6 +75,8 @@ export function CheckoutReview({ review }: { review: ReturnType<typeof useChecko
   const q = review.quote;
   const words=useOfferWords();
   return <section className="checkout-review" aria-label="Review your payment">
+    {!review.product && <SavedDeliveryAddressPicker value={review.addressId} onChange={review.setAddressId}/>}
+    {q?.deliveryAddress && <p><UiText text="Deliver to"/> · {q.deliveryAddress}</p>}
     <div role="group" aria-label={words("Payment method","भुगतान का तरीका","ଦେୟ ପଦ୍ଧତି")} style={{display:"flex",gap:8,flexWrap:"wrap",marginBlock:12}}>
       {[false,true].map(cash=><button key={String(cash)} type="button" aria-pressed={review.cod===cash}
         className={review.cod===cash?"button":"button button-quiet"} style={{flex:"1 1 135px",minHeight:44}}
@@ -80,7 +84,7 @@ export function CheckoutReview({ review }: { review: ReturnType<typeof useChecko
     </div>
     {q?.cod && q.amountDue>0 && <p role="status">{words("Pay Paustik securely by UPI at each delivery.","हर डिलीवरी पर पौष्टिक को UPI से सुरक्षित भुगतान करें।","ପ୍ରତି ଡେଲିଭରିରେ ପୌଷ୍ଟିକକୁ UPI ରେ ସୁରକ୍ଷିତ ଦେୟ ଦିଅନ୍ତୁ।")} <strong>{incomeMoney(q.amountDue)}</strong>{q.totals && q.totals.length>1 && <span style={{display:"block"}}>{words("Per delivery","प्रति डिलीवरी","ପ୍ରତି ଡେଲିଭରି")} · {q.totals.map(incomeMoney).join(" / ")}</span>}</p>}
     {q?.walletReview && <p role="status">{words("Pay the full amount with Razorpay from Orders. Your wallet is under review. Cancellation credits go to that wallet and require review before use.","ऑर्डर में Razorpay से पूरी राशि चुकाएँ। वॉलेट की समीक्षा जारी है। रद्द करने पर क्रेडिट इसी वॉलेट में आएगा और समीक्षा के बाद ही इस्तेमाल होगा।","ଅର୍ଡରରେ ରେଜରପେ ଦ୍ୱାରା ପୂରା ରାଶି ଦିଅନ୍ତୁ। ୱାଲେଟ୍ ଯାଞ୍ଚ ଚାଲିଛି। ବାତିଲ ହେଲେ ଟଙ୍କା ଏହି ୱାଲେଟ୍‌କୁ ଫେରିବ ଓ ଯାଞ୍ଚ ପରେ ବ୍ୟବହାର କରିପାରିବେ।")}</p>}
-    {q && <small><UiText text="The kitchen and assigned rider can call your delivery number during this order."/> <a className="text-link" href="/account/settings#delivery-address"><UiText text="Edit delivery address"/> →</a></small>}
+    {q && <small><UiText text="You can allow calls for this order in Order notes."/></small>}
     {q && <p><UiText text="ASAP riders handle delivery. Track pickup and drop-off in your Paustik orders."/></p>}
     {q&&<div className="coin-choice"><div><strong>Paustik Coins · {q.availableCoins}</strong>
     <small>{q.coinsUsed?words("Applied to delivery","डिलीवरी पर लागू","ଡେଲିଭରିରେ ଲାଗିଛି")+" −"+incomeMoney(q.discount):!q.deliveryFee?words("No separate delivery fee","अलग डिलीवरी शुल्क नहीं है","ଅଲଗା ଡେଲିଭରି ଶୁଳ୍କ ନାହିଁ"):words("Use instead of a coupon","कूपन की जगह इस्तेमाल करें","କୁପନ ବଦଳରେ ବ୍ୟବହାର କରନ୍ତୁ")}</small></div>

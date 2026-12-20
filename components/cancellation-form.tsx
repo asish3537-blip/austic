@@ -1,5 +1,6 @@
 "use client";
-import {useState} from "react";
+import {SlideAction} from "./slide-action";
+import {useRef,useState} from "react";
 import {UiText} from "./ui-language";
 
 const reasons = [
@@ -14,9 +15,10 @@ export function CancellationForm({orderNumber, kitchen=false, busy, onClose, onC
   orderNumber?:string; kitchen?:boolean; busy:boolean; onClose:()=>void;
   onConfirm:(reason:string,note:string)=>void; description:string;
 }) {
+  const form=useRef<HTMLFormElement>(null);
   const [reason,setReason]=useState("");
   const [note,setNote]=useState("");
-  return <form className="order-cancellation-form" onSubmit={event=>{
+  return <form ref={form} className="order-cancellation-form" onSubmit={event=>{
     event.preventDefault();
     if(!busy)onConfirm(reason,note.trim());
   }}>
@@ -35,7 +37,7 @@ export function CancellationForm({orderNumber, kitchen=false, busy, onClose, onC
     </>}
     <div className="order-cancellation-actions">
       <button type="button" onClick={onClose} disabled={busy}><UiText text="Keep order"/></button>
-      <button type="submit" disabled={busy}><UiText text={busy?"Cancelling…":"Confirm cancellation"}/></button>
+      <SlideAction label={busy?"Cancelling…":"Confirm cancellation"} reverse disabled={busy} onConfirm={()=>form.current?.requestSubmit()}/>
     </div>
   </form>;
 }

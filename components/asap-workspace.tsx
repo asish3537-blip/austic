@@ -1,5 +1,6 @@
 
 "use client";
+import {SlideAction} from "./slide-action";
 import {routeCash} from "@/lib/asap-coupon";
 import {ASAP_INTERNAL_FEE_PAISE,ASAP_MIN_CONTRIBUTION_PAISE} from "@/lib/asap-pricing";
 import {AsapServicePayment} from "./asap-service-payment";
@@ -185,8 +186,8 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
       {row.deliveryCode&&<p>{t("Receiving code")} <strong>{row.deliveryCode}</strong> · {t("Share this privately with the recipient.")}</p>}
       {rider && <ParcelJobDetails parcel={row}/>}
       {rider&&row.status==="OFFERED"&&<div className="sf-actions">
-        <button className="button" disabled={busy} onClick={()=>void save({action:"accept",id:row.id,version:row.version})}>{t("Accept delivery")}</button>
-        <button className="button button-quiet" disabled={busy} onClick={()=>void save({action:"decline",id:row.id,version:row.version})}>{t("Decline")}</button>
+        <SlideAction label="Accept delivery" disabled={busy} onConfirm={()=>void save({action:"accept",id:row.id,version:row.version})}/>
+        <SlideAction label="Decline" reverse disabled={busy} onConfirm={()=>void save({action:"decline",id:row.id,version:row.version})}/>
       </div>}
       {rider&&["ACCEPTED","PICKED_UP"].includes(row.status)&&<form key={row.status} className="workspace-form" onSubmit={event=>{
         event.preventDefault();const form=new FormData(event.currentTarget);const otp=form.get("otp");

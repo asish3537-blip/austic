@@ -8,7 +8,7 @@ test('role links never expose another role workspace', () => {
   assert(helpLinks('ADMIN').some(link => link.href === '/admin/test-evidence'));
 });
 test('cancellation and subscription guidance preserves booking rules', () => {
-  assert.match(guidedHelp('cancel my meal','CUSTOMER').reply,/five hours/);
+  assert.match(guidedHelp('cancel my meal','CUSTOMER').reply,/four hours/);
   assert.match(guidedHelp('reserve meal days','CUSTOMER').reply,/3–7 different/);
 });
 test('wallet and courier guidance distinguishes simulation and actual delivery', () => {

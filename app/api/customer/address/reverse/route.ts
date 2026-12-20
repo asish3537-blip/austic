@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { rejectCrossOrigin } from "@/lib/http";
+import { resolveGooglePin } from "@/lib/resolve-google-pin";
+import { readBoundedBody } from "@/lib/request-body";
 
 export async function POST(request: Request) {
   const denied = rejectCrossOrigin(request);
@@ -10,15 +12,17 @@ export async function POST(request: Request) {
   if (!user || user.role !== "CUSTOMER" || user.status !== "ACTIVE") {
     return NextResponse.json({ error: "Customer access required." }, { status: 403 });
   }
+  const input = z.union([z.object({latitude:z.number().min(-90).max(90),longitude:z.number().min(-180).max(180)}),z.object({mapLink:z.string().trim().max(2048)})])
+    .safeParse(await readBoundedBody(request,4096).then(JSON.parse).catch(() => null));
+  if (!input.success) return NextResponse.json({ error: "Invalid location." }, { status: 400 });
+  const point = "mapLink" in input.data ? await resolveGooglePin(input.data.mapLink) : input.data;
+  if (!point) return NextResponse.json({error:"Paste a Google Maps link for a dropped pin."},{status:400});
+  const options = { headers:{"Cache-Control":"private, no-store"} };
   const key = process.env.GOOGLE_MAPS_GEOCODING_API_KEY;
-  if (!key) return NextResponse.json({ cityLookupAvailable: false });
-
-  const point = z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) })
-    .safeParse(await request.json().catch(() => null));
-  if (!point.success) return NextResponse.json({ error: "Invalid location." }, { status: 400 });
+  if (!key) return NextResponse.json({ ...point, cityLookupAvailable: false }, options);
 
   const params = new URLSearchParams({
-    latlng: `${point.data.latitude},${point.data.longitude}`, language: "en", key,
+    latlng: `${point.latitude},${point.longitude}`, language: "en", key,
   });
   try {
     const response = await fetch("https://maps.googleapis.com/maps/api/geocode/json?" + params, { cache: "no-store", signal: AbortSignal.timeout(4500) });
@@ -27,9 +31,9 @@ export async function POST(request: Request) {
     const identify = (name: string) => parts.find(part => part.types.includes(name))?.long_name;
     const country = parts.find(part => part.types.includes("country"))?.short_name;
     const city = identify("locality") ?? identify("postal_town");
-    if (!response.ok || country !== "IN" || !city) return NextResponse.json({ cityLookupAvailable: false });
-    return NextResponse.json({ cityLookupAvailable: true, city, locality: identify("sublocality") ?? "", pinCode: identify("postal_code") ?? "" });
+    if (!response.ok || country !== "IN" || !city) return NextResponse.json({ ...point, cityLookupAvailable: false }, options);
+    return NextResponse.json({ ...point, cityLookupAvailable: true, city, locality: identify("sublocality") ?? "", pinCode: identify("postal_code") ?? "" }, options);
   } catch {
-    return NextResponse.json({ cityLookupAvailable: false });
+    return NextResponse.json({ ...point, cityLookupAvailable: false }, options);
   }
 }

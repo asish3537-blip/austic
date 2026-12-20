@@ -7,6 +7,7 @@ import {MEAL_DELIVERY_REMINDER_MINUTES} from "./service-windows";
 import {batchProblem,type DispatchSettings} from "./dispatch-rules";
 import {deliveryStop,DispatchError,lockCourier} from "./delivery-batches";
 import {sendPendingPush} from "./web-push";
+import type {Prisma} from "@/app/generated/prisma/client";
 
 const time=(date:Date)=>date.toLocaleString("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"})+" IST";
 const upcomingWindow = (now:Date) => ({gt:now,lte:new Date(now.getTime()+MEAL_DELIVERY_REMINDER_MINUTES*60_000)});
@@ -44,24 +45,31 @@ export async function reserveDelivery(orderId:string,agentId:string,userId:strin
 }
 
 export async function remindRiders(now=new Date()){
- const due=await prisma.delivery.findMany({where:{acceptedAt:{not:null},agentId:{not:null},
+ const eligible = {acceptedAt:{not:null},agentId:{not:null},
   status:{in:["ASSIGNED","ACCEPTED","GOING_TO_PICKUP","PICKED_UP","OUT_FOR_DELIVERY"]},
   order:{...fulfilmentFilter,orderNumber:{not:{startsWith:"TEST-LIFE-"}},status:{notIn:["CANCELLED","FAILED","DELIVERED"]},
-   scheduledFor:upcomingWindow(now)}},
-  select:{id:true,agentId:true,orderId:true,agent:{select:{userId:true}},order:{select:{scheduledFor:true}}}});
+   scheduledFor:upcomingWindow(now)}} satisfies Prisma.DeliveryWhereInput;
+ const due=await prisma.delivery.findMany({where:eligible,
+  select:{id:true,agentId:true,orderId:true,agent:{select:{userId:true}}}});
  const recipients=new Set<string>();
  for(const d of due){
   const userId=d.agent?.userId;
   if(!userId||!d.agentId)continue;
   const agentId=d.agentId;
-  await prisma.$transaction(async tx=>{
+  const pending=await prisma.$transaction(async tx=>{
    await lockCourier(tx,agentId);
+   const delivery=await tx.delivery.findFirst({where:{...eligible,id:d.id,agentId},select:{order:{select:{scheduledFor:true,policySnapshot:true}}}});
+   if(!delivery)return false;
+   const snapshot=delivery.order.policySnapshot;
+   if(snapshot && typeof snapshot==="object" && "testRecord" in snapshot && snapshot.testRecord===true)return false;
    const key={userId,kind:"DELIVERY",entityId:d.orderId,title:"Delivery reminder"};
-   if(await tx.notification.findFirst({where:key,select:{id:true}}))return;
-   if(!await tx.delivery.count({where:{id:d.id,agentId,acceptedAt:{not:null},status:{notIn:["CANCELLED","FAILED","DELIVERED"]},order:{scheduledFor:d.order.scheduledFor,status:{notIn:["CANCELLED","FAILED","DELIVERED"]}}}}))return;
-   await tx.notification.create({data:{...key,body:"Agreed delivery time: "+time(d.order.scheduledFor)+". Check your pickup status in Jobs.",emailPending:false}});
-   recipients.add(userId);
+   const reminder=await tx.notification.findFirst({where:key,select:{readAt:true}});
+   if(reminder)return reminder.readAt===null;
+   await tx.notification.create({data:{...key,body:"Agreed delivery time: "+time(delivery.order.scheduledFor)+". Check your pickup status in Jobs.",emailPending:false}});
+   return true;
   });
+  // The device cursor prevents duplicate pushes and lets a failed send retry on the next scheduled check.
+  if(pending)recipients.add(userId);
  }
  if(recipients.size)await sendPendingPush([...recipients]);
 }

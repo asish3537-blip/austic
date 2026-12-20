@@ -9,7 +9,7 @@ function esc(s:string) {
 }
 type Message = {
   brand?:"Paustik"|"Paustik Kitchen"|"ASAP Delivery"; category:string; title:string; intro:string; path:string; action:string;
-  lines?:[string,string][]; note:string; unsubscribe?:string; preferences?:boolean; language?:"en"|"hi"|"or";
+  lines?:[string,string][]; note:string; unsubscribe?:string; preferences?:boolean; language?:"en"|"hi"|"or"; welcomeBrowserVersion?:boolean;
 };
 export function brandedEmail(m:Message){
   if(!/^\/(?!\/)/.test(m.path)||/[\\\u0000-\u0020\u007f]/.test(m.path)||new URL(m.path,site).origin!==site) throw Error("Invalid email destination");
@@ -27,6 +27,7 @@ export function brandedEmail(m:Message){
 <body style="margin:0;background:#f5f3eb;color:#263f36;font:16px/1.5 Arial,sans-serif">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:20px 10px">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#fffefa;border:1px solid #e7e4d9;border-radius:20px;overflow:hidden">
+${m.welcomeBrowserVersion?`<tr><td align="right" style="padding:12px 24px 0;font-size:12px">${link(site+"/welcome", "View in browser")}</td></tr>`:""}
 <tr><td style="padding:18px 24px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td><img src="${site}/assets/paustik-green-k-wordmark.png" width="110" alt="Paustik" style="display:block;height:auto;border:0"></td>
 <td align="right" style="font-size:12px;font-weight:bold;color:#8c252b;letter-spacing:1px">${brand}<br>${esc(m.category.toUpperCase())}</td></tr></table></td></tr>
 <tr><td style="background:#e8f4eb;padding:22px 24px"><h1 style="font:700 26px/1.2 Arial,sans-serif;color:#104b3c;margin:0 0 10px">${esc(m.title)}</h1><div style="font-size:15px;overflow-wrap:anywhere">${esc(m.intro).replaceAll("\n","<br>")}</div></td></tr>
@@ -38,7 +39,7 @@ ${optOut?link(optOut,"Unsubscribe from offers")+" &nbsp;·&nbsp; ":""}${m.prefer
 ${link(privacy,legal.privacy)} &nbsp;·&nbsp; ${link(terms,legal.terms)} &nbsp;·&nbsp; ${link("mailto:"+support,legal.support)}<br>
 <strong>${brand}</strong><br>${esc(address)}<p>${esc(legal.notice)}</p>&copy; ${new Date().getUTCFullYear()} ${esc(legal.rights)}</td></tr></table></td></tr></table></body></html>`;
   const text=[m.title,m.intro,...(m.lines??[]).map(([l,v])=>l+": "+v),m.action+": "+url,m.note,
-    ...(optOut?["Unsubscribe from offers: "+optOut]:[]),...(m.preferences!==false?["Email preferences: "+settings]:[]),
+    ...(m.welcomeBrowserVersion?["View in browser: "+site+"/welcome"]:[]),...(optOut?["Unsubscribe from offers: "+optOut]:[]),...(m.preferences!==false?["Email preferences: "+settings]:[]),
     legal.privacy+": "+privacy,legal.terms+": "+terms,legal.support+": "+support,brand+" · "+address,legal.notice,legal.rights].join("\n\n");
   return {html,text,...(optOut?{headers:{"List-Unsubscribe":"<"+optOut+">","List-Unsubscribe-Post":"List-Unsubscribe=One-Click"}}:{})};
 }

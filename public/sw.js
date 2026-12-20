@@ -71,6 +71,13 @@ self.addEventListener("push", event => {
   let payload = {}; try { payload = event.data ? event.data.json() : {}; } catch {}
   event.waitUntil((async () => {
     let ready = false, upcoming = false, planned = false;
+    const nearby = payload.event === "delivery-nearby";
+    if (nearby) {
+      try {
+        const windows = await self.clients.matchAll({ type: "window" });
+        for (const client of windows) client.postMessage({ type: "paustik-delivery-nearby" });
+      } catch { /* The notification still appears without a foreground page. */ }
+    }
     if (payload.event === "pickup-ready" || payload.event === "upcoming-offer") {
       // Check the current signed-in rider and the live offer list before ringing.
       try {
@@ -85,11 +92,11 @@ self.addEventListener("push", event => {
         }
       } catch { /* Keep the generic notification when availability is uncertain. */ }
     }
-    return self.registration.showNotification(ready || planned ? "ASAP Delivery · Ready for pickup" : upcoming ? "ASAP Delivery · Upcoming delivery" : "Paustik update", {
-      body: planned ? "Open your planned deliveries" : ready ? "Open to accept or decline" : upcoming ? "Open to check the agreed delivery time" : "Open Paustik to see your latest account update.",
+    return self.registration.showNotification(ready || planned ? "ASAP Delivery · Ready for pickup" : upcoming ? "ASAP Delivery · Upcoming delivery" : nearby ? "Paustik · Delivery nearby" : "Paustik update", {
+      body: planned ? "Open your planned deliveries" : ready ? "Open to accept or decline" : upcoming ? "Open to check the agreed delivery time" : nearby ? "Open Paustik to track your delivery." : "Open Paustik to see your latest account update.",
       icon: "/icons/pausstik-app-192.png?v=4", badge: "/icons/pausstik-app-192.png?v=4",
       tag: ready ? "asap-ready" : typeof payload.tag === "string" ? payload.tag.slice(0,120) : "paustik-update",
-      ...(ready ? {renotify:true,requireInteraction:true,vibrate:[350,180,350]} : {}),
+      ...(ready ? {renotify:true,requireInteraction:true,vibrate:[350,180,350]} : nearby ? {vibrate:[220]} : {}),
       data: { url: ready || planned || upcoming ? "/delivery/dashboard" : "/notifications" }
     });
   })());

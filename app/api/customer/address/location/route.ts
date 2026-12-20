@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 const addressSchema = z.object({
+  label: z.string().trim().min(1).max(40).default("Home"),
   recipientName: z.string().trim().min(2).max(100), phone: z.string().trim().regex(/^[+0-9 ()-]{8,20}$/),
   addressLine1: z.string().trim().min(4).max(160), locality: z.string().trim().min(2).max(100),
   city: z.string().trim().min(2).max(100), pinCode: z.string().trim().regex(/^[1-9]\d{5}$/),
@@ -19,10 +20,15 @@ export async function GET(request: Request) {
   const user = await getCurrentUser();
   if (!user || user.role !== "CUSTOMER" || user.status !== "ACTIVE") return NextResponse.json({ error: "An active customer account is required." }, { status: 403 });
   try {
-    const found = await prisma.address.findFirst({ where: { userId: user.id }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }], select: { id: true, latitude: true, longitude: true, locality: true, city: true, pinCode: true, addressLine1: true, recipientName: true, phone: true } });
+    if (new URL(request.url).searchParams.get("list") === "1") {
+      const addresses = await prisma.address.findMany({ where:{userId:user.id}, orderBy:[{isDefault:"desc"},{createdAt:"desc"}], take:60,
+        select:{id:true,label:true,recipientName:true,addressLine1:true,locality:true,city:true,pinCode:true,isDefault:true,latitude:true,longitude:true} });
+      return NextResponse.json({ addresses:addresses.filter(address => !isPracticeDeliveryAddress(address)).map(({latitude,longitude,...address}) => ({...address,pinned:latitude!==null&&longitude!==null})) }, { headers:{"Cache-Control":"private, no-store"} });
+    }
+    const found = await prisma.address.findFirst({ where: { userId: user.id }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }], select: { id: true, label:true, latitude: true, longitude: true, locality: true, city: true, pinCode: true, addressLine1: true, recipientName: true, phone: true } });
     const address = found && !isPracticeDeliveryAddress(found) ? found : null;
     return NextResponse.json({ pinned: Boolean(address?.latitude !== null && address?.latitude !== undefined && address?.longitude !== null && address?.longitude !== undefined), address: address ? address.locality + ", " + address.city : null, pinCode: address?.pinCode ?? null, details: address && new URL(request.url).searchParams.get("details") === "1" ? {
-      recipientName: address.recipientName, phone: address.phone, addressLine1: address.addressLine1,
+      label:address.label, recipientName: address.recipientName, phone: address.phone, addressLine1: address.addressLine1,
       locality: address.locality, city: address.city, pinCode: address.pinCode,
       latitude: address.latitude == null ? null : Number(address.latitude),
       longitude: address.longitude == null ? null : Number(address.longitude),
@@ -68,7 +74,7 @@ export async function PATCH(request: Request) {
       await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"customer-address:" + user.id}, 0))`;
       const current = await tx.address.findFirst({ where: { userId: user.id, isDefault: true } });
       const value = input.data;
-      if (current && current.recipientName === value.recipientName && current.phone === value.phone &&
+      if (current && current.label === value.label && current.recipientName === value.recipientName && current.phone === value.phone &&
           current.addressLine1 === value.addressLine1 && current.locality === value.locality && current.city === value.city && current.pinCode === value.pinCode &&
           (current.latitude == null ? null : Number(current.latitude)) === value.latitude &&
           (current.longitude == null ? null : Number(current.longitude)) === value.longitude) return;
@@ -79,4 +85,24 @@ export async function PATCH(request: Request) {
   } catch {
     return serviceUnavailable();
   }
+}
+
+export async function PUT(request: Request) {
+  const blocked = rejectCrossOrigin(request);
+  if (blocked) return blocked;
+  const user = await getCurrentUser();
+  if (!user || user.role !== "CUSTOMER" || user.status !== "ACTIVE") return NextResponse.json({error:"Customer sign-in required."},{status:403});
+  const parsed = z.object({id:z.string().uuid()}).safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({error:"Choose a saved address."},{status:400});
+  try {
+    const found = await prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"customer-address:" + user.id}, 0))`;
+      const address = await tx.address.findFirst({where:{id:parsed.data.id,userId:user.id}});
+      if (!address || isPracticeDeliveryAddress(address)) return false;
+      await tx.address.updateMany({where:{userId:user.id,isDefault:true,id:{not:address.id}},data:{isDefault:false}});
+      if (!address.isDefault) await tx.address.update({where:{id:address.id},data:{isDefault:true}});
+      return true;
+    });
+    return found ? NextResponse.json({saved:true}) : NextResponse.json({error:"Address not found."},{status:404});
+  } catch { return serviceUnavailable(); }
 }

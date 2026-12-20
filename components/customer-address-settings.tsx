@@ -3,8 +3,10 @@
 import { deliveryPhone } from "@/lib/order-calling";
 import { useEffect, useState, type FormEvent } from "react";
 import { UiText } from "@/components/ui-language";
+import { addressesEndpoint, loadSavedDeliveryAddresses, type SavedDeliveryAddress } from "./saved-delivery-address";
 
 const inputs = [
+  { key: "label", label: "Address label", autoComplete: "off" },
   { key: "recipientName", label: "Recipient name", autoComplete: "name" },
   { key: "phone", label: "Contact number", autoComplete: "tel" },
   { key: "addressLine1", label: "House number and street", autoComplete: "address-line1" },
@@ -12,7 +14,7 @@ const inputs = [
   { key: "city", label: "City", autoComplete: "address-level2" },
   { key: "pinCode", label: "Postal PIN code", autoComplete: "postal-code" },
 ] as const;
-const empty = { recipientName: "", phone: "", addressLine1: "", locality: "", city: "", pinCode: "", latitude: null as number | null, longitude: null as number | null };
+const empty = { label:"Home", recipientName: "", phone: "", addressLine1: "", locality: "", city: "", pinCode: "", latitude: null as number | null, longitude: null as number | null };
 
 export function CustomerAddressSettings() {
   const [address, setAddress] = useState(empty);
@@ -20,9 +22,12 @@ export function CustomerAddressSettings() {
   const [message, setMessage] = useState("");
   const [saved, setSaved] = useState(false);
   const [freshPin, setFreshPin] = useState(false);
+  const [addresses,setAddresses] = useState<SavedDeliveryAddress[]>([]);
+  const [mapLink,setMapLink] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
+    void loadSavedDeliveryAddresses(controller.signal).then(setAddresses).catch(() => {});
     fetch("/api/customer/address/location?details=1", { cache: "no-store", signal: controller.signal })
       .then(async response => {
         if (!response.ok) throw new Error("Your delivery address could not load.");
@@ -63,6 +68,19 @@ export function CustomerAddressSettings() {
     }, { enableHighAccuracy: true, timeout: 12000 });
   }
 
+  async function loadRecipientPin() {
+    setBusy(true);setSaved(false);
+    try {
+      const response = await fetch("/api/customer/address/reverse",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mapLink})});
+      const pin = await response.json();
+      if (!response.ok) throw Error(pin.error);
+      setFreshPin(true);
+      setAddress(current=>({...current,latitude:pin.latitude,longitude:pin.longitude,...(pin.cityLookupAvailable?{city:pin.city,locality:pin.locality,pinCode:pin.pinCode}:{})}));
+      setMessage("Map pin found. Enter or confirm your city and postal PIN code before saving.");
+    } catch { setMessage("Paste a Google Maps link for a dropped pin."); }
+    finally { setBusy(false); }
+  }
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!deliveryPhone(address.phone)) {
@@ -77,6 +95,7 @@ export function CustomerAddressSettings() {
       const result = await fetch("/api/customer/address/location", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(address) });
       const data = await result.json();
       if (!result.ok) throw new Error(data.error || "Could not save the address.");
+      setAddresses(await loadSavedDeliveryAddresses());
       setSaved(true);
       setMessage("Delivery address saved.");
     } catch (error) {
@@ -86,9 +105,31 @@ export function CustomerAddressSettings() {
     }
   }
 
-  return <form className="workspace-form" onSubmit={save}>
+  async function makeDefault(id:string) {
+    setBusy(true);
+    try {
+      const result = await fetch(addressesEndpoint,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});
+      if (!result.ok) throw Error();
+      const [savedAddresses, details] = await Promise.all([loadSavedDeliveryAddresses(),fetch(addressesEndpoint+"?details=1",{cache:"no-store"}).then(result=>result.json())]);
+      setAddresses(savedAddresses);
+      if (details.details) setAddress(details.details);
+      setFreshPin(false);
+      setSaved(true);
+      setMessage("Default delivery address updated.");
+    } catch { setMessage("Could not update the default address."); }
+    finally { setBusy(false); }
+  }
+
+  return <>
+  {!!addresses.length&&<div className="saved-address-list">
+    <h3><UiText text="Saved delivery addresses"/></h3>
+    {addresses.map(item=><div key={item.id}><strong>{item.label} · {item.recipientName}</strong><small>{item.addressLine1}, {item.locality}, {item.city} {item.pinCode}</small>{item.isDefault ? <b><UiText text="Default delivery address"/></b> : <button type="button" className="plain-button" disabled={busy} onClick={()=>void makeDefault(item.id)}><UiText text="Make default"/></button>}</div>)}
+    <button type="button" className="button button-secondary" disabled={busy} onClick={()=>{setAddress({...empty,label:""});setMapLink("");setFreshPin(false);setSaved(false);setMessage("");}}><UiText text="Add another address"/></button>
+  </div>}
+  <form className="workspace-form" onSubmit={save}>
     <p><UiText text="Choose where you want your order delivered. Use device location to set the map pin and look up your area when available."/></p>
     <button type="button" className="button button-secondary" onClick={useLocation} disabled={busy}><UiText text="Use my location"/></button>
+    <div className="checkout-address-picker"><label><UiText text="Recipient’s Google Maps pin link"/><input type="url" value={mapLink} maxLength={2048} onChange={event=>setMapLink(event.target.value)}/></label><button type="button" className="plain-button" disabled={busy||!mapLink.trim()} onClick={()=>void loadRecipientPin()}><UiText text="Use this pin"/></button></div>
     <fieldset disabled={busy}>
       <legend><UiText text="Delivery address"/></legend>
       {inputs.map(field => <label key={field.key}>
@@ -98,15 +139,15 @@ export function CustomerAddressSettings() {
           setSaved(false);
           setAddress(current => ({
             ...current, [field.key]: value,
-            ...(!freshPin && field.key !== "recipientName" && field.key !== "phone" ? { latitude: null, longitude: null } : {}),
+            ...(!freshPin && field.key !== "recipientName" && field.key !== "phone" && field.key !== "label" ? { latitude: null, longitude: null } : {}),
           }));
         }} autoComplete={field.autoComplete} required inputMode={field.key === "pinCode" ? "numeric" : field.key === "phone" ? "tel" : "text"} pattern={field.key === "pinCode" ? "[1-9][0-9]{5}" : undefined} maxLength={field.key === "pinCode" ? 6 : undefined}/>
-        {field.key === "phone" && <small><UiText text="Use a number the kitchen and rider can call for delivery."/></small>}
+        {field.key === "phone" && <small><UiText text="Use the recipient’s number with their permission."/></small>}
       </label>)}
     </fieldset>
     <p><UiText text={address.latitude !== null ? "Map pin set." : "Use device location to add a map pin for checkout."}/></p>
     <button className="button" disabled={busy} type="submit"><UiText text="Save delivery address"/></button>
     {message && <p role="status"><UiText text={message}/></p>}
     {saved && <a href="/customer/dashboard"><UiText text="See kitchens near this address"/> →</a>}
-  </form>;
+  </form></>;
 }

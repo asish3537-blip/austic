@@ -88,7 +88,7 @@ export async function sendPendingOrderEmails(userIds?:string[],sender:typeof fet
    if(n.kind==="PAYMENT"&&!order){await prisma.notification.updateMany({where:{id:n.id,emailSentAt:null},data:{emailPending:false}});return;}
    const response=await sender("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+config.apiKey,"Content-Type":"application/json","Idempotency-Key":"paustik-notification/"+n.id},body:JSON.stringify({from:config.from.replace(/^Paustik /,senderBrand(n.kind,n.user.role)+" "),to:[n.user.email],...(welcome?{
     subject:n.title,
-    ...brandedEmail({category:"Welcome",title:n.title,intro:n.body,path:"/customer/dashboard",action:"Explore kitchens",note:"You received this because your account was verified. Manage optional offers in email preferences."}),
+    ...brandedEmail({category:"Welcome",title:n.title,intro:n.body,path:"/customer/dashboard",action:"Explore kitchens",note:"You received this because your account was verified. Manage optional offers in email preferences.",welcomeBrowserVersion:true}),
    }:transactionalOrderEmail(n,order,n.user.role,n.user.name,language))}),cache:"no-store",signal:AbortSignal.timeout(8000)});
    if(response.ok)await prisma.notification.update({where:{id:n.id},data:{emailPending:false,emailSentAt:new Date()}});
    else console.error("Paustik order email not accepted",response.status);

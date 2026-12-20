@@ -1,4 +1,5 @@
 "use client";
+import {SlideAction} from "./slide-action";
 import {CancellationForm} from "./cancellation-form";
 import {useOrderGreeting} from "@/components/order-greeting";
 import { OrderCalls } from "@/components/order-calls";
@@ -243,12 +244,12 @@ export function MotherWorkspace() {
         {workspace.orders.length ? <div className="workspace-record-list">{[...workspace.orders].sort((a,b)=>({ORDER_PLACED:0,CONFIRMED:1,PREPARING:2,DELIVERY_ASSIGNED:3,READY_FOR_PICKUP:4}[a.status]??5)-({ORDER_PLACED:0,CONFIRMED:1,PREPARING:2,DELIVERY_ASSIGNED:3,READY_FOR_PICKUP:4}[b.status]??5)).map((order) => <article key={order.id} id={"order-"+order.id}>
           <div className="workspace-record-head"><strong>{order.orderNumber}{order.cod&&<> · <UiText text="Pay on delivery (UPI)"/></>}</strong><span className={"customer-status customer-status-" + order.status.toLowerCase()}><UiText text={order.status.toLowerCase().replaceAll("_", " ")}/></span></div>
           <p>{order.customer} · {order.items.join(", ")}</p><small><UiText text="For"/>{new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date(order.scheduledFor))} · {money(order.total, "INR")}</small>
-          {order.status === "DELIVERY_ASSIGNED" && <><KitchenPickupCode orderId={order.id}/><OrderCalls key={"calls-"+order.id+order.status} orderId={order.id} status={order.status}/></>}
+          {order.status === "DELIVERY_ASSIGNED" && <><KitchenPickupCode orderId={order.id}/><OrderCalls role="MOTHER" key={"calls-"+order.id+order.status} orderId={order.id} status={order.status}/></>}
           {["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED","PICKED_UP","OUT_FOR_DELIVERY"].includes(order.status)&&<OrderPhotos key={order.id+order.status} orderId={order.id} writable initiallyOpen={order.status==="PREPARING"}/>}
           <div className="workspace-record-actions">
             {order.status === "ORDER_PLACED" && <><button type="button" onClick={() => updateOrder(order, "CONFIRMED")} disabled={busyId === order.id}><UiText text="Accept order"/></button><button type="button" onClick={()=>setCancelOrder(order)} disabled={busyId === order.id}><UiText text="Decline"/></button></>}
-            {order.status === "CONFIRMED" && <><button type="button" onClick={() => updateOrder(order, "PREPARING")} disabled={busyId === order.id}><UiText text="Start cooking"/></button><button type="button" onClick={()=>setCancelOrder(order)} disabled={busyId === order.id}><UiText text="Cancel"/></button></>}
-            {["READY_FOR_PICKUP","DELIVERY_ASSIGNED"].includes(order.status)&&<button type="button" onClick={()=>setCancelOrder(order)}><UiText text="Cancel order"/></button>}{order.status === "PREPARING" && <><button type="button" onClick={() => updateOrder(order, "READY_FOR_PICKUP")} disabled={busyId === order.id}><UiText text="Ready for courier"/></button><button type="button" onClick={()=>setCancelOrder(order)} disabled={busyId === order.id}><UiText text="Cancel"/></button></>}
+            {order.status === "CONFIRMED" && <><SlideAction label="Start cooking" onConfirm={() => void updateOrder(order, "PREPARING")} disabled={busyId === order.id}/><SlideAction label="Cancel" reverse onConfirm={()=>setCancelOrder(order)} disabled={busyId === order.id}/></>}
+            {["READY_FOR_PICKUP","DELIVERY_ASSIGNED"].includes(order.status)&&<SlideAction label="Cancel order" reverse onConfirm={()=>setCancelOrder(order)}/>}{order.status === "PREPARING" && <><button type="button" onClick={() => updateOrder(order, "READY_FOR_PICKUP")} disabled={busyId === order.id}><UiText text="Ready for courier"/></button><SlideAction label="Cancel" reverse onConfirm={()=>setCancelOrder(order)} disabled={busyId === order.id}/></>}
             {order.status === "READY_FOR_PICKUP" && <span><UiText text="Waiting for an approved courier to claim."/></span>}
             {order.status === "DELIVERY_ASSIGNED" && <span><UiText text="Courier accepted this delivery."/></span>}
             {order.status === "PICKED_UP" && <span><UiText text="Courier picked up this order."/></span>}

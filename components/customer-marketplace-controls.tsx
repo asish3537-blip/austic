@@ -3,6 +3,7 @@ import {CancellationForm} from "./cancellation-form";
 import {useOrderGreeting} from "@/components/order-greeting";
 
 import { CheckoutReview, useCheckoutQuote } from "@/components/checkout-review";
+import {useAddressDeliveryAvailability} from "./saved-delivery-address";
 import { UiText,useUiLanguage } from "@/components/ui-language";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -33,8 +34,6 @@ export function PlaceOrderButton({ menuId, quantity,mealName,serviceDate,onOrder
   const router = useRouter();
 
   const [deliveryRetry,setDeliveryRetry]=useState(0);
-  const [delivery,setDelivery]=useState<{available:boolean;message:string}|null>(null);
-  useEffect(()=>{let active=true;const refresh=async()=>{try{const r=await fetch("/api/marketplace/delivery-availability?menuId="+encodeURIComponent(menuId),{cache:"no-store"});const d=await r.json();if(active)setDelivery(r.ok?d:{available:false,message:d.error||"Could not check delivery availability."});}catch{if(active)setDelivery({available:false,message:"Could not check delivery availability. Please refresh."});}};void refresh();const timer=setInterval(()=>{if(document.visibilityState==="visible")void refresh();},30000);return()=>{active=false;clearInterval(timer);};},[menuId,deliveryRetry]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState(false);
@@ -43,6 +42,7 @@ export function PlaceOrderButton({ menuId, quantity,mealName,serviceDate,onOrder
   const checkoutDialog=useRef<HTMLDialogElement>(null);
   useEffect(()=>{if(checkoutOpen)checkoutDialog.current?.showModal();else checkoutDialog.current?.close();},[checkoutOpen]);
   const review = useCheckoutQuote(checkoutOpen?{ menuIds: [menuId], quantity }:null);
+  const delivery = useAddressDeliveryAvailability(menuId, checkoutOpen ? review.quote?.addressId ?? review.addressId : undefined, deliveryRetry);
 
   const greet=useOrderGreeting();
   async function placeOrder() {
@@ -53,7 +53,7 @@ export function PlaceOrderButton({ menuId, quantity,mealName,serviceDate,onOrder
     try {
       const response = await fetch("/api/marketplace/orders", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ menuId, quantity, cod:review.quote.cod, quoteId: review.quote.quoteId, couponCode: review.quote.couponCode }),
+        body: JSON.stringify({ menuId, quantity, cod:review.quote.cod, quoteId: review.quote.quoteId, addressId: review.quote.addressId, couponCode: review.quote.couponCode }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not place this order.");
@@ -125,9 +125,21 @@ export function CancelOrderButton({ orderId, scheduledFor, orderStatus }: { orde
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [confirming,setConfirming]=useState(false);
+  const cutoff = new Date(scheduledFor).getTime() - 4 * 60 * 60 * 1000;
+  const [openCutoff,setOpenCutoff]=useState(false);
+  useEffect(() => {
+    let timer:ReturnType<typeof setTimeout>;
+    const refresh = () => {
+      const remaining = cutoff - Date.now();
+      setOpenCutoff(remaining > 0);
+      if (remaining > 0) timer = setTimeout(refresh, Math.min(remaining, 2_147_483_647));
+    };
+    timer = setTimeout(refresh,0);
+    return () => clearTimeout(timer);
+  }, [cutoff]);
   const eligible = ["ORDER_PLACED", "CONFIRMED"].includes(orderStatus);
   if (!eligible) return null;
-  const cutoffAt = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(new Date(scheduledFor).getTime() - 4 * 60 * 60 * 1000));
+  const cutoffAt = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(cutoff));
   async function cancelDay() {
     setBusy(true); setMessage("");
     try {
@@ -141,7 +153,7 @@ export function CancelOrderButton({ orderId, scheduledFor, orderStatus }: { orde
     } catch (cause) { setMessage(cause instanceof Error ? cause.message : "Could not cancel this meal day."); }
     finally { setBusy(false); }
   }
-  return <div className="customer-cancel-action"><small><UiText text={"Cancel by"}/>{" "}{cutoffAt}</small><button type="button" onClick={()=>setConfirming(true)} disabled={busy||Date.now()>new Date(scheduledFor).getTime()-4*3600000}><UiText text={busy ? "Cancelling…" : "Cancel this day"}/></button>{confirming&&<CancellationForm busy={busy} description="Cancel this meal day? Eligible paid value will return to your Paustik wallet after a ₹5 processing fee." onClose={()=>setConfirming(false)} onConfirm={()=>void cancelDay()}/>}{message && <small role="status"><UiText text={message}/></small>}</div>;
+  return <div className="customer-cancel-action"><small><UiText text={"Cancel by"}/>{" "}{cutoffAt}</small><button type="button" onClick={()=>setConfirming(true)} disabled={busy||!openCutoff}><UiText text={busy ? "Cancelling…" : "Cancel this day"}/></button>{confirming&&<CancellationForm busy={busy} description="Cancel this meal day? Eligible paid value will return to your Paustik wallet after a ₹5 processing fee." onClose={()=>setConfirming(false)} onConfirm={()=>void cancelDay()}/>}{message && <small role="status"><UiText text={message}/></small>}</div>;
 }
 
 export { OrderTracking as CustomerDeliveryTracking } from "@/components/order-tracking";

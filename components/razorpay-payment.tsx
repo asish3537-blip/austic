@@ -1,4 +1,5 @@
 "use client";
+import {SlideAction} from "./slide-action";
 import { UiText } from "@/components/ui-language";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -55,6 +56,6 @@ export function RazorpayPayment(target: { orderId: string } | { subscriptionId: 
     catch (e) { setMessage(e instanceof Error ? e.message : "Could not check payment."); }
     finally { setBusy(false); }
   }
-  return <div className="upi-payment"><button type="button" className="button button-small" onClick={pay} disabled={busy}><UiText text={busy ? "Processing…" : weekly ? "Pay weekly balance · Test" : "Pay securely"}/></button><button type="button" className="plain-button" disabled={busy} onClick={reconcile}><UiText text="Already paid? Check status"/></button>{message && <p role="status"><UiText text={message}/></p>}</div>;
+  return <div className="upi-payment"><SlideAction label={busy ? "Processing…" : weekly ? "Pay weekly balance · Test" : "Pay securely"} onConfirm={()=>void pay()} disabled={busy}/><button type="button" className="plain-button" disabled={busy} onClick={reconcile}><UiText text="Already paid? Check status"/></button>{message && <p role="status"><UiText text={message}/></p>}</div>;
 }
 
