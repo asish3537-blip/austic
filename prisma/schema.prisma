@@ -137,6 +137,7 @@ enum MealTier {
   CHICKEN
 
   DESI_CHICKEN
+  SEAFOOD
   MUTTON
   MUSHROOM
 
@@ -588,6 +589,7 @@ model Subscription {
   orders                   Order[]
   cancellationRequests     CancellationRequest[]
   walletEntries            WalletLedgerEntry[]
+  weeklyPayment            WeeklyPayment?
 
   @@index([customerId, status])
   @@index([status, nextRenewalAt])
@@ -676,9 +678,27 @@ model Payment {
   updatedAt         DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
   order             Order                @relation(fields: [orderId], references: [id], onDelete: Restrict)
   ledgerEntries     PaymentLedgerEntry[]
+  weeklyPaymentId   String?              @map("weekly_payment_id") @db.Uuid
+  weeklyPayment     WeeklyPayment?       @relation(fields: [weeklyPaymentId], references: [id], onDelete: Restrict)
 
   @@index([orderId, createdAt])
+  @@index([weeklyPaymentId])
   @@map("payments")
+  @@schema("paustik_marketplace")
+}
+
+model WeeklyPayment {
+  id                String       @id @default(uuid()) @db.Uuid
+  subscriptionId    String       @unique @map("subscription_id") @db.Uuid
+  providerOrderRef  String       @unique @map("provider_order_ref")
+  providerPaymentId String?      @unique @map("provider_payment_id")
+  amountPaise       Int          @map("amount_paise")
+  capturedAt        DateTime?    @map("captured_at") @db.Timestamptz(6)
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  subscription      Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  payments          Payment[]
+
+  @@map("weekly_payments")
   @@schema("paustik_marketplace")
 }
 

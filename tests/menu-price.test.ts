@@ -18,3 +18,14 @@ test("mixed plans use a delivery waiver per day, not on other days",async()=>{
  assert.deepEqual(quote.platformFees,[0,5.45,12]);
  assert.equal(quote.total,391.45);
 });
+import {isNonVegetarianMeal,kitchenStartingPrice,mealPriceAllowed,suggestedKitchenPrice} from "../lib/marketplace-rules";
+
+test("new kitchen price floors support veg breakfast, veg plans and seafood without hiding legacy menus",()=>{
+  assert.equal(kitchenStartingPrice("BREAKFAST","BASE"),50);
+  assert.equal(kitchenStartingPrice("LUNCH","BASE"),49);
+  assert.equal(kitchenStartingPrice("DINNER","SEAFOOD"),89);
+  assert.equal(suggestedKitchenPrice("DINNER","BASE"),69);
+  assert.equal(isNonVegetarianMeal("SEAFOOD"),true);
+  assert.equal(mealPriceAllowed("MUTTON",menuPrice(89),"DINNER",89),true);
+  assert.equal(mealPriceAllowed("EGG",79),true);
+});

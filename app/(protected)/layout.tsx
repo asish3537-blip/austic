@@ -7,21 +7,22 @@ import { CustomerOrderDock } from "@/components/customer-order-dock";
 import { MotherOrderDock } from "@/components/mother-order-dock";
 import { prisma } from "@/lib/prisma";
 import { isLocalAuthMode } from "@/lib/local-auth-mode";
+import { isCashOrder } from "@/lib/cod";
 
 export default async function ProtectedLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const user = await requireAuthenticatedUser();
   if (user.role === "ADMIN") return <>{children}<AppBottomNavigation role="ADMIN" /></>;
 
-  let activeOrders: { id:string; orderNumber:string; status:string; scheduledFor:string; kitchen:{name:string}; items:{mealName:string;quantity:number}[]; productRequest:{id:string}|null; delivery:{status:string}|null }[] = [];
+  let activeOrders: { id:string; orderNumber:string; status:string; scheduledFor:string; paymentStatus:string; cashDue:boolean; kitchen:{name:string}; items:{mealName:string;quantity:number}[]; productRequest:{id:string}|null; delivery:{status:string}|null }[] = [];
   let incomingKitchenOrders: { id:string; customer:string; items:string[]; scheduledFor:string; status:string }[] = [];
   if (!isLocalAuthMode() && user.role === "CUSTOMER") {
     try {
       const rows = await prisma.order.findMany({
         where:{ customerId:user.id, status:{notIn:["DELIVERED","CANCELLED","FAILED"]} },
         orderBy:{orderedAt:"desc"}, take:10,
-        select:{ id:true, orderNumber:true, status:true, scheduledFor:true, productRequest:{select:{id:true}}, delivery:{select:{status:true}}, kitchen:{select:{name:true}}, items:{select:{mealName:true,quantity:true}} },
+        select:{ id:true, orderNumber:true, status:true, scheduledFor:true, paymentStatus:true, policySnapshot:true, productRequest:{select:{id:true}}, delivery:{select:{status:true}}, kitchen:{select:{name:true}}, items:{select:{mealName:true,quantity:true}} },
       });
-      activeOrders = rows.map(row=>({...row,scheduledFor:row.scheduledFor.toISOString()}));
+      activeOrders = rows.map(({policySnapshot,...row})=>({...row,cashDue:isCashOrder(policySnapshot),scheduledFor:row.scheduledFor.toISOString()}));
     } catch (error) { console.error("Paustik active-order strip could not load.", error instanceof Error ? error.name : "unknown error"); }
   }
   if (!isLocalAuthMode() && user.role === "MOTHER") {
@@ -39,7 +40,7 @@ export default async function ProtectedLayout({ children }: Readonly<{ children:
       {user.role==="CUSTOMER"&&<CustomerWelcome/>}
       <AccountNavigation name={user.name} role={user.role} />
       {children}
-      {user.role === "CUSTOMER" && <CustomerOrderDock initialOrders={activeOrders} customerName={user.name} />}
+      {user.role === "CUSTOMER" && <CustomerOrderDock initialOrders={activeOrders} />}
       {user.role === "MOTHER" && <MotherOrderDock initialOrders={incomingKitchenOrders} />}
       {((user.role !== "CUSTOMER" && user.role !== "MOTHER") || (user.role === "CUSTOMER" && activeOrders.length === 0) || (user.role === "MOTHER" && incomingKitchenOrders.length === 0)) && <AppBottomNavigation role={user.role} />}
     </div></OrderRecipient>

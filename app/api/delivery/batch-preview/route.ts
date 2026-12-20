@@ -8,7 +8,7 @@ import { loadDispatchPolicy } from "@/lib/dispatch-policy";
 import { loadEstimatePolicy, orderDistance } from "@/lib/partner-income";
 import { estimateShares,batchPay } from "@/lib/earnings-estimates";
 import { courierCovers } from "@/lib/courier-offers";
-import { batchRoute } from "@/lib/dispatch-rules";
+import { batchRoute, MAX_BATCH_ORDERS } from "@/lib/dispatch-rules";
 import { assertBatchCapacity, deliveryStop, DispatchError, lockCourier } from "@/lib/delivery-batches";
 
 export async function POST(request: Request) {
@@ -16,8 +16,8 @@ export async function POST(request: Request) {
   if (blocked) return blocked;
   const user = await getCurrentUser();
   if (!user || user.role !== "DELIVERY_AGENT" || user.status !== "ACTIVE") return NextResponse.json({ error: "Courier access required." }, { status: 403 });
-  const parsed = z.object({ deliveryIds: z.array(z.string().uuid()).min(1).max(3) }).safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "Choose up to three deliveries." }, { status: 400 });
+  const parsed = z.object({ deliveryIds: z.array(z.string().uuid()).min(1).max(MAX_BATCH_ORDERS) }).safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Choose up to ten deliveries." }, { status: 400 });
   try {
     const agent = await prisma.deliveryAgentProfile.findUnique({ where: { userId: user.id } });
     if (!agent || agent.verificationStatus !== "APPROVED") return NextResponse.json({ error: "Courier approval required." }, { status: 403 });

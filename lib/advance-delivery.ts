@@ -2,12 +2,14 @@ import {randomUUID} from "node:crypto";
 import {prisma} from "./prisma";
 import {lockWallet} from "./marketplace-rules";
 import {courierCovers} from "./courier-area";
-import {fulfilmentFilter} from "./cod";
+import {canFulfil, fulfilmentFilter, isCashOrder} from "./cod";
+import {MEAL_DELIVERY_REMINDER_MINUTES} from "./service-windows";
 import {batchProblem,type DispatchSettings} from "./dispatch-rules";
 import {deliveryStop,DispatchError,lockCourier} from "./delivery-batches";
 import {sendPendingPush} from "./web-push";
 
 const time=(date:Date)=>date.toLocaleString("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"})+" IST";
+const upcomingWindow = (now:Date) => ({gt:now,lte:new Date(now.getTime()+MEAL_DELIVERY_REMINDER_MINUTES*60_000)});
 export async function reserveDelivery(orderId:string,agentId:string,userId:string,policy:DispatchSettings){
  const owner=await prisma.order.findUnique({where:{id:orderId},select:{customerId:true}});
  if(!owner)throw new DispatchError("This delivery is unavailable.");
@@ -45,7 +47,7 @@ export async function remindRiders(now=new Date()){
  const due=await prisma.delivery.findMany({where:{acceptedAt:{not:null},agentId:{not:null},
   status:{in:["ASSIGNED","ACCEPTED","GOING_TO_PICKUP","PICKED_UP","OUT_FOR_DELIVERY"]},
   order:{...fulfilmentFilter,orderNumber:{not:{startsWith:"TEST-LIFE-"}},status:{notIn:["CANCELLED","FAILED","DELIVERED"]},
-   scheduledFor:{gt:now,lte:new Date(now.getTime()+30*60000)}}},
+   scheduledFor:upcomingWindow(now)}},
   select:{id:true,agentId:true,orderId:true,agent:{select:{userId:true}},order:{select:{scheduledFor:true}}}});
  const recipients=new Set<string>();
  for(const d of due){
@@ -62,4 +64,48 @@ export async function remindRiders(now=new Date()){
   });
  }
  if(recipients.size)await sendPendingPush([...recipients]);
+}
+
+export async function remindMealParticipants(now = new Date()) {
+ const matching = {
+  status: { in: ["ORDER_PLACED","CONFIRMED","ASSIGNED_TO_MOTHER","PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED"] as const },
+  orderNumber: { not: { startsWith: "TEST-LIFE-" } },
+  scheduledFor: upcomingWindow(now),
+  productRequest: null,
+  customer: { status: "ACTIVE" as const, email: { not: { endsWith: "@paustik.invalid" } } },
+ };
+ const due = await prisma.order.findMany({
+  where: { ...matching, status:{in:[...matching.status.in]} },
+  orderBy: { scheduledFor: "asc" },
+  select: { id:true, customerId:true },
+ });
+ const recipients = new Set<string>();
+ for (const {id, customerId} of due) {
+  const received = await prisma.$transaction(async tx => {
+   await lockWallet(tx,customerId);
+   const order = await tx.order.findFirst({
+    where:{id, ...matching, status:{in:[...matching.status.in]}},
+    select:{paymentStatus:true,policySnapshot:true,scheduledFor:true,kitchen:{select:{name:true}},mother:{select:{user:{select:{id:true,status:true}}}},
+     payments:{where:{status:"PENDING",amount:{gt:0}},select:{id:true}}},
+   });
+   if (!order || (order.policySnapshot && typeof order.policySnapshot === "object" && "testRecord" in order.policySnapshot && order.policySnapshot.testRecord === true)) return [];
+   const alerts: {userId:string;kind:"PAYMENT"|"ORDER";title:string;body:string}[]=[];
+   if (order.paymentStatus === "PENDING" && !isCashOrder(order.policySnapshot) && order.payments.length > 0) {
+    alerts.push({userId:customerId,kind:"PAYMENT",title:"Payment still due",body:"Open your order to review the unpaid balance for "+time(order.scheduledFor)+"."});
+   } else if (canFulfil(order)) {
+    alerts.push({userId:customerId,kind:"ORDER",title:"Meal delivery reminder",body:order.kitchen.name+" · Scheduled for "+time(order.scheduledFor)+". Open your order for the latest status."});
+    if (order.mother.user.status === "ACTIVE") alerts.push({userId:order.mother.user.id,kind:"ORDER",title:"Upcoming meal preparation",body:"This order is due at "+time(order.scheduledFor)+". Check your kitchen queue and mark it ready after packing."});
+   }
+   const notified:string[]=[];
+   for (const alert of alerts) {
+    const key={userId:alert.userId,kind:alert.kind,entityId:id,title:alert.title};
+    if (await tx.notification.findFirst({where:key,select:{id:true}})) continue;
+    await tx.notification.create({data:{...key,body:alert.body,emailPending:false}});
+    notified.push(alert.userId);
+   }
+   return notified;
+  });
+  for (const userId of received) recipients.add(userId);
+ }
+ if (recipients.size) await sendPendingPush([...recipients]);
 }

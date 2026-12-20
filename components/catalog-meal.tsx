@@ -4,23 +4,26 @@ import { UiText } from "@/components/ui-language";
 import { MealDetails } from "@/components/meal-details";
 import { kitchenMenuDate, kitchenMoney, mealCategoryLabel } from "@/lib/customer-kitchen-types";
 
-export function MealCatalogPhoto({tier}:{tier?:string}) {
+export function MealCatalogPhoto({tier,name}:{tier?:string;name?:string}) {
+  const image=name?.toLowerCase().includes("sattu")
+    ? "/assets/sonali-sattu-illustration-v1.webp"
+    : tier && Object.hasOwn(mealPhotos,tier) ? mealPhotos[tier as keyof typeof mealPhotos] : "/assets/home-fresh.avif";
   return <div className="catalog-meal-photo">
-    <img src={tier && Object.hasOwn(mealPhotos,tier) ? mealPhotos[tier as keyof typeof mealPhotos] : "/assets/home-fresh.avif"} alt="" width={540} height={270} loading="lazy"/>
+    <img src={image} alt="" width={540} height={270} loading="lazy"/>
     <span><UiText text="Illustrative photo"/></span>
   </div>;
 }
 
 export function CatalogMealFacts({ meal, locale, sample }: {
   meal: {
-    tier?: string; price: number; category?: string; serviceDate: string; mealPeriod?: string; deliveryTime?: string;
+    name?: string; tier?: string; price: number; category?: string; serviceDate: string; mealPeriod?: string; deliveryTime?: string;
     servings: number; description?: string | null; components?: string[]; ingredients?: string[]; allergens?: string[];
   };
   locale: string;
   sample: boolean;
 }) {
   return <div className="catalog-detail-content">
-    <MealCatalogPhoto tier={meal.tier}/>
+    <MealCatalogPhoto tier={meal.tier} name={meal.name}/>
     <div className="catalog-detail-body">
       <dl className="catalog-facts">
         <div><dt><UiText text="Price per serving"/></dt><dd>{kitchenMoney(meal.price)}</dd></div>

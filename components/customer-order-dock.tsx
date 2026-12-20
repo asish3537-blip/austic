@@ -2,12 +2,14 @@
 
 import {OrderStrip} from "./order-strip";
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { UiText } from "@/components/ui-language";
+import { MEAL_DELIVERY_REMINDER_MINUTES } from "@/lib/service-windows";
 
 type ActiveOrder = {
   id: string; orderNumber: string; status: string; scheduledFor: string;
+  paymentStatus: string; cashDue: boolean;
   kitchen: { name: string }; items: { mealName: string; quantity: number }[];
   productRequest: { id: string } | null;
   delivery: { status: string } | null;
@@ -30,23 +32,31 @@ function orderStatus(order: ActiveOrder) {
   return order.status.toLowerCase().replaceAll("_", " ");
 }
 
-export function CustomerOrderDock({ initialOrders }: { initialOrders: ActiveOrder[]; customerName: string }) {
+export function CustomerOrderDock({ initialOrders }: { initialOrders: ActiveOrder[] }) {
 
   const router = useRouter();
+  const [checkedAt,setCheckedAt]=useState(0);
   const active = initialOrders.filter(order => !["DELIVERED", "CANCELLED", "FAILED"].includes(order.status));
 
   useEffect(() => {
-    const refresh = () => { if (document.visibilityState === "visible") router.refresh(); };
+    if (!active.length) return;
+    const refresh = () => { if (document.visibilityState === "visible") { setCheckedAt(Date.now()); router.refresh(); } };
+    const clock = window.setTimeout(() => setCheckedAt(Date.now()),0);
     const timer = window.setInterval(refresh, 12000);
     window.addEventListener("focus", refresh);
-    return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); };
+    return () => { window.clearTimeout(clock); window.clearInterval(timer); window.removeEventListener("focus", refresh); };
   }, [active.length, router]);
 
   if (!active.length) return null;
   const orderLink = (order: ActiveOrder) => (order.productRequest ? "/customer/purchases#order-" : "/customer/orders#order-") + order.id;
-  return <OrderStrip rows={active.map(order=>({
+  return <OrderStrip floating rows={active.map(order=>{
+    const pending=order.paymentStatus==="PENDING";
+    const minutesUntil=(Date.parse(order.scheduledFor)-checkedAt)/60_000;
+    const soon=minutesUntil>0&&minutesUntil<=MEAL_DELIVERY_REMINDER_MINUTES;
+    return {
     id:order.id,status:orderStatus(order),time:order.scheduledFor,title:order.kitchen.name,
     detail:order.items.map(i=>i.quantity+" × "+i.mealName).join(", "),
-    action:<Link href={orderLink(order)}><UiText text="View details"/> →</Link>
-  }))}/>;
+    notice:pending?(order.cashDue?"Cash due at delivery":"Payment still due"):soon?"Meal delivery reminder":undefined,
+    action:<Link href={orderLink(order)}><UiText text={pending&&!order.cashDue?"Pay & track":"View details"}/> →</Link>
+  }})}/>;
 }

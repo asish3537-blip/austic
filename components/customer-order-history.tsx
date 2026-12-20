@@ -8,6 +8,7 @@ import { expireOverdueOrders } from "@/lib/overdue-orders";
 import { OrdersRefresh } from "@/components/orders-refresh";
 import { UiText,UiDate } from "@/components/ui-language";
 import { razorpayConfig } from "@/lib/razorpay";
+import { weeklyCheckoutAvailable } from "@/lib/weekly-payment";
 import { RazorpayPayment } from "@/components/razorpay-payment";
 import { UpiPayment } from "@/components/upi-payment";
 import { upiReceiver } from "@/lib/upi";
@@ -41,6 +42,7 @@ export default async function CustomerOrderHistory({ searchParams,productsOnly=f
   const requestedPage = Number(params.page || 1);
   let page = Number.isInteger(requestedPage) && requestedPage > 0 && requestedPage <= 10000 ? requestedPage : 1;
   const user = await requireRole("CUSTOMER");
+  const weeklyTestReady=weeklyCheckoutAvailable()&&user.email.endsWith("@paustik.invalid");
   type CustomerActivity = Awaited<ReturnType<typeof loadCustomerActivity>>;
   let orders: CustomerActivity[0] = [];
   let activeOrders: CustomerActivity[3] = [];
@@ -60,14 +62,25 @@ export default async function CustomerOrderHistory({ searchParams,productsOnly=f
     }
   }
 
+  const payablePlans=weeklyTestReady?subscriptions.flatMap(plan=>{
+    const meals=activeOrders.filter(order=>order.subscriptionId===plan.id&&order.orderNumber.startsWith("TEST-LIFE-")&&order.paymentStatus==="PENDING"&&!isCashOrder(order.policySnapshot));
+    return plan.status==="ACTIVE"&&meals.length>=2&&meals.every(order=>order.payments.length===1&&!order.payments[0].idempotencyKey&&order.payments[0].amount.eq(order.totalAmount))
+      ? [{id:plan.id,name:plan.mealPlan.name,amount:meals.reduce((sum,order)=>sum+Number(order.totalAmount),0)}]
+      : [];
+  }):[];
+
 
 
   const renderOrders=(list:CustomerActivity[0])=><ul className="customer-record-list">{list.map((order, index) => <li id={"order-"+order.id} key={order.id}>
             <div className="customer-record-main"><OrderGreeting status={order.status}/><strong>{order.kitchen.name}</strong><span>{order.items.map((item) => `${item.quantity} × ${item.mealName}`).join(", ")}</span><small><UiText text="Ordered"/>{date(order.orderedAt)} <UiText text="· For"/><UiDate value={order.scheduledFor.toISOString()}/></small><OrderCalls key={order.id+order.status} orderId={order.id} status={order.status}/> <details className="order-more"><summary><UiText text="Order again"/> · <UiText text="Help"/></summary><OrderActions orderNumber={order.orderNumber} kitchenId={order.kitchen.id} mealName={order.items[0]?.mealName??""} productsOnly={productsOnly}/></details><details className="order-price-breakdown"><summary><UiText text="Payment breakdown"/></summary><dl className="market-bill"><div><dt><UiText text="Food"/></dt><dd>{money(Number(order.subtotal), order.currency)}</dd></div><div><dt><UiText text="Delivery"/></dt><dd>{money(Number(order.deliveryFee), order.currency)}</dd></div>{snapshotFee(order.policySnapshot)>0&&<div><dt><UiText text="Platform fee"/></dt><dd>{money(snapshotFee(order.policySnapshot),order.currency)}</dd></div>}<div><dt><UiText text="Tax"/></dt><dd>{money(Number(order.taxAmount), order.currency)}</dd></div><div><dt><UiText text="− discount"/></dt><dd>{money(Number(order.discountAmount), order.currency)}</dd></div><div><dt><UiText text="Total"/></dt><dd>{money(Number(order.totalAmount), order.currency)}</dd></div></dl></details>{order.status !== "CANCELLED" && <CustomerDeliveryTracking orderId={order.id} orderNumber={order.orderNumber} initiallyOpen={index === 0 && !["DELIVERED", "CANCELLED", "FAILED"].includes(order.status)} />}{order.status === "CANCELLED" && <OrderPhotos orderId={order.id}/>}{order.status === "DELIVERED" && <OrderFeedback orderId={order.id} initial={{ mealScore: order.ratings.find(r => r.mealScore !== null)?.mealScore ?? null, deliveryScore: order.ratings.find(r => r.deliveryScore !== null)?.deliveryScore ?? null }} />}</div>
-            <div className="customer-record-meta">{isCashOrder(order.policySnapshot)?(!["CANCELLED","FAILED"].includes(order.status)&&<div><strong><UiText text={order.paymentStatus==="CAPTURED"?"Payment confirmed":"Pay on delivery (UPI)"}/></strong>{order.paymentStatus==="PENDING"&&checkoutReady&&<RazorpayPayment orderId={order.id}/>}</div>):<>{order.paymentStatus==="PENDING"&&! ["CANCELLED","FAILED"].includes(order.status)&&<strong><UiText text="Balance due"/> {money(order.payments.reduce((sum,p)=>sum+Number(p.amount),0),order.currency)}</strong>}{(upiReceiver() || checkoutReady) && order.paymentStatus === "PENDING" && !["CANCELLED", "FAILED"].includes(order.status) && (checkoutReady ? <RazorpayPayment orderId={order.id} /> : <UpiPayment orderId={order.id} />)}{order.paymentStatus === "PENDING" && !checkoutReady && !upiReceiver() && <p className="payment-pending"><UiText text="Online payment needs setup"/></p>}</>}<b>{money(Number(order.totalAmount), order.currency)}</b><span className={`customer-status customer-status-${order.status.toLowerCase()}`}><UiText text={title(order.status)}/></span></div>
+            <div className="customer-record-meta">{isCashOrder(order.policySnapshot)?(!["CANCELLED","FAILED"].includes(order.status)&&<div><strong><UiText text={order.paymentStatus==="CAPTURED"?"Payment confirmed":"Pay on delivery (UPI)"}/></strong>{order.paymentStatus==="PENDING"&&checkoutReady&&<RazorpayPayment orderId={order.id}/>}</div>):<>{order.paymentStatus==="PENDING"&&! ["CANCELLED","FAILED"].includes(order.status)&&<strong><UiText text="Balance due"/> {money(order.payments.reduce((sum,p)=>sum+Number(p.amount),0),order.currency)}</strong>}{(upiReceiver() || checkoutReady) && order.paymentStatus === "PENDING" && !["CANCELLED", "FAILED"].includes(order.status) && (order.payments.some(p=>p.weeklyPaymentId) ? <Link href="#weekly-payments"><UiText text="Weekly payment · Test"/></Link> : checkoutReady ? <RazorpayPayment orderId={order.id} /> : <UpiPayment orderId={order.id} />)}{order.paymentStatus === "PENDING" && !checkoutReady && !upiReceiver() && <p className="payment-pending"><UiText text="Online payment needs setup"/></p>}</>}<b>{money(Number(order.totalAmount), order.currency)}</b><span className={`customer-status customer-status-${order.status.toLowerCase()}`}><UiText text={title(order.status)}/></span></div>
           </li>)}
 </ul>;
   const activityPanel=<section className="customer-compact-orders">
+    {payablePlans.length>0&&<article className="customer-panel" id="weekly-payments"><h2><UiText text="Weekly payment · Test"/></h2>
+      <p><UiText text="Cash on delivery is collected separately at each delivery when selected at reservation."/></p>
+      {payablePlans.map(plan=><div key={plan.id}><strong>{plan.name} · {money(plan.amount,"INR")}</strong><RazorpayPayment subscriptionId={plan.id}/></div>)}
+    </article>}
     <article className="customer-panel" id="order-history"><div className="customer-panel-heading"><h2><UiText text="Active orders"/></h2><span className="customer-count">{activeOrders.length}</span><OrdersRefresh active={activeOrders.length>0}/></div>
       {!activityAvailable?<p role="status"><UiText text="Orders could not load."/></p>:activeOrders.length?renderOrders(activeOrders):<div className="compact-order-empty"><strong><UiText text="No active orders"/></strong><p><UiText text="Your new orders will appear here. Previous orders are in history below."/></p><Link className="text-link" href={productsOnly?"/customer/marketplace":"/customer/dashboard"}><UiText text={productsOnly?"Browse products":"Explore kitchens"}/> →</Link></div>}
     </article>

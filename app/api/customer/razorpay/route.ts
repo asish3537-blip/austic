@@ -1,4 +1,3 @@
-import {codProvider} from "@/lib/cod";
 import {ensurePilotWallet} from "@/lib/pilot-wallet";
 import {razorpayMode,razorpayOrderReference,readRazorpayOrderReference} from "@/lib/razorpay-order-reference";
 import { NextResponse } from "next/server";
@@ -45,7 +44,7 @@ export async function POST(request: Request) {
       if (!order || ["CANCELLED", "FAILED"].includes(order.status) || order.paymentStatus !== "PENDING" || order.currency.trim() !== "INR") throw new Error("This order has no payable balance.");
       const pending = order.payments.filter(p => p.status === "PENDING");
 
-      if (pending.length !== 1 || pending[0].amount.lte(0) || pending[0].amount.gt(order.totalAmount)) throw new Error("Contact support to reconcile this order.");
+      if (pending.length !== 1 || pending[0].weeklyPaymentId || pending[0].amount.lte(0) || pending[0].amount.gt(order.totalAmount)) throw new Error("Contact support to reconcile this order.");
       const payment = pending[0];
       // Old pending orders may already include a pilot-funded debit.
       if (mode === "live" && (order.orderNumber.startsWith("TEST-LIFE-") || user.email.endsWith("@paustik.invalid") ||

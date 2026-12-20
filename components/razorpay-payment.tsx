@@ -17,26 +17,27 @@ export function loadCheckout() {
   });
   return loading;
 }
-export function RazorpayPayment({ orderId }: { orderId: string }) {
+export function RazorpayPayment(target: { orderId: string } | { subscriptionId: string }) {
+  const weekly = "subscriptionId" in target;
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const router = useRouter();
   async function request(body: unknown) {
-    const r = await fetch("/api/customer/razorpay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const r = await fetch(weekly ? "/api/customer/weekly-payment" : "/api/customer/razorpay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const d = await r.json(); if (!r.ok) throw new Error(d.error || "Payment request failed."); return d;
   }
   async function pay() {
     setBusy(true); setMessage("");
     try {
       await loadCheckout();
-      const d = await request({ action: "checkout", orderId });
+      const d = await request({ action: "checkout", ...target });
       if (!window.Razorpay) throw new Error("Checkout is unavailable.");
       const checkout = new window.Razorpay({
         key: d.key, amount: d.amount, currency: d.currency, order_id: d.providerOrderId,
         name: "Paustik", description: d.description, theme: { color: "#17553e" },
         handler: async (result: Result) => {
           try {
-            const confirmation = await request({ action: "confirm", orderId, paymentId: result.razorpay_payment_id, signature: result.razorpay_signature });
+            const confirmation = await request({ action: "confirm", ...target, paymentId: result.razorpay_payment_id, signature: result.razorpay_signature });
             setMessage(confirmation.paid ? confirmation.refundReviewRequired ? "Payment received after order closure. Contact support for refund review." : "Payment confirmed." : "Payment is awaiting capture. Check your orders again shortly.");
             router.refresh();
           } catch (e) { setMessage(e instanceof Error ? e.message + " Keep your payment reference if money was debited." : "Confirmation pending. Contact support."); }
@@ -50,10 +51,10 @@ export function RazorpayPayment({ orderId }: { orderId: string }) {
   }
   async function reconcile() {
     setBusy(true); setMessage("");
-    try { const d = await request({ action: "reconcile", orderId }); setMessage(d.paid ? "Payment confirmed. Refreshing your order." : "No captured payment found yet. Check your bank before retrying."); router.refresh(); }
+    try { const d = await request({ action: "reconcile", ...target }); setMessage(d.paid ? "Payment confirmed. Refreshing your order." : "No captured payment found yet. Check your bank before retrying."); router.refresh(); }
     catch (e) { setMessage(e instanceof Error ? e.message : "Could not check payment."); }
     finally { setBusy(false); }
   }
-  return <div className="upi-payment"><button type="button" className="button button-small" onClick={pay} disabled={busy}><UiText text={busy ? "Processing…" : "Pay securely"}/></button><button type="button" className="plain-button" disabled={busy} onClick={reconcile}><UiText text="Already paid? Check status"/></button>{message && <p role="status"><UiText text={message}/></p>}</div>;
+  return <div className="upi-payment"><button type="button" className="button button-small" onClick={pay} disabled={busy}><UiText text={busy ? "Processing…" : weekly ? "Pay weekly balance · Test" : "Pay securely"}/></button><button type="button" className="plain-button" disabled={busy} onClick={reconcile}><UiText text="Already paid? Check status"/></button>{message && <p role="status"><UiText text={message}/></p>}</div>;
 }
 

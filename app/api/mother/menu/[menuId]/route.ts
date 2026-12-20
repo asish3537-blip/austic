@@ -5,7 +5,7 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { rejectCrossOrigin, serviceUnavailable } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
-import { MEAL_PRICE_TIERS } from "@/lib/marketplace-rules";
+import { isNonVegetarianMeal, kitchenStartingPrice, MEAL_PRICE_TIERS } from "@/lib/marketplace-rules";
 
 export const runtime = "nodejs";
 
@@ -13,7 +13,7 @@ const updateSchema = z.object({
   name: z.string().trim().min(3).max(90),
   description: z.string().trim().max(800).optional().default(""),
   oneTimeOnly: z.boolean().default(false),
-  tier: z.enum(["BASE", "EGG", "CHEESE", "CHICKEN", "DESI_CHICKEN", "MUTTON", "MUSHROOM"]),
+  tier: z.enum(["BASE", "EGG", "CHEESE", "CHICKEN", "DESI_CHICKEN", "MUTTON", "MUSHROOM", "SEAFOOD"]),
   mealPeriod:z.enum(["BREAKFAST","LUNCH","DINNER"]).default("LUNCH"),
   components: z.array(z.string().trim().min(1).max(70)).max(3).default([]),
   price: z.number().finite().min(1).max(1000000),
@@ -24,8 +24,6 @@ const updateSchema = z.object({
   allergens:z.string().max(300).optional(),
 }).superRefine((meal, context) => {
   if(!slotAllowed(meal.mealPeriod,meal.deliveryTime))context.addIssue({code:"custom",message:"Use breakfast 06:00–10:59, lunch 11:00–16:59 or dinner 17:00–21:00 IST."});
-  const rule = MEAL_PRICE_TIERS[meal.tier];
-  if (!meal.oneTimeOnly && meal.price < rule.startingPrice) context.addIssue({ code: "custom", message: rule.label + " starts at ₹" + rule.startingPrice + "." });
 });
 
 export async function PATCH(request: Request, context: { params: Promise<{ menuId: string }> }) {
@@ -43,6 +41,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ menuI
     if (!mother?.kitchen) return NextResponse.json({ error: "Kitchen profile not found." }, { status: 404 });
     const menu = await prisma.menu.findFirst({ where: { id: menuId, kitchenId: mother.kitchen.id }, include: { meal: true, cycle: true } });
     if (!menu) return NextResponse.json({ error: "Menu item not found." }, { status: 404 });
+    const previousPrice = Number(menu.meal.kitchenNet ?? menu.meal.price);
+    const changedPriceOrType = parsed.data.price !== previousPrice || parsed.data.tier !== menu.meal.tier || parsed.data.mealPeriod !== menu.mealPeriod || menu.meal.oneTimeOnly;
+    const minimum = menu.meal.kitchenNet==null ? MEAL_PRICE_TIERS[parsed.data.tier].startingPrice : kitchenStartingPrice(parsed.data.mealPeriod,parsed.data.tier);
+    if (!parsed.data.oneTimeOnly && changedPriceOrType && parsed.data.price < minimum) return NextResponse.json({error:"This meal starts at ₹" + minimum + "."},{status:400});
     const canPublish = mother.kitchen.verificationStatus === "APPROVED" && mother.kitchen.isAcceptingOrders && menu.cycle.status === "PUBLISHED";
     await prisma.$transaction([
       prisma.meal.update({ where: { id: menu.mealId }, data: {
@@ -50,7 +52,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ menuI
         ...(parsed.data.allergens!==undefined?{allergens:parsed.data.allergens.split(",").map(v=>v.trim()).filter(Boolean)}:{}),
         name: parsed.data.name,
         description: parsed.data.description || null,
-        category: ["EGG","CHICKEN","DESI_CHICKEN","MUTTON"].includes(parsed.data.tier) ? "NON_VEGETARIAN" : "VEGETARIAN",
+        category: isNonVegetarianMeal(parsed.data.tier) ? "NON_VEGETARIAN" : "VEGETARIAN",
         tier: parsed.data.tier,
         oneTimeOnly: parsed.data.oneTimeOnly,
         components: parsed.data.components,

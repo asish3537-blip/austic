@@ -10,6 +10,7 @@ import type { Metadata, Viewport } from "next";
 import {HeaderBrand} from "@/components/header-brand";
 import {SiteNavigation,OpenServiceApp} from "@/components/site-navigation";
 import {GrowthTracker} from "@/components/growth-tracker";
+import {GoToTop} from "@/components/go-to-top";
 import { PwaRuntime } from "@/components/pwa-runtime";
 import {AppDownloadPrompt} from "@/components/app-download-prompt";
 
@@ -92,6 +93,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         {process.env.PAUSTIK_LOCAL_PILOT==="true"&&<aside className="local-pilot-banner">LOCAL TEST ENVIRONMENT · Sample accounts and test wallet only · No real payments or physical deliveries</aside>}
         <PwaRuntime />
         <GrowthTracker />
+        <GoToTop />
         {!store && <AppDownloadPrompt />}
         {user ? (
           <SignedInWebsite name={user.name} role={user.role}>{children}</SignedInWebsite>

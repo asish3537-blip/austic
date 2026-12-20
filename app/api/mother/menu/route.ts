@@ -6,7 +6,7 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { rejectCrossOrigin, serviceUnavailable } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
-import { MEAL_PRICE_TIERS } from "@/lib/marketplace-rules";
+import { isNonVegetarianMeal, kitchenStartingPrice } from "@/lib/marketplace-rules";
 
 export const runtime = "nodejs";
 
@@ -14,7 +14,7 @@ const mealSchema = z.object({
   name: z.string().trim().min(3).max(90),
   description: z.string().trim().max(800).optional().default(""),
   oneTimeOnly: z.boolean().default(false),
-  tier: z.enum(["BASE", "EGG", "CHEESE", "CHICKEN", "DESI_CHICKEN", "MUTTON", "MUSHROOM"]),
+  tier: z.enum(["BASE", "EGG", "CHEESE", "CHICKEN", "DESI_CHICKEN", "MUTTON", "MUSHROOM", "SEAFOOD"]),
   mealPeriod:z.enum(["BREAKFAST","LUNCH","DINNER"]).default("LUNCH"),
   components: z.array(z.string().trim().min(1).max(70)).max(3).default([]),
   price: z.number().finite().min(1).max(1000000),
@@ -25,8 +25,8 @@ const mealSchema = z.object({
   allergens: z.string().max(300).optional().default(""),
 }).superRefine((meal, context) => {
   if(!slotAllowed(meal.mealPeriod,meal.deliveryTime))context.addIssue({code:"custom",message:"Use breakfast 06:00–10:59, lunch 11:00–16:59 or dinner 17:00–21:00 IST."});
-  const rule = MEAL_PRICE_TIERS[meal.tier];
-  if (!meal.oneTimeOnly && meal.price < rule.startingPrice) context.addIssue({ code: "custom", message: rule.label + " starts at ₹" + rule.startingPrice + "." });
+  const minimum = kitchenStartingPrice(meal.mealPeriod,meal.tier);
+  if (!meal.oneTimeOnly && meal.price < minimum) context.addIssue({ code: "custom", message: "This meal starts at ₹" + minimum + "." });
 });
 
 function mondayFor(date: Date) {
@@ -124,7 +124,7 @@ export async function POST(request: Request) {
         kitchenId: mother.kitchen.id,
         name: parsed.data.name,
         description: parsed.data.description || null,
-        category: ["EGG","CHICKEN","DESI_CHICKEN","MUTTON"].includes(parsed.data.tier) ? "NON_VEGETARIAN" : "VEGETARIAN",
+        category: isNonVegetarianMeal(parsed.data.tier) ? "NON_VEGETARIAN" : "VEGETARIAN",
         tier: parsed.data.tier,
         oneTimeOnly: parsed.data.oneTimeOnly,
         components: parsed.data.components,

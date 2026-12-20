@@ -12,11 +12,11 @@ test("returning riders see open jobs, ready beats upcoming, cleared jobs stop",(
  assert.equal(nextOffer([ready],ready,undefined,seen,false,true),null);
  assert.equal(nextOffer([],ready,undefined,seen,true,true),null);
 });
-test("accepted jobs remind at the agreed time minus 30 minutes, excluding completed jobs",()=>{
+test("accepted jobs remind at the agreed time minus 50 minutes, excluding completed jobs",()=>{
  const accepted={...ready,deliveryStatus:"ACCEPTED"};
  const time=Date.parse(accepted.scheduledFor);
- assert.deepEqual(dueSoon([accepted],time-1800001),[]);
- assert.deepEqual(dueSoon([accepted,ready,{...accepted,deliveryStatus:"DELIVERED"}],time-1800000),[accepted]);
+ assert.deepEqual(dueSoon([accepted],time-3000001),[]);
+ assert.deepEqual(dueSoon([accepted,ready,{...accepted,deliveryStatus:"DELIVERED"}],time-3000000),[accepted]);
 });
 test("active kitchen calls prefer the delivery contact without changing sign-in",()=>{
  const user={id:"k",status:"ACTIVE",name:"Kitchen",phone:"+919876543201",deliveryPhone:"+919876543202",addresses:[]};
@@ -25,11 +25,11 @@ test("active kitchen calls prefer the delivery contact without changing sign-in"
  assert.deepEqual(orderContacts({...order,status:"DELIVERED"},{id:"c",role:"CUSTOMER"}),[]);
 });
 
-test("a planned 12:30 IST slot reminds at noon, with the 2 pm slot following at 1:30",()=>{
+test("a planned 12:30 IST slot reminds at 11:40, with the 2 pm slot following at 1:10",()=>{
  const first={...upcoming,deliveryStatus:"PLANNED"};
  const second={...first,orderId:"b",scheduledFor:"2026-12-18T08:30:00Z"};
  const inbox=[second,first];
- assert.deepEqual(dueSoon(inbox,Date.parse("2026-12-18T11:59:59+05:30")),[]);
- assert.deepEqual(dueSoon(inbox,Date.parse("2026-12-18T12:00:00+05:30")),[first]);
- assert.deepEqual(dueSoon([second],Date.parse("2026-12-18T13:30:00+05:30")),[second]);
+ assert.deepEqual(dueSoon(inbox,Date.parse("2026-12-18T11:39:59+05:30")),[]);
+ assert.deepEqual(dueSoon(inbox,Date.parse("2026-12-18T11:40:00+05:30")),[first]);
+ assert.deepEqual(dueSoon([second],Date.parse("2026-12-18T13:10:00+05:30")),[second]);
 });

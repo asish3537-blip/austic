@@ -6,7 +6,8 @@ import { deliveryHandoverCode, matchesHandoverCode } from "../lib/delivery-hando
 const stop = (id: string, quantity = 1, latitude = 20.3, minutes = 0) => ({ id, quantity, scheduledFor: new Date(Date.UTC(2026, 10, 13, 7, minutes)), pickup: { latitude: 20.3, longitude: 85.8 }, dropoff: { latitude, longitude: 85.8 } });
 test("batches enforce order count and total carrying capacity", () => {
   assert.equal(batchProblem([stop("a"), stop("b"), stop("c")], 3), null);
-  assert.match(batchProblem([stop("a"), stop("b"), stop("c"), stop("d")], 10)!, /three/);
+  assert.equal(batchProblem(Array.from({length:10}, (_, i) => stop(String(i))), 10), null);
+  assert.match(batchProblem(Array.from({length:11}, (_, i) => stop(String(i))), 12)!, /ten/);
   assert.match(batchProblem([stop("a", 3), stop("b", 4)], 6)!, /capacity/);
 });
 test("distant drop-offs and incompatible delivery windows cannot be batched", () => {

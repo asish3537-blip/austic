@@ -1,4 +1,5 @@
 export const MEAL_PERIODS = ["BREAKFAST", "LUNCH", "DINNER"] as const;
+export const MEAL_DELIVERY_REMINDER_MINUTES = 50;
 export type MealPeriod = typeof MEAL_PERIODS[number];
 export function indiaDate(now = new Date()) { return new Intl.DateTimeFormat("en-CA", { timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit" }).format(now); }
 export function indiaMinutes(now = new Date()) { const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(now).split(":").map(Number);return p[0]*60+p[1]; }

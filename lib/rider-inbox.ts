@@ -1,3 +1,5 @@
+import { MEAL_DELIVERY_REMINDER_MINUTES } from "./service-windows";
+
 type Job={orderId:string;deliveryStatus:string;orderStatus:string;isUpcoming?:boolean;scheduledFor:string};
 export function nextOffer<T extends Job>(offers:T[],current:T|null,requested:T|undefined,seen:Set<string>,online:boolean,open:boolean){
  if(!online)return null;
@@ -11,6 +13,6 @@ export function nextOffer<T extends Job>(offers:T[],current:T|null,requested:T|u
 
 export function dueSoon<T extends Job>(jobs:T[],now:number){
  return jobs.filter(j=>["PLANNED","ACCEPTED","GOING_TO_PICKUP","PICKED_UP","OUT_FOR_DELIVERY"].includes(j.deliveryStatus)
-    && Date.parse(j.scheduledFor)<=now+30*60000)
+    && Date.parse(j.scheduledFor)>now && Date.parse(j.scheduledFor)<=now+MEAL_DELIVERY_REMINDER_MINUTES*60000)
   .sort((a,b)=>Date.parse(a.scheduledFor)-Date.parse(b.scheduledFor));
 }

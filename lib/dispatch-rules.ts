@@ -16,7 +16,7 @@ export const DEFAULT_DISPATCH: DispatchSettings = {
   batchRadiusMeters: 2000, batchWindowMinutes: 30,
 };
 export const ACTIVE_DELIVERY_STATES = ["ACCEPTED", "GOING_TO_PICKUP", "PICKED_UP", "OUT_FOR_DELIVERY"] as const;
-export const MAX_BATCH_ORDERS = 3;
+export const MAX_BATCH_ORDERS = 10;
 export type DeliveryStop = {
   id: string;
   quantity: number;
@@ -31,7 +31,7 @@ export function deliveryQuote(distanceKm: number, policy = DEFAULT_DISPATCH) {
 }
 
 export function batchProblem(stops: DeliveryStop[], mealCapacity: number, policy = DEFAULT_DISPATCH) {
-  if (stops.length > MAX_BATCH_ORDERS) return "A local batch can contain at most three orders.";
+  if (stops.length > MAX_BATCH_ORDERS) return "A local batch can contain at most ten orders.";
   if (stops.reduce((sum, stop) => sum + stop.quantity, 0) > mealCapacity) return "This batch exceeds your carrying capacity. Request a bulk arrangement.";
   for (let index = 0; index < stops.length; index++) {
     for (const other of stops.slice(index + 1)) {
@@ -43,7 +43,7 @@ export function batchProblem(stops: DeliveryStop[], mealCapacity: number, policy
   return null;
 }
 
-// A short sequence is sufficient for the three-order limit. Every pickup precedes every drop-off.
+// Every pickup precedes every drop-off.
 export function batchRoute(stops: DeliveryStop[]) {
   const remaining = [...stops].sort((a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime() || a.id.localeCompare(b.id));
   const pickups = remaining.map(stop => ({ id: stop.id, kind: "PICKUP" as const }));

@@ -1,3 +1,5 @@
+import { menuPrice } from "./menu-price";
+
 export const MEAL_PRICE_TIERS = {
   BASE: { label: "Base meal", startingPrice: 69 },
   EGG: { label: "Egg meal", startingPrice: 79 },
@@ -6,6 +8,7 @@ export const MEAL_PRICE_TIERS = {
   DESI_CHICKEN: { label: "Desi chicken meal", startingPrice: 120 },
   MUTTON: { label: "Mutton meal", startingPrice: 150 },
   MUSHROOM: { label: "Mushroom meal", startingPrice: 69 },
+  SEAFOOD: { label: "Fish or prawn meal", startingPrice: 89 },
 } as const;
 
 export const DELIVERY_FEE_INR = 30;
@@ -17,10 +20,23 @@ const INDIA_OFFSET = "+05:30";
 
 export type MealTierName = keyof typeof MEAL_PRICE_TIERS;
 
-export function mealPriceAllowed(tier: string, price: number) {
-  if (!(tier in MEAL_PRICE_TIERS)) return false;
+export function isNonVegetarianMeal(tier: string) {
+  return ["EGG","CHICKEN","DESI_CHICKEN","MUTTON","SEAFOOD"].includes(tier);
+}
+
+export function kitchenStartingPrice(period:string, tier:string) {
+  if(isNonVegetarianMeal(tier))return 89;
+  return period==="BREAKFAST"?50:49;
+}
+
+export function suggestedKitchenPrice(period:string,tier:string) {
+  return isNonVegetarianMeal(tier)||period==="BREAKFAST"?kitchenStartingPrice(period,tier):69;
+}
+
+export function mealPriceAllowed(tier: string, price: number, period="LUNCH", kitchenNet?: number|null) {
+  if (!Object.hasOwn(MEAL_PRICE_TIERS,tier)||!Number.isFinite(price)) return false;
   const rule = MEAL_PRICE_TIERS[tier as MealTierName];
-  return Number.isFinite(price) && price >= rule.startingPrice;
+  return price>=rule.startingPrice || (kitchenNet!=null && kitchenNet>=kitchenStartingPrice(period,tier) && price>=menuPrice(kitchenNet));
 }
 
 export function mealDeliveryInstant(serviceDate: Date, deliveryTime: string) {
