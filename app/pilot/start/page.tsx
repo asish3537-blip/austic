@@ -3,12 +3,13 @@ import {PwaInstallButton} from "@/components/pwa-runtime";
 import Link from "next/link";
 import {UiText} from "@/components/ui-language";
 import {publicPilotEnabled} from "@/lib/pilot-catalog";
+import {getCurrentUser} from "@/lib/auth";
 import {notFound} from "next/navigation";
 
 export const metadata={title:"Start your Paustik pilot",robots:{index:false,follow:true}};
 export const dynamic="force-dynamic";
-export default function PilotStart(){
- if(!publicPilotEnabled())notFound();
+export default async function PilotStart(){
+ if(!publicPilotEnabled()&&(await getCurrentUser())?.status!=="ACTIVE")notFound();
  return <main className="dashboard-shell"><Link className="button" href="/customer/dashboard"><UiText text="Order from live kitchens"/> →</Link>
   <header className="pilot-hub-heading"><span className="eyebrow"><UiText text="Pilot testing"/></span><h1><UiText text="Start your Paustik pilot"/></h1><p className="pilot-warning"><UiText text="Test payments only. No real money or food delivery."/></p></header>
   <GuestOnly><section className="pilot-panel"><h2><UiText text="Use your own account"/></h2><p><UiText text="Create your personal Paustik account or sign in. Your Test orders stay in your private practice workspace."/></p><div className="pilot-actions"><Link className="button" href="/sign-up"><UiText text="Create your account"/></Link><Link className="button button-secondary" href="/sign-in"><UiText text="Sign in"/></Link></div><p><UiText text="After signing in, return here and open practice kitchens."/></p><Link className="button" href="/pilot"><UiText text="Explore practice kitchens"/></Link></section></GuestOnly>

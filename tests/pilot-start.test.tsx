@@ -5,8 +5,8 @@ import PilotStart from "../app/pilot/start/page";
 import {translated} from "../lib/ui-translations";
 import {pilotStartCopy} from "../lib/pilot-start-copy";
 
-test("personal-account pilot setup links sign-in, private practice and direct app installation",()=>{
- const html=renderToStaticMarkup(<PilotStart/>);
+test("personal-account pilot setup links sign-in, private practice and direct app installation",async()=>{
+ const html=renderToStaticMarkup(await PilotStart());
  for(const href of ["/sign-up","/sign-in","/pilot"])assert(html.includes('href="'+href+'"'),href);
  assert(html.includes("Install Paustik app"));
  assert(!html.includes(".apk"));

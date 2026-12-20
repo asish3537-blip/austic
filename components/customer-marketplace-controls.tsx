@@ -1,4 +1,5 @@
 "use client";
+import {CancellationForm} from "./cancellation-form";
 import {useOrderGreeting} from "@/components/order-greeting";
 
 import { CheckoutReview, useCheckoutQuote } from "@/components/checkout-review";
@@ -123,23 +124,24 @@ export function CancelOrderButton({ orderId, scheduledFor, orderStatus }: { orde
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [confirming,setConfirming]=useState(false);
   const eligible = ["ORDER_PLACED", "CONFIRMED"].includes(orderStatus);
   if (!eligible) return null;
   const cutoffAt = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(new Date(scheduledFor).getTime() - 4 * 60 * 60 * 1000));
   async function cancelDay() {
-    if (!window.confirm("Cancel this meal day? Eligible paid value will return to your Paustik wallet after a ₹5 processing fee.")) return;
     setBusy(true); setMessage("");
     try {
       const response = await fetch("/api/customer/orders/" + encodeURIComponent(orderId) + "/cancel", { method: "POST" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not cancel this meal day.");
       setMessage(data.message);
+      setConfirming(false);
       window.dispatchEvent(new Event("paustik-wallet-updated"));
       router.refresh();
     } catch (cause) { setMessage(cause instanceof Error ? cause.message : "Could not cancel this meal day."); }
     finally { setBusy(false); }
   }
-  return <div className="customer-cancel-action"><small><UiText text={"Cancel by"}/>{" "}{cutoffAt}</small><button type="button" onClick={cancelDay} disabled={busy||Date.now()>new Date(scheduledFor).getTime()-4*3600000}><UiText text={busy ? "Cancelling…" : "Cancel this day"}/></button>{message && <small role="status"><UiText text={message}/></small>}</div>;
+  return <div className="customer-cancel-action"><small><UiText text={"Cancel by"}/>{" "}{cutoffAt}</small><button type="button" onClick={()=>setConfirming(true)} disabled={busy||Date.now()>new Date(scheduledFor).getTime()-4*3600000}><UiText text={busy ? "Cancelling…" : "Cancel this day"}/></button>{confirming&&<CancellationForm busy={busy} description="Cancel this meal day? Eligible paid value will return to your Paustik wallet after a ₹5 processing fee." onClose={()=>setConfirming(false)} onConfirm={()=>void cancelDay()}/>}{message && <small role="status"><UiText text={message}/></small>}</div>;
 }
 
 export { OrderTracking as CustomerDeliveryTracking } from "@/components/order-tracking";

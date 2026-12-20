@@ -770,3 +770,17 @@ h1, h2, h3, .brand, .display-font { font-family: 'Manrope', 'DM Sans', sans-seri
 .subscription-date-menu summary { cursor:pointer; min-height:44px; align-content:center; font-weight:600; overflow-wrap:anywhere; }
 .subscription-date-menu .kitchen-plan-day { margin:8px 0 0; }
 .delivery-release-form{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:14px;line-height:1.6}.delivery-release-form summary{cursor:pointer;min-height:44px;display:list-item;align-content:center;font-weight:650}.delivery-release-form form{display:grid;gap:8px;max-width:520px}.delivery-release-form select,.delivery-release-form textarea{width:100%;box-sizing:border-box;min-height:44px;font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:9px 11px}.delivery-release-form .button{justify-self:start;margin-top:4px}.delivery-release-form [role=alert]{color:var(--red);margin:4px 0}.delivery-release-form label{font-weight:600}
+
+.order-cancellation-form{display:grid;gap:12px;width:100%;max-width:560px;box-sizing:border-box;padding:16px;margin:12px 0;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:inherit;font-size:14px;line-height:1.5}
+.order-cancellation-form h3,.order-cancellation-form p{margin:0}
+.order-cancellation-form h3{font-size:17px}
+.order-cancellation-form label{display:grid;gap:5px;font-weight:600}
+.order-cancellation-form select,.order-cancellation-form textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:inherit;font:inherit;padding:10px 12px;min-height:44px}
+.order-cancellation-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.order-cancellation-form .order-cancellation-actions button{margin:0;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:inherit;font:inherit;font-weight:650;padding:9px 12px;cursor:pointer}
+.order-cancellation-form .order-cancellation-actions button[type=submit]{background:#ad2d30;color:white;border-color:#ad2d30}
+.order-cancellation-actions button:disabled{opacity:.6;cursor:wait}
+.customer-cancel-action .order-cancellation-form{flex-basis:100%}
+.delivery-release-form form{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.delivery-release-form select,.delivery-release-form textarea{background:var(--paper)}
+@media(max-width:340px){.order-cancellation-actions{grid-template-columns:1fr}}

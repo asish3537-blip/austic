@@ -83,6 +83,7 @@ export async function POST(request:Request){
     const cancelPending=data.role==="customer"&&data.status==="CANCELLED"&&order.status==="PAYMENT_PENDING";
     if(data.status==="CANCELLED"&&!week&&data.role==="customer"){const dates=(order.snapshot as {dates?:string[]}).dates;if(dates?.[0]&&Date.now()>Date.parse(dates[0]+"T12:30:00+05:30")-4*3600000)throw Error("Cancellation closes four hours before delivery.");}
     if(data.status==="CANCELLED"&&data.role==="mother"&&(!data.reason||data.reason.length<3))throw Error("Choose a kitchen cancellation reason.");
+    if(!week&&data.status==="DELIVERED"&&order.status==="OUT_FOR_DELIVERY"&&order.paymentStatus!=="CAPTURED")throw Error("Test payment is still pending. Verify payment before the final handover.");
     if(!cancelPending&&!(!week&&data.role==="mother"&&data.status==="CANCELLED"&&["ORDER_PLACED","CONFIRMED","PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED"].includes(order.status))&&!pilotTransition(data.role,order.status,data.status,week ? order.paymentStatus==="SIMULATED" : order.paymentStatus==="CAPTURED"||(deferred&&order.paymentStatus==="PENDING"&&data.status!=="DELIVERED")))throw Error("Complete the previous practice step first.");
     if(data.status==="DELIVERY_ASSIGNED"&&await tx.pilotOrder.count({where:{workspaceId:w.id,status:{in:["DELIVERY_ASSIGNED","PICKED_UP","OUT_FOR_DELIVERY"]}}})>=3)throw Error("Practice courier capacity is three active orders.");
     if(["PICKED_UP","DELIVERED"].includes(data.status)){
