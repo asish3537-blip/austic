@@ -97,6 +97,7 @@ export function WorkspaceControls({ role }: { role: AppRole }) {
           </Link>)}
           {role!=="ADMIN"&&<Link href={role==="DELIVERY_AGENT"?"/delivery/dashboard#school-deliveries":"/asap"} onClick={()=>menu.current?.close()}><AppIcon name={role==="DELIVERY_AGENT"?"school":"jobs"}/>{role==="DELIVERY_AGENT"?"ScooFoo · School pickups":"ASAP Delivery"}</Link>}
           {role!=="DELIVERY_AGENT"&&<Link href="/help" onClick={()=>menu.current?.close()}><AppIcon name="help"/><UiText text="Help & support"/></Link>}
+          {role==="CUSTOMER" && <Link href="/app-demo" onClick={()=>menu.current?.close()}><AppIcon name="meal"/><UiText text="Practice"/></Link>}
           <Link href="/" aria-current={pathname==="/"?"page":undefined} onClick={()=>menu.current?.close()}><AppIcon name="globe"/><UiText text="Website"/></Link>
         </nav>
 

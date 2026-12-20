@@ -1649,6 +1649,7 @@ Object.assign(uiTranslations,{
     "और जानें",
     "ଅଧିକ ଜାଣନ୍ତୁ"
   ],
+  "Practice": ["अभ्यास", "ଅଭ୍ୟାସ"],
   "Help & support": [
     "मदद और सहायता",
     "ସହାୟତା"

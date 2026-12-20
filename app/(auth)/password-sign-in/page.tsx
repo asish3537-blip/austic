@@ -10,5 +10,5 @@ export default async function PasswordSignInPage({ searchParams }: { searchParam
   const asap = params.asap === "1";
   const user = await getCurrentUser();
   if (user) redirect(afterSignIn(roleHome(user), kitchen, false, asap));
-  return <AuthPanel eyebrow="Secure account access" title="Welcome back to Paustik." description="Sign in to your neighbourhood food account with the email and password you set." foodVideo><PasswordSignInForm kitchen={kitchen} asap={asap} /></AuthPanel>;
+  return <AuthPanel eyebrow="Secure account access" title="Welcome back to Paustik." description="Sign in to your neighbourhood food account with the email and password you set." foodVideo showBrowse={false}><PasswordSignInForm kitchen={kitchen} asap={asap} /></AuthPanel>;
 }

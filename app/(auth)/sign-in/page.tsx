@@ -27,7 +27,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const channels = phoneOtpChannels(whatsappTest);
   const hasQuickSignIn = (!rider && channels.length > 0) || googleEnabled || emailEnabled;
   return (
-    <AuthPanel eyebrow="Secure account access" title={rider?"ASAP Delivery":asap?"Send a tiffin":"Sign in to Paustik"} description="" foodVideo>
+    <AuthPanel eyebrow="Secure account access" title={rider?"ASAP Delivery":asap?"Send a tiffin":"Sign in to Paustik"} description="" foodVideo showBrowse={false}>
       {rider?<><AsapWordmark/><p>Use the email on your rider account. <Link className="text-link" href="/join/delivery">Register as an ASAP rider →</Link></p></>:<p className="form-note"><Link className="text-link" href="/sign-in?rider=1">ASAP Delivery partner sign in →</Link></p>}
       {asap && <p className="form-note"><UiText text="Sign in to continue to your ASAP tiffin booking."/></p>}
       {!rider && channels.length > 0 && <SignInForm kitchen={kitchen} asap={asap} channels={channels} />}

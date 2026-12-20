@@ -3,7 +3,7 @@ import Link from "next/link";
 import {UiText} from "@/components/ui-language";
 import { HeroFoodVideo } from "@/components/hero-food-video";
 
-export function AuthPanel({ children, title, foodVideo = false }: { eyebrow: string; title: string; description: string; children: React.ReactNode; foodVideo?: boolean }) {
+export function AuthPanel({ children, title, foodVideo = false, showBrowse = true }: { eyebrow: string; title: string; description: string; children: React.ReactNode; foodVideo?: boolean; showBrowse?: boolean }) {
   return (
     <main className={foodVideo ? "simple-auth paustik-auth-scene" : "simple-auth"}>
       {foodVideo && <HeroFoodVideo />}
@@ -11,7 +11,7 @@ export function AuthPanel({ children, title, foodVideo = false }: { eyebrow: str
       <section className="auth-panel account-phone">
         {foodVideo && <div className="account-phone-indicator" aria-hidden="true" />}
         {!foodVideo && <div className="account-phone-cover" aria-hidden="true" />}
-        <div className="auth-back-row"><Link href="/browse" className="browse-sign-in-back"><span aria-hidden="true">←</span><UiText text="Browse kitchens first"/></Link></div>
+        {showBrowse && <div className="auth-back-row"><Link href="/browse" className="browse-sign-in-back"><span aria-hidden="true">←</span><UiText text="Browse kitchens first"/></Link></div>}
         {children}
         <SupportLinks showWhatsApp={false} />
       </section>

@@ -27,7 +27,7 @@ export function PayPractice({partner=false}:{partner?:boolean}){
  const coins=t("Reward points","रिवॉर्ड अंक","ପୁରସ୍କାର ପଏଣ୍ଟ");
  const withdraw=t("Withdrawal","निकासी","ଉଠାଣ");
  const practice=t("Practice only · No money moves. Examples reset when you leave.","केवल अभ्यास · कोई लेनदेन नहीं। पेज छोड़ने पर रीसेट होगा।","କେବଳ ଅଭ୍ୟାସ · କୌଣସି ଟଙ୍କା କାରବାର ହୁଏ ନାହିଁ। ପୃଷ୍ଠା ଛାଡ଼ିଲେ ରିସେଟ୍ ହେବ।");
- return <details className="pp-demo"><summary>Paustik Pay · {t("Try a simulation","अभ्यास करें","ଅଭ୍ୟାସ କରନ୍ତୁ")}</summary>
+ return <details className="pp-demo"><summary>Paustik Pay · {t("Practice checkout","चेकआउट का अभ्यास","ଚେକଆଉଟ୍ ଅଭ୍ୟାସ")}</summary>
  <div className="pp-body"><small>{practice}</small>
  {partner&&<div className="pp-tabs"><button type="button" aria-pressed={mode==="withdraw"} onClick={()=>reset("withdraw")}>{withdraw}</button><button type="button" aria-pressed={mode==="shop"} onClick={()=>reset("shop")}>{t("Checkout & COD","चेकआउट और नकद","ଚେକଆଉଟ୍ ଓ ନଗଦ")}</button></div>}
  {mode==="withdraw"?<>
