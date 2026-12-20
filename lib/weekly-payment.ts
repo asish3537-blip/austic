@@ -58,9 +58,9 @@ export async function createWeeklyCheckout(subscriptionId:string,customerId:stri
   },{timeout:20000});
 }
 
-export async function recordWeeklyReceipt(providerOrderId:string,paymentId:string) {
+export async function recordWeeklyReceipt(providerOrderId:string,paymentId:string,database=prisma) {
   if(!weeklyCheckoutAvailable())return null;
-  const matched=await prisma.weeklyPayment.findUnique({
+  const matched=await database.weeklyPayment.findUnique({
     where:{providerOrderRef:razorpayOrderReference("test",providerOrderId)},
     include:{subscription:{select:{customerId:true}}},
   });
@@ -68,7 +68,7 @@ export async function recordWeeklyReceipt(providerOrderId:string,paymentId:strin
   const remote=await razorpayRequest("payments/"+encodeURIComponent(paymentId));
   if(remote.id!==paymentId||remote.order_id!==providerOrderId||remote.currency!=="INR"||remote.amount!==matched.amountPaise)throw new Error("The captured amount does not match the plan.");
   if(remote.status!=="captured"||remote.captured!==true)return {paid:false};
-  return prisma.$transaction(async tx=>{
+  return database.$transaction(async tx=>{
     await lockWallet(tx,matched.subscription.customerId);
     const group=await tx.weeklyPayment.findUniqueOrThrow({where:{id:matched.id},include:{payments:{include:{order:true}}}});
     if(group.capturedAt){
