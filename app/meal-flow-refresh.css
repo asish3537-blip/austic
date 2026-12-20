@@ -72,7 +72,7 @@ html body .mother-menu-editor :is(.saved-meal-scheduler,.mother-simple-menu-form
   min-width: 0;
 }
 @media (max-width:420px) {
-  html body .role-app-shell .mother-menu-editor :is(.mother-simple-menu-form,.saved-meal-scheduler) .workspace-form-row {
+  html body .role-app-shell .mother-dashboard .mother-menu-editor :is(.mother-simple-menu-form,.saved-meal-scheduler) .workspace-form-row {
     grid-template-columns: minmax(0, 1fr);
   }
 }
