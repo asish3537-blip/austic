@@ -54,7 +54,7 @@ html body .mother-menu-editor .saved-meal-scheduler > label {
   gap: 5px;
   margin-block: 8px 12px;
 }
-html body .mother-menu-editor .saved-meal-scheduler select {
+html body .mother-menu-editor :is(.saved-meal-scheduler,.mother-simple-menu-form) select {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -62,7 +62,19 @@ html body .mother-menu-editor .saved-meal-scheduler select {
   min-height: 44px;
   padding: 8px 32px 8px 12px;
   font-size: 1rem;
+  border: 1px solid #41675d99;
+  border-radius: 12px;
+  background-color: transparent;
+  color: inherit;
   text-overflow: ellipsis;
+}
+html body .mother-menu-editor :is(.saved-meal-scheduler,.mother-simple-menu-form) label {
+  min-width: 0;
+}
+@media (max-width:420px) {
+  html body .role-app-shell .mother-menu-editor :is(.mother-simple-menu-form,.saved-meal-scheduler) .workspace-form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 html body .mother-menu-editor .mother-menu-steps {
   gap: 5px 9px;
