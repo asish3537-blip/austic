@@ -70,7 +70,7 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
      </div>
      <details className="discovery-more-filters"><summary>{t("Filters")}{activeFilters&&<span aria-hidden="true"> ·</span>}</summary><div>
       <label>{t("Order type")}<select value={mode} onChange={e=>setMode(e.target.value)}><option value="all">{t("All meals")}</option><option value="subscription">{t("Meal subscriptions")}</option><option value="once">{t("One-time meals")}</option></select></label>
-      <label>{t("Meal period")}<select value={period} onChange={e=>setPeriod(e.target.value)}><option value="ALL">{t("All periods")}</option><option value="BREAKFAST">{t("Breakfast")}</option><option value="LUNCH">{t("Lunch")}</option><option value="DINNER">{t("Light dinner")}</option></select></label>
+      <label>{t("Meal period")}<select value={period} onChange={e=>setPeriod(e.target.value)}><option value="ALL">{t("All periods")}</option><option value="BREAKFAST">{t("Good morning · Breakfast")}</option><option value="LUNCH">{t("Good afternoon · Lunch")}</option><option value="DINNER">{t("Good evening · Dinner")}</option></select></label>
       <label>{t("Cuisine")}<select value={cuisine} onChange={e=>setCuisine(e.target.value)}><option value="">{t("All cuisines")}</option>{[...new Set(kitchens.map(k=>k.cuisine))].sort().map(c=><option key={c}>{c}</option>)}</select></label>
       <label>{t("Servings needed")}<select value={servings} onChange={e=>setServings(Number(e.target.value))}>
         <option value={0}>{t("Any number of servings")}</option>

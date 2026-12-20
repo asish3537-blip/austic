@@ -3678,6 +3678,9 @@ Object.assign(uiTranslations, {
 
 Object.assign(uiTranslations, {
   "Order a single meal": ["एक बार का भोजन मँगाएँ", "ଗୋଟିଏ ଭୋଜନ ମଗାନ୍ତୁ"],
+  "Good morning · Breakfast": ["सुप्रभात · नाश्ता", "ସୁପ୍ରଭାତ · ଜଳଖିଆ"],
+  "Good afternoon · Lunch": ["शुभ दोपहर · दोपहर का भोजन", "ଶୁଭ ଅପରାହ୍ନ · ମଧ୍ୟାହ୍ନ ଭୋଜନ"],
+  "Good evening · Dinner": ["शुभ संध्या · रात का भोजन", "ଶୁଭ ସନ୍ଧ୍ୟା · ରାତ୍ରି ଭୋଜନ"],
   "No single meals available for this address right now.": ["इस पते पर अभी एक बार का भोजन उपलब्ध नहीं है।", "ଏହି ଠିକଣାରେ ବର୍ତ୍ତମାନ ଗୋଟିଏ ଥର ପାଇଁ ଭୋଜନ ଉପଲବ୍ଧ ନାହିଁ।"],
   "Subscribe to weekly menus": ["साप्ताहिक मेन्यू की सदस्यता लें", "ସାପ୍ତାହିକ ମେନୁର ସଦସ୍ୟତା ନିଅନ୍ତୁ"],
 });
