@@ -32,10 +32,11 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
  return <main className="dashboard-shell customer-dashboard customer-discovery-home customer-ordering-home"><OfferHero kitchen={featured?{id:featured.id,name:featured.name,fresh:!!recentKitchen}:null} offer={offer.status==="fulfilled"?offer.value:null} extra={extra.status==="fulfilled"?extra.value:null}/>{params.preview==="menus"&&<KitchenSamples/>}<header className="storefront-entry">
     <div className="neighbourhood-heading"><h1><UiText text="Your neighbourhood"/></h1><Link href="/account/settings#delivery-address"><UiText text={discovery.deliveryArea || "Set delivery address"}/></Link></div>
     <Link className="asap-strip" href="/asap"><AsapWordmark/><span><strong>ASAP Delivery</strong><small><UiText text="Send a tiffin to a home or school"/></small></span><b>→</b></Link>
-    <nav aria-label="Choose how to order">
-      <Link href="/customer/dashboard?mode=once#customer-discover" aria-current={mode === "once" ? "page" : undefined}><AppIcon name="meal"/><UiText text="One-time meals"/></Link>
-      <Link href="/customer/dashboard?mode=subscription#customer-discover" aria-current={mode === "subscription" ? "page" : undefined}><AppIcon name="menu"/><UiText text="Meal subscriptions"/></Link>
-      <Link href="/customer/marketplace"><AppIcon name="shop"/><UiText text="Homemade products"/></Link>
+    <nav className="service-shortcuts" aria-label="Choose how to order">
+      <Link href="/customer/dashboard?mode=once#customer-discover" aria-current={mode === "once" ? "page" : undefined}><AppIcon name="meal"/><UiText text="Order a single meal"/></Link>
+      <Link href="/customer/dashboard?mode=subscription#customer-discover" aria-current={mode === "subscription" ? "page" : undefined}><AppIcon name="menu"/><UiText text="Subscribe to weekly menus"/></Link>
+      <Link href="/customer/marketplace"><AppIcon name="shop"/><UiText text="Homemade foods"/></Link>
+      <Link href="/help#customer-workspace"><AppIcon name="help"/><UiText text="Help & support"/></Link>
     </nav>
   </header>
   {(orders.length>0||recent.status==="rejected")&&<>

@@ -62,6 +62,9 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
        <button type="button" aria-pressed={diet==="vegetarian"} onClick={()=>setDiet("vegetarian")}>{t("Vegetarian")}</button>
        <button type="button" aria-pressed={diet==="non-vegetarian"} onClick={()=>setDiet("non-vegetarian")}>{t("Non-vegetarian")}</button>
      </div>
+     {mode!=="all" && <div className="meal-period-shortcuts" role="group" aria-label={t("Meal period")}>
+       {[["ALL","All periods"],["BREAKFAST","Breakfast"],["LUNCH","Lunch"],["DINNER","Light dinner"]].map(([value,label])=><button key={value} type="button" aria-pressed={period===value} onClick={()=>setPeriod(value)}>{t(label)}</button>)}
+     </div>}
      <details className="discovery-more-filters"><summary>{t("Filters")}{activeFilters&&<span aria-hidden="true"> ·</span>}</summary><div>
       <label>{t("Order type")}<select value={mode} onChange={e=>setMode(e.target.value)}><option value="all">{t("All meals")}</option><option value="subscription">{t("Meal subscriptions")}</option><option value="once">{t("One-time meals")}</option></select></label>
       <label>{t("Meal period")}<select value={period} onChange={e=>setPeriod(e.target.value)}><option value="ALL">{t("All periods")}</option><option value="BREAKFAST">{t("Breakfast")}</option><option value="LUNCH">{t("Lunch")}</option><option value="DINNER">{t("Light dinner")}</option></select></label>

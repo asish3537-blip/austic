@@ -7,7 +7,8 @@ import Link from "next/link";
 import { KitchenPickupCode } from "@/components/kitchen-pickup-code";
 import {PartnerIncomePanel} from "@/components/partner-income-panel";
 import {MEAL_PRICE_TIERS,type MealTierName} from "@/lib/marketplace-rules";
-import {indiaDate} from "@/lib/service-windows";
+import {indiaDate,slotAllowed} from "@/lib/service-windows";
+import {AppIcon} from "@/components/app-icon";
 import {SavedMealScheduler} from "@/components/saved-meal-scheduler";
 import {MotherLicenceReminder} from "@/components/mother-dashboard-welcome";
 import {OrderPhotos} from "@/components/order-photos";
@@ -74,13 +75,13 @@ export function MotherWorkspace() {
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
     const deliveryTime=String(form.get("deliveryTime")||"12:30");
-    const hour=Number(deliveryTime.split(":")[0]);
+    const mealPeriod=String(form.get("mealPeriod")||"LUNCH");
     const payload = {
       name: String(form.get("name") || ""),
       description: String(form.get("description") || ""),
       oneTimeOnly: form.get("oneTimeOnly") === "on",
       tier: String(form.get("tier") || "BASE"),
-      mealPeriod:hour<11?"BREAKFAST":hour<17?"LUNCH":"DINNER",
+      mealPeriod,
       components: [],
       price: Number(form.get("price")),
       servings: Number(form.get("servings")),
@@ -219,7 +220,12 @@ export function MotherWorkspace() {
       </button>)}</div>:<p><UiText text="No meals scheduled for today. Add a meal or reuse a saved dish."/></p>}
       <button type="button" className="plan-toggle" aria-expanded={planning} onClick={()=>setPlanning(v=>!v)}><UiText text={planning?"Close planner":"Plan tomorrow’s menu"}/><span>{planning?"−":"→"}</span></button>
       {planning&&<Tomorrow key={localToday} tomorrow={tomorrow} todayMeals={todayMeals} menus={workspace.menus} refresh={refresh} add={()=>addMeal(false,tomorrow)}/>}
-      <div className="kitchen-links"><button type="button" onClick={()=>addMeal(false)}>+ <UiText text="Add a meal"/></button><button type="button" onClick={()=>addMeal(true)}><UiText text="One-day special"/></button><Link href="/mother/marketplace?add=product#product-editor"><UiText text="Homemade products"/></Link><Link href="/help"><UiText text="Help & support"/></Link></div>
+      <div className="kitchen-links service-shortcuts">
+        <button type="button" onClick={()=>addMeal(false)}><AppIcon name="meal"/><UiText text="Add a meal"/></button>
+        <button type="button" onClick={()=>addMeal(true)}><AppIcon name="menu"/><UiText text="One-day special"/></button>
+        <Link href="/mother/marketplace?add=product#product-editor"><AppIcon name="shop"/><UiText text="Homemade foods"/></Link>
+        <Link href="/help"><AppIcon name="help"/><UiText text="Help & support"/></Link>
+      </div>
     </section>
     
       <article className="dashboard-card mother-orders-panel">
@@ -256,7 +262,11 @@ export function MotherWorkspace() {
           <div className="workspace-form-row"><label><UiText text="Meal type"/><select name="tier" defaultValue={editing?.tier??"BASE"} onChange={e=>{const price=e.currentTarget.form?.elements.namedItem("price") as HTMLInputElement|null;const rule=MEAL_PRICE_TIERS[e.target.value as MealTierName];const special=(e.currentTarget.form?.elements.namedItem("oneTimeOnly") as HTMLInputElement|null)?.checked;if(price&&!special&&Number(price.value)<rule.startingPrice)price.value=String(rule.startingPrice);if(price)setPriceDraft(Number(price.value));}}>{Object.entries(MEAL_PRICE_TIERS).map(([value,rule])=><option value={value} key={value}><UiText text={rule.label}/> · ₹{rule.startingPrice}+</option>)}</select></label>
           <label>{editing&&!editing.deliveryIncluded?<UiText text="Price (₹)"/>:menuLang==="hi"?"आपकी कमाई (₹)":menuLang==="or"?"ଆପଣଙ୍କ ଆୟ (₹)":"Your kitchen earns (₹)"}<input onChange={e=>setPriceDraft(Number(e.target.value))} name="price" type="number" min={1} step="1" required defaultValue={editing?.price??69}/>{(!editing||editing.deliveryIncluded)&&<small>{menuLang==="hi"?"डिलीवरी सहित ग्राहक मूल्य":menuLang==="or"?"ଡେଲିଭରି ସହିତ ଗ୍ରାହକ ମୂଲ୍ୟ":"Customer price with delivery"} · ₹{menuPrice(Math.max(1,priceDraft??editing?.price??69))}</small>}<small><UiText text="Use the starting price or higher for meal plans."/></small></label></div>
           <label className="special-meal-choice"><input name="oneTimeOnly" type="checkbox" defaultChecked={editing?.oneTimeOnly??newSpecial}/><UiText text="One-day special · not part of a meal plan"/></label>
-          <div className="workspace-form-row"><label><UiText text="Servings available"/><input name="servings" type="number" min={1} max={200} required defaultValue={editing?.servings??10}/></label><label><UiText text="Serving date"/><input name="serviceDate" type="date" min={localToday} required defaultValue={editing?.serviceDate??(newDate||localToday)} disabled={Boolean(editing)}/></label><label><UiText text="Delivery time (India)"/><input name="deliveryTime" type="time" min="06:00" max="21:00" required defaultValue={editing?.deliveryTime??"12:30"}/></label></div>
+          <div className="workspace-form-row"><label><UiText text="Servings available"/><input name="servings" type="number" min={1} max={200} required defaultValue={editing?.servings??10}/></label><label><UiText text="Serving date"/><input name="serviceDate" type="date" min={localToday} required defaultValue={editing?.serviceDate??(newDate||localToday)} disabled={Boolean(editing)}/></label><label><UiText text="Meal period"/><select name="mealPeriod" defaultValue={editing?.mealPeriod??"LUNCH"} onChange={e=>{
+            const time=e.currentTarget.form?.elements.namedItem("deliveryTime");
+            const period=e.currentTarget.value;
+            if(time instanceof HTMLInputElement && !slotAllowed(period,time.value)) time.value=period==="BREAKFAST"?"08:30":period==="DINNER"?"19:00":"12:30";
+          }}><option value="BREAKFAST"><UiText text="Breakfast"/></option><option value="LUNCH"><UiText text="Lunch"/></option><option value="DINNER"><UiText text="Light dinner"/></option></select></label><label><UiText text="Delivery time (India)"/><input name="deliveryTime" type="time" min="06:00" max="21:00" required defaultValue={editing?.deliveryTime??"12:30"}/></label></div>
           <div className="workspace-form-actions"><button className="button button-warm" type="submit" disabled={busyId==="menu"}><UiText text={busyId==="menu"?"Saving…":editing?"Save changes":workspace.kitchen.approved&&workspace.kitchen.hasLocation&&workspace.kitchen.acceptingOrders?"Save and publish meal":"Save draft"}/></button>{editing&&<button className="button button-quiet" type="button" onClick={()=>{setPriceDraft(null);setEditing(null)}}><UiText text="Cancel edit"/></button>}</div>
           <p className="mother-menu-support"><UiText text="Timing or delivery problem?"/> <Link href="/help"><UiText text="Help & support"/> →</Link></p>
         </form>
