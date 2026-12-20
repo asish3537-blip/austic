@@ -1,0 +1,372 @@
+/* Shared Paustik alert surfaces. Keep the original download-prompt red as the centre of the palette. */
+:root {
+  --paustik-alert-gradient: radial-gradient(ellipse at 5% 0%, #b52c2e 0%, transparent 48%), linear-gradient(145deg, #a92a32 15%, #942332 63%, #711b2b 100%);
+  --paustik-alert-ink: #fffaf5;
+  --paustik-alert-muted: #fff3ed;
+  --paustik-alert-line: rgba(255, 255, 255, .30);
+  --paustik-alert-glass: rgba(255, 255, 255, .10);
+  --paustik-alert-shadow: 0 24px 64px rgba(74, 15, 25, .28);
+}
+
+html body .app-download-prompt,
+html body .notification-panel.compact-updates,
+html body .role-app-shell .notification-panel.compact-updates,
+html body .delivery-offer-dialog,
+html body .order-float-panel,
+html[data-theme="dark"] body .notification-panel.compact-updates,
+html[data-theme="dark"] body .delivery-offer-dialog {
+  background: var(--paustik-alert-gradient);
+  color: var(--paustik-alert-ink);
+  border-color: var(--paustik-alert-line);
+  box-shadow: var(--paustik-alert-shadow);
+}
+
+/* One visually distinct, full-width card per notification, not a flat list.
+   Keep the original latest/new filters, unread state, links and actions. */
+html body .notification-panel.compact-updates {
+  padding: 14px;
+  border: 1px solid var(--paustik-alert-line);
+  border-radius: 24px;
+  text-align: start;
+  overflow-wrap: anywhere;
+  scrollbar-color: #ffdbd0 #8c2330;
+}
+html body .notification-full .notification-panel.compact-updates {
+  background: var(--paustik-alert-gradient) !important;
+  padding: clamp(14px, 3vw, 24px) !important;
+  border: 1px solid var(--paustik-alert-line) !important;
+  box-shadow: var(--paustik-alert-shadow) !important;
+}
+html body .compact-updates .notification-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  color: var(--paustik-alert-ink);
+}
+html body .role-app-shell .notification-panel.compact-updates .notification-panel-head strong,
+html body .notification-panel.compact-updates .notification-panel-head strong {
+  color: var(--paustik-alert-ink);
+  font-size: 16px;
+  font-weight: 750;
+  line-height: 1.4;
+}
+html body .compact-updates .notification-head-actions {
+  justify-content: flex-end;
+  gap: 5px;
+}
+html body .compact-updates .notification-panel-head button {
+  border: 1px solid var(--paustik-alert-line);
+  border-radius: 999px;
+  background: var(--paustik-alert-glass);
+  color: var(--paustik-alert-ink);
+  padding: 6px 11px;
+  min-height: 44px;
+}
+html body .compact-updates .notification-panel-head .notification-mark-all {
+  color: var(--paustik-alert-ink);
+  font-size: 12px;
+  white-space: normal;
+}
+html body .compact-updates .notification-panel-head .notification-close,
+html body .delivery-offer-dialog .offer-close {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(255,255,255,.13);
+  border: 1px solid var(--paustik-alert-line);
+  color: var(--paustik-alert-ink);
+  font-size: 26px;
+  font-weight: 500;
+}
+html body .notification-panel.compact-updates .notification-feed-tabs,
+html body .account-settings-page .notification-panel.compact-updates .notification-feed-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+}
+html body .notification-panel.compact-updates .notification-feed-tabs button,
+html body .account-settings-page .notification-panel.compact-updates .notification-feed-tabs button {
+  border: 1px solid var(--paustik-alert-line) !important;
+  border-radius: 999px !important;
+  background: var(--paustik-alert-glass) !important;
+  color: var(--paustik-alert-ink) !important;
+  padding: 8px 13px !important;
+  min-height: 44px;
+  font-size: 13px !important;
+}
+html body .notification-panel.compact-updates .notification-feed-tabs button[aria-pressed="true"],
+html body .account-settings-page .notification-panel.compact-updates .notification-feed-tabs button[aria-pressed="true"] {
+  background: #fff2e6 !important;
+  color: #81212c !important;
+  border-color: #fff2e6 !important;
+}
+html body .notification-panel.compact-updates .notification-feed-tabs b { color: inherit; }
+html body .notification-panel.compact-updates > ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+html body .notification-panel.compact-updates > ul > li,
+html body .notification-full .notification-panel.compact-updates > ul > li {
+  display: block;
+  border: 1px solid rgba(255,255,255,.20);
+  border-radius: 15px;
+  background: rgba(73, 8, 23, .20);
+  box-shadow: 0 3px 12px rgba(56, 9, 21, .10);
+  padding: 0;
+}
+html body .notification-panel.compact-updates > ul > li.is-unread {
+  background: rgba(68, 8, 22, .16);
+  border-color: rgba(255, 237, 220, .55);
+  border-inline-start: 4px solid #ffd6ae;
+}
+html body .notification-panel.compact-updates .notification-open-item {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 16px;
+  gap: 10px;
+  min-height: 64px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  align-items: center;
+  color: var(--paustik-alert-ink);
+}
+html body .notification-panel.compact-updates .notification-open-item strong,
+html body .role-app-shell .notification-panel.compact-updates .notification-open-item strong {
+  color: var(--paustik-alert-ink);
+  font-size: 14px;
+  line-height: 1.4;
+}
+html body .notification-panel.compact-updates .notification-open-item p,
+html body .role-app-shell .notification-panel.compact-updates .notification-open-item p {
+  color: var(--paustik-alert-muted);
+  line-height: 1.45;
+  font-size: 13px;
+  margin: 4px 0;
+}
+html body .notification-panel.compact-updates .notification-open-item small,
+html body .role-app-shell .notification-panel.compact-updates li small {
+  color: var(--paustik-alert-muted);
+  font-size: 12px;
+  margin-top: 4px;
+}
+html body .compact-updates .notification-row-arrow { color: #ffe8dd; font-size: 23px; }
+html body .notification-panel.compact-updates :is(.notification-message,.notification-empty,.notification-feed-note),
+html body .role-app-shell .notification-panel.compact-updates :is(.notification-message,.notification-empty,.notification-feed-note) {
+  color: var(--paustik-alert-muted);
+}
+html body .compact-updates .notification-feed-footer { gap: 5px 12px; margin-top: 6px; }
+html body .compact-updates .notification-feed-footer a {
+  color: var(--paustik-alert-ink);
+  text-underline-offset: 3px;
+}
+html body .notification-panel.compact-updates .notification-settings {
+  background: rgba(73,8,23,.20);
+  color: var(--paustik-alert-ink);
+  border: 1px solid var(--paustik-alert-line);
+  border-radius: 16px;
+}
+html body .notification-panel.compact-updates .notification-settings :is(p,small,strong) {
+  color: var(--paustik-alert-muted);
+}
+html body .notification-panel.compact-updates .notification-settings button {
+  background: #fff2e6;
+  color: #81212c;
+  border-color: #fff2e6;
+  min-height: 44px;
+}
+html body .notification-panel.compact-updates :is(button,a):focus-visible,
+html body .delivery-offer-dialog :is(button,a):focus-visible,
+html body .order-float-panel :is(button,a):focus-visible {
+  outline: 3px solid #fff0cd;
+  outline-offset: 2px;
+}
+@media (hover:hover) {
+  html body .compact-updates .notification-open-item:hover { background: rgba(255,255,255,.10); }
+  html body .compact-updates .notification-head-actions button:hover { background: rgba(255,255,255,.20); }
+}
+
+/* Actionable delivery offers share the notice surface. Keep business controls unchanged. */
+html body .delivery-offer-dialog {
+  padding: clamp(22px, 4vw, 32px);
+  border: 1px solid var(--paustik-alert-line);
+  border-radius: 26px;
+  max-width: 480px;
+  max-height: calc(100dvh - 32px);
+  overflow-wrap: anywhere;
+}
+html body .delivery-offer-dialog::backdrop {
+  background: rgba(32,12,15,.68);
+  backdrop-filter: blur(5px);
+}
+html body .delivery-offer-dialog h2 {
+  color: var(--paustik-alert-ink);
+  font-size: clamp(22px, 5vw, 28px);
+  line-height: 1.15;
+  padding-inline-end: 32px;
+  margin: 8px 0 14px;
+}
+html body .delivery-offer-dialog :is(p,small,dt,dd,.eyebrow) {
+  color: var(--paustik-alert-muted);
+}
+html body .delivery-offer-dialog .eyebrow {
+  color: #fff0cd;
+  font-weight: 700;
+}
+html body .delivery-offer-dialog .offer-pay {
+  display: block;
+  padding: 14px 16px;
+  border: 1px solid var(--paustik-alert-line);
+  border-radius: 18px;
+  background: rgba(255,255,255,.12);
+  font-size: clamp(30px, 6vw, 42px);
+  line-height: 1.1;
+  color: var(--paustik-alert-ink);
+  margin: 12px 0 16px;
+}
+html body .delivery-offer-dialog dl {
+  padding: 14px;
+  border: 1px solid var(--paustik-alert-line);
+  border-radius: 16px;
+  background: rgba(255,255,255,.10);
+}
+html body .delivery-offer-dialog dt { font-weight: 700; margin-top: 9px; }
+html body .delivery-offer-dialog dd { margin: 3px 0 8px; }
+html body .delivery-offer-dialog .offer-response-error {
+  color: #831a27;
+  background: #fff0e7;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+html body .delivery-offer-dialog .delivery-offer-actions {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 9px;
+  margin: 18px 0 12px;
+}
+html body .delivery-offer-dialog > .button {
+  color: #81212c;
+  background: #fff1e6;
+  border-color: #fff1e6;
+}
+
+/* The same frosted, reversible slide control everywhere. Preserve pointer travel,
+   44px thumb, accessible button and tap/keyboard confirmation. */
+html body .slide-track,
+html body .slide-track.slide-reverse {
+  min-height: 56px;
+  border-radius: 999px;
+  padding-inline: 55px 12px;
+  border: 1px solid rgba(26,99,74,.40);
+  background: linear-gradient(120deg,rgba(255,255,255,.72),rgba(224,247,232,.50));
+  color: #134b38;
+  box-shadow: inset 0 1px 2px rgba(255,255,255,.8);
+}
+html body .slide-track.slide-reverse {
+  padding-inline: 12px 55px;
+  border-color: rgba(164,53,51,.40);
+  background: linear-gradient(120deg,rgba(255,255,255,.72),rgba(250,222,215,.42));
+  color: #86262d;
+}
+html body .slide-track > span {
+  text-align: center;
+  font-size: .87rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+html body .slide-track > button.slide-thumb,
+html body .slide-reverse > button.slide-thumb {
+  border: 1px solid rgba(27,96,70,.44);
+  border-radius: 50%;
+  background: rgba(255,255,255,.67);
+  color: #155740;
+  box-shadow: 0 2px 7px rgba(21,68,49,.17);
+  font-weight: 750;
+}
+html body .slide-reverse > button.slide-thumb {
+  border-color: rgba(164,53,51,.45);
+  color: #9b2c30;
+}
+html body .slide-track.is-sliding > span { opacity: .28; }
+html body .slide-track > button.slide-thumb:focus-visible { outline: 3px solid #146149; outline-offset: 2px; }
+html body .slide-reverse > button.slide-thumb:focus-visible { outline-color: #9b2c30; }
+
+html body .delivery-offer-dialog .slide-track,
+html body .order-float-panel .slide-track {
+  border-color: rgba(230,255,235,.65);
+  background: rgba(237,255,239,.13);
+  color: #fffaf5;
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.12);
+}
+html body .delivery-offer-dialog .slide-track.slide-reverse,
+html body .order-float-panel .slide-track.slide-reverse {
+  border-color: rgba(255,255,255,.42);
+  background: rgba(255,255,255,.08);
+  color: #fff1e6;
+}
+html body .delivery-offer-dialog .slide-track > button.slide-thumb,
+html body .order-float-panel .slide-track > button.slide-thumb {
+  border-color: rgba(255,255,255,.65);
+  background: rgba(255,255,255,.82);
+  color: #155740;
+  box-shadow: 0 3px 10px rgba(54,8,18,.26);
+}
+html body .delivery-offer-dialog .slide-reverse > button.slide-thumb,
+html body .order-float-panel .slide-reverse > button.slide-thumb { color: #9b2c30; background: rgba(255,244,237,.76); }
+html body .delivery-offer-dialog .slide-alternative button,
+html body .order-float-panel .slide-alternative button {
+  border: 1px solid var(--paustik-alert-line);
+  border-radius: 12px;
+  background: var(--paustik-alert-glass);
+  color: var(--paustik-alert-ink);
+  padding: 8px 12px;
+}
+
+/* The floating order alert retains its separate list; active orders get their own cards. */
+html body .order-float-panel {
+  border: 1px solid var(--paustik-alert-line);
+  border-radius: 22px;
+  padding: 12px;
+}
+html body .order-float-panel header h2 { color: var(--paustik-alert-ink); }
+html body .order-float-panel header button {
+  border: 1px solid var(--paustik-alert-line);
+  border-radius: 999px;
+  background: var(--paustik-alert-glass);
+  color: var(--paustik-alert-ink);
+  padding: 6px 12px;
+}
+html body .order-float-panel .strip-row {
+  background: rgba(68,8,22,.19);
+  color: var(--paustik-alert-ink);
+  border: 1px solid rgba(255,255,255,.28);
+  border-radius: 14px;
+  margin-block: 7px;
+  padding: 10px;
+}
+html body .order-float-panel .strip-row > span { color: #81212c; background: #ffeddf; }
+html body .order-float-panel .strip-row :is(strong,small,a,.strip-link,.order-float-notice) {
+  color: var(--paustik-alert-ink);
+}
+html body .order-float-panel .strip-row small { color: var(--paustik-alert-muted); }
+html body .order-float-panel .strip-row :is(a,.strip-link) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+html body .order-float-panel .order-float-toolbar .mother-incoming-accept {
+  color: #173f31;
+  background: #e4f8e9;
+  border: 1px solid #e4f8e9;
+  border-radius: 999px;
+  padding: 8px 14px;
+}
+@media(max-width: 420px) {
+  html body .notification-panel.compact-updates { padding: 12px; }
+  html body .compact-updates .notification-head-actions { justify-content: flex-start; margin-inline-start: 0; }
+  html body .compact-updates .notification-panel-head strong { flex-basis: 100%; }
+}
