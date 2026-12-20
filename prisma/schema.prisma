@@ -1351,6 +1351,12 @@ model AsapShipment {
   redemptionId String? @unique @map("redemption_id") @db.Uuid
   redemption CouponRedemption? @relation(fields:[redemptionId],references:[id],onDelete:Restrict)
   businessFeePaise Int @default(0) @map("business_fee_paise")
+  serviceFeePaise Int @default(0) @map("service_fee_paise")
+  serviceFeeOrderId String? @unique @map("service_fee_order_id")
+  serviceFeePaymentId String? @unique @map("service_fee_payment_id")
+  serviceFeeCapturedAt DateTime? @map("service_fee_captured_at") @db.Timestamptz(6)
+  serviceFeeProcessorPaise Int? @map("service_fee_processor_paise")
+  serviceFeeRefundedAt DateTime? @map("service_fee_refunded_at") @db.Timestamptz(6)
   evidence         AsapEvidence?
   id               String                @id @default(uuid()) @db.Uuid
   senderId         String                @map("sender_id") @db.Uuid
