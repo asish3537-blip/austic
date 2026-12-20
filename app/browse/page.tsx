@@ -5,6 +5,11 @@ import { getCurrentUser, roleHome } from "@/lib/auth";
 import {loadKitchenDirectory} from "@/lib/customer-kitchens";
 import {publicPilotEnabled} from "@/lib/pilot-catalog";
 import {PublicKitchenBrowser} from "@/components/public-kitchen-browser";
+export const metadata = {
+  title:"Home-cooked meals in Bhubaneswar",
+  description:"Browse menus and weekly meal plans from neighbourhood home kitchens in Bhubaneswar. Check meal availability and delivery for your address.",
+  alternates:{canonical:"/browse"}
+};
 export const dynamic = "force-dynamic";
 
 export default async function BrowsePage({searchParams}:{searchParams:Promise<{city?:string|string[];q?:string|string[]}>}) {

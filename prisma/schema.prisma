@@ -1404,3 +1404,14 @@ model WhatsappSupportReceipt {
   @@map("whatsapp_support_receipts")
   @@schema("paustik_marketplace")
 }
+
+model GrowthDailyEvent {
+  day     DateTime @db.Date
+  channel String
+  event   String
+  total   Int      @default(0)
+
+  @@id([day, channel, event])
+  @@map("growth_daily_events")
+  @@schema("paustik_marketplace")
+}

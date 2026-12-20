@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import {LocalDeliveryStory} from "@/components/local-delivery-story";
 import {UiText} from "@/components/ui-language";
-export const metadata={title:"ASAP Delivery partners"};
+export const metadata={title:"Neighbourhood delivery partner onboarding",description:"Learn how to apply as an ASAP Delivery partner and handle pickups and drop-offs with Paustik.",alternates:{canonical:"/delivery-guide"}};
 export default function DeliveryGuide(){return <main className="delivery-guide">
  <section className="asap-hero"><small><UiText text="ASAP Delivery"/></small><h1><UiText text="Deliver in your neighbourhood"/></h1><p><UiText text="Pick up meals from Mother Kitchens and bring home-packed tiffins to families and schools."/></p><Link href="/join/delivery"><UiText text="Register as a rider →"/></Link><Link href="/sign-in?rider=1"><UiText text="Rider sign in →"/></Link></section>
  <LocalDeliveryStory guide/>
