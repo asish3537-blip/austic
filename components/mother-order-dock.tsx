@@ -38,10 +38,10 @@ export function MotherOrderDock({ initialOrders }: { initialOrders: IncomingOrde
       setMessage(error instanceof Error ? error.message : "This order could not be accepted.");
     } finally { setBusy(false); }
   }
-  return <OrderStrip panel={<DeliveryChimeControl chime={chime}/>} rows={[order,...initialOrders.filter(item=>item.id!==order.id)].map(item=>({
+  return <OrderStrip floating panel={<DeliveryChimeControl chime={chime}/>} rows={[order,...initialOrders.filter(item=>item.id!==order.id)].map(item=>({
     id:item.id,title:item.items.join(", "),detail:item.customer,time:item.scheduledFor,
     status:item.status==="ORDER_PLACED"?"New order":item.status==="CONFIRMED"?"Order accepted":item.status==="PREPARING"?"Preparing order":"Ready for pickup",
-    action:<a href="/mother/dashboard#incoming-orders"><UiText text="View order"/> →</a>
+    action:<a href={"/mother/dashboard#order-"+item.id}><UiText text="View order"/> →</a>
   }))}>
     {incoming&&<button className="mother-incoming-accept" type="button" disabled={busy} onClick={()=>void acceptOrder()}><UiText text={busy?"Accepting…":"Accept order"}/></button>}
     {message&&<small role="status">{message}</small>}

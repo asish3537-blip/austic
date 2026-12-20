@@ -21,7 +21,9 @@ export function OrderStrip({rows,children,panel,floating=false}:{rows:Row[];chil
      </button>
      <section className="order-float-panel" id={paneId} hidden={!open} aria-labelledby={paneId+"-heading"}>
        <header><h2 id={paneId+"-heading"}><UiText text="Active orders"/></h2><button type="button" onClick={close}><UiText text="Close"/></button></header>
-       <div className="order-float-list" onClick={e=>{if((e.target as Element).closest("a"))toggle(false)}}>{list}</div>
+       <div className="order-float-list" onClick={e=>{if((e.target as Element).closest("a, .strip-link"))toggle(false)}}>
+         {(panel||children)&&<div className="order-float-toolbar">{children}{panel}</div>}{list}
+       </div>
      </section>
    </aside>;
  }

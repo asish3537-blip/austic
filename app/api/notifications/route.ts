@@ -39,7 +39,7 @@ export async function POST(request: Request) {
   }
   const body = z.object({ id: z.string().uuid().optional(), all: z.boolean().optional() }).safeParse(await readBoundedBody(request,512).then(JSON.parse).catch(() => null));
   if (!body.success || (!body.data.id && body.data.all !== true)) return NextResponse.json({ error: "Choose a notification." }, { status: 400 });
-  const marked=await prisma.notification.updateMany({ where: { userId: user.id, readAt: null, ...(body.data.all ? {} : { id: body.data.id }) }, data: { readAt: new Date() } });
+  const marked=await prisma.notification.updateMany({ where: { userId: user.id, readAt: null, kind:{notIn:["DEMO",languagePreferenceKind,...customerEmailConsentKinds]}, ...(body.data.all ? {} : { id: body.data.id }) }, data: { readAt: new Date() } });
   const unread=await prisma.notification.count({where:{userId:user.id,readAt:null,createdAt:{gte:new Date(Date.now()-24*60*60*1000)},kind:{notIn:["DEMO",languagePreferenceKind,...customerEmailConsentKinds]}}});
   return NextResponse.json({ saved: true,marked:marked.count,unread },{headers:{"Cache-Control":"private, no-store"}});
 }

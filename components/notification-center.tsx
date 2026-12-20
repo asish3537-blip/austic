@@ -36,10 +36,10 @@ function applicationKey(value: string) {
 }
 type Item = { id: string; title: string; body: string; createdAt: string; readAt: string | null;entityId?:string|null;kind?:string;href?:string;action?:string };
 export function NotificationCenter({ full = false, settings = false, iconOnly = false, onNavigate }: { full?: boolean; settings?: boolean; iconOnly?:boolean; onNavigate?:()=>void }) {
-  const {t,language}=useUiLanguage();const panelId=useId();const root=useRef<HTMLDivElement>(null);const trigger=useRef<HTMLButtonElement>(null);
+  const {t}=useUiLanguage();const panelId=useId();const root=useRef<HTMLDivElement>(null);const trigger=useRef<HTMLButtonElement>(null);
   const feedVersion=useRef(0),reading=useRef(new Set<string>());
   const [asOf,setAsOf]=useState<number|undefined>(undefined);
-  const [view,setView]=useState<"new"|"earlier">("new");
+  const [view,setView]=useState<"new"|"latest">("latest");
   const [ordersHref,setOrdersHref]=useState("/app");
   const [items, setItems] = useState<Item[]>([]), [unread, setUnread] = useState(0), [open, setOpen] = useState(full);
   const [configured, setConfigured] = useState(false), [publicKey, setPublicKey] = useState("");
@@ -153,15 +153,23 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
     return ordersHref;
   }
   const newItems=items.filter(item=>isNewNotification(item,asOf));
-  const shown=(view==="new"?newItems:items.filter(item=>!isNewNotification(item,asOf)));
+  const shown=view==="new"?newItems:items;
+  const canMarkAll=unread>0||items.some(item=>!item.readAt);
   if(onNavigate)return <Link href="/account/settings#notifications" onClick={onNavigate}><AppIcon name="bell"/><UiText text="Notifications"/>{unread>0&&<b> · {unread}</b>}</Link>;
   return <div ref={root} className={"notification-center " + (full ? "notification-full" : iconOnly?"notification-header":"")}>
     {!full && <button ref={trigger} type="button" className={iconOnly?"app-notification-link":"notification-bell"} aria-label={t("Notifications")+(unread?` · ${unread}`:"")} aria-controls={panelId} aria-expanded={open} onClick={() => setOpen(current=>!current)}><AppIcon name="bell"/>{!iconOnly&&<UiText text="Notifications"/>}{unread > 0 && <b className={iconOnly?"app-notification-badge":undefined}>{unread > 99 ? "99+" : unread}</b>}</button>}
-    {open && <section id={panelId} className="notification-panel" aria-label={t("Notifications")} onClick={e=>{if(!full&&e.target instanceof Element&&e.target.closest("a"))setOpen(false);}}><div className="notification-panel-head"><strong><UiText text={"Your updates"}/><UiText text={unread > 0 ? ` · ${unread} unread` : ""}/></strong>{!full && <button type="button" aria-label={t("Close notifications")} onClick={() => {setOpen(false);trigger.current?.focus();}}>×</button>}</div>
+    {open && <section id={panelId} className="notification-panel compact-updates" aria-label={t("Notifications")} onClick={e=>{if(!full&&e.target instanceof Element&&e.target.closest("a"))setOpen(false);}}>
+      <div className="notification-panel-head">
+        <strong><UiText text="Your updates"/>{unread>0&&<> · <UiText text="{count} unread" values={{count:unread}}/></>}</strong>
+        <div className="notification-head-actions">
+          <button type="button" className="notification-mark-all" disabled={!canMarkAll} onClick={()=>void markRead()}><UiText text="Mark all as read"/></button>
+          {!full&&<button type="button" className="notification-close" aria-label={t("Close notifications")} onClick={()=>{setOpen(false);trigger.current?.focus();}}>×</button>}
+        </div>
+      </div>
       {settings&&<div className="notification-settings"><strong><UiText text={enabled ? "Device push is on" : "Stay updated"}/></strong><p><UiText text={"Order, kitchen, payment and delivery updates. Lock-screen messages hide account details."}/></p><button type="button" disabled={busy || (!enabled && !configured)} onClick={() => void manage(enabled ? "disable" : "enable")}><UiText text={busy ? "Updating…" : enabled ? "Turn off device push" : "Enable device push"}/></button>{enabled && <button type="button" disabled={busy} onClick={() => void manage("test")}><UiText text={"Send test notification"}/></button>}{!configured && <small><UiText text={"Push activation is pending. In-app updates are available now."}/></small>}{!supported && <small><UiText text={"Use a browser with Web Push support. On iPhone/iPad, open the installed Home Screen app."}/></small>}</div>}
       {message && <p className="notification-message" role="status"><UiText text={message}/></p>}
-      <nav className="notification-feed-tabs" aria-label="Notification view"><button type="button" aria-pressed={view==="new"} onClick={()=>setView("new")}><UiText text="New updates"/> <b>{newItems.length}</b></button><button type="button" aria-pressed={view==="earlier"} onClick={()=>setView("earlier")}><UiText text="Earlier updates"/></button><Link href={ordersHref}><UiText text="Explore orders"/> ↗</Link></nav><p className="notification-feed-note"><UiText text={view==="new"?"Unread updates from the last 24 hours. View active orders for the full status.":"Older and read updates stay here. No records have been removed."}/></p>{view==="earlier"&&items.some(item=>!item.readAt)&&<button type="button" className="plain-button" onClick={()=>void markRead()}><UiText text="Mark all updates as read"/></button>}
-      <ul>{shown.slice(0,full ? 30 : 5).map(item => <li key={item.id} className={item.readAt ? "is-read" : "is-unread"}><span className="notification-row-icon" aria-hidden="true"><AppIcon name="bell"/></span><Link className="notification-open-item" href={destination(item)} onClick={event=>{
+      <nav className="notification-feed-tabs" aria-label={t("Notification view")}><button type="button" aria-pressed={view==="latest"} onClick={()=>setView("latest")}><UiText text="Latest updates"/></button><button type="button" aria-pressed={view==="new"} onClick={()=>setView("new")}><UiText text="New updates"/> <b>{newItems.length}</b></button></nav>
+      <ul>{shown.slice(0,full ? 30 : 5).map(item => <li key={item.id} className={item.readAt ? "is-read" : "is-unread"}><Link className="notification-open-item" href={destination(item)} onClick={event=>{
     if(!item.readAt)void markRead(item.id);
     if(item.action==="VIEW_DELIVERY"&&window.location.pathname==="/delivery/dashboard"){
       event.preventDefault();const id=new URL(destination(item),window.location.origin).searchParams.get("delivery");window.dispatchEvent(new CustomEvent("paustik-open-assigned-delivery",{detail:id}));
@@ -170,13 +178,18 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
       window.dispatchEvent(new CustomEvent("paustik-open-delivery-offer",{detail:item.entityId}));
     }
     if(!full)setOpen(false);
-  }}><NoticeText item={item} customer={ordersHref.startsWith("/customer/")}/><span className="notification-view-content">{language==="hi"?"विवरण देखें →":language==="or"?"ବିବରଣୀ ଦେଖନ୍ତୁ →":"View details →"}</span></Link><small><UiDate value={item.createdAt}/>{" "}<UiText text={"IST"}/></small>{!item.readAt && <button type="button" onClick={() => void markRead(item.id)}><UiText text={"Mark as read"}/></button>}</li>)}</ul>{!shown.length && <p className="notification-empty"><AppIcon name="bell"/><UiText text={loading ? "Loading your updates…" : view==="new"?"You’re all caught up. New order updates will appear here.":"No earlier updates yet."}/></p>}{!full && <Link href="/notifications"><UiText text={"Open notification inbox →"}/></Link>}
+  }}><span className="notification-entry-copy"><NoticeText item={item} customer={ordersHref.startsWith("/customer/")}/><small><UiDate value={item.createdAt}/> <UiText text="IST"/></small></span><span aria-hidden="true" className="notification-row-arrow">›</span></Link></li>)}</ul>
+      {!shown.length&&<p className="notification-empty"><UiText text={loading?"Loading your updates…":view==="new"?"You’re all caught up.":"No updates yet."}/></p>}
+      <footer className="notification-feed-footer"><Link href={ordersHref}><UiText text="Explore orders"/> →</Link>{!full&&<Link href="/notifications"><UiText text="Open notification inbox →"/></Link>}</footer>
     </section>}
   </div>;
 }
 
 function NoticeText({item,customer}:{item:Item;customer:boolean}){
  const greet=useOrderGreeting();
+ const {t}=useUiLanguage();
+ const reserved=item.title==="Weekly meal reserved"&&/^PS-[A-Z0-9-]+\s*·\s*\d+ serving\(s\) of (.+)$/i.exec(item.body);
+ if(reserved)return <strong><UiText text="Your meal, {meal}, has been reserved." values={{meal:t(reserved[1])}}/></strong>;
  const kitchenStatus=customer && /^Order (confirmed|preparing|ready for pickup|cancelled)$/i.exec(item.title);
  if(kitchenStatus && item.body.startsWith("Your kitchen updated order ")) {
    return <strong>{greet(kitchenStatus[1].toUpperCase().replaceAll(" ","_"))}</strong>;

@@ -938,7 +938,9 @@ html body .role-app-shell:has(.live-strip) .app-bottom-nav{display:none}
 .order-float-list .strip-row > span { align-self:start; text-align:center; border-radius:14px; background:#e4f0e8; }
 .order-float-list .strip-row small { display:block; font-size:12px; color:#3c584d; }
 .order-float-list .strip-row a { font-size:12px; font-weight:700; color:#8f2831; }
+.order-float-list .strip-link { min-width:0; font-size:12px; font-weight:700; color:#8f2831; white-space:normal; }
 .order-float-list .strip-row .order-float-notice { color:#7a2b28; font-weight:650; }
+.order-float-toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:5px 8px; margin-bottom:4px; }
 html body .role-app-shell:has(.order-float) { padding-bottom:calc(68px + env(safe-area-inset-bottom)); }
 .go-to-top {
   position:fixed; z-index:90; left:50%; transform:translateX(-50%);
@@ -952,6 +954,31 @@ body:has(.go-to-top) .pausstik-assistant:has(.pausstik-assistant-launcher[aria-e
 @media(max-width:600px) {
   body:has(.order-float-panel:not([hidden])) :is(.go-to-top,.pausstik-assistant:has(.pausstik-assistant-launcher[aria-expanded=false])) { visibility:hidden; }
 }
+@media(max-width:780px){
+  .role-app-shell:has(.app-bottom-nav) .order-float { bottom:calc(75px + env(safe-area-inset-bottom)); }
+  body:has(.app-bottom-nav .app-nav-label) .go-to-top { bottom:calc(132px + env(safe-area-inset-bottom)); }
+}
+
+html body .role-mother .mother-orders-panel > .workspace-section-heading { margin-bottom:7px; align-items:center; }
+html body .role-mother .mother-orders-panel .workspace-record-list { gap:6px; }
+html body .role-mother .mother-orders-panel .workspace-record-list > article { padding:9px 11px; margin:0; }
+html body .role-mother .mother-orders-panel .workspace-record-list article > p { margin:3px 0; line-height:1.4; }
+html body .role-mother .mother-orders-panel .workspace-record-actions { margin-top:5px; }
+html body .role-mother .mother-orders-panel .workspace-record-actions:has(> button:nth-child(2)) {
+  display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:6px;
+}
+html body .role-mother .mother-orders-panel .workspace-record-actions > button { min-height:44px; padding:5px 8px; white-space:normal; }
+html body .role-mother .scheduled-meal-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:7px; }
+html body .role-mother .scheduled-meal-list > article { display:block; padding:0; min-width:0; }
+.scheduled-meal-row > summary { display:grid; grid-template-columns:54px minmax(0,1fr) 16px; align-items:center; gap:10px; padding:8px; cursor:pointer; color:inherit; }
+.scheduled-meal-row > summary::-webkit-details-marker { display:none; }
+.scheduled-meal-row .catalog-meal-photo { height:54px; width:54px; margin:0; border-radius:11px; overflow:hidden; }
+.scheduled-meal-row .catalog-meal-photo img { height:100%; width:100%; object-fit:cover; }
+.scheduled-meal-row .catalog-meal-photo > span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.scheduled-meal-row strong,.scheduled-meal-row small { display:block; overflow-wrap:anywhere; line-height:1.38; }
+.scheduled-meal-row .scheduled-meal-arrow { font-size:22px; }
+.scheduled-meal-row[open] .scheduled-meal-arrow { transform:rotate(90deg); }
+html body .role-mother .scheduled-meal-row .workspace-record-actions { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:0 8px 8px; margin:0; }
 html body .customer-compact-orders .customer-record-list>li{padding:12px;gap:8px;scroll-margin-top:90px;min-width:0}
 html body .customer-compact-orders .customer-record-main{display:grid;gap:4px;min-width:0}
 html body .customer-compact-orders :is(.order-more,.order-price-breakdown,.order-tracking){padding:0;margin:0;border:none;border-top:1px solid #24624729;border-radius:0;background:transparent}
@@ -1092,3 +1119,24 @@ html body .role-app-shell .notification-panel .notification-feed-tabs [aria-pres
 }
 html body .role-app-shell .notification-panel .notification-feed-tabs [aria-pressed="true"] b { color:inherit; }
 html body .role-app-shell .notification-panel .notification-open-item { min-width:0; }
+
+html body .notification-panel.compact-updates { padding:10px 12px; }
+.compact-updates .notification-panel-head,.compact-updates .notification-head-actions { display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; }
+.compact-updates .notification-head-actions { margin-inline-start:auto; }
+html body .compact-updates .notification-panel-head button { min-height:44px; padding:3px 6px; }
+html body .compact-updates .notification-panel-head .notification-mark-all { font-size:12px; font-weight:650; color:#155444; }
+.compact-updates .notification-mark-all:disabled { opacity:.55; cursor:default; }
+.compact-updates .notification-panel-head .notification-close { min-width:44px; }
+html body .compact-updates .notification-feed-tabs { display:flex; flex-wrap:wrap; gap:5px; margin:0; padding:0; }
+html body .compact-updates .notification-feed-tabs button { min-height:44px; padding:4px 9px; font-size:13px; }
+html body .compact-updates ul { display:grid; gap:4px; margin:6px 0 0; }
+html body .compact-updates li { padding:0; border:0; border-radius:8px; }
+html body .compact-updates li.is-unread { background:#e9f4ec; }
+html body .compact-updates li.is-read strong { font-weight:550; }
+html body .compact-updates .notification-open-item { display:grid; grid-template-columns:minmax(0,1fr) 14px; align-items:center; min-height:48px; gap:8px; padding:6px 9px; }
+html body .compact-updates .notification-open-item strong { display:block; font-size:13px; line-height:1.35; }
+html body .compact-updates .notification-open-item p { margin:2px 0; font-size:12px; line-height:1.35; overflow-wrap:anywhere; }
+html body .compact-updates .notification-open-item small { margin-top:2px; font-size:11px; }
+.compact-updates .notification-row-arrow { color:#376655; font-size:20px; }
+.compact-updates .notification-feed-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:2px 10px; }
+.compact-updates .notification-feed-footer a { display:inline-flex; align-items:center; min-height:44px; font-size:12px; color:#155444; }

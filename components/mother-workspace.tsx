@@ -243,8 +243,8 @@ export function MotherWorkspace() {
         {workspace.orders.length ? <div className="workspace-record-list">{[...workspace.orders].sort((a,b)=>({ORDER_PLACED:0,CONFIRMED:1,PREPARING:2,DELIVERY_ASSIGNED:3,READY_FOR_PICKUP:4}[a.status]??5)-({ORDER_PLACED:0,CONFIRMED:1,PREPARING:2,DELIVERY_ASSIGNED:3,READY_FOR_PICKUP:4}[b.status]??5)).map((order) => <article key={order.id} id={"order-"+order.id}>
           <div className="workspace-record-head"><strong>{order.orderNumber}{order.cod&&<> · <UiText text="Pay on delivery (UPI)"/></>}</strong><span className={"customer-status customer-status-" + order.status.toLowerCase()}><UiText text={order.status.toLowerCase().replaceAll("_", " ")}/></span></div>
           <p>{order.customer} · {order.items.join(", ")}</p><small><UiText text="For"/>{new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date(order.scheduledFor))} · {money(order.total, "INR")}</small>
-          <OrderCalls key={"calls-"+order.id+order.status} orderId={order.id} status={order.status}/> {order.status === "DELIVERY_ASSIGNED" && <KitchenPickupCode orderId={order.id} />}
-          <OrderPhotos key={order.id+order.status} orderId={order.id} writable initiallyOpen={order.status==="PREPARING"||order.status==="DELIVERY_ASSIGNED"}/>
+          {order.status === "DELIVERY_ASSIGNED" && <><KitchenPickupCode orderId={order.id}/><OrderCalls key={"calls-"+order.id+order.status} orderId={order.id} status={order.status}/></>}
+          {["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED","PICKED_UP","OUT_FOR_DELIVERY"].includes(order.status)&&<OrderPhotos key={order.id+order.status} orderId={order.id} writable initiallyOpen={order.status==="PREPARING"}/>}
           <div className="workspace-record-actions">
             {order.status === "ORDER_PLACED" && <><button type="button" onClick={() => updateOrder(order, "CONFIRMED")} disabled={busyId === order.id}><UiText text="Accept order"/></button><button type="button" onClick={()=>setCancelOrder(order)} disabled={busyId === order.id}><UiText text="Decline"/></button></>}
             {order.status === "CONFIRMED" && <><button type="button" onClick={() => updateOrder(order, "PREPARING")} disabled={busyId === order.id}><UiText text="Start cooking"/></button><button type="button" onClick={()=>setCancelOrder(order)} disabled={busyId === order.id}><UiText text="Cancel"/></button></>}
@@ -290,10 +290,14 @@ export function MotherWorkspace() {
     <section className="dashboard-card mother-menu-list">
       <div className="workspace-section-heading"><div><span className="eyebrow"><UiText text="Your kitchen"/></span><h2 id="scheduled-menu"><UiText text="Scheduled meals"/></h2></div><span className="customer-count">{visibleMenus.length}</span></div>
       <div className="mother-menu-date-controls"><label><UiText text="Serving date"/><input type="date" value={menuDate} onChange={e=>{setMenuDate(e.target.value);setAllDates(false);}}/></label><button type="button" aria-pressed={allDates} onClick={()=>setAllDates(v=>!v)}><UiText text={allDates?"Show selected day":"Show all scheduled dates"}/></button></div>
-      {visibleMenus.length ? <div className="workspace-menu-list">{visibleMenus.map((item) => <article key={item.id}><MealCatalogPhoto tier={item.tier} name={item.name}/>
-        <div><span className="meal-type-mark">{item.oneTimeOnly?"ONE-TIME SPECIAL":item.mealPeriod??"LUNCH"} · {item.tier} · <UiText text={item.category === "NON_VEGETARIAN" ? "NON-VEG" : "VEG"}/></span><strong>{item.name}</strong><small>{dateLabel(item.serviceDate)} · {item.deliveryTime} · {item.servings} <UiText text="servings ·"/>{money(item.price, "INR")}</small></div>
-        <span className={"customer-status " + (item.isPublished && item.isAvailable ? "customer-status-active" : "customer-status-pending")}><UiText text={item.isPublished && item.isAvailable ? "Live" : "Draft"}/></span>
-        <div className="workspace-record-actions"><button type="button" onClick={() => editMeal(item)}><UiText text="Edit"/></button><button type="button" onClick={() => removeMenu(item)} disabled={busyId === item.id}><UiText text="Remove"/></button></div>
+      {visibleMenus.length ? <div className="workspace-menu-list scheduled-meal-list">{visibleMenus.map((item) => <article key={item.id}>
+        <details className="scheduled-meal-row">
+          <summary><MealCatalogPhoto tier={item.tier} name={item.name}/>
+            <span><strong><UiText text={item.name}/></strong><small>{money(item.price,"INR")} · {item.deliveryTime} · {item.servings} <UiText text="left"/></small><small>{dateLabel(item.serviceDate)} · <UiText text={item.oneTimeOnly?"One-day special":item.mealPeriod??"LUNCH"}/> · <UiText text={item.isPublished&&item.isAvailable?"Live":"Draft"}/></small></span>
+            <b className="scheduled-meal-arrow" aria-hidden="true">›</b>
+          </summary>
+          <div className="workspace-record-actions"><button type="button" onClick={()=>editMeal(item)}><UiText text="Edit"/></button><button type="button" onClick={()=>removeMenu(item)} disabled={busyId===item.id}><UiText text="Remove"/></button></div>
+        </details>
       </article>)}</div> : <div className="customer-empty-state"><strong><UiText text="Your menu is empty"/></strong><span><UiText text="Add a meal and choose its date, servings and price to build the weekly menu."/></span></div>}
     </section>
     <details className="dashboard-card mother-kitchen-settings" open={!workspace.kitchen.approved||!workspace.kitchen.hasLocation}><summary><UiText text="Kitchen settings, approval & other tools"/></summary><section className="mother-summary-grid" id="kitchen-summary" aria-label="Kitchen status">

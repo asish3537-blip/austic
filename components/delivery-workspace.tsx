@@ -309,7 +309,7 @@ export function DeliveryWorkspace() {
   return <div className="delivery-workspace">{message && <p className="workspace-message" role="status"><UiText text={message}/></p>}
     <section className="courier-status-bar"><div><span className="courier-online-dot" data-online={jobs.area?.online?"true":"false"}/><strong><UiText text={areaBusy?"Updating…":jobs.area?.online?"Online for nearby offers":"Offline for new offers"}/></strong><small>{jobs.area?.pin?<>{jobs.area.city} · {jobs.area.radiusKm} <UiText text="km radius."/></>:copy("Save a pickup area in Settings.","सेटिंग्स में पिकअप क्षेत्र सहेजें।","ସେଟିଂସ୍‌ରେ ପିକ୍‌ଅପ୍ ଅଞ୍ଚଳ ସେଭ୍ କରନ୍ତୁ।")}</small></div><div className="courier-status-actions">{jobs.area?.online?<button type="button" className="button button-small" disabled={areaBusy} onClick={()=>void availability(false)}><UiText text="Go offline"/></button>:jobs.area?.pin?<button type="button" className="button button-small" disabled={areaBusy} onClick={()=>void availability(true)}>{copy("Go online","ऑनलाइन जाएँ","ଅନ୍‌ଲାଇନ୍ ହୁଅନ୍ତୁ")}</button>:null}<Link href="/account/settings#delivery-preferences"><UiText text="Settings"/> →</Link></div>{areaMessage&&<p role="status"><UiText text={areaMessage}/></p>}</section>
     <DeliveryChimeControl chime={chime}/>
-    <OrderStrip rows={[...jobs.assigned,...(jobs.planned??[]),...jobs.available,...jobs.upcoming].filter((job,i,list)=>list.findIndex(j=>j.orderId===job.orderId)===i).map(job=>({
+    <OrderStrip floating rows={[...jobs.assigned,...(jobs.planned??[]),...jobs.available,...jobs.upcoming].filter((job,i,list)=>list.findIndex(j=>j.orderId===job.orderId)===i).map(job=>({
       id:job.orderId,time:job.scheduledFor,title:job.pickup+" → "+job.dropoff,
       status:job.deliveryStatus==="PLANNED"?copy("Planned delivery","तय डिलीवरी","ଯୋଜିତ ଡେଲିଭରି"):job.deliveryStatus.toLowerCase().replaceAll("_"," "),
       detail:incomeMoney(job.estimatedPay),
@@ -322,7 +322,7 @@ export function DeliveryWorkspace() {
       <div className="workspace-record-list">{jobs.planned.map(job=><article id={"job-"+job.deliveryId} key={job.deliveryId}>
        <strong>{job.pickup} → {job.dropoff}</strong>
        <p>{copy("Deliver by","डिलीवरी समय","ଡେଲିଭରି ସମୟ")} · {time(job.scheduledFor)}</p>
-       <small>🔔 {time(new Date(Date.parse(job.scheduledFor)-1800000).toISOString())} · {incomeMoney(job.estimatedPay)}</small>
+       <small><UiText text="Reminder"/> · {time(new Date(Date.parse(job.scheduledFor)-MEAL_DELIVERY_REMINDER_MINUTES*60_000).toISOString())} · {incomeMoney(job.estimatedPay)}</small>
        {job.orderStatus==="READY_FOR_PICKUP"?<button className="button" disabled={!!busyId||!jobs.area?.online} onClick={()=>void claim(job)}>{copy("Start pickup","पिकअप शुरू करें","ପିକଅପ୍ ଆରମ୍ଭ କରନ୍ତୁ")}</button>:<p>{copy("Waiting for the kitchen to mark it ready","रसोई में तैयार होने की प्रतीक्षा है","ରୋଷେଇଘର ପ୍ରସ୍ତୁତ କରିବାକୁ ଅପେକ୍ଷା")}</p>}
        <DeliveryReleaseForm deliveryId={job.deliveryId} onComplete={async()=>{window.dispatchEvent(new Event("paustik-notifications-changed"));await refresh();}}/>
       </article>)}</div>
