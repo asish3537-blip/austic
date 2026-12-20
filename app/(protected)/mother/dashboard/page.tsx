@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AppIcon } from "@/components/app-icon";
 
 import { KitchenBrandingEditor } from "@/components/kitchen-branding-editor";
 import { UiText } from "@/components/ui-language";
@@ -10,7 +11,11 @@ export default async function MotherDashboardPage() {
   return <main className="dashboard-shell mother-dashboard">
 
     <MotherWorkspace />
-    <Link className="market-entry" href="/mother/marketplace"><strong><UiText text="Your homemade product shop →"/></strong><span><UiText text="Sattu, sweets & pickles"/></span></Link>
+    <Link className="market-entry kitchen-shop-entry" href="/mother/marketplace">
+      <AppIcon name="shop"/>
+      <span><strong><UiText text="Your homemade product shop"/></strong><small><UiText text="Sattu, sweets & pickles"/></small></span>
+      <span aria-hidden="true">→</span>
+    </Link>
     
     <details className="dashboard-card"><summary><UiText text="Kitchen profile & logo"/></summary><KitchenBrandingEditor /></details>
   </main>;
