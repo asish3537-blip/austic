@@ -912,13 +912,13 @@ html body .role-app-shell:has(.live-strip){padding-bottom:calc(86px + env(safe-a
 html body .role-app-shell:has(.live-strip) .app-bottom-nav{display:none}
 .order-float {
   position:fixed;
-  inset:auto auto calc(14px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  inset:auto auto calc(14px + env(safe-area-inset-bottom)) 0;
   z-index:110;
   color:#153f34;
 }
 .order-float-launcher {
-  display:flex; align-items:center; gap:7px; min-height:48px; padding:6px 10px;
-  border:1px solid #bed6cb; border-radius:999px; background:#fafff7d9; backdrop-filter:blur(12px);
+  display:flex; align-items:center; gap:7px; min-height:44px; padding:5px 11px 5px max(10px,env(safe-area-inset-left));
+  border:1px solid #276d5766; border-left:0; border-radius:0 24px 24px 0; background:#fffdf8b5; backdrop-filter:blur(10px);
   color:inherit; font-weight:700; box-shadow:0 4px 20px #153f3422; cursor:pointer;
 }
 .order-float-launcher svg { width:20px; height:20px; }
@@ -933,9 +933,9 @@ html body .role-app-shell:has(.live-strip) .app-bottom-nav{display:none}
 .order-float-panel header { display:flex; gap:10px; align-items:center; justify-content:space-between; }
 .order-float-panel h2 { margin:0; font-size:16px; color:inherit; }
 .order-float-panel button,.order-float-panel a { min-height:44px; display:inline-flex; align-items:center; }
-.order-float-list { overflow:auto; overscroll-behavior:contain; }
-.order-float-list .strip-row { grid-template-columns:24px minmax(0,1fr) minmax(64px,26%); gap:8px; }
-.order-float-list .strip-row > span { align-self:start; text-align:center; border-radius:14px; background:#e4f0e8; }
+.order-float-list { min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#326e5b70 transparent; }
+.order-float-list .strip-row, .live-strip .strip-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; }
+.strip-row-copy { display:grid; gap:2px; min-width:0; overflow-wrap:anywhere; }
 .order-float-list .strip-row small { display:block; font-size:12px; color:#3c584d; }
 .order-float-list .strip-row a { font-size:12px; font-weight:700; color:#8f2831; }
 .order-float-list .strip-link { min-width:0; font-size:12px; font-weight:700; color:#8f2831; white-space:normal; }

@@ -1,17 +1,25 @@
 "use client";
 import {useId,useRef,useState,type ReactNode} from "react";
-import {UiText,UiDate} from "./ui-language";
+import {UiText,UiDate,useUiLanguage} from "./ui-language";
 import { AppIcon } from "./app-icon";
 
-type Row={id:string;status:string;title:string;time:string;detail?:string;notice?:string;action:ReactNode};
+type Row={id:string;orderNumber:string;status:string;title:string;time:string;detail?:string;notice?:string;action:ReactNode};
 export function OrderStrip({rows,children,panel,floating=false}:{rows:Row[];children?:ReactNode;panel?:ReactNode;floating?:boolean}){
+ const {t}=useUiLanguage();
  const [open,toggle]=useState(false);
  const paneId=useId();
  const trigger=useRef<HTMLButtonElement>(null);
  const first=rows[0];
  if(!first)return null;
- const list=rows.map((row,i)=><div key={row.id} className="strip-row">
-   <span>{i+1}</span><div><strong>{row.title}</strong><small><UiText text={row.status}/> · <UiDate value={row.time}/></small>{row.detail&&<small>{row.detail}</small>}{row.notice&&<small className="order-float-notice"><UiText text={row.notice}/></small>}</div>{row.action}
+ const list=rows.map(row=><div key={row.id} className="strip-row">
+   <div className="strip-row-copy">
+     <strong className="strip-order-number">{row.orderNumber}</strong>
+     <small className="strip-order-status"><UiText text={row.status}/></small>
+     <span>{row.title}</span>
+     <small><UiDate value={row.time}/>{row.detail && <> · {row.detail}</>}</small>
+     {row.notice && <small className="order-float-notice"><UiText text={row.notice}/></small>}
+   </div>
+   {row.action}
  </div>);
  if(floating){
    function close(){toggle(false);trigger.current?.focus();}
@@ -20,7 +28,7 @@ export function OrderStrip({rows,children,panel,floating=false}:{rows:Row[];chil
        <AppIcon name="orders"/><span><UiText text="Orders"/></span><b>{rows.length}</b>
      </button>
      <section className="order-float-panel" id={paneId} hidden={!open} aria-labelledby={paneId+"-heading"}>
-       <header><h2 id={paneId+"-heading"}><UiText text="Active orders"/></h2><button type="button" onClick={close}><UiText text="Close"/></button></header>
+       <header><h2 id={paneId+"-heading"}><UiText text="Active orders"/></h2><button type="button" aria-label={t("Close")} onClick={close}><span aria-hidden="true">×</span></button></header>
        <div className="order-float-list" onClick={e=>{if((e.target as Element).closest("a, .strip-link"))toggle(false)}}>
          {(panel||children)&&<div className="order-float-toolbar">{children}{panel}</div>}{list}
        </div>

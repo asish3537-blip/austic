@@ -14,7 +14,7 @@ export default async function ProtectedLayout({ children }: Readonly<{ children:
   if (user.role === "ADMIN") return <>{children}<AppBottomNavigation role="ADMIN" /></>;
 
   let activeOrders: { id:string; orderNumber:string; status:string; scheduledFor:string; paymentStatus:string; cashDue:boolean; kitchen:{name:string}; items:{mealName:string;quantity:number}[]; productRequest:{id:string}|null; delivery:{status:string}|null }[] = [];
-  let incomingKitchenOrders: { id:string; customer:string; items:string[]; scheduledFor:string; status:string }[] = [];
+  let incomingKitchenOrders: { id:string; orderNumber:string; customer:string; items:string[]; scheduledFor:string; status:string }[] = [];
   if (!isLocalAuthMode() && user.role === "CUSTOMER") {
     try {
       const rows = await prisma.order.findMany({
@@ -29,9 +29,9 @@ export default async function ProtectedLayout({ children }: Readonly<{ children:
     try {
       const rows = await prisma.order.findMany({
         where:{mother:{userId:user.id},status:{in:["ORDER_PLACED","CONFIRMED","PREPARING","READY_FOR_PICKUP"]}}, orderBy:{orderedAt:"asc"}, take:10,
-        select:{id:true,status:true,scheduledFor:true,customer:{select:{name:true}},items:{select:{mealName:true,quantity:true}}},
+        select:{id:true,orderNumber:true,status:true,scheduledFor:true,customer:{select:{name:true}},items:{select:{mealName:true,quantity:true}}},
       });
-      incomingKitchenOrders = rows.map(row=>({id:row.id,status:row.status,scheduledFor:row.scheduledFor.toISOString(),customer:row.customer.name,items:row.items.map(item=>`${item.quantity} × ${item.mealName}`)}));
+      incomingKitchenOrders = rows.map(row=>({id:row.id,orderNumber:row.orderNumber,status:row.status,scheduledFor:row.scheduledFor.toISOString(),customer:row.customer.name,items:row.items.map(item=>`${item.quantity} × ${item.mealName}`)}));
     } catch (error) { console.error("Paustik incoming kitchen alert could not load.", error instanceof Error ? error.name : "unknown error"); }
   }
 

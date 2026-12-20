@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { DeliveryChimeControl, useDeliveryChime, useOfferRing } from "@/components/delivery-chime";
 import { UiText } from "@/components/ui-language";
 
-type IncomingOrder = { id: string; customer: string; items: string[]; scheduledFor: string; status: string };
+type IncomingOrder = { id: string; orderNumber: string; customer: string; items: string[]; scheduledFor: string; status: string };
 
 export function MotherOrderDock({ initialOrders }: { initialOrders: IncomingOrder[] }) {
   const router = useRouter();
@@ -32,7 +32,7 @@ export function MotherOrderDock({ initialOrders }: { initialOrders: IncomingOrde
     } finally { setBusy(false); }
   }
   return <OrderStrip floating panel={<DeliveryChimeControl chime={chime}/>} rows={[order,...initialOrders.filter(item=>item.id!==order.id)].map(item=>({
-    id:item.id,title:item.items.join(", "),detail:item.customer,time:item.scheduledFor,
+    id:item.id,orderNumber:item.orderNumber,title:item.items.join(", "),detail:item.customer,time:item.scheduledFor,
     status:item.status==="ORDER_PLACED"?"New order":item.status==="CONFIRMED"?"Order accepted":item.status==="PREPARING"?"Preparing order":"Ready for pickup",
     action:<a href={"/mother/dashboard#order-"+item.id}><UiText text="View order"/> →</a>
   }))}>

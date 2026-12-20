@@ -54,7 +54,7 @@ export function CustomerOrderDock({ initialOrders }: { initialOrders: ActiveOrde
     const minutesUntil=(Date.parse(order.scheduledFor)-checkedAt)/60_000;
     const soon=minutesUntil>0&&minutesUntil<=MEAL_DELIVERY_REMINDER_MINUTES;
     return {
-    id:order.id,status:orderStatus(order),time:order.scheduledFor,title:order.kitchen.name,
+    id:order.id,orderNumber:order.orderNumber,status:orderStatus(order),time:order.scheduledFor,title:order.kitchen.name,
     detail:order.items.map(i=>i.quantity+" × "+i.mealName).join(", "),
     notice:pending?(order.cashDue?"Cash due at delivery":"Payment still due"):soon?"Meal delivery reminder":undefined,
     action:<Link href={orderLink(order)}><UiText text={pending&&!order.cashDue?"Pay & track":"View details"}/> →</Link>

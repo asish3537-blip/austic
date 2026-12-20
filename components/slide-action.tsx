@@ -17,7 +17,10 @@ export function SlideAction({ label, onConfirm, disabled = false, reverse = fals
 
   function begin(event:PointerEvent<HTMLButtonElement>) {
     if (disabled || !event.isPrimary || event.button !== 0 || !track.current) return;
-    const travel = track.current.clientWidth - event.currentTarget.offsetWidth - 8;
+    const thumb = event.currentTarget;
+    const containerWidth = track.current.clientWidth;
+    const inset = reverse ? containerWidth - thumb.offsetLeft - thumb.offsetWidth : thumb.offsetLeft;
+    const travel = containerWidth - thumb.offsetWidth - 2 * inset;
     if (travel < 36) return;
     drag.current = {id:event.pointerId,x:event.clientX,travel};
     suppressClick.current = false;

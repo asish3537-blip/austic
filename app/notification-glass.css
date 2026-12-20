@@ -12,7 +12,6 @@ html body .app-download-prompt,
 html body .notification-panel.compact-updates,
 html body .role-app-shell .notification-panel.compact-updates,
 html body .delivery-offer-dialog,
-html body .order-float-panel,
 html[data-theme="dark"] body .notification-panel.compact-updates,
 html[data-theme="dark"] body .delivery-offer-dialog {
   background: var(--paustik-alert-gradient);
@@ -261,65 +260,73 @@ html body .slide-track,
 html body .slide-track.slide-reverse {
   min-height: 56px;
   border-radius: 999px;
-  padding-inline: 55px 12px;
+  padding-inline: 58px 12px;
   border: 1px solid rgba(26,99,74,.40);
   background: linear-gradient(120deg,rgba(255,255,255,.72),rgba(224,247,232,.50));
   color: #134b38;
   box-shadow: inset 0 1px 2px rgba(255,255,255,.8);
 }
 html body .slide-track.slide-reverse {
-  padding-inline: 12px 55px;
+  padding-inline: 12px 58px;
   border-color: rgba(164,53,51,.40);
   background: linear-gradient(120deg,rgba(255,255,255,.72),rgba(250,222,215,.42));
   color: #86262d;
 }
 html body .slide-track > span {
   text-align: center;
-  font-size: .87rem;
+  font-size: .81rem;
   font-weight: 700;
   line-height: 1.25;
 }
 html body .slide-track > button.slide-thumb,
 html body .slide-reverse > button.slide-thumb {
   border: 1px solid rgba(27,96,70,.44);
+  display: grid;
+  place-items: center;
+  inset: 0 auto 0 5px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: auto 0;
+  padding: 0;
   border-radius: 50%;
-  background: rgba(255,255,255,.67);
+  background: rgba(255,255,255,.88);
   color: #155740;
-  box-shadow: 0 2px 7px rgba(21,68,49,.17);
+  box-shadow: 0 1px 3px rgba(21,68,49,.15);
+  font-size: 17px;
+  line-height: 1;
   font-weight: 750;
 }
 html body .slide-reverse > button.slide-thumb {
+  left: auto;
+  right: 5px;
   border-color: rgba(164,53,51,.45);
   color: #9b2c30;
 }
 html body .slide-track.is-sliding > span { opacity: .28; }
-html body .slide-track > button.slide-thumb:focus-visible { outline: 3px solid #146149; outline-offset: 2px; }
+html body .slide-track > button.slide-thumb:focus-visible { outline: 2px solid #146149; outline-offset: -4px; }
 html body .slide-reverse > button.slide-thumb:focus-visible { outline-color: #9b2c30; }
 
-html body .delivery-offer-dialog .slide-track,
-html body .order-float-panel .slide-track {
+html body .delivery-offer-dialog .slide-track {
   border-color: rgba(230,255,235,.65);
   background: rgba(237,255,239,.13);
   color: #fffaf5;
   box-shadow: inset 0 1px 1px rgba(255,255,255,.12);
 }
-html body .delivery-offer-dialog .slide-track.slide-reverse,
-html body .order-float-panel .slide-track.slide-reverse {
+html body .delivery-offer-dialog .slide-track.slide-reverse {
   border-color: rgba(255,255,255,.42);
   background: rgba(255,255,255,.08);
   color: #fff1e6;
 }
-html body .delivery-offer-dialog .slide-track > button.slide-thumb,
-html body .order-float-panel .slide-track > button.slide-thumb {
+html body .delivery-offer-dialog .slide-track > button.slide-thumb {
   border-color: rgba(255,255,255,.65);
   background: rgba(255,255,255,.82);
   color: #155740;
   box-shadow: 0 3px 10px rgba(54,8,18,.26);
 }
-html body .delivery-offer-dialog .slide-reverse > button.slide-thumb,
-html body .order-float-panel .slide-reverse > button.slide-thumb { color: #9b2c30; background: rgba(255,244,237,.76); }
-html body .delivery-offer-dialog .slide-alternative button,
-html body .order-float-panel .slide-alternative button {
+html body .delivery-offer-dialog .slide-reverse > button.slide-thumb { color: #9b2c30; background: rgba(255,244,237,.76); }
+html body .delivery-offer-dialog .slide-alternative button {
   border: 1px solid var(--paustik-alert-line);
   border-radius: 12px;
   background: var(--paustik-alert-glass);
@@ -327,34 +334,49 @@ html body .order-float-panel .slide-alternative button {
   padding: 8px 12px;
 }
 
-/* The floating order alert retains its separate list; active orders get their own cards. */
+/* Let the order drawer sit against the screen edge like its launcher. */
 html body .order-float-panel {
-  border: 1px solid var(--paustik-alert-line);
-  border-radius: 22px;
-  padding: 12px;
+  --order-panel-ink: #153f34;
+  --order-panel-surface: #fffdf8dc;
+  --order-row-line: #276d5752;
+  width: min(370px, calc(100vw - 12px));
+  border: 1px solid var(--order-row-line);
+  border-left: 0;
+  border-radius: 0 18px 18px 0;
+  padding: 4px 9px 7px max(10px,env(safe-area-inset-left));
+  background: var(--order-panel-surface);
+  color: var(--order-panel-ink);
 }
-html body .order-float-panel header h2 { color: var(--paustik-alert-ink); }
+html[data-theme="dark"] body .order-float-panel {
+  --order-panel-ink: #edf9f0;
+  --order-panel-surface: #193a33ec;
+  --order-row-line: #b7ddc254;
+}
+html body .order-float-panel header h2 { color: inherit; }
 html body .order-float-panel header button {
-  border: 1px solid var(--paustik-alert-line);
-  border-radius: 999px;
-  background: var(--paustik-alert-glass);
-  color: var(--paustik-alert-ink);
-  padding: 6px 12px;
+  justify-content: center;
+  width: 44px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font-size: 24px;
+  font-weight: 750;
+  cursor: pointer;
 }
 html body .order-float-panel .strip-row {
-  background: rgba(68,8,22,.19);
-  color: var(--paustik-alert-ink);
-  border: 1px solid rgba(255,255,255,.28);
-  border-radius: 14px;
-  margin-block: 7px;
-  padding: 10px;
+  border-top: 1px solid var(--order-row-line);
+  padding: 7px 5px 7px 0;
+  color: inherit;
+  font-size: 13px;
 }
-html body .order-float-panel .strip-row > span { color: #81212c; background: #ffeddf; }
-html body .order-float-panel .strip-row :is(strong,small,a,.strip-link,.order-float-notice) {
-  color: var(--paustik-alert-ink);
-}
-html body .order-float-panel .strip-row small { color: var(--paustik-alert-muted); }
+html body .order-float-panel .strip-row :is(small,a,.strip-link) { color: inherit; }
+.strip-order-number { font-size: 12px; font-variant-numeric: tabular-nums; }
+.strip-order-status { font-weight: 750; }
 html body .order-float-panel .strip-row :is(a,.strip-link) {
+  border: 0;
+  background: transparent;
+  padding: 0 3px;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
