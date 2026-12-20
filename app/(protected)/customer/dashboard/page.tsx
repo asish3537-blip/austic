@@ -19,7 +19,7 @@ import {AppIcon} from "@/components/app-icon";
 import {UiText} from "@/components/ui-language";
 export default async function CustomerDashboard({searchParams}:{searchParams:Promise<{preview?:string;mode?:string|string[];q?:string|string[];diet?:string|string[]}>}){
  const user=await requireRole("CUSTOMER"),params=await searchParams;
- const mode=params.mode==="subscription"||params.mode==="once"?params.mode:"all";
+ const mode=params.mode==="once"?"once":params.mode==="subscription"||!params.q?"subscription":"all";
  if(!isLocalAuthMode())await expireOverdueOrders(user.id);
  const [discovered,recent,offer,extra]=await Promise.allSettled([loadCustomerKitchenDiscovery(user.id),isLocalAuthMode()?Promise.resolve([]):prisma.order.findMany({where:{customerId:user.id,status:{notIn:["DELIVERED","CANCELLED","FAILED"]}},orderBy:{orderedAt:"desc"},take:10,select:{productRequest:{select:{id:true}},id:true,orderNumber:true,status:true,policySnapshot:true,paymentStatus:true,scheduledFor:true,kitchen:{select:{name:true}},items:{select:{mealName:true,quantity:true}}}}),isLocalAuthMode()?null:currentCampaign(user.id),isLocalAuthMode()?[]:otherOffers()]);
  const diet = params.diet === "vegetarian" || params.diet === "non-vegetarian" ? params.diet : "all";
@@ -29,14 +29,15 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
  const nearby=discovery.kitchens.filter(k=>k.canDeliver&&k.distanceKm!=null).sort((a,b)=>a.distanceKm!-b.distanceKm!);
  const recentKitchen=nearby.filter(k=>k.joinedAt).sort((a,b)=>b.joinedAt!-a.joinedAt!)[0];
  const featured=recentKitchen??nearby[0];
+ const hasReserve=discovery.kitchens.some(k=>k.canDeliver===true&&k.meals.some(m=>m.oneTimeOnly&&m.servings>0));
  return <main className="dashboard-shell customer-dashboard customer-discovery-home customer-ordering-home"><OfferHero kitchen={featured?{id:featured.id,name:featured.name,fresh:!!recentKitchen}:null} offer={offer.status==="fulfilled"?offer.value:null} extra={extra.status==="fulfilled"?extra.value:null}/>{params.preview==="menus"&&<KitchenSamples/>}<header className="storefront-entry">
     <div className="neighbourhood-heading"><h1><UiText text="Your neighbourhood"/></h1><Link href="/account/settings#delivery-address"><UiText text={discovery.deliveryArea || "Set delivery address"}/></Link></div>
     <Link className="asap-strip" href="/asap"><AsapWordmark/><span><strong>ASAP Delivery</strong><small><UiText text="Send a tiffin to a home or school"/></small></span><b>→</b></Link>
     <nav className="service-shortcuts" aria-label="Choose how to order">
-      <Link href="/customer/dashboard?mode=once#customer-discover" aria-current={mode === "once" ? "page" : undefined}><AppIcon name="meal"/><UiText text="Order a single meal"/></Link>
-      <Link href="/customer/dashboard?mode=subscription#customer-discover" aria-current={mode === "subscription" ? "page" : undefined}><AppIcon name="menu"/><UiText text="Subscribe to weekly menus"/></Link>
-      <Link href="/customer/marketplace"><AppIcon name="shop"/><UiText text="Homemade foods"/></Link>
-      <Link href="/help#customer-workspace"><AppIcon name="help"/><UiText text="Help & support"/></Link>
+      <Link className="service-weekly" href="/customer/dashboard?mode=subscription#customer-discover" aria-current={mode === "subscription" ? "page" : undefined}><AppIcon name="menu"/><UiText text="Subscribe to weekly menus"/></Link>
+      {hasReserve&&<Link className="service-meal" href="/customer/dashboard?mode=once#customer-discover" aria-current={mode === "once" ? "page" : undefined}><AppIcon name="meal"/><UiText text="Order a single meal"/></Link>}
+      <Link className="service-market" href="/customer/marketplace"><AppIcon name="shop"/><UiText text="Homemade foods"/></Link>
+      <Link className="service-help" href="/help#customer-workspace"><AppIcon name="help"/><UiText text="Help & support"/></Link>
     </nav>
   </header>
   {(orders.length>0||recent.status==="rejected")&&<>

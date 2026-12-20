@@ -62,6 +62,7 @@ export async function POST(request: Request) {
     }
     const kitchenDistance = distanceMeters({ latitude: Number(address.latitude), longitude: Number(address.longitude) }, { latitude: Number(menu.kitchen.latitude), longitude: Number(menu.kitchen.longitude) });
     if (kitchenDistance > CUSTOMER_DELIVERY_RADIUS_METERS) return NextResponse.json({ error: "This kitchen is outside its " + (CUSTOMER_DELIVERY_RADIUS_METERS / 1000).toFixed(1) + " km neighbourhood delivery area." }, { status: 409 });
+    if (!menu.meal.oneTimeOnly) return NextResponse.json({error:"This meal is available through a weekly subscription. Choose a reserved single meal for a one-time order."},{status:409});
     const subtotal = Number(menu.meal.price) * parsed.data.quantity;
     const scheduledFor = mealDeliveryInstant(menu.serviceDate, menu.deliveryTime);
     if (!slotAllowed(menu.mealPeriod,menu.deliveryTime)||scheduledFor.getTime()<Date.now()+30*60000) return NextResponse.json({ error: "Choose a valid meal period and delivery at least 30 minutes ahead. Dinner ends at 21:00 IST." }, { status: 409 });
@@ -81,7 +82,7 @@ export async function POST(request: Request) {
       const walletUsed = Math.min(funds.available, total);
       const amountDue = Math.round((total - walletUsed) * 100) / 100;
       const reserved = await tx.menu.updateMany({
-        where: { id: menu.id, isAvailable: true, stockCount: { gte: parsed.data.quantity } },
+        where: { id: menu.id, isAvailable: true, meal: {oneTimeOnly:true}, stockCount: { gte: parsed.data.quantity } },
         data: { stockCount: { decrement: parsed.data.quantity } },
       });
       if (reserved.count !== 1) throw new Error("MENU_SOLD_OUT");

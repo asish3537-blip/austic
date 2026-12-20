@@ -3680,3 +3680,8 @@ Object.assign(uiTranslations, {
   "Order a single meal": ["एक बार का भोजन मँगाएँ", "ଗୋଟିଏ ଭୋଜନ ମଗାନ୍ତୁ"],
   "Subscribe to weekly menus": ["साप्ताहिक मेन्यू की सदस्यता लें", "ସାପ୍ତାହିକ ମେନୁର ସଦସ୍ୟତା ନିଅନ୍ତୁ"],
 });
+
+Object.assign(uiTranslations, {
+  "New kitchens nearby": ["आसपास नई रसोइयाँ", "ନିକଟରେ ନୂଆ ରୋଷେଇଘର"],
+  "One-day special · reserve servings for single orders": ["एक दिन का विशेष · एकल ऑर्डर के लिए हिस्से रखें", "ଗୋଟିଏ ଦିନର ବିଶେଷ · ଏକକ ଅର୍ଡର ପାଇଁ ପରିବେଷଣ ସଂରକ୍ଷିତ କରନ୍ତୁ"],
+});

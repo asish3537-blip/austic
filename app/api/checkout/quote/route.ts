@@ -24,6 +24,7 @@ export async function POST(request: Request) {
     const address = await prisma.address.findFirst({ where: { userId: user.id }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }] });
     const menus = x.menuIds ? await prisma.menu.findMany({ where: { id: { in: x.menuIds } }, include: { meal: true, kitchen: true }, orderBy: { serviceDate: "asc" } }) : [];
     const product = x.productRequestId ? await prisma.productRequest.findFirst({ where: { id: x.productRequestId, customerId: user.id }, include: { address: true, product: { include: { meal: { include: { kitchen: true } } } } } }) : null;
+    if (x.menuIds?.length===1&&menus.length===1&&!menus[0].meal.oneTimeOnly) throw new CheckoutError("This meal is available through a weekly subscription. Choose a reserved single meal for a one-time order.");
     const destination = product?.address ?? address;
     const kitchen = product?.product.meal.kitchen ?? menus[0]?.kitchen;
     if (destination && !deliveryPhone(destination.phone)) {

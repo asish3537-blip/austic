@@ -18,7 +18,7 @@ function KitchenCard({ kitchen, sample, onSelect,mode="all" }: { kitchen: Custom
   const hasVeg = kitchen.meals.some(meal => meal.category !== "NON_VEGETARIAN");
   const hasNonVeg = kitchen.meals.some(meal => meal.category === "NON_VEGETARIAN");
   const content = <><MealCatalogPhoto tier={kitchen.meals[0]?.tier}/><KitchenAvatar name={kitchen.motherName} image={kitchen.profileImage} kind={kitchen.imageKind}/><div className="kitchen-compact-copy"><div className="kitchen-result-title"><h3>{kitchen.name}</h3><span className="kitchen-result-rating">{kitchen.rating > 0 ? `★ ${kitchen.rating.toFixed(1)}` : t("New")}</span></div><p><UiText text={"By"}/>{" "}{kitchen.motherName} · {kitchen.locality}{kitchen.canDeliver===false&&" · "+kitchen.city}</p><span className="kitchen-compact-cuisine">{kitchen.cuisine.split("·")[0].trim()} · <UiText text={hasVeg && hasNonVeg ? "Veg & non-veg" : hasNonVeg ? "Non-veg" : "Vegetarian"}/></span><div className="kitchen-result-bottom"><span>{price !== null ? <><UiText text={"From"}/>{" "}<strong>{kitchenMoney(price)}</strong></> : <UiText text="Menu coming soon"/>}{kitchen.distanceKm !== undefined && <small> · {kitchen.distanceKm.toFixed(1)}{" "}<UiText text={"km"}/></small>}</span><b><UiText text={"View menu →"}/></b></div>{kitchen.canDeliver===false&&!sample&&<small className="kitchen-sample-label"><UiText text={"Browse only"}/></small>}{sample && <small className="kitchen-sample-label"><UiText text={"Sample · no booking"}/></small>}</div></>;
-  return <article className="kitchen-result-card kitchen-compact-card">{onSelect ? <button type="button" className="kitchen-result-main" onClick={() => onSelect(kitchen)} aria-label={t("View {kitchen}, menu and subscriptions",{kitchen:kitchen.name})}>{content}</button> : <Link className="kitchen-result-main" href={"/customer/kitchens/" + encodeURIComponent(kitchen.id)+(mode==="subscription"?"?mode=subscription#kitchen-subscription":mode==="once"?"#kitchen-menu":"")} aria-label={t("View {kitchen}, menu and subscriptions",{kitchen:kitchen.name})}>{content}</Link>}{!sample && <div className="kitchen-result-save"><FavoriteKitchenButton kitchenId={kitchen.id} initiallySaved={Boolean(kitchen.isFavorite)}/></div>}</article>;
+  return <article className="kitchen-result-card kitchen-compact-card">{onSelect ? <button type="button" className="kitchen-result-main" onClick={() => onSelect(kitchen)} aria-label={t("View {kitchen}, menu and subscriptions",{kitchen:kitchen.name})}>{content}</button> : <Link className="kitchen-result-main" href={"/customer/kitchens/" + encodeURIComponent(kitchen.id)+(mode==="subscription"?"?mode=subscription#kitchen-subscription":mode==="once"?"?mode=once#kitchen-menu":"")} aria-label={t("View {kitchen}, menu and subscriptions",{kitchen:kitchen.name})}>{content}</Link>}{!sample && <div className="kitchen-result-save"><FavoriteKitchenButton kitchenId={kitchen.id} initiallySaved={Boolean(kitchen.isFavorite)}/></div>}</article>;
 }
 
 export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, deliveryArea, available, previewOnly = false, onPreviewSelect,initialMode="all",initialQuery="",initialDiet="all" }: {
@@ -36,10 +36,13 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
   const [search, setSearch] = useState(initialQuery);
   const [diet, setDiet] = useState<Diet>(initialDiet);
   const [savedOnly, setSavedOnly] = useState(false);
+  const [newOnly,setNewOnly]=useState(false);
+  const hasNearbyNew=kitchens.some(k=>k.canDeliver===true&&Boolean(k.joinedAt));
+  const hasReserve=kitchens.some(k=>k.canDeliver===true&&k.meals.some(m=>m.oneTimeOnly&&m.servings>0));
   const [servings, setServings] = useState(0);
   const [period,setPeriod]=useState("ALL"),[cuisine,setCuisine]=useState(""),[maxPrice,setMaxPrice]=useState(0),[sort,setSort]=useState("nearest"),[mode,setMode]=useState(initialMode);
   const words=useOfferWords(),browseOnly=!previewOnly&&kitchens.length>0&&(!hasDeliveryPin||kitchens.every(k=>k.canDeliver===false));
-  const results=filterCustomerKitchens(kitchens,{query:search,diet,savedOnly,period,cuisine,maxPrice:maxPrice||Infinity,servings,sort,mode});
+  const results=filterCustomerKitchens(newOnly?kitchens.filter(k=>k.canDeliver===true&&k.joinedAt):kitchens,{query:search,diet,savedOnly,period,cuisine,maxPrice:maxPrice||Infinity,servings,sort,mode});
   const mealRows = results.flatMap(kitchen => {
     const unique = new Map<string, CustomerKitchen["meals"][number]>();
     for (const meal of [...kitchen.meals].sort((a,b)=>a.serviceDate.localeCompare(b.serviceDate))) {
@@ -49,8 +52,8 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
     return [...unique.values()].map(meal => ({kitchen,meal}));
   });
   const showMeals=mode==="once"&&!previewOnly;
-  const activeFilters = Boolean(search.trim() || diet !== "all" || savedOnly||period!=="ALL"||cuisine||maxPrice||servings||mode!=="all");
-  function clearFilters(){setSearch("");setDiet("all");setSavedOnly(false);setPeriod("ALL");setCuisine("");setMaxPrice(0);setServings(0);setMode("all");setSort("nearest");}
+  const activeFilters = Boolean(search.trim() || diet !== "all" || savedOnly||newOnly||period!=="ALL"||cuisine||maxPrice||servings||mode!=="all");
+  function clearFilters(){setSearch("");setDiet("all");setSavedOnly(false);setNewOnly(false);setPeriod("ALL");setCuisine("");setMaxPrice(0);setServings(0);setMode("all");setSort("nearest");}
 
   return <section className="kitchen-discovery discovery-compact" id="customer-discover" aria-labelledby="nearby-kitchens-title">
     <div className="kitchen-section-heading"><div><h2 id="nearby-kitchens-title">{showMeals?t("One-time meals"):browseOnly?words("Browse kitchens","रसोई देखें","ରୋଷେଇଘର ଦେଖନ୍ତୁ"):t(hasDeliveryPin?"Kitchens near you":"Explore mother-led kitchens")}</h2>{deliveryArea&&<small>{deliveryArea}</small>}</div><Link className="text-link" href="/help#customer-workspace">{t("Help")} ↗</Link></div>
@@ -62,11 +65,12 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
        <button type="button" aria-pressed={diet==="vegetarian"} onClick={()=>setDiet("vegetarian")}>{t("Vegetarian")}</button>
        <button type="button" aria-pressed={diet==="non-vegetarian"} onClick={()=>setDiet("non-vegetarian")}>{t("Non-vegetarian")}</button>
      </div>
-     {mode!=="all" && <div className="meal-period-shortcuts" role="group" aria-label={t("Meal period")}>
+     <div className="meal-period-shortcuts" role="group" aria-label={t("Meal period")}>
        {[["ALL","All periods"],["BREAKFAST","Breakfast"],["LUNCH","Lunch"],["DINNER","Light dinner"]].map(([value,label])=><button key={value} type="button" aria-pressed={period===value} onClick={()=>setPeriod(value)}>{t(label)}</button>)}
-     </div>}
+       {hasNearbyNew&&<button type="button" aria-pressed={newOnly} onClick={()=>setNewOnly(v=>!v)}>{t("New kitchens nearby")}</button>}
+     </div>
      <details className="discovery-more-filters"><summary>{t("Filters")}{activeFilters&&<span aria-hidden="true"> ·</span>}</summary><div>
-      <label>{t("Order type")}<select value={mode} onChange={e=>setMode(e.target.value)}><option value="all">{t("All meals")}</option><option value="subscription">{t("Meal subscriptions")}</option><option value="once">{t("One-time meals")}</option></select></label>
+      <label>{t("Order type")}<select value={mode} onChange={e=>setMode(e.target.value)}><option value="all">{t("All meals")}</option><option value="subscription">{t("Meal subscriptions")}</option>{(hasReserve||mode==="once")&&<option value="once">{t("One-time meals")}</option>}</select></label>
       <label>{t("Meal period")}<select value={period} onChange={e=>setPeriod(e.target.value)}><option value="ALL">{t("All periods")}</option><option value="BREAKFAST">{t("Breakfast")}</option><option value="LUNCH">{t("Lunch")}</option><option value="DINNER">{t("Light dinner")}</option></select></label>
       <label>{t("Cuisine")}<select value={cuisine} onChange={e=>setCuisine(e.target.value)}><option value="">{t("All cuisines")}</option>{[...new Set(kitchens.map(k=>k.cuisine))].sort().map(c=><option key={c}>{c}</option>)}</select></label>
       <label>{t("Servings needed")}<select value={servings} onChange={e=>setServings(Number(e.target.value))}>
@@ -81,7 +85,7 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
     </div>}
     {showMeals&&mealRows.length>0?<><p className="kitchen-result-count" role="status">{mealRows.length} <UiText text="meals"/></p><div className="one-time-meal-list">{mealRows.map(({kitchen,meal})=>{
       const canBook=hasDeliveryPin&&kitchen.canDeliver!==false&&meal.servings>0&&!!meal.menuId;
-      const href="/customer/kitchens/"+encodeURIComponent(kitchen.id)+"?"+new URLSearchParams(canBook?{meal:meal.menuId!}:{day:meal.serviceDate}).toString()+"#kitchen-menu";
+      const href="/customer/kitchens/"+encodeURIComponent(kitchen.id)+"?"+new URLSearchParams(canBook?{mode:"once",meal:meal.menuId!}:{mode:"once",day:meal.serviceDate}).toString()+"#kitchen-menu";
       return <Link aria-label={t(canBook?"Add to cart":"View menu →")+" · "+t(meal.name)} key={kitchen.id+":"+meal.id+":"+meal.mealPeriod} className="one-time-meal-row" href={href}>
         <MealCatalogPhoto tier={meal.tier}/>
         <div className="one-time-meal-info"><small><UiText text={mealCategoryLabel(meal.category)}/></small><h3>{t(meal.name)}</h3><p>{kitchen.name} · {kitchen.locality}</p><small>{kitchenMoney(meal.price)} · {kitchenMenuDate(meal.serviceDate,locale)} · {meal.deliveryTime} IST · <UiText text="{count} servings left" values={{count:meal.servings}}/></small></div>

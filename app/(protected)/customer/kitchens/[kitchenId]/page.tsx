@@ -16,7 +16,6 @@ export default async function KitchenPage({ params, searchParams }: { params: Pr
   const { kitchenId } = await params;
   const {q, mode, meal, day} = await searchParams;
   const query = typeof q === "string" ? q.slice(0,100) : "";
-  const subscription = mode === "subscription";
   const sample = kitchenId.startsWith("sample-");
   let kitchen: CustomerKitchen | undefined;
   let hasDeliveryPin = false;
@@ -37,6 +36,9 @@ export default async function KitchenPage({ params, searchParams }: { params: Pr
 
   if (!kitchen) return <main className="dashboard-shell kitchen-detail"><Link className="kitchen-back-link" href="/customer/dashboard#customer-discover"><UiText text={"← All kitchens"}/></Link><div className="kitchen-empty"><h1><UiText text={available ? "This kitchen’s menu isn’t available" : "We couldn’t load this menu"}/></h1><p><UiText text={available ? "It may have sold out, paused orders or be outside your delivery area. Choose another kitchen to see available meals." : "Please try again in a moment."}/></p><Link className="button" href="/customer/dashboard#customer-discover"><UiText text={"Explore kitchens"}/></Link></div></main>;
 
+  const reserveMeals=kitchen.meals.filter(m=>m.oneTimeOnly&&m.servings>0);
+  const showReserve=sample||reserveMeals.length>0;
+  const subscription=sample?mode==="subscription":mode!=="once"||!showReserve;
   const days = new Set(kitchen.meals.map((meal) => meal.serviceDate)).size;
   return <main className="dashboard-shell kitchen-detail">
     <Link className="kitchen-back-link" href="/customer/dashboard#customer-discover"><UiText text={"← All kitchens"}/></Link>
@@ -49,7 +51,7 @@ export default async function KitchenPage({ params, searchParams }: { params: Pr
     {subscription && !sample && <CustomerDeliveryPin initialPinned={hasDeliveryPin} />}
     <div className="kitchen-delivery-strip">{subscription&&<span><strong><UiText text={"Neighbourhood delivery"}/></strong><UiText text={sample ? "Delivery eligibility is confirmed for real kitchens using your saved pin." : hasDeliveryPin ? kitchen.canDeliver===false ? "Your saved pin is outside the 25 km delivery area. You can browse; update your location before booking." : `This kitchen serves your pin within its ${kitchen.marketplaceRadiusKm} km area.` : "Add your delivery pin to confirm this kitchen can reach you."}/></span>}<span><strong><UiText text={"Clear daily pricing"}/></strong><UiText text={"Meal price + distance-based delivery, shown before booking"}/></span>{!sample && kitchen.latitude !== undefined && kitchen.longitude !== undefined && <GoogleMapActions point={{ latitude: kitchen.latitude, longitude: kitchen.longitude }} label="Kitchen"/>}</div>
     <nav className="kitchen-order-modes" aria-label="Order type">
-      <Link className={subscription ? "button button-secondary" : "button"} aria-current={subscription ? undefined : "page"} href={`/customer/kitchens/${encodeURIComponent(kitchen.id)}#kitchen-menu`}><UiText text="One-time meals"/></Link>
+      {showReserve&&<Link className={subscription ? "button button-secondary" : "button"} aria-current={subscription ? undefined : "page"} href={`/customer/kitchens/${encodeURIComponent(kitchen.id)}?mode=once#kitchen-menu`}><UiText text="One-time meals"/></Link>}
       <Link className={subscription ? "button" : "button button-secondary"} aria-current={subscription ? "page" : undefined} href={`/customer/kitchens/${encodeURIComponent(kitchen.id)}?mode=subscription#kitchen-subscription`}><UiText text="Meal subscriptions"/></Link>
     </nav>
     {subscription ? <>
@@ -58,6 +60,6 @@ export default async function KitchenPage({ params, searchParams }: { params: Pr
       <WeeklyPlanPicker kitchenName={kitchen.name} preview={sample} canReserve={hasDeliveryPin&&kitchen.canDeliver!==false} menus={kitchen.meals.filter(meal=>!meal.oneTimeOnly).map((meal) => ({ menuId: meal.menuId ?? meal.id,mealPeriod:meal.mealPeriod, name: meal.name, serviceDate: meal.serviceDate, price: meal.price, servings: meal.servings, category: meal.category, components: meal.components, description: meal.description, ingredients: meal.ingredients, allergens: meal.allergens, deliveryTime: meal.deliveryTime }))} />
     </section>
     <aside className="kitchen-policy"><h2><UiText text={"Good to know before you reserve"}/></h2><div><p><strong><UiText text={"A flexible week"}/></strong><UiText text={"Subscriptions cover your selected 3–7 days in one week. Renew manually when you are ready."}/></p><p><strong><UiText text={"Need to skip a day?"}/></strong><UiText text={"Cancel at least four hours before delivery. Eligible paid value, less the ₹5 processing fee, returns to your Paustik wallet."}/></p><p><strong><UiText text={"Pilot payments"}/></strong><UiText text={"Wallet credit is used first. Any remaining amount appears in checkout."}/></p></div><Link className="text-link" href="/help#customer-workspace"><UiText text={"Need help with your subscription? →"}/></Link></aside>
-    </> : <KitchenMenu cartKey={JSON.stringify(["paustik-cart",user.id,kitchen.id])} hasPin={hasDeliveryPin} key={kitchen.id+query+(meal??"")+(day??"")} initialQuery={query} initialMenuId={typeof meal==="string"?meal:undefined} initialDay={typeof day==="string"?day:undefined} meals={kitchen.meals} sample={sample} canOrder={hasDeliveryPin&&kitchen.canDeliver!==false} />}
+    </> : <KitchenMenu cartKey={JSON.stringify(["paustik-cart",user.id,kitchen.id])} hasPin={hasDeliveryPin} key={kitchen.id+query+(meal??"")+(day??"")} initialQuery={query} initialMenuId={typeof meal==="string"?meal:undefined} initialDay={typeof day==="string"?day:undefined} meals={sample?kitchen.meals:reserveMeals} sample={sample} canOrder={hasDeliveryPin&&kitchen.canDeliver!==false} />}
   </main>;
 }
