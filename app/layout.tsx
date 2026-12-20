@@ -58,6 +58,7 @@ import "./app-surface.css";
 import "./premium-glass.css";
 import "./asap-service.css";
 import "./community-join.css";
+import "./notification-glass.css";
 import {HeaderAccountLink} from "@/components/header-account-link";
 
 export const metadata: Metadata = {
