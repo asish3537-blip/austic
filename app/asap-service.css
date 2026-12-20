@@ -918,7 +918,7 @@ html body .role-app-shell:has(.live-strip) .app-bottom-nav{display:none}
 }
 .order-float-launcher {
   display:flex; align-items:center; gap:7px; min-height:48px; padding:6px 10px;
-  border:1px solid #bed6cb; border-radius:999px; background:#fafff7;
+  border:1px solid #bed6cb; border-radius:999px; background:#fafff7d9; backdrop-filter:blur(12px);
   color:inherit; font-weight:700; box-shadow:0 4px 20px #153f3422; cursor:pointer;
 }
 .order-float-launcher svg { width:20px; height:20px; }
@@ -948,6 +948,9 @@ html body .role-app-shell:has(.order-float) { padding-bottom:calc(68px + env(saf
 }
 body:has(.go-to-top) .pausstik-assistant:has(.pausstik-assistant-launcher[aria-expanded=false]) {
   bottom:calc(98px + env(safe-area-inset-bottom))!important;
+}
+@media(max-width:600px) {
+  body:has(.order-float-panel:not([hidden])) :is(.go-to-top,.pausstik-assistant:has(.pausstik-assistant-launcher[aria-expanded=false])) { visibility:hidden; }
 }
 html body .customer-compact-orders .customer-record-list>li{padding:12px;gap:8px;scroll-margin-top:90px;min-width:0}
 html body .customer-compact-orders .customer-record-main{display:grid;gap:4px;min-width:0}
