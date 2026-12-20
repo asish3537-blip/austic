@@ -1,4 +1,5 @@
 "use client";
+import { ManualRefreshButton } from "@/components/manual-refresh-button";
 import {SlideAction} from "./slide-action";
 import {DeliveryPaymentQr} from "./delivery-payment-qr";
 import {DeliveryReleaseForm} from "@/components/delivery-release-form";
@@ -117,13 +118,8 @@ export function DeliveryWorkspace() {
 
   useEffect(() => {
     const firstLoad = window.setTimeout(() => { void refresh(); }, 0);
-    const timer = window.setInterval(() => { if (!document.hidden) void refresh(); }, 8000);
-    const refreshVisible = () => { if (!document.hidden) {seen.current.clear();void refresh();} };
-    document.addEventListener("visibilitychange", refreshVisible);
     return () => {
       window.clearTimeout(firstLoad);
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", refreshVisible);
       if (watchId.current !== null && navigator.geolocation) navigator.geolocation.clearWatch(watchId.current);
     };
   }, [refresh]);
@@ -307,7 +303,7 @@ export function DeliveryWorkspace() {
   }
 
   if (loading) return <div className="dashboard-banner"><UiText text="Loading delivery board…"/></div>;
-  return <div className="delivery-workspace">{message && <p className="workspace-message" role="status"><UiText text={message}/></p>}
+  return <div className="delivery-workspace"><ManualRefreshButton label="Refresh delivery jobs" refresh={async()=>{seen.current.clear();await refresh();}}/><small><UiText text="Refresh to check for new delivery jobs."/></small>{message && <p className="workspace-message" role="status"><UiText text={message}/></p>}
     <section className="courier-status-bar"><div><span className="courier-online-dot" data-online={jobs.area?.online?"true":"false"}/><strong><UiText text={areaBusy?"Updating…":jobs.area?.online?"Online for nearby offers":"Offline for new offers"}/></strong><small>{jobs.area?.pin?<>{jobs.area.city} · {jobs.area.radiusKm} <UiText text="km radius."/></>:copy("Save a pickup area in Settings.","सेटिंग्स में पिकअप क्षेत्र सहेजें।","ସେଟିଂସ୍‌ରେ ପିକ୍‌ଅପ୍ ଅଞ୍ଚଳ ସେଭ୍ କରନ୍ତୁ।")}</small></div><div className="courier-status-actions">{jobs.area?.online?<button type="button" className="button button-small" disabled={areaBusy} onClick={()=>void availability(false)}><UiText text="Go offline"/></button>:jobs.area?.pin?<button type="button" className="button button-small" disabled={areaBusy} onClick={()=>void availability(true)}>{copy("Go online","ऑनलाइन जाएँ","ଅନ୍‌ଲାଇନ୍ ହୁଅନ୍ତୁ")}</button>:null}<Link href="/account/settings#delivery-preferences"><UiText text="Settings"/> →</Link></div>{areaMessage&&<p role="status"><UiText text={areaMessage}/></p>}</section>
     <DeliveryChimeControl chime={chime}/>
     <OrderStrip floating rows={[...jobs.assigned,...(jobs.planned??[]),...jobs.available,...jobs.upcoming].filter((job,i,list)=>list.findIndex(j=>j.orderId===job.orderId)===i).map(job=>({

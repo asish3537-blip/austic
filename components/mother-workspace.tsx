@@ -5,6 +5,8 @@ import {useOrderGreeting} from "@/components/order-greeting";
 import { OrderCalls } from "@/components/order-calls";
 import {MealCatalogPhoto} from "@/components/catalog-meal";
 import Link from "next/link";
+import {useRouter} from "next/navigation";
+import { ManualRefreshButton } from "@/components/manual-refresh-button";
 import { KitchenPickupCode } from "@/components/kitchen-pickup-code";
 import {PartnerIncomePanel} from "@/components/partner-income-panel";
 import {MEAL_PRICE_TIERS,suggestedKitchenPrice} from "@/lib/marketplace-rules";
@@ -34,6 +36,7 @@ function money(value: number, currency: string) {
 
 export function MotherWorkspace() {
   const greet=useOrderGreeting();
+  const router=useRouter();
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState("");
@@ -83,8 +86,7 @@ export function MotherWorkspace() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void refresh(); }, 0);
-    const poll=window.setInterval(()=>{if(document.visibilityState === "visible")void refresh();},15000);
-    return () => {window.clearTimeout(timer);window.clearInterval(poll);};
+    return () => window.clearTimeout(timer);
   }, [refresh]);
 
   function suggestMealPrice(form:HTMLFormElement|null) {
@@ -226,7 +228,7 @@ export function MotherWorkspace() {
   function editMeal(item:MenuItem){setPriceDraft(null);setEditing(item);window.setTimeout(()=>{document.getElementById("weekly-menu")?.scrollIntoView({block:"start"});document.querySelector<HTMLInputElement>(".mother-menu-editor input[name=name]")?.focus({preventScroll:true});},0);}
   function addMeal(special:boolean,date=localToday){setNewDate(date);setPriceDraft(null);setEditing(null);setNewSpecial(special);setNewMealVersion(v=>v+1);window.setTimeout(()=>{document.getElementById("weekly-menu")?.scrollIntoView({block:"start"});document.querySelector<HTMLInputElement>(".mother-menu-editor input[name=name]")?.focus({preventScroll:true});},0);}
   if (loading) return <div className="dashboard-banner"><UiText text="Loading your kitchen workspace…"/></div>;
-  if (!workspace) return <div className="dashboard-banner admin-warning">{problem || "Your kitchen workspace could not load."}</div>;
+  if (!workspace) return <div className="dashboard-banner admin-warning">{problem || "Your kitchen workspace could not load."} <ManualRefreshButton refresh={refresh}/></div>;
 
   const todayMeals=workspace.menus.filter(m=>m.serviceDate===localToday);
   const tomorrow=new Date(Date.parse(localToday)+86400000).toISOString().slice(0,10);
@@ -246,6 +248,7 @@ export function MotherWorkspace() {
     <MotherLicenceReminder kitchenId={workspace.kitchen.id} hasFssai={workspace.kitchen.hasFssai} fssaiReview={workspace.kitchen.fssaiReview}/>
         <section className="kitchen-today">
       <h1>{workspace.kitchen.name}</h1>
+      <ManualRefreshButton refresh={async()=>{await refresh();router.refresh();}}/><small><UiText text="Refresh to check for new orders."/></small>
       <p>{dateLabel(localToday)} · Paustik Kitchen</p>
       <div className="kitchen-focus">
         <small><UiText text="Today’s kitchen"/></small>
