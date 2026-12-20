@@ -1,6 +1,8 @@
 
 "use client";
 import {routeCash} from "@/lib/asap-coupon";
+import {ASAP_INTERNAL_FEE_PAISE,ASAP_MIN_CONTRIBUTION_PAISE} from "@/lib/asap-pricing";
+import {AsapServicePayment} from "./asap-service-payment";
 import {businessFee} from "@/lib/asap-business";
 
 import {useDeliveryChime,useOfferRing} from "@/components/delivery-chime";
@@ -17,13 +19,14 @@ import {ASAP_INITIAL_RUPEES, ASAP_MAX_RUPEES, validTiffinWeight} from "@/lib/asa
 
 type Shipment = {
   photoKey?:string|null; id: string; version: number; status: string; offerEndsAt: string; category: string;
-  pickup: string; dropoff: string; distanceMeters: number; payoutRupees: number; discountPaise:number; businessFeePaise:number; businessAccount?:string; grams: number; sizeCm: number[];
+  pickup: string; dropoff: string; distanceMeters: number; payoutRupees: number; discountPaise:number; businessFeePaise:number; serviceFeePaise:number;serviceFeePaid:boolean;serviceFeeCheckoutStarted:boolean;serviceFeeRefunded:boolean;serviceFeeProcessorPaise?:number|null; businessAccount?:string; grams: number; sizeCm: number[];
   cashAtDropoff?: boolean; cashReceivedAt?: string | null;
   description?: string; pickupCode?: string; deliveryCode?: string; pickupNavigation?: string|null; dropoffNavigation?: string|null;
 };
 type Address = {id: string; label: string; locality: string; city: string};
-type Dispatch = {offers?:{code:string;discountPaise:number}[];businessAfternoon?:boolean;businessEvening?:boolean;shipments?: Shipment[]; available?: Shipment[]; assigned?: Shipment[]; addresses?: Address[]};
+type Dispatch = {externalProviders?:readonly {id:string;name:string;enabled:boolean}[];offers?:{code:string;discountPaise:number}[];businessAfternoon?:boolean;businessEvening?:boolean;shipments?: Shipment[]; available?: Shipment[]; assigned?: Shipment[]; addresses?: Address[]};
 const statusLabel: Record<string,string> = {
+  FEE_PENDING:"Service fee pending",
   OFFERED:"Waiting for a rider", UNCLAIMED:"No rider accepted", ACCEPTED:"Rider accepted",
   PICKED_UP:"Picked up", DELIVERED:"Delivered", CANCELLED:"Cancelled"
 };
@@ -60,12 +63,11 @@ function ParcelJobDetails({ parcel }: { parcel: Shipment }) {
 export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
   const {t,language}=useUiLanguage();
   const [checkout,review]=useState(false);
-  const [filter,search]=useState("");
   const [coupon,choose]=useState("");
   const [business,setBusiness]=useState(false);
   const [small,setSmall]=useState(false);
   const words=(en:string,hi:string,or:string)=>language==="hi"?hi:language==="or"?or:en;
-  const feeLabel=(fare:number,fee:number)=>words("Business fee due separately to Paustik on delivery","डिलीवरी पर पौष्टिक को अलग से देय शुल्क","ଡେଲିଭରି ପରେ ପୌଷ୍ଟିକକୁ ଅଲଗା ଦେୟ")+" ₹"+(fee/100).toFixed(2)+" · "+words("Total","कुल","ମୋଟ")+" ₹"+(fare+fee/100).toFixed(2);
+  const feeLabel=(fare:number,fee:number,upfront=0)=>words("Business fee","व्यावसायिक शुल्क","ବ୍ୟବସାୟିକ ଶୁଳ୍କ")+" "+incomeMoney(fee/100)+" · "+words("Remaining business fee at delivery","डिलीवरी पर शेष व्यावसायिक शुल्क","ଡେଲିଭରିରେ ବାକି ବ୍ୟବସାୟିକ ଶୁଳ୍କ")+" "+incomeMoney(Math.max(0,fee-upfront)/100)+" · "+words("Total","कुल","ମୋଟ")+" "+incomeMoney(fare+fee/100);
   const slots="2–5 pm · 8:30–10 pm IST";
   const [data,setData] = useState<Dispatch>({});
   const creditName=(c:string)=>c==="PAUSTIK:COINS"?"Paustik Coins":c==="PAUSTIK:WALLET"?"Paustik Pay":c;
@@ -148,11 +150,11 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
       setError("Enter a weight from 0.001 to 5 kg.");
       return;
     }
-    if (await save({action:"create",coupon,discountPaise:discount,feePaise:business?businessFee(ASAP_INITIAL_RUPEES):0,pickupAddressId:f.get("pickup"),dropoff:f.get("dropoff"),dropoffArea:f.get("area"),
+    if (await save({action:"create",coupon,discountPaise:discount,feePaise:business?businessFee(ASAP_INITIAL_RUPEES):0,serviceFeePaise:ASAP_INTERNAL_FEE_PAISE,pickupAddressId:f.get("pickup"),dropoff:f.get("dropoff"),dropoffArea:f.get("area"),
       ...location,mapLink:f.get("mapLink")??undefined,business,category:business&&small?"SMALL_ITEM":"FOOD",
       description:f.get("description"),grams,packed:f.get("packed")==="on",
       ...(cashTiming === "dropoff" ? {cashAtDropoff:f.get("cash")==="on"} : {cashAtPickup:f.get("cash")==="on"})},f.get("photo"))) {
-      form.reset();search("");review(false);choose("");setBusiness(false);setSmall(false);
+      form.reset();review(false);choose("");setBusiness(false);setSmall(false);
       setDropoff("");
       setCashTiming("pickup");
       setArea("");
@@ -174,7 +176,8 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
       <p>{(row.distanceMeters/1000).toFixed(1)} <UiText text="km straight line ·"/> {row.sizeCm.length?row.sizeCm.join(" × ")+" cm · ":""}{row.grams/1000} kg</p>
       {row.businessFeePaise>0&&<p><b>{words("Business delivery","व्यावसायिक डिलीवरी","ବ୍ୟବସାୟିକ ଡେଲିଭରି")}</b>
       {row.businessAccount&&<small style={{display:"block",overflowWrap:"anywhere"}}>{row.businessAccount} · {row.id}</small>}
-      {!rider&&row.status!=="CANCELLED"&&<span style={{display:"block"}}>{feeLabel(routeCash(row.payoutRupees,row.discountPaise),row.businessFeePaise)}</span>}</p>}
+      {!rider&&row.status!=="CANCELLED"&&<span style={{display:"block"}}>{feeLabel(routeCash(row.payoutRupees,row.discountPaise),row.businessFeePaise,row.serviceFeePaise)}</span>}</p>}
+    {!rider&&row.serviceFeePaise>0&&<div className="sf-card"><strong>{words("Paustik service fee","पौष्टिक सेवा शुल्क","ପୌଷ୍ଟିକ ସେବା ଶୁଳ୍କ")} · {incomeMoney(row.serviceFeePaise/100)}</strong><p>{row.serviceFeeRefunded?words("Refund credited to Paustik Pay","पौष्टिक पे में रिफंड","ପୌଷ୍ଟିକ ପେରେ ଫେରସ୍ତ"):row.serviceFeePaid?words("Payment verified","भुगतान सत्यापित","ଦେୟ ଯାଞ୍ଚ ହୋଇଛି"):words("Payment pending","भुगतान बाकी","ଦେୟ ବାକି")}</p>{mode==="admin"&&row.serviceFeePaid&&!row.serviceFeeRefunded&&row.serviceFeeProcessorPaise!=null&&<small>{words("Contribution after processing","प्रोसेसिंग के बाद योगदान","ପ୍ରକ୍ରିୟାକରଣ ପରେ ଆୟ")} · {incomeMoney((row.serviceFeePaise-row.serviceFeeProcessorPaise)/100)}</small>}{mode==="sender"&&(row.status==="FEE_PENDING"||row.status==="CANCELLED"&&!row.serviceFeePaid&&row.serviceFeeCheckoutStarted)&&<AsapServicePayment id={row.id} refresh={refresh} reconcileOnly={row.status==="CANCELLED"}/>}</div>}
     {row.discountPaise>0&&<p>{words("Credit or coupon","क्रेडिट या कूपन","କ୍ରେଡିଟ୍ କିମ୍ବା କୁପନ")} −{incomeMoney(row.discountPaise/100)} · {words("Cash","नकद","ନଗଦ")} {incomeMoney(routeCash(row.payoutRupees,row.discountPaise))}{mode!=="sender"&&<> · {words("Paustik share due to rider after delivery","डिलीवरी के बाद पौष्टिक का देय हिस्सा","ଡେଲିଭରି ପରେ ପୌଷ୍ଟିକର ଦେୟ")} {incomeMoney(row.discountPaise/100)}</>}</p>}
     <p><strong>{incomeMoney(mode==="sender"?routeCash(row.payoutRupees,row.discountPaise):row.payoutRupees)} </strong> · <ParcelCashStatus parcel={row}/></p>
       {row.pickupNavigation&&<p><a href={row.pickupNavigation}><UiText text="Directions to pickup"/></a> · {row.dropoffNavigation&&<a href={row.dropoffNavigation}><UiText text="Directions to drop-off"/></a>}</p>}
@@ -200,13 +203,14 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
         <button className="button" disabled={busy}>{t(row.status==="ACCEPTED"?"Confirm pickup":"Confirm delivery")}</button></form>}
       {mode==="sender"&&row.status==="UNCLAIMED"&&<form className="workspace-form" onSubmit={event=>{
         event.preventDefault();const extra=Number(new FormData(event.currentTarget).get("extra"));
-        if(window.confirm(`Offer ${incomeMoney(routeCash(row.payoutRupees+extra,row.discountPaise))} to rider, payable in cash at ${row.cashAtDropoff ? "drop-off" : "pickup"}?`+(row.businessFeePaise?" "+feeLabel(routeCash(row.payoutRupees+extra,row.discountPaise),businessFee(row.payoutRupees+extra)):"")))void save({action:"reoffer",feePaise:row.businessFeePaise?businessFee(row.payoutRupees+extra):0,id:row.id,version:row.version,extra});
+        if(window.confirm(`Offer ${incomeMoney(routeCash(row.payoutRupees+extra,row.discountPaise))} to rider, payable in cash at ${row.cashAtDropoff ? "drop-off" : "pickup"}?`+(row.businessFeePaise?" "+feeLabel(routeCash(row.payoutRupees+extra,row.discountPaise),businessFee(row.payoutRupees+extra),row.serviceFeePaise):"")))void save({action:"reoffer",feePaise:row.businessFeePaise?businessFee(row.payoutRupees+extra):0,id:row.id,version:row.version,extra});
       }}><label><UiText text="Extra rider pay (₹)"/><input name="extra" type="number" min={0} max={ASAP_MAX_RUPEES-row.payoutRupees} defaultValue={0} required/></label>
         <button className="button" disabled={busy}><UiText text="Review and send new offer"/></button></form>}
-      {!rider&&["OFFERED","UNCLAIMED","ACCEPTED"].includes(row.status)&&<button className="button button-quiet" disabled={busy}
+      {!rider&&["FEE_PENDING","OFFERED","UNCLAIMED","ACCEPTED"].includes(row.status)&&<button className="button button-quiet" disabled={busy}
         onClick={()=>{if(window.confirm(t("Cancel this request before pickup?")))void save({action:"cancel",id:row.id,version:row.version});}}><UiText text="Cancel request"/></button>}
     </article>;
   return <section id="asap-deliveries" className="sf-workspace">
+    {mode==="admin"&&<section className="sf-card"><h2>{words("External delivery fallback","बाहरी डिलीवरी विकल्प","ବାହ୍ୟ ଡେଲିଭରି ବିକଳ୍ପ")}</h2><p>{words("Internal ASAP riders have priority. External booking requires verified coverage, rates and API access.","आंतरिक ASAP राइडर प्राथमिक हैं। बाहरी बुकिंग के लिए कवरेज, दर और API की पुष्टि चाहिए।","ଆଭ୍ୟନ୍ତରୀଣ ASAP ରାଇଡରଙ୍କୁ ପ୍ରାଥମିକତା। ବାହ୍ୟ ବୁକିଂ ପାଇଁ ଯାଞ୍ଚିତ କଭରେଜ୍, ଦର ଓ API ଦରକାର।")}</p>{data.externalProviders?.map(provider=><p key={provider.id}>{provider.name} · {words("Quotation pending","कोटेशन लंबित","କୋଟେସନ୍ ବକେୟା")}</p>)}<small>{words("Minimum delivery contribution","न्यूनतम डिलीवरी योगदान","ସର୍ବନିମ୍ନ ଡେଲିଭରି ଆୟ")} · {incomeMoney(ASAP_MIN_CONTRIBUTION_PAISE/100)}</small></section>}
     {rider&&<><h2><UiText text="Home-to-home tiffins"/></h2><button className="button button-quiet" type="button" aria-pressed={sound.enabled} onClick={()=>void sound.toggle()}><UiText text={sound.enabled?"Mute tiffin sound":"Enable tiffin sound"}/></button></>}
     {rider&&data.businessAfternoon!==undefined&&<details className="sf-card"><summary>{words("Extra business jobs","अतिरिक्त व्यावसायिक काम","ଅତିରିକ୍ତ ବ୍ୟବସାୟିକ କାମ")} · {Number(data.businessAfternoon)+Number(data.businessEvening)} / 2</summary>
       <p>{words("Choose daily shifts. Stay online for nearby offers. You keep the full fare.","रोज़ की पाली चुनें। काम के लिए ऑनलाइन रहें। पूरा किराया आपका है।","ଦୈନିକ ସମୟ ବାଛନ୍ତୁ। ଅନଲାଇନ୍ ରୁହନ୍ତୁ। ପୂରା ଭଡ଼ା ଆପଣ ପାଇବେ।")}</p>
@@ -246,16 +250,17 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
             <span>{t("Weight (kg)")} · {t("Up to 5 kg")}</span>
             <input name="kg" style={{width:"7rem",maxWidth:"100%"}} type="number" inputMode="decimal" placeholder="0.5" min={.001} max={5} step=".001" required/>
           </label>
-          </section>{!checkout?<button className="button" disabled={busy||locating}>{words("Review delivery","डिलीवरी देखें","ଡେଲିଭରି ଦେଖନ୍ତୁ")} →</button>:<><section className="tiffin-step"><h3><span>3</span>{t("Confirm the delivery fee")} <b>{incomeMoney(ASAP_INITIAL_RUPEES)}</b></h3>
-          <label>{words("Search coupons","कूपन खोजें","କୁପନ ଖୋଜନ୍ତୁ")}<input type="search" value={filter} onChange={e=>search(e.target.value)}/></label>
-          <label>{words("Delivery credit or coupon","डिलीवरी क्रेडिट या कूपन","ଡେଲିଭରି କ୍ରେଡିଟ୍ କିମ୍ବା କୁପନ")}<select value={coupon} onChange={e=>choose(e.target.value)}>
-            <option value="">{words("No coupon","बिना कूपन","କୁପନ ବିନା")}</option>
-            {data.offers?.filter(o=>o.code.startsWith("PAUSTIK:")||o.code===coupon||o.code.toLowerCase().includes(filter.trim().toLowerCase())).map(o=><option disabled={!o.discountPaise} value={o.code} key={o.code}>{creditName(o.code)} · {o.discountPaise?"−"+incomeMoney(o.discountPaise/100):words("Not eligible","पात्र नहीं","ଯୋଗ୍ୟ ନୁହେଁ")}</option>)}
-            {coupon&&!data.offers?.some(o=>o.code===coupon)&&<option value={coupon}>{words("Offer expired","ऑफ़र समाप्त","ଅଫର୍ ଶେଷ")}</option>}
+          </section>{!checkout?<button className="button" disabled={busy||locating}>{words("Review delivery","डिलीवरी देखें","ଡେଲିଭରି ଦେଖନ୍ତୁ")} →</button>:<><section className="tiffin-step"><h3><span>3</span>{t("Rider pay")} <b>{incomeMoney(ASAP_INITIAL_RUPEES)}</b></h3>
+          <label>{words("Paustik Pay credit","पौष्टिक पे क्रेडिट","ପୌଷ୍ଟିକ ପେ କ୍ରେଡିଟ୍")}<select value={coupon} onChange={e=>choose(e.target.value)}>
+            <option value="">{words("Pay rider fare directly","राइडर किराया सीधे दें","ରାଇଡର ଭଡ଼ା ସିଧା ଦିଅନ୍ତୁ")}</option>
+            {data.offers?.filter(o=>o.code==="PAUSTIK:WALLET").map(o=><option disabled={!o.discountPaise} value={o.code} key={o.code}>{creditName(o.code)} · {incomeMoney(o.discountPaise/100)}</option>)}
           </select></label>
-          {coupon.startsWith("PAUSTIK:")?<small>{words("Reserved now. Used on delivery and released on cancellation.","अभी आरक्षित। डिलीवरी पर कटेगा और रद्द करने पर वापस होगा।","ଏବେ ସଂରକ୍ଷିତ। ଡେଲିଭରି ପରେ କଟିବ ଓ ବାତିଲ କଲେ ଫେରିବ।")}</small>:coupon&&<button type="button" className="text-link" onClick={async()=>{try{await navigator.clipboard.writeText(coupon);search(coupon)}catch{search(coupon)}}}>{words("Copy","कॉपी","କପି")} {coupon}</button>}
+          {coupon&&<small>{words("Funded wallet credit is reserved until delivery or cancellation.","वॉलेट क्रेडिट डिलीवरी या रद्द होने तक आरक्षित है।","ୱାଲେଟ୍ କ୍ରେଡିଟ୍ ଡେଲିଭରି ବା ବାତିଲ୍ ପର୍ଯ୍ୟନ୍ତ ସଂରକ୍ଷିତ।")}</small>}
           <strong>{words("Cash due","देय नकद","ଦେୟ ନଗଦ")} {incomeMoney(cash)}</strong>
-          {business&&<p>{feeLabel(cash,businessFee(ASAP_INITIAL_RUPEES))}</p>}
+          <p>{words("Pay Paustik service fee before dispatch","डिस्पैच से पहले पौष्टिक सेवा शुल्क दें","ଡିସ୍ପାଚ୍ ପୂର୍ବରୁ ପୌଷ୍ଟିକ ସେବା ଶୁଳ୍କ ଦିଅନ୍ତୁ")} · <strong>{incomeMoney(ASAP_INTERNAL_FEE_PAISE/100)}</strong></p>
+          <p>{words("Total due after wallet credit","वॉलेट क्रेडिट के बाद कुल देय","ୱାଲେଟ୍ କ୍ରେଡିଟ୍ ପରେ ମୋଟ ଦେୟ")} · <strong>{incomeMoney(cash+(business?businessFee(ASAP_INITIAL_RUPEES):ASAP_INTERNAL_FEE_PAISE)/100)}</strong></p>
+          {business&&<p>{feeLabel(cash,businessFee(ASAP_INITIAL_RUPEES),ASAP_INTERNAL_FEE_PAISE)}</p>}
+          <small>{words("If cancelled before pickup, the verified service fee is credited to Paustik Pay.","पिकअप से पहले रद्द करने पर सत्यापित सेवा शुल्क पौष्टिक पे में लौटेगा।","ପିକ୍‌ଅପ୍ ପୂର୍ବରୁ ବାତିଲ୍ କଲେ ଯାଞ୍ଚିତ ସେବା ଶୁଳ୍କ ପୌଷ୍ଟିକ ପେକୁ ଫେରିବ।")}</small>
           <fieldset hidden={!cash} className="tiffin-cash">
             <legend className="cash-question">{t("When will the rider receive cash?")}</legend>
             <label><input type="radio" name="cash-timing" value="pickup" checked={cashTiming === "pickup"} onChange={()=>setCashTiming("pickup")}/>{t("Cash at pickup")}</label>

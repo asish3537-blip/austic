@@ -1,10 +1,10 @@
-import {coinAccount} from "@/lib/coin-account";
+import {ASAP_INTERNAL_FEE_PAISE,externalDeliveryProviders} from "@/lib/asap-pricing";
+import {notifyOffer} from "@/lib/asap-notify";
+import {refundAsapServiceFee} from "@/lib/asap-service-payment";
 import {asapCredit,reserveAsap,settleAsap} from "@/lib/asap-credit";
 import {checkoutFunds} from "@/lib/pilot-wallet";
 import {lockWallet} from "@/lib/marketplace-rules";
-import {validateCoupon,CheckoutError} from "@/lib/checkout-pricing";
-import {availableCheckoutOffers} from "@/lib/checkout-offers";
-import {asapDiscount} from "@/lib/asap-coupon";
+import {CheckoutError} from "@/lib/checkout-pricing";
 import {businessFee,businessSlot,businessConflict} from "@/lib/asap-business";
 const closedMessage="Business pickups run 2–5 pm and 8:30–10 pm IST.";
 import { randomUUID } from "node:crypto";
@@ -37,7 +37,7 @@ function checkedPhoto(value?:string) {
 }
 
 const create = z.object({
-  action: z.literal("create"),coupon:z.string().trim().toUpperCase().max(40).optional(),discountPaise:z.number().int().nonnegative().default(0), feePaise:z.number().int().optional(), business:z.boolean().optional(),
+  action: z.literal("create"),coupon:z.string().trim().toUpperCase().max(40).optional(),discountPaise:z.number().int().nonnegative().default(0), feePaise:z.number().int().optional(), business:z.boolean().optional(), serviceFeePaise:z.literal(ASAP_INTERNAL_FEE_PAISE),
   photo: z.string().max(280000),
   pickupAddressId: z.uuid(),
   dropoff: z.string().trim().max(240),
@@ -130,6 +130,7 @@ function project(row: AsapShipment, access: "owner" | "offer" | "courier" | "adm
   const open = row.status === "OFFERED" && row.offerEndsAt.getTime() > Date.now();
   const privateRoute = access !== "offer" && !(access === "courier" && row.status==="DELIVERED");
   return {
+    serviceFeePaise:row.serviceFeePaise,serviceFeePaid:Boolean(row.serviceFeeCapturedAt),serviceFeeCheckoutStarted:Boolean(row.serviceFeeOrderId),serviceFeeRefunded:Boolean(row.serviceFeeRefundedAt),...(access==="admin"?{serviceFeeProcessorPaise:row.serviceFeeProcessorPaise}:{}),
     businessFeePaise:row.businessFeePaise,...(access==="admin"&&row.businessFeePaise?{businessAccount:row.senderId}:{}),
     id: row.id, version: row.version, status: row.status === "OFFERED" && !open ? "UNCLAIMED" : row.status,
     offerEndsAt: row.offerEndsAt, category: row.category, sizeCm: row.sizeCm, grams: row.grams,
@@ -152,26 +153,6 @@ function project(row: AsapShipment, access: "owner" | "offer" | "courier" | "adm
   };
 }
 
-async function notifyOffer(tx: Prisma.TransactionClient, shipment: AsapShipment) {
-  const slot=businessSlot();
-  if(shipment.businessFeePaise && !slot)return;
-  const agents = await tx.deliveryAgentProfile.findMany({
-    where: {...(shipment.businessFeePaise && slot?{[slot]:true}:{}),verificationStatus: "APPROVED", isAvailable: true, user: {status: "ACTIVE"},
-      vehicleType: {in:["Motorcycle", "Scooter", "Bike", "Motorbike"], mode: "insensitive"},
-      serviceLatitude: {not:null}, serviceLongitude:{not:null},
-      asapShipments:{none:{status:{in:ASAP_CARRYING_STATES}}},
-      deliveries:{none:{OR:[{status:{in:[...ACTIVE_DELIVERY_STATES]}},...(shipment.businessFeePaise?[businessConflict()]:[])]}}},
-    take: 100
-  });
-  const nearby=agents.filter(agent => !shipment.declinedBy.includes(agent.id)&&courierCovers(agent, pickupPin(shipment)));
-  const occupied=shipment.businessFeePaise?await tx.scoofooBooking.findMany({where:{courierId:{in:nearby.map(a=>a.id)},serviceDate:{lte:indiaSchoolDate()},status:{in:["CONFIRMED","READY","PICKED_UP","AT_SCHOOL","EXCEPTION"]}},select:{courierId:true}}):[];
-  const recipients=nearby.filter(a=>!occupied.some(o=>o.courierId===a.id));
-  if (!recipients.length) return;
-  await tx.notification.createMany({data: recipients.map(agent => ({
-    userId: agent.userId, kind: "DELIVERY", entityId: shipment.id, title: "ASAP delivery offer",
-    body: "A nearby request is available. Open ASAP Delivery to review the offer."
-  }))});
-}
 
 export async function GET(request:Request) {
   const user = await getCurrentUser();
@@ -183,19 +164,16 @@ export async function GET(request:Request) {
         prisma.address.findMany({where:{userId:user.id, latitude:{not:null}, longitude:{not:null}},
           select:{id:true, label:true, locality:true, city:true}, orderBy:{isDefault:"desc"}})
       ]);
-      const offers=new URL(request.url).searchParams.has("checkout")?(await availableCheckoutOffers(prisma,user.id,0,ASAP_INITIAL_RUPEES,true)).flatMap(c=>{
-        const discountPaise=asapDiscount(c.kind,c.firstOrderOnly,c.saving);
-        return [{code:c.code,discountPaise:c.eligible?discountPaise:0}];
-      }):[];
+      const offers:{code:string;discountPaise:number}[]=[];
       if(user.role==="CUSTOMER"&&new URL(request.url).searchParams.has("checkout")){
-        const [coins,funds]=await prisma.$transaction(async tx=>Promise.all([coinAccount(tx,user.id),checkoutFunds(tx,user.id)]));
-        offers.push({code:"PAUSTIK:COINS",discountPaise:asapCredit(coins.total)},{code:"PAUSTIK:WALLET",discountPaise:asapCredit(Math.round(funds.available*100))});
+        const funds=await prisma.$transaction(tx=>checkoutFunds(tx,user.id));
+        offers.push({code:"PAUSTIK:WALLET",discountPaise:asapCredit(Math.round(funds.available*100))});
       }
       return reply({shipments:rows.map(row => project(row, "owner")), addresses,offers});
     }
     if (user.role === "ADMIN") {
       const rows = await prisma.asapShipment.findMany({orderBy:{createdAt:"desc"}, take:50});
-      return reply({shipments:rows.map(row => project(row,"admin"))});
+      return reply({shipments:rows.map(row => project(row,"admin")),externalProviders:externalDeliveryProviders});
     }
     if (user.role !== "DELIVERY_AGENT") return reply({error:"Account cannot access dispatch."},403);
     const agent = await approvedAgent(user.id);
@@ -257,22 +235,20 @@ export async function POST(request: Request) {
       const dropoffPin = await resolveDropoff(input);
       const result = await prisma.$transaction(async tx => {
         await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"asap-sender:" + user.id},0))`;
-        const existing = await tx.asapShipment.findFirst({where:{senderId:user.id, status:{in:["OFFERED",...ASAP_CARRYING_STATES]}}});
+        const existing = await tx.asapShipment.findFirst({where:{senderId:user.id, status:{in:["FEE_PENDING","OFFERED",...ASAP_CARRYING_STATES]}}});
         if (existing) throw new AsapError("Complete, re-offer or cancel your existing ASAP request first.");
         const address = await tx.address.findFirst({where:{id:input.pickupAddressId,userId:user.id}});
         if (address?.latitude == null || address.longitude == null) throw new AsapError("Choose a saved pickup address with a map pin.",400);
         const start = {latitude:Number(address.latitude),longitude:Number(address.longitude)};
         const meters = distanceMeters(start,dropoffPin);
         if (!asapDistanceAllowed(meters)) throw new AsapError("Choose a different drop-off within 15 km straight-line distance.",400);
-        const kind=input.coupon==="PAUSTIK:WALLET"?"wallet":input.coupon==="PAUSTIK:COINS"?"coins":null;
+        if(input.coupon && input.coupon!=="PAUSTIK:WALLET")throw new AsapError("Promotional discounts are unavailable for new ASAP deliveries. Use funded Paustik Pay credit.");
+        const kind=input.coupon==="PAUSTIK:WALLET"?"wallet":null;
         if(kind&&user.role!=="CUSTOMER")throw new AsapError("Customer account required.",403);
         if(kind)await lockWallet(tx,user.id);
-        const credit=kind==="wallet"?asapCredit(Math.round((await checkoutFunds(tx,user.id)).available*100)):kind==="coins"?asapCredit((await coinAccount(tx,user.id)).total):0;
-        const coupon=kind?null:await validateCoupon(tx,user.id,input.coupon??"",0,ASAP_INITIAL_RUPEES);
-        const discountPaise=coupon?asapDiscount(coupon.coupon.kind,coupon.coupon.firstOrderOnly,coupon.discount):credit;
-        if((input.coupon&&!discountPaise)||discountPaise!==input.discountPaise)throw new AsapError("Review the updated delivery discount.");
-        const redemption=coupon?await tx.couponRedemption.create({data:{couponId:coupon.coupon.id,customerId:user.id,orderIds:[],amount:discountPaise/100}}):null;
-        const row = await tx.asapShipment.create({data:{discountPaise,redemptionId:redemption?.id,
+        const discountPaise=kind?asapCredit(Math.round((await checkoutFunds(tx,user.id)).available*100)):0;
+        if((kind&&!discountPaise)||discountPaise!==input.discountPaise)throw new AsapError("Review your updated delivery credit.");
+        const row = await tx.asapShipment.create({data:{discountPaise,status:"FEE_PENDING",serviceFeePaise:ASAP_INTERNAL_FEE_PAISE,
           id:randomUUID(), senderId:user.id, evidence:{create:{reference}},
           pickup:[address.addressLine1,address.addressLine2,address.locality,address.city,address.pinCode].filter(Boolean).join(", "),
           pickupArea:[address.locality,address.city].join(", "), dropoff:[input.dropoff,input.dropoffArea].filter(Boolean).join(", "), dropoffArea:input.dropoffArea,
@@ -284,10 +260,9 @@ export async function POST(request: Request) {
           offerEndsAt:new Date(Date.now()+ASAP_OFFER_MS), handoverNonce:newHandoverNonce()
         }});
         if(kind)await reserveAsap(tx,user.id,row.id,kind,discountPaise);
-        await notifyOffer(tx,row);
+        // The booking is offered only after its separate service fee is verified.
         return row;
       });
-      scheduleEntityPush([result.id]);
       return reply({id:result.id},201);
     }
     const agent = user.role === "DELIVERY_AGENT" ? await approvedAgent(user.id) : null;
@@ -300,10 +275,11 @@ export async function POST(request: Request) {
         if (row.senderId !== user.id && !(action === "cancel" && user.role === "ADMIN")) throw new AsapError("Request is unavailable.",404);
         if (row.version !== input.version) throw new AsapError("This offer changed. Refresh first.");
         if (action === "cancel") {
-          if (!["OFFERED","ACCEPTED"].includes(row.status)) throw new AsapError("Cancel is only available before pickup.");
+          if (!["FEE_PENDING","OFFERED","ACCEPTED"].includes(row.status)) throw new AsapError("Cancel is only available before pickup.");
           if (row.courierId) await lockCourier(tx,row.courierId);
           if(row.discountPaise&&!row.redemptionId)await lockWallet(tx,row.senderId);
           await tx.asapShipment.update({where:{id:row.id},data:{status:"CANCELLED",redemptionId:null}});
+          await refundAsapServiceFee(tx,row);
           if(row.redemptionId)await tx.couponRedemption.delete({where:{id:row.redemptionId,customerId:row.senderId}});
           return {changed:true};
         }
@@ -335,6 +311,7 @@ export async function POST(request: Request) {
         }
         const slot=businessSlot();
         if(row.businessFeePaise && (!slot || !currentAgent[slot] || !currentAgent.isAvailable || await tx.delivery.findFirst({where:{agentId:agent.id,...businessConflict()},select:{id:true}})))throw new AsapError("This job is outside your availability or overlaps a scheduled delivery.");
+        if(row.serviceFeePaise>0&&!row.serviceFeeCapturedAt)throw new AsapError("The delivery fee has not been verified.");
         if (await courierBusy(tx,agent.id)) throw new AsapError("Finish your active route before accepting an ASAP delivery.");
         const claim=await tx.asapShipment.updateMany({where:{id:row.id,status:"OFFERED",courierId:null,version:input.version,offerEndsAt:{gt:new Date()}},data:{status:"ACCEPTED",courierId:agent.id}});
         if(claim.count!==1)throw new AsapError("This offer is no longer available.");
