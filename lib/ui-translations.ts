@@ -3678,6 +3678,7 @@ Object.assign(uiTranslations, {
 
 Object.assign(uiTranslations, {
   "Order a single meal": ["एक बार का भोजन मँगाएँ", "ଗୋଟିଏ ଭୋଜନ ମଗାନ୍ତୁ"],
+  "No single meals available for this address right now.": ["इस पते पर अभी एक बार का भोजन उपलब्ध नहीं है।", "ଏହି ଠିକଣାରେ ବର୍ତ୍ତମାନ ଗୋଟିଏ ଥର ପାଇଁ ଭୋଜନ ଉପଲବ୍ଧ ନାହିଁ।"],
   "Subscribe to weekly menus": ["साप्ताहिक मेन्यू की सदस्यता लें", "ସାପ୍ତାହିକ ମେନୁର ସଦସ୍ୟତା ନିଅନ୍ତୁ"],
 });
 
