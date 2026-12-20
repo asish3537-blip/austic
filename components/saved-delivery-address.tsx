@@ -1,7 +1,7 @@
 "use client";
 
 import {useEffect,useState} from "react";
-import {UiText} from "./ui-language";
+import {UiText,useUiLanguage} from "./ui-language";
 
 export type SavedDeliveryAddress = {id:string;label:string;recipientName:string;addressLine1:string;locality:string;city:string;pinCode:string;isDefault:boolean;pinned:boolean};
 export const addressesEndpoint = "/api/customer/address/location";
@@ -32,6 +32,7 @@ export async function loadSavedDeliveryAddresses(signal?:AbortSignal):Promise<Sa
 }
 
 export function SavedDeliveryAddressPicker({value,onChange,name}:{value?:string;onChange?:(id:string)=>void;name?:string}) {
+  const { t } = useUiLanguage();
   const [addresses,setAddresses] = useState<SavedDeliveryAddress[]>([]);
   useEffect(() => {
     const controller = new AbortController();
@@ -40,10 +41,12 @@ export function SavedDeliveryAddressPicker({value,onChange,name}:{value?:string;
     window.addEventListener("focus",load);
     return () => {controller.abort();window.removeEventListener("focus",load);};
   },[]);
+  const defaultAddress = addresses.find(address => address.isDefault);
+  const addressName = (address: SavedDeliveryAddress) => [address.label, address.addressLine1, address.locality, address.city].filter(Boolean).join(" · ");
   return <div className="checkout-address-picker">
     {!!addresses.length && <label><UiText text="Deliver to"/> <select name={name} value={value} onChange={event=>onChange?.(event.target.value)}>
-      <option value=""><UiText text="Default delivery address"/></option>
-      {addresses.map(address => <option key={address.id} value={address.id}>{address.label} · {address.recipientName} · {address.locality}, {address.city} {address.pinCode}</option>)}
+      <option value="">{defaultAddress ? `${addressName(defaultAddress)} · ${t("Default delivery address")}` : t("Default delivery address")}</option>
+      {addresses.filter(address => address.id !== defaultAddress?.id || address.id === value).map(address => <option key={address.id} value={address.id}>{addressName(address)}</option>)}
     </select></label>}
     <a className="text-link" href="/account/settings#delivery-address"><UiText text="Manage saved addresses"/> →</a>
   </div>;

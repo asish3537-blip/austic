@@ -4,6 +4,49 @@
 .kitchen-plan-period { display:grid; grid-template-columns:minmax(0,1fr) minmax(72px,auto); gap:10px 14px; margin-bottom:14px; }
 .kitchen-plan-period label { display:grid; gap:5px; min-width:0; font-size:13px; font-weight:650; }
 .kitchen-plan-period select { min-height:44px; min-width:0; width:100%; margin:0; }
+html body .kitchen-plan-builder :is(.kitchen-plan-period,.checkout-address-picker) select {
+  padding-block: 8px;
+  padding-inline: 12px 32px;
+  min-height: 44px;
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.kitchen-plan-summary .checkout-address-picker label {
+  display: grid;
+  gap: 5px;
+  margin: 0 0 4px;
+}
+.kitchen-plan-summary .checkout-quoted-address {
+  font-size: .85rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.kitchen-plan-summary .checkout-review .weekly-wallet-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.kitchen-plan-summary .weekly-wallet-choice input[type="checkbox"] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.kitchen-plan-summary .checkout-review .checkout-order-total {
+  border-top: 1px solid #56846648;
+  margin-top: 4px;
+  padding-top: 9px;
+  font-size: 1rem;
+  font-weight: 750;
+}
+.kitchen-plan-summary .checkout-review .bill-lines dl > div { margin-block: 2px; }
+.kitchen-plan-summary .checkout-review .bill-lines { margin-bottom: 14px; }
+@media (max-width:360px) {
+  .kitchen-plan-period { grid-template-columns: minmax(0,1fr) minmax(84px, 30%); gap: 8px; }
+}
 .kitchen-plan-period > small { grid-column:1/-1; }
 .kitchen-plan-settings.kitchen-plan-date-heading { padding:0; border:0; background:transparent; }
 @media(max-width:780px){
