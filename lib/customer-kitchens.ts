@@ -77,7 +77,7 @@ async function publishedKitchens(city: string | null | undefined, customerPin?: 
     select: {
       id: true, createdAt: true, name: true, locality: true, city: true, cuisine: true, operatingHours: true, latitude: true, longitude: true, marketplaceRadiusMeters: true,
       mother: { select: { rating: true, user: { select: { name: true } } } },
-      menus: { where: menuWhere, orderBy: [{ serviceDate: "asc" }, { meal: { name: "asc" } }], select: { id: true, serviceDate: true,mealPeriod:true, deliveryTime: true, stockCount: true, meal: { select: { id: true, name: true, description: true, oneTimeOnly: true, category: true, tier: true, components: true, ingredients: true, allergens: true, price: true } } } },
+      menus: { where: menuWhere, orderBy: [{ serviceDate: "asc" }, { meal: { name: "asc" } }], select: { id: true, serviceDate: true,mealPeriod:true, deliveryTime: true, stockCount: true, meal: { select: { id: true, name: true, description: true, oneTimeOnly: true, category: true, tier: true, components: true, ingredients: true, allergens: true, price: true, kitchenNet:true } } } },
     },
   });
 
