@@ -40,6 +40,8 @@ export const uiTranslations: Record<string, [string, string]> = {
 "Decline or revoke access":["अनुमति अस्वीकार या वापस लें","ଅନୁମତି ନାକଚ କିମ୍ବା ପ୍ରତ୍ୟାହାର କରନ୍ତୁ"],
 "Slide right to {action}":["{action} के लिए दाईं ओर स्लाइड करें","{action} ପାଇଁ ଡାହାଣକୁ ସ୍ଲାଇଡ୍ କରନ୍ତୁ"],
 "Slide left to {action}":["{action} के लिए बाईं ओर स्लाइड करें","{action} ପାଇଁ ବାମକୁ ସ୍ଲାଇଡ୍ କରନ୍ତୁ"],
+"You have 1 incoming order":["आपका 1 नया ऑर्डर है","ଆପଣଙ୍କର ୧ଟି ଆସୁଥିବା ଅର୍ଡର ଅଛି"],
+"You have {count} incoming orders":["आपके {count} नए ऑर्डर हैं","ଆପଣଙ୍କର {count}ଟି ଆସୁଥିବା ଅର୍ଡର ଅଛି"],
 "Your rider is nearby":["आपका राइडर पास में है","ଆପଣଙ୍କ ରାଇଡର୍ ପାଖରେ ଅଛନ୍ତି"],
 "Keep your delivery code ready and open tracking for the latest position.":["डिलीवरी कोड तैयार रखें और ताज़ा स्थान देखने के लिए ट्रैकिंग खोलें।","ଡେଲିଭରି କୋଡ୍ ପ୍ରସ୍ତୁତ ରଖନ୍ତୁ ଏବଂ ନୂଆ ସ୍ଥାନ ଦେଖିବାକୁ ଟ୍ରାକିଂ ଖୋଲନ୍ତୁ।"],
 ...localDeliveryCopy,

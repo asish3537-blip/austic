@@ -1165,6 +1165,19 @@ html body .slide-track.is-sliding > button.slide-thumb { transition: none; curso
 .slide-track.is-disabled { opacity: .6; }
 .slide-alternative { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .slide-alternative > button { min-height: 44px; }
+.kitchen-order-days { display: grid; gap: 8px; }
+.kitchen-order-day { overflow: clip; border: 1px solid #c7dace; border-radius: 15px; background: linear-gradient(130deg,#f7fbf7,#faf3eb); }
+.kitchen-order-day > summary { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 9px; min-height: 49px; padding: .45rem .7rem; cursor: pointer; list-style: none; }
+.kitchen-order-day > summary::-webkit-details-marker { display: none; }
+.kitchen-order-day > summary:focus-visible { outline: 2px solid #146149; outline-offset: -3px; border-radius: 15px; }
+.kitchen-order-day-title { color: #164438; font-size: .92rem; font-weight: 700; }
+.kitchen-order-day .customer-count { white-space: nowrap; font-size: .76rem; padding-inline: .5rem; }
+.kitchen-order-chevron { color: #235345; font-size: 22px; line-height: 1; }
+.kitchen-order-day[open] .kitchen-order-chevron { rotate: 90deg; }
+.kitchen-order-day > .workspace-record-list { padding: 0 6px 6px; }
+html body .role-mother .kitchen-order-day .workspace-record-list > article { border: 1px solid #dbe7de; border-radius: 14px; background: #fffdfa; }
+html body .role-mother .kitchen-order-day .workspace-record-actions { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(132px,100%),1fr)); gap: 6px; align-items: start; }
+.kitchen-order-day article[id] { scroll-margin-top: 88px; }
 @media (prefers-reduced-motion: reduce) { html body .slide-track > button.slide-thumb { transition: none; } }
 .live-map-zoom { position: absolute; z-index: 1000; top: .5rem; right: .5rem; display: flex; align-items: center; gap: .2rem; background: #fff; padding: .2rem; border-radius: .65rem; box-shadow: 0 1px 8px #0004; }
 .live-map-zoom > button { min-width: 42px; min-height: 42px; padding: .25rem .5rem; border: 0; border-radius: .4rem; background: #f1f6f0; color: #16483e; font-weight: 700; }

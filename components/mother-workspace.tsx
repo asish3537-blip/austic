@@ -15,8 +15,8 @@ import {MotherLicenceReminder} from "@/components/mother-dashboard-welcome";
 import {OrderPhotos} from "@/components/order-photos";
 
 import {menuPrice} from "@/lib/menu-price";
-import { UiText,useUiLanguage } from "@/components/ui-language";
-import { useCallback, useEffect, useState } from "react";
+import { UiDate, UiText,useUiLanguage } from "@/components/ui-language";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 type MenuItem = {deliveryIncluded?:boolean; ingredients?:string[]; allergens?:string[]; oneTimeOnly?:boolean; mealPeriod?:string; id: string; mealId: string; name: string; description: string | null; category: string; tier: string; components: string[]; deliveryTime: string; price: number; serviceDate: string; servings: number; isAvailable: boolean; isPublished: boolean };
@@ -38,7 +38,25 @@ export function MotherWorkspace() {
   const [loading, setLoading] = useState(true);
   const [problem, setProblem] = useState("");
   const [message, setMessage] = useState("");
-  const {language:menuLang}=useUiLanguage();
+  const {language:menuLang,locale}=useUiLanguage();
+  const openedOrderAnchor = useRef("");
+  const orderCount = workspace?.orders.length ?? 0;
+  useEffect(()=>{
+    function openLinkedOrder() {
+      const id = window.location.hash.slice(1);
+      if (!id.startsWith("order-")) { openedOrderAnchor.current=""; return; }
+      if (openedOrderAnchor.current===id) return;
+      const row = document.getElementById(id);
+      const group = row?.closest<HTMLDetailsElement>("details.kitchen-order-day");
+      if (!group || !row) return;
+      openedOrderAnchor.current=id;
+      group.open=true;
+      row.scrollIntoView({block:"start"});
+    }
+    openLinkedOrder();
+    window.addEventListener("hashchange",openLinkedOrder);
+    return ()=>window.removeEventListener("hashchange",openLinkedOrder);
+  },[orderCount]);
   const [priceDraft,setPriceDraft]=useState<number|null>(null);
   const [editing, setEditing] = useState<MenuItem | null>(null);
   const [newSpecial,setNewSpecial]=useState(false);
@@ -213,6 +231,15 @@ export function MotherWorkspace() {
   const todayMeals=workspace.menus.filter(m=>m.serviceDate===localToday);
   const tomorrow=new Date(Date.parse(localToday)+86400000).toISOString().slice(0,10);
   const toPrepare=workspace.orders.filter(o=>["CONFIRMED","PREPARING","DELIVERY_ASSIGNED"].includes(o.status)&&indiaDate(new Date(o.scheduledFor))===localToday).reduce((n,o)=>n+o.quantity,0);
+  const byDate = new Map<string,MotherOrder[]>();
+  const priority:Record<string,number> = {ORDER_PLACED:0,CONFIRMED:1,PREPARING:2,DELIVERY_ASSIGNED:3,READY_FOR_PICKUP:4};
+  for (const order of [...workspace.orders].sort((a,b)=>(priority[a.status]??5)-(priority[b.status]??5)||a.scheduledFor.localeCompare(b.scheduledFor))) {
+    const date = indiaDate(new Date(order.scheduledFor));
+    const day = byDate.get(date);
+    if (day) day.push(order);
+    else byDate.set(date,[order]);
+  }
+  const deliveryDays = [...byDate.entries()].sort(([a],[b])=>a.localeCompare(b));
   return <div className="mother-workspace">    {message && <p className="workspace-message" role="status"><UiText text={message}/></p>}
     {problem && <p className="workspace-message is-error" role="alert"><UiText text={problem}/></p>}
     {!workspace.kitchen.approved&&<aside className="mother-approval-banner"><strong><UiText text="Waiting for Paustik approval"/></strong><span><UiText text="You can add meals and products as drafts while we review your kitchen."/></span><Link href="/mother/quality"><UiText text="View application status"/> →</Link></aside>}
@@ -240,22 +267,26 @@ export function MotherWorkspace() {
     </section>
     
       <article className="dashboard-card mother-orders-panel">
-        {cancelOrder&&<CancellationForm key={cancelOrder.id} orderNumber={cancelOrder.orderNumber} kitchen busy={busyId===cancelOrder.id} description="Choose a reason for cancelling this meal. Eligible paid value will return to the customer." onClose={()=>setCancelOrder(null)} onConfirm={(reason,note)=>void updateOrder(cancelOrder,"CANCELLED",reason,note)}/>}<div className="workspace-section-heading"><div><span className="eyebrow"><UiText text="Kitchen queue"/></span><h2 id="incoming-orders"><UiText text="Incoming orders"/></h2></div><span className="customer-count">{workspace.orders.length}</span></div>
-        {workspace.orders.length ? <div className="workspace-record-list">{[...workspace.orders].sort((a,b)=>({ORDER_PLACED:0,CONFIRMED:1,PREPARING:2,DELIVERY_ASSIGNED:3,READY_FOR_PICKUP:4}[a.status]??5)-({ORDER_PLACED:0,CONFIRMED:1,PREPARING:2,DELIVERY_ASSIGNED:3,READY_FOR_PICKUP:4}[b.status]??5)).map((order) => <article key={order.id} id={"order-"+order.id}>
+        <div className="workspace-section-heading"><h2 id="incoming-orders"><UiText text={orderCount===1?"You have 1 incoming order":orderCount?"You have {count} incoming orders":"Incoming orders"} values={{count:orderCount}}/></h2></div>
+        {deliveryDays.length ? <div className="kitchen-order-days">{deliveryDays.map(([date,orders]) => <details className="kitchen-order-day" name="kitchen-order-day" key={date}>
+          <summary><span className="kitchen-order-day-title"><UiDate value={orders[0].scheduledFor} dateOnly/></span><span className="customer-count"><UiText text={orders.length===1?"1 order":"{count} orders"} values={{count:orders.length}}/></span><span className="kitchen-order-chevron" aria-hidden="true">›</span></summary>
+          <div className="workspace-record-list">{orders.map(order => <article key={order.id} id={"order-"+order.id}>
           <div className="workspace-record-head"><strong>{order.orderNumber}{order.cod&&<> · <UiText text="Pay on delivery (UPI)"/></>}</strong><span className={"customer-status customer-status-" + order.status.toLowerCase()}><UiText text={order.status.toLowerCase().replaceAll("_", " ")}/></span></div>
-          <p>{order.customer} · {order.items.join(", ")}</p><small><UiText text="For"/>{new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date(order.scheduledFor))} · {money(order.total, "INR")}</small>
-          {order.status === "DELIVERY_ASSIGNED" && <><KitchenPickupCode orderId={order.id}/><OrderCalls role="MOTHER" key={"calls-"+order.id+order.status} orderId={order.id} status={order.status}/></>}
+          <p>{order.customer} · {order.items.join(", ")}</p><small>{new Intl.DateTimeFormat(locale, { timeStyle:"short", timeZone:"Asia/Kolkata" }).format(new Date(order.scheduledFor))} IST · {money(order.total,"INR")}</small>
+          {order.status === "DELIVERY_ASSIGNED" && <KitchenPickupCode orderId={order.id}/>}
+          <OrderCalls role="MOTHER" key={"calls-"+order.id+order.status} orderId={order.id} status={order.status}/>
           {["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED","PICKED_UP","OUT_FOR_DELIVERY"].includes(order.status)&&<OrderPhotos key={order.id+order.status} orderId={order.id} writable initiallyOpen={order.status==="PREPARING"}/>}
           <div className="workspace-record-actions">
-            {order.status === "ORDER_PLACED" && <><button type="button" onClick={() => updateOrder(order, "CONFIRMED")} disabled={busyId === order.id}><UiText text="Accept order"/></button><button type="button" onClick={()=>setCancelOrder(order)} disabled={busyId === order.id}><UiText text="Decline"/></button></>}
+            {order.status === "ORDER_PLACED" && <><SlideAction label="Accept order" onConfirm={()=>void updateOrder(order,"CONFIRMED")} disabled={busyId===order.id}/><SlideAction label="Decline" reverse onConfirm={()=>setCancelOrder(order)} disabled={busyId===order.id}/></>}
             {order.status === "CONFIRMED" && <><SlideAction label="Start cooking" onConfirm={() => void updateOrder(order, "PREPARING")} disabled={busyId === order.id}/><SlideAction label="Cancel" reverse onConfirm={()=>setCancelOrder(order)} disabled={busyId === order.id}/></>}
-            {["READY_FOR_PICKUP","DELIVERY_ASSIGNED"].includes(order.status)&&<SlideAction label="Cancel order" reverse onConfirm={()=>setCancelOrder(order)}/>}{order.status === "PREPARING" && <><button type="button" onClick={() => updateOrder(order, "READY_FOR_PICKUP")} disabled={busyId === order.id}><UiText text="Ready for courier"/></button><SlideAction label="Cancel" reverse onConfirm={()=>setCancelOrder(order)} disabled={busyId === order.id}/></>}
+            {["READY_FOR_PICKUP","DELIVERY_ASSIGNED"].includes(order.status)&&<SlideAction label="Cancel order" reverse disabled={busyId===order.id} onConfirm={()=>setCancelOrder(order)}/>}{order.status === "PREPARING" && <><SlideAction label="Ready for courier" onConfirm={()=>void updateOrder(order,"READY_FOR_PICKUP")} disabled={busyId===order.id}/><SlideAction label="Cancel" reverse onConfirm={()=>setCancelOrder(order)} disabled={busyId===order.id}/></>}
             {order.status === "READY_FOR_PICKUP" && <span><UiText text="Waiting for an approved courier to claim."/></span>}
             {order.status === "DELIVERY_ASSIGNED" && <span><UiText text="Courier accepted this delivery."/></span>}
             {order.status === "PICKED_UP" && <span><UiText text="Courier picked up this order."/></span>}
             {order.status === "OUT_FOR_DELIVERY" && <span><UiText text="Courier is on the way to the customer."/></span>}
           </div>
-        </article>)}</div> : <div className="customer-empty-state"><strong><UiText text="No open orders yet"/></strong><span><UiText text="New customer orders will appear here for you to accept and prepare."/></span></div>}
+          {cancelOrder?.id===order.id&&<CancellationForm orderNumber={order.orderNumber} kitchen busy={busyId===order.id} description="Choose a reason for cancelling this meal. Eligible paid value will return to the customer." onClose={()=>setCancelOrder(null)} onConfirm={(reason,note)=>void updateOrder(order,"CANCELLED",reason,note)}/>}
+        </article>)}</div></details>)}</div> : <div className="customer-empty-state"><strong><UiText text="No open orders yet"/></strong><span><UiText text="New customer orders will appear here for you to accept and prepare."/></span></div>}
       </article>
     <PartnerIncomePanel role="MOTHER" compact/>
     <section className="mother-work-grid" id="mother-orders">
