@@ -3749,7 +3749,7 @@ Object.assign(uiTranslations, {
   "This meal starts at ₹{amount}.": ["यह भोजन ₹{amount} से शुरू होता है।", "ଏହି ଭୋଜନ ₹{amount}ରୁ ଆରମ୍ଭ।"],
   "Weekly payment · Test": ["साप्ताहिक भुगतान · परीक्षण", "ସାପ୍ତାହିକ ଦେୟ · ପରୀକ୍ଷା"],
   "Pay weekly balance · Test": ["साप्ताहिक बकाया चुकाएँ · परीक्षण", "ସପ୍ତାହର ବାକି ଦେୟ ପୈଠ କରନ୍ତୁ · ପରୀକ୍ଷା"],
-  "Cash on delivery is collected separately at each delivery when selected at reservation.": ["बुकिंग के समय नकद विकल्प चुनने पर हर डिलीवरी का भुगतान अलग होता है।", "ବୁକିଂ ବେଳେ ନଗଦ ବାଛିଲେ ପ୍ରତି ଡେଲିଭରି ପାଇଁ ଦେୟ ଅଲଗା ହୁଏ।"],
+  "If you chose UPI on delivery, pay separately for each delivery.": ["अगर आपने डिलीवरी पर UPI चुना है, तो हर डिलीवरी का भुगतान अलग से करें।", "ଡେଲିଭରି ସମୟରେ UPI ବାଛିଥିଲେ, ପ୍ରତ୍ୟେକ ଡେଲିଭରି ପାଇଁ ଅଲଗା ଦେୟ ଦିଅନ୍ତୁ।"],
   "No single meals available for this address right now.": ["इस पते पर अभी एक बार का भोजन उपलब्ध नहीं है।", "ଏହି ଠିକଣାରେ ବର୍ତ୍ତମାନ ଗୋଟିଏ ଥର ପାଇଁ ଭୋଜନ ଉପଲବ୍ଧ ନାହିଁ।"],
   "Subscribe to weekly menus": ["साप्ताहिक मेन्यू की सदस्यता लें", "ସାପ୍ତାହିକ ମେନୁର ସଦସ୍ୟତା ନିଅନ୍ତୁ"],
 });
