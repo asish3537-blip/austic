@@ -16,6 +16,11 @@ const sampleKitchenSeeds = [
     meals: [{ id: "paneer", name: "Cheese meal box", category: "VEGETARIAN", tier: "CHEESE", components: ["Rice", "Cheese curry", "Salad"], price: 89 }, { id: "egg", name: "Egg curry meal box", category: "NON_VEGETARIAN", tier: "EGG", components: ["Rice", "Egg curry", "Seasonal vegetables"], price: 79 }] },
 ];
 
+const sampleMealPeriods = [
+  { id: "breakfast", name: "Vegetable poha", category: "VEGETARIAN", tier: "BASE", components: ["Flattened rice", "Seasonal vegetables", "Lemon"], price: 69, mealPeriod: "BREAKFAST", deliveryTime: "08:30" },
+  { id: "dinner", name: "Roti and seasonal sabzi", category: "VEGETARIAN", tier: "BASE", components: ["Whole wheat roti", "Seasonal vegetables", "Dal"], price: 79, mealPeriod: "DINNER", deliveryTime: "19:00" },
+] as const;
+
 export function sampleCustomerKitchens(now = new Date()): CustomerKitchen[] {
   // Relative dates keep the explicitly labelled preview useful without creating live stock.
   const indiaDay = new Date(now.getTime() + 330 * 60_000).toISOString().slice(0, 10);
@@ -24,7 +29,11 @@ export function sampleCustomerKitchens(now = new Date()): CustomerKitchen[] {
     meals: Array.from({ length: 7 }, (_, index) => {
       const day = new Date(indiaDay + "T00:00:00.000Z");
       day.setUTCDate(day.getUTCDate() + index + 1);
-      return kitchen.meals.map((meal) => ({ ...meal, id: `${kitchen.id}-${meal.id}-${index}`, serviceDate: day.toISOString().slice(0, 10), deliveryTime: "12:30", servings: 8 }));
+      const lunch = kitchen.meals.map((meal) => ({ ...meal, mealPeriod: "LUNCH" as const, deliveryTime: "12:30" }));
+      const otherPeriods = sampleMealPeriods.map((meal) => ({ ...meal, components: [...meal.components] }));
+      return [otherPeriods[0], ...lunch, otherPeriods[1]].map((meal) => ({
+        ...meal, id: `${kitchen.id}-${meal.id}-${index}`, serviceDate: day.toISOString().slice(0, 10), servings: 8,
+      }));
     }).flat(),
   }));
 }

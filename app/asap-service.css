@@ -1015,6 +1015,8 @@ html body .role-app-shell :is(.storefront-entry nav.service-shortcuts,.kitchen-l
 html body .role-app-shell :is(.customer-ordering-home .storefront-entry nav.service-shortcuts,.kitchen-links.service-shortcuts) > :is(a,button) { display:flex; flex-direction:row; align-items:center; justify-content:flex-start; gap:8px; min-height:48px; padding:8px 12px; color:var(--shortcut-ink)!important; border:1px solid color-mix(in srgb,currentColor 36%,transparent)!important; border-radius:12px; background:transparent!important; text-align:left; white-space:normal; box-shadow:none!important; }
 html body .role-app-shell :is(.customer-ordering-home .storefront-entry nav.service-shortcuts,.kitchen-links.service-shortcuts) > :is(a,button):is(:hover,:focus-visible,[aria-current]) { background:color-mix(in srgb,currentColor 10%,transparent)!important; border-color:currentColor!important; transform:none; }
 .service-shortcuts svg { width:20px; height:20px; flex:none; }
+html body .role-app-shell .customer-ordering-home .storefront-entry nav.service-shortcuts > .service-shortcut-link { text-decoration:none; }
+.service-shortcut-arrow { margin-inline-start:auto; flex:none; }
 .service-shortcuts > .service-meal { --shortcut-ink:#12563d; }
 .service-shortcuts > .service-weekly { --shortcut-ink:#68448a; }
 .service-shortcuts > .service-market { --shortcut-ink:#8d3d25; }
