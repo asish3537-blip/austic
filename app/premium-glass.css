@@ -4,7 +4,8 @@
  --glass-shadow:0 6px 20px #1c413412,inset 0 1px 0 #ffffffad;
  --pine:#153f34;--chilli:#aa2426
 }
-html body:has(.role-app-shell,.app-landing,.browse-app),body .role-app-shell,body .app-landing,body .browse-app{background:var(--mist) fixed;background-size:100vw 100dvh;color:var(--pine)}
+html body:has(.role-app-shell,.app-landing,.browse-app){background:var(--mist) no-repeat;background-size:100% 100%;color:var(--pine)}
+body :is(.role-app-shell,.app-landing,.browse-app){color:var(--pine)}
 body .role-app-shell :is(main.dashboard-shell,.mother-workspace,.delivery-workspace,.kitchen-discovery,.customer-app-header,.workspace-controls,.customer-ordering-home){background:transparent!important}
 body .role-app-shell .account-navigation-shell{background:#fffcf6cc;backdrop-filter:blur(18px);border-bottom:1px solid #fff9}
 body .role-app-shell .customer-app-header{border:none;box-shadow:none}

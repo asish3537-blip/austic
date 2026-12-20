@@ -1,6 +1,32 @@
 /* Compact ordering and consistent school-service identity. */
 .kitchen-plan-selection,.subscription-date-menu{min-width:0}
 .subscription-date-menu .kitchen-plan-day legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.kitchen-plan-period { display:grid; grid-template-columns:minmax(0,1fr) minmax(72px,auto); gap:10px 14px; margin-bottom:14px; }
+.kitchen-plan-period label { display:grid; gap:5px; min-width:0; font-size:13px; font-weight:650; }
+.kitchen-plan-period select { min-height:44px; min-width:0; width:100%; margin:0; }
+.kitchen-plan-period > small { grid-column:1/-1; }
+.kitchen-plan-settings.kitchen-plan-date-heading { padding:0; border:0; background:transparent; }
+@media(max-width:780px){
+  .kitchen-plan-builder { gap:14px; }
+  .kitchen-plan-selection .kitchen-plan-settings h3 { margin-bottom:3px; }
+  .kitchen-plan-selection .kitchen-plan-presets { margin-block:10px; gap:5px; }
+  .kitchen-plan-selection .kitchen-plan-presets button { min-height:44px; padding:5px 9px; }
+  .kitchen-plan-selection .subscription-date-picker { margin-block:10px; gap:5px; }
+  .kitchen-plan-selection .kitchen-plan-days { gap:8px; }
+  .kitchen-plan-selection .subscription-date-menu { padding:1px 9px; }
+  .kitchen-plan-selection .subscription-date-menu .kitchen-plan-day { padding:0; border:0; margin:0 0 8px; }
+  .kitchen-plan-selection .catalog-plan-option { display:grid; grid-template-columns:minmax(0,1fr) 44px; align-items:center; gap:3px; border:0; padding:0; }
+  .kitchen-plan-selection .catalog-plan-option label { padding:8px; gap:6px; }
+  .kitchen-plan-selection .catalog-plan-option label > span { gap:2px; }
+  .kitchen-plan-selection .catalog-plan-option .catalog-detail-trigger { display:grid; place-items:center; width:44px; min-height:44px; padding:0; margin:0; }
+  .kitchen-plan-selection .catalog-plan-option .catalog-detail-text { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .kitchen-plan-summary.kitchen-plan-summary { padding:14px; }
+  .kitchen-plan-summary .kitchen-plan-progress { padding:8px 10px; margin-block:8px; gap:3px; }
+  .kitchen-plan-summary .kitchen-plan-chosen { gap:6px; padding-bottom:10px; }
+  .kitchen-plan-summary > .kitchen-plan-payment { margin-bottom:8px; }
+}
+.catalog-plan-option .catalog-detail-symbol { display:none; }
+@media(max-width:780px){.catalog-plan-option .catalog-detail-symbol { display:inline; font-size:17px; }}
 .scoofoo-wordmark{display:inline-flex;align-items:center;gap:10px;line-height:1.15;color:#193d50;max-width:100%}
 .scoofoo-symbol{width:48px;height:48px;flex:0 0 auto}
 .scoofoo-wordmark-copy{display:flex;flex-direction:column;gap:3px}

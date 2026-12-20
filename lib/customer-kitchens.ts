@@ -39,7 +39,7 @@ export function sampleCustomerKitchens(now = new Date()): CustomerKitchen[] {
 }
 
 export async function loadCustomerKitchenDiscovery(customerId: string) {
-  if (isLocalAuthMode()) return { kitchens: [] as CustomerKitchen[], hasDeliveryPin: false, deliveryArea: "", available: true };
+  if (isLocalAuthMode()) return { kitchens: [] as CustomerKitchen[], hasDeliveryPin: false, deliveryArea: "", deliveryCity: "", cityHasKitchens: null, available: true };
 
   const [address, favorites] = await Promise.all([
     prisma.address.findFirst({ where: { userId: customerId }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }], select: { locality: true, city: true, pinCode: true, latitude: true, longitude: true } }),
@@ -51,7 +51,14 @@ export async function loadCustomerKitchenDiscovery(customerId: string) {
     : undefined;
   const favoriteIds = new Set(favorites.map((favorite) => favorite.kitchenId));
   const kitchens = await publishedKitchens(savedAddress?.city, customerPin, favoriteIds);
-  return { kitchens, hasDeliveryPin: Boolean(customerPin), deliveryArea: savedAddress ? [savedAddress.locality, savedAddress.city].filter(Boolean).join(", ") : "", available: true };
+  const deliveryCity = savedAddress?.city.trim() ?? "";
+  const cityHasKitchens = kitchens.length > 0 ? true : customerPin && deliveryCity
+    ? Boolean(await prisma.kitchen.findFirst({
+      where: { city: { equals: deliveryCity, mode: "insensitive" }, verificationStatus: "APPROVED", isAcceptingOrders: true, latitude: { not: null }, longitude: { not: null }, mother: { user: { status: "ACTIVE" } } },
+      select: { id: true },
+    }))
+    : null;
+  return { kitchens, hasDeliveryPin: Boolean(customerPin), deliveryArea: savedAddress ? [savedAddress.locality, savedAddress.city].filter(Boolean).join(", ") : "", deliveryCity, cityHasKitchens, available: true };
 }
 
 async function publishedKitchens(city: string | null | undefined, customerPin?: { latitude: number; longitude: number }, favoriteIds = new Set<string>()) {

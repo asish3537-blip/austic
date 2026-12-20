@@ -17,6 +17,7 @@ import {OrdersRefresh} from "@/components/orders-refresh";
 import { CustomerOrderTime } from "@/components/customer-order-time";
 import {AppIcon} from "@/components/app-icon";
 import {UiText} from "@/components/ui-language";
+import { indiaMinutes } from "@/lib/service-windows";
 export default async function CustomerDashboard({searchParams}:{searchParams:Promise<{preview?:string;mode?:string|string[];q?:string|string[];diet?:string|string[]}>}){
  const user=await requireRole("CUSTOMER"),params=await searchParams;
  const mode=params.mode==="once"?"once":params.mode==="subscription"||!params.q?"subscription":"all";
@@ -24,13 +25,24 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
  const [discovered,recent,offer,extra]=await Promise.allSettled([loadCustomerKitchenDiscovery(user.id),isLocalAuthMode()?Promise.resolve([]):prisma.order.findMany({where:{customerId:user.id,status:{notIn:["DELIVERED","CANCELLED","FAILED"]}},orderBy:{orderedAt:"desc"},take:10,select:{productRequest:{select:{id:true}},id:true,orderNumber:true,status:true,policySnapshot:true,paymentStatus:true,scheduledFor:true,kitchen:{select:{name:true}},items:{select:{mealName:true,quantity:true}}}}),isLocalAuthMode()?null:currentCampaign(user.id),isLocalAuthMode()?[]:otherOffers()]);
  const diet = params.diet === "vegetarian" || params.diet === "non-vegetarian" ? params.diet : "all";
  const query=typeof params.q==="string"?params.q.slice(0,100):"";
- const discovery=discovered.status==="fulfilled"?discovered.value:{kitchens:[],hasDeliveryPin:false,deliveryArea:"",available:false};
+ const discovery=discovered.status==="fulfilled"?discovered.value:{kitchens:[],hasDeliveryPin:false,deliveryArea:"",deliveryCity:"",cityHasKitchens:null,available:false};
  const orders=recent.status==="fulfilled"?recent.value:[];
  const nearby=discovery.kitchens.filter(k=>k.canDeliver&&k.distanceKm!=null).sort((a,b)=>a.distanceKm!-b.distanceKm!);
  const recentKitchen=nearby.filter(k=>k.joinedAt).sort((a,b)=>b.joinedAt!-a.joinedAt!)[0];
  const featured=recentKitchen??nearby[0];
+ const minutes = indiaMinutes();
+ const greeting = minutes < 720 ? "Good morning, {name}" : minutes < 1020 ? "Good afternoon, {name}" : "Good evening, {name}";
+ const firstName = user.name.trim().split(/\s+/)[0];
+ const canDeliver = discovery.kitchens.some(kitchen => kitchen.canDeliver === true);
  return <main className="dashboard-shell customer-dashboard customer-discovery-home customer-ordering-home"><OfferHero kitchen={featured?{id:featured.id,name:featured.name,fresh:!!recentKitchen}:null} offer={offer.status==="fulfilled"?offer.value:null} extra={extra.status==="fulfilled"?extra.value:null}/>{params.preview==="menus"&&<KitchenSamples/>}<header className="storefront-entry">
-    <div className="neighbourhood-heading"><h1><UiText text="Your neighbourhood"/></h1><Link href="/account/settings#delivery-address"><UiText text={discovery.deliveryArea || "Set delivery address"}/></Link></div>
+    <div className="neighbourhood-heading">
+      <div className="neighbourhood-greeting"><h1><UiText text={firstName ? greeting : "Your neighbourhood"} values={{name:firstName}}/></h1><p><UiText text="Explore nearby kitchens and healthy homemade food."/></p></div>
+      <Link className="neighbourhood-address" href="/account/settings#delivery-address"><AppIcon name="route"/><span><strong><UiText text={discovery.deliveryArea || "Set delivery address"}/></strong><small><UiText text="Check delivery availability"/></small></span></Link>
+    </div>
+    {discovery.available && discovery.hasDeliveryPin && !canDeliver && <div className="neighbourhood-availability" role="status">
+      <strong><UiText text={discovery.cityHasKitchens === false ? "Healthy homemade food is coming soon to {city}" : "No nearby kitchen menus available for delivery right now."} values={{city:discovery.deliveryCity}}/></strong>
+      <Link href="/account/settings#delivery-address"><UiText text="Check another address"/> →</Link>
+    </div>}
     <Link className="asap-strip" href="/asap"><AsapWordmark/><span><strong>ASAP Delivery</strong><small><UiText text="Send a tiffin to a home or school"/></small></span><b>→</b></Link>
     <nav className="service-shortcuts" aria-label="Choose how to order">
       <Link className="service-weekly service-shortcut-link" href="/customer/dashboard?mode=subscription#customer-discover" aria-current={mode === "subscription" ? "page" : undefined}><AppIcon name="menu"/><UiText text="Subscribe to weekly menus"/><span className="service-shortcut-arrow" aria-hidden="true">→</span></Link>
