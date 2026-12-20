@@ -48,6 +48,28 @@ html body .kitchen-plan-builder :is(.kitchen-plan-period,.checkout-address-picke
   .kitchen-plan-period { grid-template-columns: minmax(0,1fr) minmax(84px, 30%); gap: 8px; }
 }
 .kitchen-plan-period > small { grid-column:1/-1; }
+html body .mother-menu-editor .saved-meal-scheduler > label {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  margin-block: 8px 12px;
+}
+html body .mother-menu-editor .saved-meal-scheduler select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 8px 32px 8px 12px;
+  font-size: 1rem;
+  text-overflow: ellipsis;
+}
+html body .mother-menu-editor .mother-menu-steps {
+  gap: 5px 9px;
+  margin-block: 8px 12px;
+  padding: 8px 10px;
+}
+.mother-menu-steps > div { display: inline-flex; align-items: baseline; gap: 5px; }
 .kitchen-plan-settings.kitchen-plan-date-heading { padding:0; border:0; background:transparent; }
 @media(max-width:780px){
   .kitchen-plan-builder { gap:14px; }

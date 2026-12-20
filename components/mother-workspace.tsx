@@ -299,7 +299,11 @@ export function MotherWorkspace() {
         {workspace.kitchen.approved && !workspace.kitchen.hasLocation && <p className="mother-gate-note"><UiText text="Set your pickup pin before menu publishing. Pickup geofencing needs this verified location."/></p>}
         <p className="mother-menu-publish-note"><UiText text="Save and publish is one step when your kitchen is approved and its pickup pin is saved."/></p>
         <SavedMealScheduler onSaved={refresh} revision={workspace.menus.length}/>
-        <p className="mother-menu-steps"><UiText text="1. Meal and price"/> <span>→</span> <UiText text="2. Date and servings"/> <span>→</span> <UiText text="3. Save your menu"/></p>
+        <div className="mother-menu-steps">
+          <div><UiText text="1. Meal and price"/> <span aria-hidden="true">→</span></div>
+          <div><UiText text="2. Date and servings"/> <span aria-hidden="true">→</span></div>
+          <div><UiText text="3. Save your menu"/></div>
+        </div>
         {editing&&<p className="mother-gate-note"><UiText text="Dish details apply to its scheduled dates. Servings and time apply to this date."/></p>}
         <form className="workspace-form mother-simple-menu-form" key={editing?.id || "new-meal-"+newMealVersion} onSubmit={saveMenu}>
           <label><UiText text="Meal type"/><select name="mealPeriod" defaultValue={editing?.mealPeriod??"LUNCH"} onChange={e=>{
