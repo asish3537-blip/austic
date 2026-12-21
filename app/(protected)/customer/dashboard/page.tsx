@@ -45,6 +45,11 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
       <Link className="service-market service-shortcut-link" href="/customer/marketplace"><AppIcon name="shop"/><UiText text="Paustik Food Store"/><span className="service-shortcut-arrow" aria-hidden="true">→</span></Link>
       <Link className="service-help" href="/help#customer-workspace"><AppIcon name="help"/><UiText text="Help & support"/></Link>
     </nav>
+    <Link className="customer-delivery-location" href="/account/settings#delivery-address">
+      <AppIcon name="route"/>
+      <span><small><UiText text="Delivery location"/></small><strong>{discovery.deliveryArea||<UiText text="Set delivery address"/>}</strong><small><UiText text={canDeliver?"Delivery available":"Check delivery availability"}/></small></span>
+      <span className="customer-location-change"><UiText text={discovery.deliveryArea?"Change":"Set address"}/> ›</span>
+    </Link>
   </section>
   <section className="customer-recent-orders customer-order-status" id="order-history"><div className="kitchen-section-heading"><div><h2><UiText text="Active orders"/></h2></div><div className="customer-order-toolbar"><Link className="text-link" href="/customer/orders#order-history"><UiText text="My orders"/> <span aria-hidden="true">→</span></Link><OrdersRefresh active={orders.length>0}/></div></div>
    {recent.status === "rejected" ? (
