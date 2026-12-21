@@ -1,5 +1,7 @@
 import type {UiLanguage} from "./ui-translations";
 export const deliveryUpdateCopy:Record<string,[string,string]>={
+  "Meal delivery reminder":["भोजन डिलीवरी का रिमाइंडर","ଭୋଜନ ଡେଲିଭରି ସ୍ମରଣିକା"],
+  "Your meal is paid. Check your order for the latest delivery status.":["आपके भोजन का भुगतान हो गया है। डिलीवरी की ताज़ा स्थिति ऑर्डर में देखें।","ଆପଣଙ୍କ ଭୋଜନର ଦେୟ ଦିଆଯାଇଛି। ଡେଲିଭରିର ନୂତନ ସ୍ଥିତି ଅର୍ଡରରେ ଦେଖନ୍ତୁ।"],
   "Order items":["ऑर्डर में शामिल वस्तुएँ","ଅର୍ଡର ସାମଗ୍ରୀ"],
   "Scheduled delivery":["तय डिलीवरी समय","ନିର୍ଦ୍ଧାରିତ ଡେଲିଭରି"],
   "Order update":["ऑर्डर अपडेट","ଅର୍ଡର ଅଦ୍ୟତନ"],

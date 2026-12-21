@@ -6,6 +6,8 @@ import {canFulfil, fulfilmentFilter, isCashOrder} from "./cod";
 import {MEAL_DELIVERY_REMINDER_MINUTES} from "./service-windows";
 import {batchProblem,type DispatchSettings} from "./dispatch-rules";
 import {deliveryStop,DispatchError,lockCourier} from "./delivery-batches";
+import {sendPendingOrderEmails} from "./order-email";
+import {paidMealReminderTitle} from "./meal-reminder-email";
 import {sendPendingPush} from "./web-push";
 import type {Prisma} from "@/app/generated/prisma/client";
 
@@ -97,23 +99,23 @@ export async function remindMealParticipants(now = new Date()) {
      payments:{where:{status:"PENDING",amount:{gt:0}},select:{id:true}}},
    });
    if (!order || (order.policySnapshot && typeof order.policySnapshot === "object" && "testRecord" in order.policySnapshot && order.policySnapshot.testRecord === true)) return [];
-   const alerts: {userId:string;kind:"PAYMENT"|"ORDER";title:string;body:string}[]=[];
+   const alerts: {userId:string;kind:"PAYMENT"|"ORDER";title:string;body:string;emailPending?:boolean}[]=[];
    if (order.paymentStatus === "PENDING" && !isCashOrder(order.policySnapshot) && order.payments.length > 0) {
     alerts.push({userId:customerId,kind:"PAYMENT",title:"Payment still due",body:"Open your order to review the unpaid balance for "+time(order.scheduledFor)+"."});
    } else if (canFulfil(order)) {
-    alerts.push({userId:customerId,kind:"ORDER",title:"Meal delivery reminder",body:order.kitchen.name+" · Scheduled for "+time(order.scheduledFor)+". Open your order for the latest status."});
+    alerts.push({userId:customerId,kind:"ORDER",title:paidMealReminderTitle,emailPending:order.paymentStatus==="CAPTURED",body:order.kitchen.name+" · Scheduled for "+time(order.scheduledFor)+". Open your order for the latest status."});
     if (order.mother.user.status === "ACTIVE") alerts.push({userId:order.mother.user.id,kind:"ORDER",title:"Upcoming meal preparation",body:"This order is due at "+time(order.scheduledFor)+". Check your kitchen queue and mark it ready after packing."});
    }
    const notified:string[]=[];
    for (const alert of alerts) {
     const key={userId:alert.userId,kind:alert.kind,entityId:id,title:alert.title};
     if (await tx.notification.findFirst({where:key,select:{id:true}})) continue;
-    await tx.notification.create({data:{...key,body:alert.body,emailPending:false}});
+    await tx.notification.create({data:{...key,body:alert.body,emailPending:alert.emailPending??false}});
     notified.push(alert.userId);
    }
    return notified;
   });
   for (const userId of received) recipients.add(userId);
  }
- if (recipients.size) await sendPendingPush([...recipients]);
+ if (recipients.size) await Promise.allSettled([sendPendingPush([...recipients]),sendPendingOrderEmails([...recipients])]);
 }

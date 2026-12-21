@@ -9,66 +9,17 @@
 }
 
 html body .app-download-prompt,
-html body .notification-panel.compact-updates,
-html body .role-app-shell .notification-panel.compact-updates,
 html body .delivery-offer-dialog,
-html[data-theme="dark"] body .notification-panel.compact-updates,
 html[data-theme="dark"] body .delivery-offer-dialog {
   background: var(--paustik-alert-gradient);
   color: var(--paustik-alert-ink);
   border-color: var(--paustik-alert-line);
   box-shadow: var(--paustik-alert-shadow);
 }
-
-/* One visually distinct, full-width card per notification, not a flat list.
-   Keep the original latest/new filters, unread state, links and actions. */
-html body .notification-panel.compact-updates {
-  padding: 14px;
-  border: 1px solid var(--paustik-alert-line);
-  border-radius: 24px;
-  text-align: start;
-  overflow-wrap: anywhere;
-  scrollbar-color: #ffdbd0 #8c2330;
+html body :is(.delivery-offer-dialog,.order-float-panel) :is(button,a):focus-visible {
+  outline: 3px solid #fff0cd;
+  outline-offset: 2px;
 }
-html body .notification-full .notification-panel.compact-updates {
-  background: var(--paustik-alert-gradient) !important;
-  padding: clamp(14px, 3vw, 24px) !important;
-  border: 1px solid var(--paustik-alert-line) !important;
-  box-shadow: var(--paustik-alert-shadow) !important;
-}
-html body .compact-updates .notification-panel-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 10px;
-  color: var(--paustik-alert-ink);
-}
-html body .role-app-shell .notification-panel.compact-updates .notification-panel-head strong,
-html body .notification-panel.compact-updates .notification-panel-head strong {
-  color: var(--paustik-alert-ink);
-  font-size: 16px;
-  font-weight: 750;
-  line-height: 1.4;
-}
-html body .compact-updates .notification-head-actions {
-  justify-content: flex-end;
-  gap: 5px;
-}
-html body .compact-updates .notification-panel-head button {
-  border: 1px solid var(--paustik-alert-line);
-  border-radius: 999px;
-  background: var(--paustik-alert-glass);
-  color: var(--paustik-alert-ink);
-  padding: 6px 11px;
-  min-height: 44px;
-}
-html body .compact-updates .notification-panel-head .notification-mark-all {
-  color: var(--paustik-alert-ink);
-  font-size: 12px;
-  white-space: normal;
-}
-html body .compact-updates .notification-panel-head .notification-close,
 html body .delivery-offer-dialog .offer-close {
   width: 44px;
   height: 44px;
@@ -79,167 +30,6 @@ html body .delivery-offer-dialog .offer-close {
   color: var(--paustik-alert-ink);
   font-size: 26px;
   font-weight: 500;
-}
-/* Filters are controls, not site navigation; neither global menus nor settings
-   buttons should style them. The count retains its own strong contrast. */
-html body .notification-panel.compact-updates > .notification-feed-tabs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: stretch;
-  gap: 6px;
-  margin: 0 0 12px;
-  padding: 5px;
-  background: #67172555;
-  border: 1px solid rgba(255,255,255,.25);
-  border-radius: 16px;
-}
-html body .notification-panel.compact-updates > .notification-feed-tabs > button.notification-filter {
-  display: flex !important;
-  align-items: center;
-  justify-content: center !important;
-  gap: 7px;
-  width: 100% !important;
-  min-width: 0;
-  min-height: 44px !important;
-  margin: 0;
-  padding: 8px !important;
-  border: 1px solid transparent !important;
-  border-radius: 11px !important;
-  background: transparent !important;
-  color: #fffaf5 !important;
-  font: inherit;
-  font-size: 13px !important;
-  font-weight: 750 !important;
-  line-height: 1.35 !important;
-  text-align: center !important;
-  white-space: normal;
-  box-shadow: none !important;
-  cursor: pointer;
-}
-html body .notification-panel.compact-updates > .notification-feed-tabs > button.notification-filter[aria-pressed="true"] {
-  background: #fff3e9 !important;
-  color: #781c2b !important;
-  border-color: #fff3e9 !important;
-  box-shadow: 0 2px 7px #5b0d2040 !important;
-}
-html body .notification-panel.compact-updates .notification-filter-label {
-  color: inherit !important;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-html body .notification-panel.compact-updates .notification-filter-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  min-width: 24px;
-  height: 24px;
-  padding: 0 6px;
-  margin: 0;
-  background: #fff3e9 !important;
-  color: #781c2b !important;
-  border-radius: 999px;
-  border: 1px solid #fff3e9;
-  font-size: 12px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-html body .notification-panel.compact-updates .notification-filter[aria-pressed="true"] .notification-filter-count {
-  background: #781c2b !important;
-  border-color: #781c2b !important;
-  color: #fff3e9 !important;
-}
-@media (hover:hover) {
-  html body .notification-panel.compact-updates > .notification-feed-tabs > button.notification-filter[aria-pressed="false"]:hover {
-    background: rgba(255,255,255,.13) !important;
-  }
-}
-@media(max-width:340px){
-  html body .notification-panel.compact-updates > .notification-feed-tabs {grid-template-columns:minmax(0,1fr)}
-}
-html body .notification-panel.compact-updates > ul {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-}
-html body .notification-panel.compact-updates > ul > li,
-html body .notification-full .notification-panel.compact-updates > ul > li {
-  display: block;
-  border: 1px solid rgba(255,255,255,.20);
-  border-radius: 15px;
-  background: rgba(73, 8, 23, .20);
-  box-shadow: 0 3px 12px rgba(56, 9, 21, .10);
-  padding: 0;
-}
-html body .notification-panel.compact-updates > ul > li.is-unread {
-  background: rgba(68, 8, 22, .16);
-  border-color: rgba(255, 237, 220, .55);
-  border-inline-start: 4px solid #ffd6ae;
-}
-html body .notification-panel.compact-updates .notification-open-item {
-  display: grid;
-  grid-template-columns: minmax(0,1fr) 16px;
-  gap: 10px;
-  min-height: 64px;
-  padding: 11px 12px;
-  border-radius: 14px;
-  align-items: center;
-  color: var(--paustik-alert-ink);
-}
-html body .notification-panel.compact-updates .notification-open-item strong,
-html body .role-app-shell .notification-panel.compact-updates .notification-open-item strong {
-  color: var(--paustik-alert-ink);
-  font-size: 14px;
-  line-height: 1.4;
-}
-html body .notification-panel.compact-updates .notification-open-item p,
-html body .role-app-shell .notification-panel.compact-updates .notification-open-item p {
-  color: var(--paustik-alert-muted);
-  line-height: 1.45;
-  font-size: 13px;
-  margin: 4px 0;
-}
-html body .notification-panel.compact-updates .notification-open-item small,
-html body .role-app-shell .notification-panel.compact-updates li small {
-  color: var(--paustik-alert-muted);
-  font-size: 12px;
-  margin-top: 4px;
-}
-html body .compact-updates .notification-row-arrow { color: #ffe8dd; font-size: 23px; }
-html body .notification-panel.compact-updates :is(.notification-message,.notification-empty,.notification-feed-note),
-html body .role-app-shell .notification-panel.compact-updates :is(.notification-message,.notification-empty,.notification-feed-note) {
-  color: var(--paustik-alert-muted);
-}
-html body .compact-updates .notification-feed-footer { gap: 5px 12px; margin-top: 6px; }
-html body .compact-updates .notification-feed-footer a {
-  color: var(--paustik-alert-ink);
-  text-underline-offset: 3px;
-}
-html body .notification-panel.compact-updates .notification-settings {
-  background: rgba(73,8,23,.20);
-  color: var(--paustik-alert-ink);
-  border: 1px solid var(--paustik-alert-line);
-  border-radius: 16px;
-}
-html body .notification-panel.compact-updates .notification-settings :is(p,small,strong) {
-  color: var(--paustik-alert-muted);
-}
-html body .notification-panel.compact-updates .notification-settings button {
-  background: #fff2e6;
-  color: #81212c;
-  border-color: #fff2e6;
-  min-height: 44px;
-}
-html body .notification-panel.compact-updates :is(button,a):focus-visible,
-html body .delivery-offer-dialog :is(button,a):focus-visible,
-html body .order-float-panel :is(button,a):focus-visible {
-  outline: 3px solid #fff0cd;
-  outline-offset: 2px;
-}
-@media (hover:hover) {
-  html body .compact-updates .notification-open-item:hover { background: rgba(255,255,255,.10); }
-  html body .compact-updates .notification-head-actions button:hover { background: rgba(255,255,255,.20); }
 }
 
 /* Actionable delivery offers share the notice surface. Keep business controls unchanged. */
@@ -1041,3 +831,161 @@ html body .slide-control .slide-thumb:focus-visible {outline:2px solid #ffedbd;o
 @media (max-width: 540px) {
   .partner-performance :is(th,td) { padding-inline: 6px; overflow-wrap: anywhere; }
 }
+
+/* Flat notification lists keep the workspace background visible. */
+html body .notification-panel.updates-panel {
+  --updates-ink: #173c33;
+  --updates-muted: #506760;
+  --updates-line: #cbd9d1;
+  --updates-surface: #faf9f1;
+  --updates-current: #e4efe6;
+  color: var(--updates-ink);
+  background: var(--updates-surface);
+  border: 1px solid var(--updates-line);
+  border-radius: 16px;
+  padding: 10px 12px;
+  box-shadow: 0 12px 32px #0e3e2f24;
+  overflow-wrap: anywhere;
+}
+html[data-theme="dark"] body .notification-panel.updates-panel {
+  --updates-ink: #eef6ed;
+  --updates-muted: #bbd0c2;
+  --updates-line: #48635a;
+  --updates-surface: #172a25;
+  --updates-current: #294438;
+}
+html body .notification-full .notification-panel.updates-panel {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  padding: 0;
+  margin-block-start: 8px;
+  overflow: visible;
+  max-width: 56rem;
+}
+.notifications-page { padding-block-end: 4rem; }
+body:has(.notifications-page) :is(.order-float,.pausstik-assistant) { display: none; }
+.notifications-page h1 { margin: 10px 0 4px; }
+html body .updates-panel .notification-panel-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  color: inherit;
+}
+html body .updates-panel .notification-panel-head strong { color: inherit; font-size: .92rem; }
+html body .updates-panel .notification-head-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-inline-start: auto; }
+html body .updates-panel .notification-panel-head button {
+  border: 0;
+  background: transparent;
+  color: var(--updates-ink);
+  font-size: .83rem;
+  font-weight: 650;
+  min-height: 40px;
+  padding-inline: 7px;
+}
+html body .updates-panel .notification-panel-head .notification-dismiss { font-size: 1.45rem; }
+html body .updates-panel .notification-feed-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 2px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+html body .updates-panel .notification-feed-tabs > button.notification-filter {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 40px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--updates-ink);
+  padding: 4px 8px;
+  font-weight: 650;
+}
+html body .updates-panel .notification-filter[aria-pressed="true"] {
+  background: var(--updates-current) !important;
+  border-color: var(--updates-line) !important;
+  color: var(--updates-ink) !important;
+}
+html body .updates-panel .notification-filter-count {
+  color: var(--updates-ink);
+  background: transparent;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+html body .updates-panel > ul,
+html body .notification-full .notification-panel.updates-panel > ul { display: block; margin: 4px 0 0; }
+html body .updates-panel > ul > li,
+html body .notification-full .notification-panel.updates-panel > ul > li {
+  display: block;
+  background: transparent;
+  border: 0;
+  border-block-start: 1px solid var(--updates-line);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+}
+html body .updates-panel > ul > li.is-unread,
+html body .notification-full .notification-panel.updates-panel > ul > li.is-unread { border-inline-start: 3px solid currentColor; }
+html body .updates-panel > ul > li.is-read .notification-entry-copy strong { font-weight: 600; }
+html body .updates-panel .notification-open-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 7px 5px;
+  color: var(--updates-ink);
+  text-decoration: none;
+  border-radius: 5px;
+}
+html body .updates-panel .notification-entry-copy { min-width: 0; }
+html body .updates-panel .notification-entry-copy strong { display: block; color: inherit; font-size: .92rem; line-height: 1.35; }
+html body .updates-panel .notification-entry-copy :is(p,time) {
+  color: var(--updates-muted);
+  font-size: .8rem;
+  line-height: 1.35;
+  margin: 1px 0;
+}
+html body .updates-panel .notification-entry-copy time { display: block; font-size: .74rem; }
+html body .updates-panel .notification-details { font-size: .8rem; font-weight: 650; text-align: end; }
+html body .updates-panel :is(.notification-empty,.notification-message) {
+  display: block;
+  background: transparent;
+  color: var(--updates-muted);
+  min-height: auto;
+  margin: 4px 0;
+  padding: 6px 0;
+}
+html body .updates-panel .notification-feed-footer { margin-block-start: 4px; color: var(--updates-ink); }
+html body .updates-panel .notification-feed-footer :is(a,button) { color: inherit; min-height: 40px; display: inline-flex; align-items: center; }
+html body .updates-panel :is(a,button):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (hover:hover) {
+  html body .updates-panel .notification-open-item:hover { background: var(--updates-current); }
+}
+
+html body .settled-work.settled-work-compact {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border: 0;
+  border-block-end: 1px solid #71938650;
+  border-radius: 0;
+}
+.settled-work-compact > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; min-height: 44px; cursor: pointer; }
+.settled-work-compact > summary::before { content: '›'; font-size: 1.2em; line-height: 1; }
+.settled-work-compact[open] > summary::before { transform: rotate(90deg); }
+.settled-work-compact > summary > span { margin-inline-start: auto; font-size: .78rem; }
+.settled-work-compact .settled-items { max-height: none; overflow: visible; margin: 0; }
+.settled-work-compact .settled-items > div { padding-block: 6px; gap: 3px 10px; }
+.settled-work-compact .settled-items > div > div { min-width: 0; overflow-wrap: anywhere; }
+.settled-work-compact[open] { padding-block-end: 8px !important; }
+html[data-theme="dark"] body .settled-work-compact small { color: #bbd0c2; }
+.mother-simple-menu-form > h3 { margin: 2px 0 0; font-size: 1rem; font-weight: 700; }
+.mother-menu-result,.kitchen-plan-next { margin: 4px 0; font-size: .93rem; }

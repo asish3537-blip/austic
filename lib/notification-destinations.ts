@@ -4,7 +4,7 @@ import {canFulfil} from "@/lib/cod";
 import {notificationTarget,uuidPattern} from "./notification-target";
 export async function notificationDestinations(user:{id:string;role:string},items:{entityId:string|null;kind:string}[]){
  const ids=[...new Set(items.flatMap(item=>item.entityId&&uuidPattern.test(item.entityId)&&(["ORDER","PAYMENT","DELIVERY"].includes(item.kind)||user.role==="ADMIN"&&item.kind==="SYSTEM")?[item.entityId]:[]))];
- const result=new Map<string,ReturnType<typeof notificationTarget>>();if(!ids.length)return result;
+ const result=new Map<string,ReturnType<typeof notificationTarget> & { kitchenName?:string }>();if(!ids.length)return result;
  if(user.role==="DELIVERY_AGENT"){
   const agent=await prisma.deliveryAgentProfile.findUnique({where:{userId:user.id}});if(!agent||agent.verificationStatus!=="APPROVED")return result;
   const orders=await prisma.order.findMany({where:{id:{in:ids},OR:[{delivery:{agentId:agent.id}},{delivery:{agentId:null}},{delivery:null}]},select:{id:true,orderNumber:true,status:true,paymentStatus:true,policySnapshot:true,kitchen:{select:{city:true,latitude:true,longitude:true}},bulkDeliveryRequest:{select:{id:true}},courierDeclines:{where:{agentId:agent.id},select:{agentId:true}},delivery:{select:{id:true,agentId:true,status:true}}}});
@@ -12,7 +12,7 @@ export async function notificationDestinations(user:{id:string;role:string},item
   return result;
  }
  const scope=user.role==="CUSTOMER"?{customerId:user.id}:user.role==="MOTHER"?{mother:{userId:user.id}}:user.role==="ADMIN"?{}:null;if(!scope)return result;
- const orders=await prisma.order.findMany({where:{id:{in:ids},...scope},select:{id:true,orderNumber:true,status:true}});
- for(const order of orders)result.set(order.id,notificationTarget(user.role,order));
+ const orders=await prisma.order.findMany({where:{id:{in:ids},...scope},select:{id:true,orderNumber:true,status:true,kitchen:{select:{name:true}}}});
+ for(const order of orders)result.set(order.id,{...notificationTarget(user.role,order),kitchenName:order.kitchen.name});
  return result;
 }

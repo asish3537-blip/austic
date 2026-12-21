@@ -9,10 +9,10 @@ test("notification filters expose a single selected state and the new-update cou
   const html=renderToStaticMarkup(<NotificationFeedTabs view={view} newCount={3} onViewChange={()=>{}}/>);
   assert.match(html,/role="group"/);
   assert.equal((html.match(/aria-pressed="true"/g)||[]).length,1);
-  assert.match(html,/Latest updates/);
+  assert.match(html,/All updates/);
   assert.match(html,/New updates/);
   assert.match(html,/class="notification-filter-count">3<\/b>/);
-  assert.match(html,view==="latest"?/aria-pressed="true"><span class="notification-filter-label">Latest updates/:/aria-pressed="true"><span class="notification-filter-label">New updates/);
+  assert.match(html,view==="latest"?/aria-pressed="true"><span class="notification-filter-label">All updates/:/aria-pressed="true"><span class="notification-filter-label">New updates/);
  }
 });
 const example={orderNumber:"PS-DEMO-001",status:"ORDER_PLACED",paymentStatus:"PENDING",scheduledFor:"2026-12-24T07:00:00.000Z",kitchenName:"Sample kitchen",total:"₹114.95",items:[{mealName:"Chicken meal combo",quantity:1}]};

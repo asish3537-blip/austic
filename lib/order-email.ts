@@ -1,3 +1,4 @@
+import { isCurrentPaidMealReminder, paidMealReminderTitle } from "./meal-reminder-email";
 import {brandedEmail} from "./branded-email";
 import {snapshotFee} from "./settlement";
 import {greeting,orderGreeting} from "./order-greeting";
@@ -36,6 +37,15 @@ export function transactionalOrderEmail(notification:{title:string;body:string;k
  const brand=senderBrand(notification.kind,role);
  const tr=(text:string)=>deliveryUpdateText(text,language);
  const basic=orderEmailContent(notification,role,name);
+ if(role==="CUSTOMER"&&notification.title===paidMealReminderTitle&&order){
+  const date=new Intl.DateTimeFormat(language+"-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"}).format(order.scheduledFor)+" IST";
+  const title=tr(paidMealReminderTitle);
+  return {subject:brand+" · "+title,...brandedEmail({brand,language,category:tr("Delivery update"),title,
+    intro:tr("Your meal is paid. Check your order for the latest delivery status."),
+    lines:[[tr("Kitchen"),order.kitchen.name],[tr("Scheduled delivery"),date]],
+    path:orderUpdatePath(order.id),action:tr("View order"),preferences:true,
+    note:tr("Share a delivery code only at handover.")})};
+ }
  if(role==="DELIVERY_AGENT")return {subject:brand+" · "+tr("Delivery update"),...brandedEmail({brand,language,category:tr("Delivery update"),title:tr("Delivery update"),intro:tr("Your deliveries have an update. Open your account to see the current assignment and available actions."),path:order?orderUpdatePath(order.id):roleInbox(role),action:tr("View deliveries"),note:tr("This is an order update. Check payment status before paying. Share a delivery code only at handover."),preferences:false})};
  if(!order)return {...basic,...brandedEmail({brand,language,category:tr("Order update"),title:tr(notification.title),intro:language==="en"?notification.body:tr("Check the current status in your account. This update does not confirm payment."),path:role==="MOTHER"?"/mother/dashboard":/scoofoo|\bSF-/i.test(notification.body)?"/school-tiffins":/\bPP-/i.test(notification.body)?"/customer/purchases":"/customer/orders",action:tr("View update"),note:tr("Check the current status in your account. This update does not confirm payment."),preferences:role==="CUSTOMER"})};
  const delivered=/delivered|arrived/i.test(notification.title+" "+notification.body)||(notification.kind==="DELIVERY"&&order.status==="DELIVERED");
@@ -85,7 +95,7 @@ export async function sendPendingOrderEmails(userIds?:string[],sender:typeof fet
   try{
    const language=accountLanguage(n.user.notifications.find(pref=>pref.kind===languagePreferenceKind)?.body);
    const order=welcome?null:await orderDetails(n,n.user.role);
-   if(n.kind==="PAYMENT"&&!order){await prisma.notification.updateMany({where:{id:n.id,emailSentAt:null},data:{emailPending:false}});return;}
+   if((n.kind==="PAYMENT"&&!order)||(n.title===paidMealReminderTitle&&!isCurrentPaidMealReminder(order,new Date()))){await prisma.notification.updateMany({where:{id:n.id,emailSentAt:null},data:{emailPending:false}});return;}
    const response=await sender("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+config.apiKey,"Content-Type":"application/json","Idempotency-Key":"paustik-notification/"+n.id},body:JSON.stringify({from:config.from.replace(/^Paustik /,senderBrand(n.kind,n.user.role)+" "),to:[n.user.email],...(welcome?{
     subject:n.title,
     ...brandedEmail({category:"Welcome",title:n.title,intro:n.body,path:"/customer/dashboard",action:"Explore kitchens",note:"You received this because your account was verified. Manage optional offers in email preferences.",welcomeBrowserVersion:true}),

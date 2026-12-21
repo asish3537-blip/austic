@@ -10,10 +10,12 @@ import { customerEmailConsentKinds } from "@/lib/customer-email-kinds";
 import { readBoundedBody } from "@/lib/request-body";
 import { z } from "zod";
 import {notificationDestinations} from "@/lib/notification-destinations";
-import {notificationTarget} from "@/lib/notification-target";
+import {notificationTarget,uuidPattern} from "@/lib/notification-target";
 import {languagePreferenceKind} from "@/lib/account-language";
 import { privateContactConsentKind } from "@/lib/order-calling";
 export const dynamic = "force-dynamic";
+const hiddenKinds = ["DEMO",postcodeWatchKind,privateContactConsentKind,languagePreferenceKind,...customerEmailConsentKinds];
+const inboxPageSize = 30;
 export async function GET(request: Request) {
   const user = await getCurrentUser(); if (!user || user.status !== "ACTIVE") return NextResponse.json({ error: "Sign in first." }, { status: 403 });
   if (request && new URL(request.url).searchParams.get("emailPreferences") === "1") {
@@ -21,12 +23,29 @@ export async function GET(request: Request) {
     const { orders } = await customerEmailSettings(user.id);
     return NextResponse.json({ orders }, { headers: { "Cache-Control": "private, no-store" } });
   }
-  const [items, unread] = await Promise.all([prisma.notification.findMany({ where: { userId: user.id, kind: { notIn: ["DEMO",postcodeWatchKind,privateContactConsentKind,languagePreferenceKind, ...customerEmailConsentKinds] } }, orderBy: { createdAt: "desc" }, take: 30, select: { id: true, title: true, body: true, kind: true, entityId:true, createdAt: true, readAt: true } }), prisma.notification.count({ where: { userId: user.id, readAt: null, createdAt:{gte:new Date(Date.now()-24*60*60*1000)}, kind: { notIn: ["DEMO",postcodeWatchKind,privateContactConsentKind,languagePreferenceKind, ...customerEmailConsentKinds] } } })]);
-  after(async () => {await Promise.allSettled([sendPendingPush([user.id]),sendPendingOrderEmails([user.id])]);});
+  const params = new URL(request.url).searchParams;
+  const inbox = { userId:user.id, kind:{notIn:hiddenKinds} };
+  const cursorId = params.get("before");
+  const cursor = cursorId && uuidPattern.test(cursorId) ? await prisma.notification.findFirst({
+    where:{...inbox,id:cursorId},select:{id:true},
+  }) : null;
+  if (cursorId && !cursor) return NextResponse.json({error:"Update page expired. Refresh to try again."},{status:400});
+  const [page, unread] = await Promise.all([
+    prisma.notification.findMany({
+      where:{...inbox,...(params.get("view")==="new"?{readAt:null}:{})},
+      ...(cursor?{cursor:{id:cursor.id},skip:1}:{}),
+      orderBy:[{createdAt:"desc"},{id:"desc"}],take:inboxPageSize+1,
+      select:{id:true,title:true,body:true,kind:true,entityId:true,createdAt:true,readAt:true},
+    }),
+    prisma.notification.count({where:{...inbox,readAt:null}}),
+  ]);
+  const items=page.slice(0,inboxPageSize);
+  const nextCursor=page.length>inboxPageSize ? items.at(-1)?.id : null;
+  if (!cursor) after(async () => {await Promise.allSettled([sendPendingPush([user.id]),sendPendingOrderEmails([user.id])]);});
   const ordersHref=user.role==="MOTHER"?"/mother/dashboard#incoming-orders":user.role==="DELIVERY_AGENT"?"/delivery/dashboard#delivery-route":user.role==="ADMIN"?"/admin/orders":"/customer/orders";
   const destinations=await notificationDestinations(user,items);
   const linkedItems=items.map(item=>({...item,...(item.kind==="AREA_AVAILABLE"?{href:"/customer/dashboard#customer-discover"}:{}),...(item.entityId&&["ORDER","PAYMENT","DELIVERY","SYSTEM"].includes(item.kind)&&!/\bASAP\b|scoofoo|\bSF-/i.test(item.title+" "+item.body)?destinations.get(item.entityId)??notificationTarget(user.role):{})}));
-  return NextResponse.json({ items:linkedItems, unread,ordersHref,asOf:new Date().toISOString() }, { headers: { "Cache-Control": "private, no-store" } });
+  return NextResponse.json({ items:linkedItems, unread,ordersHref,nextCursor }, { headers: { "Cache-Control": "private, no-store" } });
 }
 export async function POST(request: Request) {
   const blocked = rejectCrossOrigin(request); if (blocked) return blocked;
@@ -41,7 +60,7 @@ export async function POST(request: Request) {
   }
   const body = z.object({ id: z.string().uuid().optional(), all: z.boolean().optional() }).safeParse(await readBoundedBody(request,512).then(JSON.parse).catch(() => null));
   if (!body.success || (!body.data.id && body.data.all !== true)) return NextResponse.json({ error: "Choose a notification." }, { status: 400 });
-  const marked=await prisma.notification.updateMany({ where: { userId: user.id, readAt: null, kind:{notIn:["DEMO",postcodeWatchKind,privateContactConsentKind,languagePreferenceKind,...customerEmailConsentKinds]}, ...(body.data.all ? {} : { id: body.data.id }) }, data: { readAt: new Date() } });
-  const unread=await prisma.notification.count({where:{userId:user.id,readAt:null,createdAt:{gte:new Date(Date.now()-24*60*60*1000)},kind:{notIn:["DEMO",postcodeWatchKind,privateContactConsentKind,languagePreferenceKind,...customerEmailConsentKinds]}}});
+  const marked=await prisma.notification.updateMany({ where: { userId: user.id, readAt: null, kind:{notIn:hiddenKinds}, ...(body.data.all ? {} : { id: body.data.id }) }, data: { readAt: new Date() } });
+  const unread=await prisma.notification.count({where:{userId:user.id,readAt:null,kind:{notIn:hiddenKinds}}});
   return NextResponse.json({ saved: true,marked:marked.count,unread },{headers:{"Cache-Control":"private, no-store"}});
 }

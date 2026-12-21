@@ -70,3 +70,25 @@ test("order greetings use the signed-in first name and the right action",()=>{
  assert.match(orderGreeting("अमन","CONFIRMED","hi"),/^नमस्ते अमन,/);
  assert.equal(orderGreeting("person@example.com","OUT_FOR_DELIVERY"),"Hello, your order is on the way.");
 });
+
+test("a paid meal reminder shows the kitchen and delivery time with a secure order link", async () => {
+ const {transactionalOrderEmail}=await import("../lib/order-email");
+ const {isCurrentPaidMealReminder,paidMealReminderTitle}=await import("../lib/meal-reminder-email");
+ const now=new Date("2026-12-22T06:00:00Z");
+ const order={
+  id:"00000000-0000-4000-8000-000000000012",orderNumber:"TEST-LIFE-REMINDER-12",
+  paymentStatus:"CAPTURED",status:"PREPARING",scheduledFor:new Date("2026-12-22T07:00:00Z"),
+  kitchen:{name:"Rise Alpha Practice Kitchen"},currency:"INR",subtotal:"100",deliveryFee:"0",discountAmount:"0",
+  taxAmount:"0",totalAmount:"100",items:[],payments:[],
+ };
+ assert.equal(isCurrentPaidMealReminder(order,now),true);
+ assert.equal(isCurrentPaidMealReminder({...order,paymentStatus:"PENDING"},now),false);
+ assert.equal(isCurrentPaidMealReminder({...order,status:"CANCELLED"},now),false);
+ assert.equal(isCurrentPaidMealReminder(order,order.scheduledFor),false);
+ const reminder=transactionalOrderEmail({kind:"ORDER",title:paidMealReminderTitle,body:"Fixture"} ,order,"CUSTOMER");
+ assert.match(reminder.subject,/Meal delivery reminder/);
+ assert.match(reminder.text,/Rise Alpha Practice Kitchen/);
+ assert.match(reminder.text,/12:30.*IST/i);
+ assert.match(reminder.text,/https:\/\/paustik\.in\/order-updates\/00000000-0000-4000-8000-000000000012/);
+ assert.doesNotMatch(reminder.text,/Pay securely|Payment receipt/);
+});
