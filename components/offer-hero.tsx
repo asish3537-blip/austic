@@ -19,7 +19,7 @@ export function OfferHero({offer,extra,kitchen,newKitchen,order,notice,hasPin,av
  const w=useOfferWords(),{locale}=useUiLanguage();
  const first=offer?.id==="";
  const priority=highlightPriority({order,hasPin,offer,notice,newKitchen});
- const browseHref="/customer/dashboard?mode="+(mode==="once"?"once":"subscription")+"#customer-discover";
+ const browseHref="/customer/dashboard?mode="+(mode==="once"?"once":mode==="subscription"?"subscription":"all")+"#customer-discover";
  const offerCard=offer&&<section className="live-meal-offer pk-offer"><h2>{first?w("Free first delivery","पहली डिलीवरी मुफ़्त","ପ୍ରଥମ ଡେଲିଭରି ମାଗଣା"):offer.headline}</h2><p>{first?w("First eligible delivery only. Later plan days may cost extra.","सिर्फ़ पहली पात्र डिलीवरी मुफ़्त है।","କେବଳ ପ୍ରଥମ ଯୋଗ୍ୟ ଡେଲିଭରି ମାଗଣା।"):offer.text}</p><Link href={browseHref}><UiText text="Explore meals"/> →</Link></section>;
  const browseCard=<section className="live-meal-offer pk-plan"><h2>{w("Meals close to home","घर के पास का खाना","ଘର ପାଖର ଖାଦ୍ୟ")}</h2><p>{w("Choose one meal or plan your week.","एक भोजन या साप्ताहिक योजना चुनें।","ଗୋଟିଏ ଭୋଜନ ବା ସାପ୍ତାହିକ ପ୍ଲାନ୍ ବାଛନ୍ତୁ।")}</p><Link href={browseHref}><UiText text="Explore kitchens"/> →</Link></section>;
  const kitchenCard=(k:HighlightKitchen,title:string)=><section className="live-meal-offer pk-plan"><span className="pk-slide-label">{title}</span><h2>{k.name}</h2><p><UiText text={k.meal.name}/> · {kitchenMoney(k.meal.price)} · {kitchenMenuDate(k.meal.serviceDate,locale)}</p><Link href={"/customer/kitchens/"+encodeURIComponent(k.id)}><UiText text="View menu"/> →</Link></section>;
