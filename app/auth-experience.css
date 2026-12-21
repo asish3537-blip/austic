@@ -196,14 +196,14 @@ body:has(.paustik-auth-scene)::before {
 }
 
 /* Focused account flows — each step stays mounted but only the active one is visible. */
-body:has(.auth-wizard-scene) { background:#f5f2e9; }
+body:has(.auth-wizard-scene:not(.auth-wizard-glass)) { background:#f5f2e9; }
 body:has(.auth-wizard-scene)::before { display:none; }
 body .simple-auth.auth-wizard-scene {
   width:100%; max-width:none; min-height:calc(100svh - 72px); margin:0;
   padding:clamp(18px,4vh,38px) 14px max(32px,env(safe-area-inset-bottom));
   background:radial-gradient(ellipse at 15% 6%,#b82b3212,transparent 46%),#f5f2e9;
 }
-body .auth-wizard-scene::after { display:none; }
+body .auth-wizard-scene:not(.auth-wizard-glass)::after { display:none; }
 body .auth-wizard-scene.simple-auth .auth-panel.account-phone {
   width:min(100%,640px); max-width:640px; border:1px solid #dedbd0; border-top:4px solid #b52c2e;
   border-radius:24px; padding:clamp(18px,3vw,30px); color:#292c26; background:#fffdf8 !important;
@@ -254,8 +254,84 @@ body .auth-wizard-scene .auth-method {display:grid;grid-template-columns:36px mi
 .auth-method-icon {display:grid;place-items:center;width:34px;height:34px;border-radius:10px;color:#b52c2e;background:#f9e8e7;}
 .auth-method-icon svg {width:18px;height:18px;}
 .auth-wizard-scene .auth-panel .easy-sign-in {padding:0;border:0;background:none;margin:0;box-shadow:none;}
-.auth-wizard-scene .auth-panel .auth-input-wrap input {padding-left:36px;}
-.auth-wizard-scene .auth-panel .auth-input-wrap.has-password-toggle input {padding-right:62px;}
+/* Give the field icon and password control their own slots; never layer
+   them over typed text or rely on guessed padding for translated labels. */
+body .auth-panel .field .auth-input-wrap {
+  display:grid;
+  grid-template-columns:20px minmax(0,1fr);
+  align-items:center;
+  gap:10px;
+  width:100%;
+  min-width:0;
+  min-height:48px;
+  padding:0 12px;
+  border:1px solid #cec8bd;
+  border-radius:12px;
+  background:#ffffffee;
+}
+body .auth-panel .field .auth-input-wrap.has-password-toggle {
+  grid-template-columns:20px minmax(0,1fr) auto;
+  padding-inline-end:4px;
+}
+body .auth-panel .field .auth-input-wrap > svg {
+  position:static;
+  transform:none;
+  display:block;
+  width:20px;
+  height:20px;
+  min-width:20px;
+  color:#426b55;
+  pointer-events:none;
+}
+body .auth-panel .field .auth-input-wrap > input:not([type=checkbox]):not([type=radio]) {
+  position:static;
+  box-sizing:border-box;
+  min-width:0;
+  width:100%;
+  min-height:46px;
+  margin:0;
+  padding:10px 0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  color:#243c30;
+  font-size:16px;
+}
+body .auth-panel .field .auth-input-wrap:focus-within {
+  border-color:#4a765c;
+  box-shadow:0 0 0 3px #47745830;
+}
+body .auth-panel .field .auth-input-wrap > input:focus {
+  outline:none;
+  box-shadow:none;
+}
+body .auth-panel .field .auth-input-wrap > .auth-password-toggle {
+  position:static;
+  transform:none;
+  display:inline-flex;
+  justify-content:center;
+  align-items:center;
+  min-width:44px;
+  min-height:44px;
+  max-width:90px;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  padding:5px 9px;
+  margin:0;
+  border:0;
+  border-radius:8px;
+  background:transparent;
+  color:#235c42;
+  font-size:13px;
+  font-weight:700;
+  cursor:pointer;
+}
+body .auth-panel .field .auth-input-wrap > .auth-password-toggle:focus-visible {
+  outline:2px solid #4a765c;
+  outline-offset:1px;
+}
+
 @media(max-width:700px) {
   body .simple-auth.auth-wizard-scene {min-height:calc(100svh - 66px);padding:12px 10px max(22px,env(safe-area-inset-bottom));}
   body .auth-wizard-scene.simple-auth .auth-panel.account-phone {border-radius:18px;padding:18px 14px;}
@@ -269,6 +345,63 @@ body .auth-wizard-scene .auth-method {display:grid;grid-template-columns:36px mi
   .auth-step-label {font-size:10px;}
 }
 @media(prefers-reduced-motion:reduce) {.auth-wizard-scene .auth-wizard-step {animation:none;}}
+
+/* Preserve Paustik's original food-film background and translucent glass
+   panel for guided sign-in; the other onboarding screens keep their layout. */
+body .simple-auth.auth-wizard-scene.auth-wizard-glass {
+  background:transparent;
+  min-height:calc(100svh - 72px);
+  padding:clamp(18px,4vh,36px) 16px max(26px,env(safe-area-inset-bottom));
+}
+body .auth-wizard-scene.auth-wizard-glass.simple-auth .auth-panel.account-phone {
+  width:min(100%,540px);
+  max-width:540px;
+  padding:clamp(20px,4vw,28px);
+  border:1px solid #ffffffc9;
+  border-radius:26px;
+  background:linear-gradient(147deg,#e8fff5df,#fff7ebe3 52%,#ffdfcede) !important;
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  box-shadow:0 20px 65px #001e1a66,inset 0 1px 0 #ffffffc4;
+}
+body .auth-wizard-glass .auth-method {
+  background:#ffffffb8;
+  border-color:#ffffffdd;
+  box-shadow:0 2px 7px #253b2b0a;
+}
+body .auth-wizard-glass .auth-method:hover,
+body .auth-wizard-glass .auth-method:focus-visible {
+  background:#fffef9;
+  border-color:#b52c2e;
+}
+body .auth-wizard-glass .auth-panel .auth-guided-flow {
+  min-width:0;
+}
+body .auth-wizard-glass .hero-video-toggle {
+  position:absolute;
+  top:12px;
+  right:12px;
+  bottom:auto;
+  left:auto;
+  z-index:2;
+}
+@media(max-width:700px) {
+  body .simple-auth.auth-wizard-scene.auth-wizard-glass {
+    min-height:calc(100svh - 66px);
+    padding:48px 12px max(26px,env(safe-area-inset-bottom));
+  }
+  body .auth-wizard-scene.auth-wizard-glass.simple-auth .auth-panel.account-phone {
+    border-radius:22px;
+    padding:20px 16px;
+  }
+  body .auth-wizard-glass .hero-video-toggle {top:4px;right:8px;}
+}
+@media(max-width:360px) {
+  body .auth-panel .field .auth-input-wrap {gap:7px;padding-inline-start:9px;}
+  body .auth-panel .field .auth-input-wrap.has-password-toggle {grid-template-columns:18px minmax(0,1fr) auto;}
+  body .auth-panel .field .auth-input-wrap > svg {width:18px;height:18px;min-width:18px;}
+}
+
 
 /* Shared public and signed-in kitchen cards. Verified status describes kitchen
    approval, not the authenticity of an uploaded or illustrative image. */
@@ -425,3 +558,4 @@ html body .paustik-role-application .auth-wizard-actions{display:flex;gap:12px;m
 html body .paustik-workspace-review{display:grid;gap:10px}
 html body .paustik-workspace-review p{margin:0}
 @media(max-width:700px){html body .paustik-dedicated-cart-layout,html body .paustik-checkout-layout{grid-template-columns:minmax(0,1fr)}html body .paustik-cart-totals{position:static}html body .paustik-cart-line{grid-template-columns:72px minmax(0,1fr) auto;padding:12px;gap:8px}html body :is(.paustik-cart-line,.paustik-checkout-line) :is(.catalog-meal-photo,.market-product-photo){width:72px}html body .paustik-workspace-option{grid-template-columns:40px minmax(0,1fr) auto;gap:8px;padding:10px}html body .paustik-workspace-option>.button{font-size:12px;padding:8px}}
+

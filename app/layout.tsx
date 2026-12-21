@@ -61,6 +61,7 @@ import "./community-join.css";
 import "./notification-glass.css";
 import "./workspace-design.css";
 import "./workspace-system.css";
+import "./customer-highlights.css";
 import {HeaderAccountLink} from "@/components/header-account-link";
 
 export const metadata: Metadata = {

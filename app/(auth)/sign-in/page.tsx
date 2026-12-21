@@ -24,7 +24,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const whatsappTest = params.whatsapp === "test";
   const channels = phoneOtpChannels(whatsappTest);
   return (
-    <AuthPanel eyebrow="Secure account access" title={rider?"ASAP Delivery":asap?"Send a tiffin":"Sign in to Paustik"} description="" guided showBrowse={false}>
+    <AuthPanel eyebrow="Secure account access" title={rider?"ASAP Delivery":asap?"Send a tiffin":"Sign in to Paustik"} description="" guided foodVideo showBrowse={false}>
       {rider && <div className="auth-role-mark"><AsapWordmark/></div>}
       {asap && <p className="form-note"><UiText text="Sign in to continue to your ASAP tiffin booking."/></p>}
       <GuidedSignIn rider={rider} kitchen={kitchen} asap={asap} channels={channels} emailEnabled={emailEnabled} googleEnabled={googleEnabled}/>
