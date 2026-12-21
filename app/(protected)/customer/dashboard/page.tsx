@@ -47,6 +47,7 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
       </Link>
     </div>
     <Link className="asap-strip" href="/asap"><AsapWordmark/><span><strong>ASAP Delivery</strong><small><UiText text="Send a tiffin to a home or school"/></small></span><b>→</b></Link>
+    <Link className="paustik-earn-strip" href="/account/workspaces"><AppIcon name="pay"/><span><strong><UiText text="Earn with Paustik"/></strong><small><UiText text="Cook at home or deliver nearby"/></small></span><span aria-hidden="true">→</span></Link>
     <nav className="service-shortcuts" aria-label="Choose how to order">
       <Link className="service-weekly service-shortcut-link" href="/customer/dashboard?mode=subscription#customer-discover" aria-current={mode === "subscription" ? "page" : undefined}><AppIcon name="menu"/><UiText text="Subscribe to weekly menus"/><span className="service-shortcut-arrow" aria-hidden="true">→</span></Link>
       <Link className="service-meal" href="/customer/dashboard?mode=once#customer-discover" aria-current={mode === "once" ? "page" : undefined}><AppIcon name="meal"/><UiText text="Order a single meal"/></Link>

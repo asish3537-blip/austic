@@ -1,3 +1,5 @@
+import {linkedOrderParties} from "@/lib/workspace-order-eligibility";
+import {sameWorkspaceIdentity} from "@/lib/role-workspace-policy";
 import { ASAP_CARRYING_STATES } from "@/lib/asap-rules";
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
@@ -54,6 +56,7 @@ export async function POST(request: Request) {
         const scheduledFor = mealDeliveryInstant(menu.serviceDate, menu.deliveryTime);
         if (scheduledFor.getTime() < Date.now() + 2 * 3600_000) throw new DispatchError("Bulk bookings require at least two hours for preparation and transport arrangements.");
         const row = await tx.bulkDeliveryRequest.create({ data: { customerId: user.id, kitchenId: menu.kitchenId, menuId: menu.id, addressId: address.id, quantity: x.quantity, unitPrice: menu.meal.price, notes: x.notes, scheduledFor } });
+        if (sameWorkspaceIdentity(user,menu.kitchen.mother.user)) throw new DispatchError("Choose another kitchen for your bulk booking.");
         await tx.notification.create({ data: { userId: menu.kitchen.mother.userId, title: "Bulk meal request", body: `${x.quantity} servings requested. Confirm kitchen capacity in Bulk bookings.`, kind: "ORDER", entityId: row.id } });
         return { id: row.id, message: "Request sent. The kitchen and operations will confirm capacity, vehicle and pricing before checkout." };
       }
@@ -105,6 +108,8 @@ export async function POST(request: Request) {
         if (!agent || await tx.delivery.count({ where: { agentId: row.agentId, status: { notIn: ["DELIVERED", "CANCELLED", "FAILED"] } } })) throw new DispatchError("The arranged courier must be approved and free of other active deliveries.");
         const delivery = await tx.delivery.findUnique({ where: { orderId: row.orderId }, include: { order: true } });
         if (!delivery || delivery.agentId || delivery.order.status !== "READY_FOR_PICKUP") throw new DispatchError("The kitchen must mark this order ready before bulk dispatch.");
+        const parties=await linkedOrderParties(agent.userId,tx);
+        if(parties.customers.includes(delivery.order.customerId)||parties.mothers.includes(delivery.order.motherId))throw new DispatchError("Choose an independent courier for this booking.");
         const changed = await tx.delivery.updateMany({ where: { id: delivery.id, agentId: null, status: "ASSIGNED" }, data: { agentId: row.agentId, batchId: randomUUID(), status: "ACCEPTED", acceptedAt: new Date(), assignedAt: new Date(), estimatedPayout: row.courierPay, handoverNonce: newHandoverNonce(), estimationRule: { method: "ARRANGED_BULK", vehicle: row.vehicle } } });
         if (!changed.count) throw new DispatchError("This dispatch changed. Refresh before continuing.");
         await tx.order.update({ where: { id: row.orderId }, data: { status: "DELIVERY_ASSIGNED" } });

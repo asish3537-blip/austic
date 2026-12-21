@@ -1,3 +1,4 @@
+import {linkedOrderParties} from "@/lib/workspace-order-eligibility";
 import { schoolPickupAccess } from "@/lib/location-privacy";
 import { ASAP_CARRYING_STATES } from "@/lib/asap-rules";
 import { randomUUID } from "node:crypto";
@@ -59,7 +60,7 @@ export async function POST(request:Request){
   if(x.action==="school"){
    if(user.role!=="ADMIN")throw new ScoofooError("Admin access required.",403);
    if(!schoolWindowValid(x))throw new ScoofooError("Use an ordered booking/pickup/arrival window, with arrival at least 15 minutes before lunch.");
-   const staff=await prisma.user.findMany({where:{email:{in:x.staffEmails.map(e=>e.toLowerCase())},status:"ACTIVE",emailVerifiedAt:{not:null},role:{in:["CUSTOMER","MOTHER"]}},select:{id:true}});
+   const staff=await prisma.user.findMany({where:{identityOwnerId:null,email:{in:x.staffEmails.map(e=>e.toLowerCase())},status:"ACTIVE",emailVerifiedAt:{not:null},role:{in:["CUSTOMER","MOTHER"]}},select:{id:true}});
    if(staff.length!==new Set(x.staffEmails.map(e=>e.toLowerCase())).size)throw new ScoofooError("Every school desk email must belong to an active, email-verified customer or mother account.");
    if(x.status==="APPROVED"&&(!x.agreementConfirmed||x.agreementNote.length<15||x.contactName.length<2||!/^\+?[0-9 ]{10,16}$/.test(x.contactPhone)||!staff.length))throw new ScoofooError("Before approval, record the receiving adult, phone, school agreement and at least one authorised school desk account.");
    const {action,id,staffEmails,agreementConfirmed,...fields}=x;void action;void staffEmails;void agreementConfirmed;
@@ -118,6 +119,7 @@ export async function POST(request:Request){
     await lockCourier(tx,x.courierId);
     const courier=await tx.deliveryAgentProfile.findUnique({where:{id:x.courierId},include:{user:true}});
     if(!courier||courier.verificationStatus!=="APPROVED"||courier.user.status!=="ACTIVE")throw new ScoofooError("Choose an approved active courier.");
+    if((await linkedOrderParties(courier.userId,tx)).customers.includes(b.guardianId))throw new ScoofooError("Choose an independent school courier.");
     if(await tx.delivery.count({where:{agentId:courier.id,status:{notIn:["DELIVERED","FAILED","CANCELLED"]}}}))throw new ScoofooError("This courier has an active Paustik delivery. Use a dedicated available school courier.");
     if (await tx.asapShipment.count({where:{courierId:courier.id,status:{in:ASAP_CARRYING_STATES}}})) throw new ScoofooError("Choose a courier without an active ASAP shipment.");
     const other=await tx.scoofooBooking.findMany({where:{courierId:courier.id,id:{not:b.id},status:{in:["CONFIRMED","READY","PICKED_UP","AT_SCHOOL","EXCEPTION"]}}});

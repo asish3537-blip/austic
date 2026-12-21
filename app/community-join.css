@@ -48,3 +48,18 @@ body .pocket .pocket-screen a.button {display:block;color:white;min-height:44px;
 
 .community-card-visual{height:94px;display:flex;align-items:flex-start;margin-bottom:16px}.community-card-visual .community-card-icon,.community-card-visual .community-device{margin-bottom:0}
 @media(max-width:700px){.community-card-visual{height:auto;min-height:46px}.community-device{width:124px;padding:8px 10px}.community-device>img{width:94px;height:32px}}
+
+/* Warm, action-driven partner invitation; no promised income or approval time. */
+.mother-earn-cta {
+  display:grid;justify-items:center;text-align:center;gap:14px;overflow:hidden;
+  padding:clamp(28px,5vw,52px) clamp(16px,4vw,48px);margin:32px auto;
+  border-radius:22px;color:white;background:linear-gradient(128deg,#a9232c,#c8383e 54%,#9e242b);
+  box-shadow:0 14px 34px #93232a21;
+}
+.mother-earn-icon {display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#ffffff25;color:white;}
+.mother-earn-icon svg {width:27px;height:27px;}
+.mother-earn-cta h2 {max-width:720px;margin:0;font-size:clamp(26px,4vw,38px);line-height:1.2;color:white;}
+.mother-earn-cta p {max-width:680px;margin:0;color:#fff4f0;line-height:1.6;}
+body .mother-earn-cta .mother-earn-button {display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;max-width:100%;padding:11px 23px;border:1px solid white;border-radius:999px;background:white;color:#a9232c;font-weight:750;text-align:center;text-decoration:none;}
+.mother-earn-button:hover,.mother-earn-button:focus-visible {outline:3px solid #ffffffa0;outline-offset:3px;}
+body .community-kitchen .community-cta {background:linear-gradient(135deg,#ba3237,#9d252c);color:white;}

@@ -16,15 +16,15 @@ export async function tastingAccount(start: boolean, accountId?: string) {
   if (!token) return null;
   const hash = createHash("sha256").update(token).digest("hex");
   const email = "week26-" + hash.slice(0,48) + "@paustik.invalid";
-  const find = { where: {email}, select: {id:true, status:true, name:true} };
+  const find = { where: {email,identityOwnerId:null}, select: {id:true, status:true, name:true} };
   const name = "[TEST] Tasting week " + hash.slice(0,6);
-  const existing = await prisma.user.findUnique(find);
+  const existing = await prisma.user.findFirst(find);
   if (existing) return existing.status === "SUSPENDED" && existing.name === name ? existing : null;
   if (!start) return null;
 
   const user = await prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended('paustik-tasting-dec26',0))`;
-    const prior = await tx.user.findUnique(find);
+    const prior = await tx.user.findFirst(find);
     if (prior) return prior.status === "SUSPENDED" && prior.name === name ? prior : null;
     if (await tx.user.count({where:{email:{startsWith:"week26-",endsWith:"@paustik.invalid"}}}) >= 250) {
       throw new Error("This tasting group is full.");

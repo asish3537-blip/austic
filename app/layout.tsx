@@ -99,7 +99,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <span id="paustik-page-top" tabIndex={-1}/>
         {!store && user?.role === "CUSTOMER" && user.status === "ACTIVE" && <AppDownloadPrompt />}
         {user ? (
-          <SignedInWebsite name={user.name} role={user.role}>{children}</SignedInWebsite>
+          <SignedInWebsite name={user.name} role={user.role} userId={user.id}>{children}</SignedInWebsite>
         ) : (
           <>
             <header className="site-header">

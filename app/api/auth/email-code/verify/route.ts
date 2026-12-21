@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     await reserveAdminAttempt(`email-code-check:${email}`, 6);
     const user = await prisma.$transaction(async tx => {
       const challenge = await tx.emailLoginCode.findUnique({ where: { tokenHash: emailLoginHash(email, parsed.data.code) }, include: { user: true } });
-      if (!challenge || challenge.usedAt || challenge.expiresAt <= new Date() || challenge.user.email !== email || challenge.user.role === "ADMIN" || ["SUSPENDED", "REJECTED"].includes(challenge.user.status)) return null;
+      if (!challenge || challenge.usedAt || challenge.expiresAt <= new Date() || challenge.user.email !== email || challenge.user.identityOwnerId || challenge.user.role === "ADMIN" || ["SUSPENDED", "REJECTED"].includes(challenge.user.status)) return null;
       const consumed = await tx.emailLoginCode.updateMany({ where: { id: challenge.id, usedAt: null, expiresAt: { gt: new Date() } }, data: { usedAt: new Date() } });
       if (consumed.count !== 1) return null;
       await queueCustomerWelcome(tx, challenge.userId);

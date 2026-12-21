@@ -10,6 +10,7 @@ import {AsapWordmark} from "@/components/asap-delivery-brand";
 
 import {HeroFoodVideo} from "@/components/hero-food-video";
 import {CommunityJoin} from "@/components/community-join";
+import {ApprovedTestimonials} from "@/components/approved-testimonials";
 import {MealShortcuts} from "@/components/meal-shortcuts";
 
 import {UiText,MealSearchInput} from "@/components/ui-language";
@@ -44,6 +45,7 @@ export async function EditorialHome(){
      <TastingInvite signedIn={!!user}/>
    </div>
    <div id="meal-plans"><AppFeatureShowcase/></div>
+   {!user && <ApprovedTestimonials/>}
    <CommunityJoin download={store?"hidden":user?"link":"anchor"}/>
    {!store && !user && <section className="pocket" id="download">
      <div>

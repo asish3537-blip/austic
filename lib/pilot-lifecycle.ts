@@ -7,7 +7,7 @@ export async function seedPilotLifecycle() {
   return prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended('paustik-pilot-lifecycle-v1',0))`;
     const person = async (tag: string, role: "CUSTOMER" | "MOTHER" | "DELIVERY_AGENT") => {
-      const email = `pilot.lifecycle.${tag}@paustik.invalid`; const old = await tx.user.findUnique({ where: { email } });
+      const email = `pilot.lifecycle.${tag}@paustik.invalid`; const old = await tx.user.findFirst({ where: { email, identityOwnerId: null } });
       if (old && (!old.name.startsWith("[TEST]") || old.role !== role)) throw new Error("PILOT_IDENTITY_CONFLICT");
       return old ?? tx.user.create({ data: { email, name: `[TEST] Lifecycle ${tag}`, role, status: "SUSPENDED", passwordHash } });
     };

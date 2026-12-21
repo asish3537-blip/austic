@@ -26,7 +26,7 @@ export async function POST(request: Request) {
   try {
     const hash = await reserveAdminAttempt(`email-password-login:${email}`, 8);
 
-    const user = await prisma.user.findUnique({ where: { email } });
+    const user = await prisma.user.findFirst({ where: { email, identityOwnerId: null } });
     const passwordMatches = user?.passwordHash
       ? await bcrypt.compare(parsed.data.password, user.passwordHash)
       : await bcrypt.compare(parsed.data.password, DUMMY_PASSWORD_HASH);

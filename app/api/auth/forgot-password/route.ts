@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     // Reserve durable attempts before account lookup so unknown accounts have the same limits.
     await reserveAdminAttempt(`password-reset:ip:${ip}`, 20);
     await reserveAdminAttempt(`password-reset:email:${email}`, 4);
-    const user = await prisma.user.findUnique({ where: { email } });
+    const user = await prisma.user.findFirst({ where: { email, identityOwnerId: null } });
     if (!user || user.status === "SUSPENDED" || user.status === "REJECTED") {
       return NextResponse.json({ message: genericMessage });
     }

@@ -1,7 +1,8 @@
 "use client";
 
 import {PostcodeCheck} from "@/components/postcode-check";
-import {MealCatalogPhoto} from "@/components/catalog-meal";
+import {KitchenCardCover, KitchenCuisineTags} from "@/components/kitchen-card-cover";
+import {CustomerMealCard} from "@/components/customer-meal-card";
 import {MealDetails} from "@/components/meal-details";
 import {useState} from "react";
 import Link from "next/link";
@@ -9,7 +10,7 @@ import Image from "next/image";
 import {AppIcon} from "@/components/app-icon";
 import {SupportLinks} from "@/components/support-links";
 import {useUiLanguage} from "@/components/ui-language";
-import {kitchenMoney,kitchenMenuDate} from "@/lib/customer-kitchen-types";
+import {kitchenMoney} from "@/lib/customer-kitchen-types";
 import {signInLink} from "@/lib/kitchen-handoff";
 import type {loadKitchenDirectory} from "@/lib/customer-kitchens";
 
@@ -29,7 +30,16 @@ export function PublicKitchenBrowser({initialSearch="",invite,kitchens,city,avai
    {!available?<div className="browse-empty" role="status"><AppIcon name="help"/><h3>{t("Kitchens could not load right now.")}</h3><p>{t("Please try again. You can still open Help or sign in.")}</p><Link className="button button-light" href={"/browse?city="+encodeURIComponent(city)}>{t("Try again")}</Link></div>:!filtered.length?<div className="browse-empty" role="status"><AppIcon name="meal"/><h3>{t(kitchens.length?"No kitchens match these filters.":"No published meals here yet.")}</h3><p>{t(kitchens.length?"Try another meal name or clear your filters.":"Try another city or check back when local kitchens publish their menus.")}</p>{kitchens.length>0&&<button type="button" className="button button-light" onClick={()=>{setQuery("");setVegetarian(false);}}>{t("Clear filters")}</button>}</div>:<div className="browse-kitchen-grid">{filtered.map(k=>{
     const meals=k.meals.filter(m=>!vegetarian||m.category!=="NON_VEGETARIAN");
     const starting=Math.min(...meals.map(m=>m.price));
-    return <article className="browse-kitchen-card" key={k.id}><MealCatalogPhoto tier={meals[0]?.tier}/><div className="browse-kitchen-heading"><span className="browse-kitchen-icon"><AppIcon name="home"/></span><div><h3>{k.name}</h3><p>{[k.locality,k.city].filter(Boolean).map(v=>t(v||"")).join(", ")}</p></div></div><p className="browse-cuisine">{t(k.cuisine||"Home-style meals")}</p><div className="browse-card-meta"><strong>{t("From")} {kitchenMoney(starting)}</strong><span>{t("Published menu")}</span></div><details><summary>{t("View menu")}<span aria-hidden="true">＋</span></summary><ul className="browse-menu-list">{meals.map(m=><li key={m.menuId}><div><strong>{t(m.name)}</strong><span>{kitchenMoney(m.price)}</span></div><small>{kitchenMenuDate(m.serviceDate,locale)} · {m.deliveryTime} · {t(m.category==="NON_VEGETARIAN"?"Non-vegetarian":"Vegetarian")}</small>{m.description&&<p>{m.description}</p>}<MealDetails meal={m}/></li>)}</ul><Link className="button" href={customer?"/customer/kitchens/"+encodeURIComponent(k.id):accountHome||signInLink("/sign-in",k.id)}>{t(customer?"Choose your meal":accountHome?"My account":"Sign in to order")}</Link>{!accountHome&&<small className="browse-handoff-note">{t("Your kitchen will reopen after customer sign-in.")}</small>}</details></article>;
+    return <article className="browse-kitchen-card kitchen-profile-card-v2" key={k.id}>
+      <KitchenCardCover name={k.name} image={k.profileImage} kind={k.imageKind} tier={meals[0]?.tier}/>
+      <div className="kitchen-public-card-copy">
+        <div className="kitchen-profile-title"><h3>{k.name}</h3><span className="kitchen-profile-rating">{k.rating > 0 ? "★ "+k.rating.toFixed(1) : t("New kitchen")}</span></div>
+        <p className="browse-cuisine">{t(k.cuisine||"Home-style meals")}</p>
+        <p className="kitchen-profile-location"><AppIcon name="route"/>{[k.locality,k.city].filter(Boolean).map(v=>t(v||"")).join(", ")}</p>
+        <KitchenCuisineTags cuisine={k.cuisine} hasVeg={meals.some(m=>m.category!=="NON_VEGETARIAN")} hasNonVeg={meals.some(m=>m.category==="NON_VEGETARIAN")}/>
+        <div className="browse-card-meta"><strong>{t("From")} {kitchenMoney(starting)}</strong><span>{t("Published menu")}</span></div>
+      </div>
+      <details><summary>{t("View menu")}<span aria-hidden="true">→</span></summary><div className="paustik-menu-card-grid browse-menu-preview-grid">{meals.map(m=><CustomerMealCard meal={m} locale={locale} key={m.menuId}><MealDetails meal={m}/></CustomerMealCard>)}</div><Link className="button" href={customer?"/customer/kitchens/"+encodeURIComponent(k.id):accountHome||signInLink("/sign-in",k.id)}>{t(customer?"Choose your meal":accountHome?"My account":"Sign in to order")}</Link>{!accountHome&&<small className="browse-handoff-note">{t("Your kitchen will reopen after customer sign-in.")}</small>}</details></article>;
    })}</div>}
   </section>
     {!accountHome && <section className="browse-next"><div><AppIcon name="people"/><h2>{t("New to Paustik?")}</h2><p>{t("Google can create your customer account. Email registration is also available.")}</p><Link className="text-link" href="/sign-in">{t("Sign in or create an account")} →</Link></div><div><AppIcon name="orders"/><h2>{t("Already ordered?")}</h2><p>{t("Sign in to see your orders and delivery updates.")}</p><Link className="text-link" href="/customer/orders">{t("View your orders")} →</Link></div></section>}

@@ -1,3 +1,4 @@
+import {linkedOrderParties} from "@/lib/workspace-order-eligibility";
 import {randomUUID} from "node:crypto";
 import {prisma} from "./prisma";
 import {lockWallet} from "./marketplace-rules";
@@ -20,8 +21,9 @@ export async function reserveDelivery(orderId:string,agentId:string,userId:strin
   await lockWallet(tx,owner.customerId);
   await lockCourier(tx,agentId);
   const agent=await tx.deliveryAgentProfile.findFirst({where:{id:agentId,userId,isAvailable:true,verificationStatus:"APPROVED",user:{status:"ACTIVE"}}});
+  const parties=await linkedOrderParties(userId,tx);
   const now=Date.now();
-  const order=await tx.order.findFirst({where:{id:orderId,...fulfilmentFilter,
+  const order=await tx.order.findFirst({where:{id:orderId,...parties.orderFilter,...fulfilmentFilter,
    status:{in:["ORDER_PLACED","CONFIRMED","PREPARING","READY_FOR_PICKUP"]},bulkDeliveryRequest:null,
    scheduledFor:{gte:new Date(now-3600000),lte:new Date(now+7*86400000)},
    orderNumber:{not:{startsWith:"TEST-LIFE-"}},courierDeclines:{none:{agentId}}},
