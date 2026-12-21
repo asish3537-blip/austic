@@ -10,15 +10,16 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { kitchenMenuDate, kitchenMoney, mealCategoryLabel } from "@/lib/customer-kitchen-types";
 import { groupPlanMenus, planTotals, selectedPlanMenus, togglePlanMenu, type PlanMenu } from "@/lib/customer-plan-selection";
-export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false, canReserve = true }: { menus: PlanMenu[]; kitchenName: string; preview?: boolean; canReserve?: boolean }) {
+import type { PreparedPlanRenewal } from "@/lib/plan-renewal";
+export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false, canReserve = true, renewal, renewalRequested = false }: { menus: PlanMenu[]; kitchenName: string; preview?: boolean; canReserve?: boolean; renewal?: PreparedPlanRenewal | null; renewalRequested?: boolean }) {
   const { t,locale } = useUiLanguage();
   const router = useRouter();
   const words = useOfferWords();
-  const [period,setPeriod]=useState(allMenus.some(m=>(m.mealPeriod??"LUNCH")==="LUNCH")?"LUNCH":allMenus[0]?.mealPeriod??"LUNCH");
+  const [period,setPeriod]=useState(renewal?.period ?? (allMenus.some(m=>(m.mealPeriod??"LUNCH")==="LUNCH")?"LUNCH":allMenus[0]?.mealPeriod??"LUNCH"));
   const menus=allMenus.filter(m=>(m.mealPeriod??"LUNCH")===period);
-  const [dates, setDates] = useState<string[]>([]);
-  const [selected, setSelected] = useState<string[]>([]);
-  const [quantity, setQuantity] = useState(1);
+  const [dates, setDates] = useState<string[]>(renewal?.dateIds ?? []);
+  const [selected, setSelected] = useState<string[]>(renewal?.menuIds ?? []);
+  const [quantity, setQuantity] = useState(renewal?.quantity ?? 1);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState(false);
@@ -27,7 +28,7 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
   const chosenIds = chosen.map((menu) => menu.menuId);
   const availableDays = groups.filter(([, options]) => options.some((menu) => menu.servings >= quantity));
   const totals = planTotals(chosen, quantity);
-  const review = useCheckoutQuote(preview || chosen.length < 3 ? null : { menuIds: chosenIds, quantity }, true);
+  const review = useCheckoutQuote(preview || chosen.length < 3 ? null : { menuIds: chosenIds, quantity }, true, renewal?.addressId);
   const delivery = useAddressDeliveryAvailability(preview ? undefined : chosen[0]?.menuId ?? allMenus[0]?.menuId, review.quote?.addressId ?? review.addressId);
   const enoughDays = chosen.length >= 3 && chosen.length <= 7;
   function choose(menu: PlanMenu) {
@@ -57,12 +58,13 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
   }
   return <div className="kitchen-plan-builder">
     <div className="kitchen-plan-selection">
+      {renewalRequested && <p className="kitchen-plan-notice" role="status"><UiText text={renewal ? "{count} of {total} previous choices are available. Review your dates, dishes and price before reserving." : "We couldn’t reuse this plan. Choose meals from the current menu."} values={{count:renewal?.menuIds.length ?? 0,total:renewal?.requestedDays ?? 0}}/></p>}
       <div className="kitchen-plan-period">
         <label><UiText text="Subscription meal period"/><select value={period} disabled={busy} onChange={e=>{setPeriod(e.target.value);setDates([]);setSelected([]);setMessage("");}}><option value="BREAKFAST">{t("Breakfast")}</option><option value="LUNCH">{t("Lunch")}</option><option value="DINNER">{t("Dinner")}</option></select></label>
         <label><UiText text="Servings per day"/><select value={quantity} disabled={busy} onChange={(event) => { const count = Number(event.target.value); setQuantity(count); setSelected(selectedPlanMenus(menus, selected, count).map((menu) => menu.menuId)); setMessage(""); }}>{[1, 2, 3, 4, 5, 6].map((count) => <option key={count} value={count}>{count}</option>)}</select></label>
-        <small><UiText text="Each plan covers one period. Reserve a separate plan for another period."/></small>
+        <small><UiText text="One meal period per plan."/></small>
       </div>
-      <div className="kitchen-plan-settings kitchen-plan-date-heading"><div><h3><UiText text="1. Choose your dates"/></h3><p><UiText text="Select 3–7 dates, then expand each selected day to choose one meal."/></p></div></div>
+      <div className="kitchen-plan-settings kitchen-plan-date-heading"><div><h3><UiText text="1. Choose your dates"/></h3><p><UiText text="Choose 3–7 dates and one meal per day."/></p></div></div>
       <div className="kitchen-plan-mobile-review"><span><strong>{dates.length} <UiText text="dates selected"/> · {chosen.length} <UiText text="meals chosen"/></strong><small>{review.quote ? kitchenMoney(review.quote.total) : kitchenMoney(totals.meals)} <UiText text={review.quote ? "including delivery" : "food subtotal"}/></small></span><a href="#plan-summary-title"><UiText text={"Review plan ↓"}/></a></div>
       <div className="kitchen-plan-presets" role="group" aria-label={t("Select first available days:")}><span><UiText text={"Select first available days:"}/></span>{[3, 4, 5, 6, 7].map((count) => <button key={count} type="button" disabled={busy || availableDays.length < count} onClick={() => selectFirstDays(count)}>{count}{" "}<UiText text={"days"}/></button>)}<button type="button" disabled={busy || dates.length === 0} onClick={() => { setDates([]); setSelected([]); setMessage(""); }}><UiText text="Clear"/></button></div>
       {availableDays.length < 3 && <p className="kitchen-plan-notice"><UiText text={"This kitchen currently has"}/>{" "}{availableDays.length}{" "}<UiText text={"available"}/>{" "}<UiText text={availableDays.length === 1 ? "day" : "days"}/>{" "}<UiText text={"for"}/>{" "}{quantity} <UiText text={quantity === 1 ? "serving" : "servings"}/><UiText text={". A subscription needs at least three days. Try fewer servings or order an available meal for one day."}/></p>}

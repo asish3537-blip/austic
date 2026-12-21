@@ -1,3 +1,5 @@
+import { loadCustomerPlanRenewal } from "@/lib/customer-plan-renewal";
+import { preparePlanRenewal } from "@/lib/plan-renewal";
 import {UiText} from "@/components/ui-language";
 import { KitchenAvatar } from "@/components/kitchen-avatar";
 import Link from "next/link";
@@ -10,10 +12,10 @@ import { KitchenMenu } from "@/components/kitchen-menu";
 
 export const metadata = { title: "Kitchen menu & subscription" };
 
-export default async function KitchenPage({ params, searchParams }: { params: Promise<{ kitchenId: string }>;searchParams:Promise<{q?:string|string[];mode?:string|string[];meal?:string;day?:string}> }) {
+export default async function KitchenPage({ params, searchParams }: { params: Promise<{ kitchenId: string }>;searchParams:Promise<{q?:string|string[];mode?:string|string[];meal?:string;day?:string;renew?:string}> }) {
   const user = await requireRole("CUSTOMER");
   const { kitchenId } = await params;
-  const {q, mode, meal, day} = await searchParams;
+  const {q, mode, meal, day, renew} = await searchParams;
   const query = typeof q === "string" ? q.slice(0,100) : "";
   const sample = kitchenId.startsWith("sample-");
   let kitchen: CustomerKitchen | undefined;
@@ -38,6 +40,12 @@ export default async function KitchenPage({ params, searchParams }: { params: Pr
   const reserveMeals=kitchen.meals.filter(m=>m.oneTimeOnly&&m.servings>0);
   const showReserve=sample||reserveMeals.length>0;
   const subscription=sample?mode==="subscription":mode!=="once"||!showReserve;
+  const planMenus = kitchen.meals.filter(meal => !meal.oneTimeOnly).map(meal => ({
+    ...meal, mealId: meal.id, menuId: meal.menuId ?? meal.id,
+  }));
+  const renewalRequested = !sample && subscription && typeof renew === "string";
+  const preferences = renewalRequested ? await loadCustomerPlanRenewal(user.id, kitchen.id, renew).catch(() => null) : null;
+  const renewal = preferences ? preparePlanRenewal(planMenus, preferences) : null;
   const days = new Set(kitchen.meals.map((meal) => meal.serviceDate)).size;
   return <main className="dashboard-shell kitchen-detail">
     <Link className="kitchen-back-link" href="/customer/dashboard#customer-discover"><UiText text={"← All kitchens"}/></Link>
@@ -56,9 +64,9 @@ export default async function KitchenPage({ params, searchParams }: { params: Pr
     {subscription ? <>
     <section className="kitchen-subscription-section" id="kitchen-subscription" aria-labelledby="kitchen-subscription-title">
       <div className="kitchen-section-heading"><div><span className="eyebrow"><UiText text={"Make it your everyday kitchen"}/></span><h2 id="kitchen-subscription-title"><UiText text={"Build your subscription"}/></h2><p><UiText text={"Choose 3–7 days from this mother’s available menu. Your meals, your days, one kitchen."}/></p></div><span className="kitchen-minimum-tag"><UiText text={"3 days minimum"}/></span></div>
-      <WeeklyPlanPicker kitchenName={kitchen.name} preview={sample} canReserve={hasDeliveryPin&&kitchen.canDeliver!==false} menus={kitchen.meals.filter(meal=>!meal.oneTimeOnly).map((meal) => ({ menuId: meal.menuId ?? meal.id,mealPeriod:meal.mealPeriod, name: meal.name, serviceDate: meal.serviceDate, price: meal.price, servings: meal.servings, category: meal.category, components: meal.components, description: meal.description, ingredients: meal.ingredients, allergens: meal.allergens, deliveryTime: meal.deliveryTime }))} />
+      <WeeklyPlanPicker key={kitchen.id+":"+(renewalRequested?renew:"new")} kitchenName={kitchen.name} preview={sample} canReserve={hasDeliveryPin&&kitchen.canDeliver!==false} menus={planMenus} renewalRequested={renewalRequested} renewal={renewal}/>
     </section>
-    <aside className="kitchen-policy"><h2><UiText text={"Good to know before you reserve"}/></h2><div><p><strong><UiText text={"A flexible week"}/></strong><UiText text={"Subscriptions cover your selected 3–7 days in one week. Renew manually when you are ready."}/></p><p><strong><UiText text={"Need to skip a day?"}/></strong><UiText text={"Cancel at least four hours before delivery. Eligible paid value, less the ₹5 processing fee, returns to your Paustik wallet."}/></p><p><strong><UiText text={"Pilot payments"}/></strong><UiText text={"Wallet credit is used first. Any remaining amount appears in checkout."}/></p></div><Link className="text-link" href="/help#customer-workspace"><UiText text={"Need help with your subscription? →"}/></Link></aside>
+    <aside className="kitchen-policy"><h2><UiText text={"Good to know before you reserve"}/></h2><div><p><strong><UiText text={"A flexible week"}/></strong><UiText text={"Subscriptions cover your selected 3–7 days in one week. Renew manually when you are ready."}/></p><p><strong><UiText text={"Need to skip a day?"}/></strong><UiText text={"Skip before the deadline shown in Orders. Refunds return to the original payment sources, less the ₹5 cancellation fee."}/></p><p><strong><UiText text={"Pilot payments"}/></strong><UiText text={"Wallet credit is used first. Any remaining amount appears in checkout."}/></p></div><Link className="text-link" href="/help#customer-workspace"><UiText text={"Need help with your subscription? →"}/></Link></aside>
     </> : <KitchenMenu cartKey={JSON.stringify(["paustik-cart",user.id,kitchen.id])} hasPin={hasDeliveryPin} key={kitchen.id+query+(meal??"")+(day??"")} initialQuery={query} initialMenuId={typeof meal==="string"?meal:undefined} initialDay={typeof day==="string"?day:undefined} meals={sample?kitchen.meals:reserveMeals} sample={sample} canOrder={hasDeliveryPin&&kitchen.canDeliver!==false} />}
   </main>;
 }

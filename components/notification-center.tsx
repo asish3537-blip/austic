@@ -200,6 +200,7 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
 function NoticeText({item,customer}:{item:Item;customer:boolean}){
  const greet=useOrderGreeting();
  const {t}=useUiLanguage();
+ if(item.kind==="AREA_AVAILABLE")return <><strong><UiText text="Paustik is in your area"/></strong><p><UiText text="A kitchen is accepting orders in postal PIN {postcode}." values={{postcode:item.body.match(/\b[1-9]\d{5}\b/)?.[0] ?? ""}}/></p></>;
  const reserved=item.title==="Weekly meal reserved"&&/^PS-[A-Z0-9-]+\s*·\s*\d+ serving\(s\) of (.+)$/i.exec(item.body);
  if(reserved)return <strong><UiText text="Your meal, {meal}, has been reserved." values={{meal:t(reserved[1])}}/></strong>;
  const kitchenStatus=customer && /^Order (confirmed|preparing|ready for pickup|cancelled)$/i.exec(item.title);

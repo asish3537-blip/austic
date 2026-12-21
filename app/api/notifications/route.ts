@@ -1,3 +1,4 @@
+import { postcodeWatchKind } from "@/lib/postcode-availability";
 import {sendPendingOrderEmails} from "@/lib/order-email";
 import { after, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
@@ -20,11 +21,11 @@ export async function GET(request: Request) {
     const { orders } = await customerEmailSettings(user.id);
     return NextResponse.json({ orders }, { headers: { "Cache-Control": "private, no-store" } });
   }
-  const [items, unread] = await Promise.all([prisma.notification.findMany({ where: { userId: user.id, kind: { notIn: ["DEMO",privateContactConsentKind,languagePreferenceKind, ...customerEmailConsentKinds] } }, orderBy: { createdAt: "desc" }, take: 30, select: { id: true, title: true, body: true, kind: true, entityId:true, createdAt: true, readAt: true } }), prisma.notification.count({ where: { userId: user.id, readAt: null, createdAt:{gte:new Date(Date.now()-24*60*60*1000)}, kind: { notIn: ["DEMO",privateContactConsentKind,languagePreferenceKind, ...customerEmailConsentKinds] } } })]);
+  const [items, unread] = await Promise.all([prisma.notification.findMany({ where: { userId: user.id, kind: { notIn: ["DEMO",postcodeWatchKind,privateContactConsentKind,languagePreferenceKind, ...customerEmailConsentKinds] } }, orderBy: { createdAt: "desc" }, take: 30, select: { id: true, title: true, body: true, kind: true, entityId:true, createdAt: true, readAt: true } }), prisma.notification.count({ where: { userId: user.id, readAt: null, createdAt:{gte:new Date(Date.now()-24*60*60*1000)}, kind: { notIn: ["DEMO",postcodeWatchKind,privateContactConsentKind,languagePreferenceKind, ...customerEmailConsentKinds] } } })]);
   after(async () => {await Promise.allSettled([sendPendingPush([user.id]),sendPendingOrderEmails([user.id])]);});
   const ordersHref=user.role==="MOTHER"?"/mother/dashboard#incoming-orders":user.role==="DELIVERY_AGENT"?"/delivery/dashboard#delivery-route":user.role==="ADMIN"?"/admin/orders":"/customer/orders";
   const destinations=await notificationDestinations(user,items);
-  const linkedItems=items.map(item=>({...item,...(item.entityId&&["ORDER","PAYMENT","DELIVERY","SYSTEM"].includes(item.kind)&&!/\bASAP\b|scoofoo|\bSF-/i.test(item.title+" "+item.body)?destinations.get(item.entityId)??notificationTarget(user.role):{})}));
+  const linkedItems=items.map(item=>({...item,...(item.kind==="AREA_AVAILABLE"?{href:"/customer/dashboard#customer-discover"}:{}),...(item.entityId&&["ORDER","PAYMENT","DELIVERY","SYSTEM"].includes(item.kind)&&!/\bASAP\b|scoofoo|\bSF-/i.test(item.title+" "+item.body)?destinations.get(item.entityId)??notificationTarget(user.role):{})}));
   return NextResponse.json({ items:linkedItems, unread,ordersHref,asOf:new Date().toISOString() }, { headers: { "Cache-Control": "private, no-store" } });
 }
 export async function POST(request: Request) {
@@ -40,7 +41,7 @@ export async function POST(request: Request) {
   }
   const body = z.object({ id: z.string().uuid().optional(), all: z.boolean().optional() }).safeParse(await readBoundedBody(request,512).then(JSON.parse).catch(() => null));
   if (!body.success || (!body.data.id && body.data.all !== true)) return NextResponse.json({ error: "Choose a notification." }, { status: 400 });
-  const marked=await prisma.notification.updateMany({ where: { userId: user.id, readAt: null, kind:{notIn:["DEMO",privateContactConsentKind,languagePreferenceKind,...customerEmailConsentKinds]}, ...(body.data.all ? {} : { id: body.data.id }) }, data: { readAt: new Date() } });
-  const unread=await prisma.notification.count({where:{userId:user.id,readAt:null,createdAt:{gte:new Date(Date.now()-24*60*60*1000)},kind:{notIn:["DEMO",privateContactConsentKind,languagePreferenceKind,...customerEmailConsentKinds]}}});
+  const marked=await prisma.notification.updateMany({ where: { userId: user.id, readAt: null, kind:{notIn:["DEMO",postcodeWatchKind,privateContactConsentKind,languagePreferenceKind,...customerEmailConsentKinds]}, ...(body.data.all ? {} : { id: body.data.id }) }, data: { readAt: new Date() } });
+  const unread=await prisma.notification.count({where:{userId:user.id,readAt:null,createdAt:{gte:new Date(Date.now()-24*60*60*1000)},kind:{notIn:["DEMO",postcodeWatchKind,privateContactConsentKind,languagePreferenceKind,...customerEmailConsentKinds]}}});
   return NextResponse.json({ saved: true,marked:marked.count,unread },{headers:{"Cache-Control":"private, no-store"}});
 }

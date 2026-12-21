@@ -1,4 +1,5 @@
 "use client";
+import { mealDayCutoff } from "@/lib/meal-day-cancellation";
 import {CancellationForm} from "./cancellation-form";
 import {useOrderGreeting} from "@/components/order-greeting";
 
@@ -119,13 +120,17 @@ export function FavoriteKitchenButton({ kitchenId, initiallySaved = false }: { k
   return <div className="favorite-kitchen-action"><button type="button" aria-pressed={saved} onClick={toggle} disabled={busy}><UiText text={busy ? "Saving…" : saved ? "♥ Mother saved" : "♡ Save this mother"}/></button>{message && <small role="status"><UiText text={message}/></small>}</div>;
 }
 
-export function CancelOrderButton({ orderId, scheduledFor, orderStatus }: { orderId: string; scheduledFor: string; orderStatus: string }) {
+export function CancelOrderButton({ orderId, scheduledFor, orderStatus, weekly = false, cutoffOverride, pauseOrderIds }: {
+  orderId: string; scheduledFor: string; orderStatus: string; weekly?: boolean; cutoffOverride?: string; pauseOrderIds?: string[];
+}) {
   const {locale}=useUiLanguage();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [confirming,setConfirming]=useState(false);
-  const cutoff = new Date(scheduledFor).getTime() - 4 * 60 * 60 * 1000;
+  const pause = Boolean(pauseOrderIds?.length);
+  const action = pause ? "Pause eligible meals" : weekly ? "Skip meal" : "Cancel order";
+  const cutoff = mealDayCutoff(new Date(scheduledFor), cutoffOverride ? new Date(cutoffOverride) : null).getTime();
   const [openCutoff,setOpenCutoff]=useState(false);
   useEffect(() => {
     let timer:ReturnType<typeof setTimeout>;
@@ -143,17 +148,30 @@ export function CancelOrderButton({ orderId, scheduledFor, orderStatus }: { orde
   async function cancelDay() {
     setBusy(true); setMessage("");
     try {
-      const response = await fetch("/api/customer/orders/" + encodeURIComponent(orderId) + "/cancel", { method: "POST" });
+      const response = await fetch("/api/customer/orders/" + encodeURIComponent(orderId) + "/cancel" + (pause ? "?pause=1" : ""), {
+        method: "POST",
+        ...(pause ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(pauseOrderIds) } : {}),
+      });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not cancel this meal day.");
-      setMessage(data.message);
+      setMessage(pause ? "Eligible meal days were paused." : data.message);
       setConfirming(false);
       window.dispatchEvent(new Event("paustik-wallet-updated"));
       router.refresh();
     } catch (cause) { setMessage(cause instanceof Error ? cause.message : "Could not cancel this meal day."); }
     finally { setBusy(false); }
   }
-  return <div className="customer-cancel-action"><small><UiText text={"Cancel by"}/>{" "}{cutoffAt}</small><button type="button" onClick={()=>setConfirming(true)} disabled={busy||!openCutoff}><UiText text={busy ? "Cancelling…" : "Cancel this day"}/></button>{confirming&&<CancellationForm busy={busy} description="Cancel this meal day? Eligible paid value will return to your Paustik wallet after a ₹5 processing fee." onClose={()=>setConfirming(false)} onConfirm={()=>void cancelDay()}/>}{message && <small role="status"><UiText text={message}/></small>}</div>;
+  return <div className="customer-cancel-action">
+    {!pause && <small><UiText text={weekly ? "Skip by" : "Cancel by"}/> {cutoffAt}</small>}
+    <button className="button button-small button-quiet" type="button" onClick={()=>setConfirming(true)} disabled={busy||!openCutoff}>
+      <UiText text={busy ? "Updating…" : action}/>
+    </button>
+    {confirming && <CancellationForm busy={busy} title={action}
+      description={pause ? "Release the dates still inside the cancellation window. Other deliveries will go ahead. Eligible refunds follow the original payment method, less up to ₹5 per meal."
+        : "Release this delivery? Eligible refunds follow the original payment method, less up to ₹5."}
+      onClose={()=>setConfirming(false)} onConfirm={()=>void cancelDay()}/>}
+    {message && <small role="status"><UiText text={message}/></small>}
+  </div>;
 }
 
 export { OrderTracking as CustomerDeliveryTracking } from "@/components/order-tracking";

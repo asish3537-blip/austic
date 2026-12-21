@@ -1,3 +1,4 @@
+import { canSkipMealDay, mealDayCutoff } from "@/lib/meal-day-cancellation";
 import { processWeeklyMealDeadlines } from "@/lib/weekly-meal-deadlines";
 import {snapshotFee} from "@/lib/settlement";
 import {OrderGreeting} from "@/components/order-greeting";
@@ -37,7 +38,7 @@ function title(value: string) {
   return value.toLowerCase().replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-export default async function CustomerOrderHistory({ searchParams,productsOnly=false }: { searchParams: Promise<{ page?: string; history?: string }>;productsOnly?:boolean }) {
+export default async function CustomerOrderHistory({ searchParams,productsOnly=false }: { searchParams: Promise<{ page?: string; history?: string; plans?: string }>;productsOnly?:boolean }) {
   const checkoutReady=Boolean(razorpayConfig()&&process.env.RAZORPAY_WEBHOOK_SECRET);
   const params=await searchParams;
   const requestedPage = Number(params.page || 1);
@@ -73,10 +74,26 @@ export default async function CustomerOrderHistory({ searchParams,productsOnly=f
       : [];
   }):[];
   const payablePlanIds = new Set(payablePlans.map(plan => plan.id));
+  const now = new Date();
+  const eligibleDays = activeOrders.filter(order =>
+    canSkipMealDay(order.status, mealDayCutoff(order.scheduledFor, order.weeklyPaymentDueAt), now)
+  );
+  const eligibleIds = new Set(eligibleDays.map(order=>order.id));
+  const eligiblePlans = new Map<string, typeof eligibleDays>();
+  for (const order of eligibleDays) {
+    if (!order.subscriptionId) continue;
+    const days = eligiblePlans.get(order.subscriptionId) ?? [];
+    days.push(order);
+    eligiblePlans.set(order.subscriptionId, days);
+  }
 
   const renderOrders=(list:CustomerActivity[0])=><ul className="customer-record-list">{list.map((order, index) => <li id={"order-"+order.id} key={order.id}>
             <div className="customer-record-main"><OrderGreeting status={order.status}/><strong>{order.kitchen.name}</strong><span>{order.items.map((item) => `${item.quantity} × ${item.mealName}`).join(", ")}</span><small><UiText text="Ordered"/>{date(order.orderedAt)} <UiText text="· For"/><UiDate value={order.scheduledFor.toISOString()}/></small><OrderCalls key={order.id+order.status} orderId={order.id} status={order.status}/> <details className="order-more"><summary><UiText text="Order again"/> · <UiText text="Help"/></summary><OrderActions orderNumber={order.orderNumber} kitchenId={order.kitchen.id} mealName={order.items[0]?.mealName??""} productsOnly={productsOnly}/></details><details className="order-price-breakdown"><summary><UiText text="Payment breakdown"/></summary><dl className="market-bill"><div><dt><UiText text="Food"/></dt><dd>{money(Number(order.subtotal), order.currency)}</dd></div><div><dt><UiText text="Delivery"/></dt><dd>{money(Number(order.deliveryFee), order.currency)}</dd></div>{snapshotFee(order.policySnapshot)>0&&<div><dt><UiText text="Platform fee"/></dt><dd>{money(snapshotFee(order.policySnapshot),order.currency)}</dd></div>}<div><dt><UiText text="Tax"/></dt><dd>{money(Number(order.taxAmount), order.currency)}</dd></div><div><dt><UiText text="− discount"/></dt><dd>{money(Number(order.discountAmount), order.currency)}</dd></div><div><dt><UiText text="Total"/></dt><dd>{money(Number(order.totalAmount), order.currency)}</dd></div></dl></details>{order.status !== "CANCELLED" && <CustomerDeliveryTracking orderId={order.id} orderNumber={order.orderNumber} initiallyOpen={index === 0 && !["DELIVERED", "CANCELLED", "FAILED"].includes(order.status)} />}{order.status === "CANCELLED" && <OrderPhotos orderId={order.id}/>}{order.status === "DELIVERED" && <OrderFeedback orderId={order.id} initial={{ mealScore: order.ratings.find(r => r.mealScore !== null)?.mealScore ?? null, deliveryScore: order.ratings.find(r => r.deliveryScore !== null)?.deliveryScore ?? null }} />}</div>
             <div className="customer-record-meta">{isCashOrder(order.policySnapshot)?(!["CANCELLED","FAILED"].includes(order.status)&&<div><strong><UiText text={order.paymentStatus==="CAPTURED"?"Payment confirmed":"Pay on delivery (UPI)"}/></strong>{order.paymentStatus==="PENDING"&&checkoutReady&&<RazorpayPayment orderId={order.id}/>}</div>):<>{order.subscriptionId && order.paymentStatus==="CAPTURED" && !["CANCELLED","FAILED"].includes(order.status) && <strong><UiText text="Payment confirmed"/></strong>}{order.paymentStatus==="PENDING"&&order.weeklyPaymentDueAt&&<small><UiText text="Pay before"/> <UiDate value={order.weeklyPaymentDueAt.toISOString()}/></small>}{order.paymentStatus==="PENDING"&&! ["CANCELLED","FAILED"].includes(order.status)&&<strong><UiText text="Balance due"/> {money(order.payments.reduce((sum,p)=>sum+Number(p.amount),0),order.currency)}</strong>}{(upiReceiver() || checkoutReady) && order.paymentStatus === "PENDING" && !["CANCELLED", "FAILED"].includes(order.status) && (order.subscriptionId && payablePlanIds.has(order.subscriptionId) ? <Link href={"#weekly-payment-"+order.subscriptionId}><UiText text={weeklyLabel}/></Link> : order.payments.some(p=>p.weeklyPaymentId) ? <p className="payment-pending"><UiText text="Weekly payment needs review. Contact support before paying again."/></p> : checkoutReady ? <RazorpayPayment orderId={order.id} /> : <UpiPayment orderId={order.id} />)}{order.paymentStatus === "PENDING" && !checkoutReady && !upiReceiver() && <p className="payment-pending"><UiText text="Online payment needs setup"/></p>}</>}<b>{money(Number(order.totalAmount), order.currency)}</b><span className={`customer-status customer-status-${order.status.toLowerCase()}`}><UiText text={title(order.status)}/></span></div>
+            {eligibleIds.has(order.id) && <div className="plan-inline-actions">
+              <CancelOrderButton orderId={order.id} orderStatus={order.status} scheduledFor={order.scheduledFor.toISOString()}
+                weekly={Boolean(order.subscriptionId)} cutoffOverride={order.weeklyPaymentDueAt?.toISOString()}/>
+            </div>}
           </li>)}
 </ul>;
   const activityPanel=<section className="customer-compact-orders">
@@ -89,15 +106,29 @@ export default async function CustomerOrderHistory({ searchParams,productsOnly=f
     </article>
     <details className="customer-order-archive" id="past-orders" open={page>1||params.history==="1"}><summary><UiText text="Order history"/> · {orderCount}</summary><p><UiText text="Completed and cancelled orders"/></p>{renderOrders(orders)}
     {orderCount>20&&<nav className="console-pagination" aria-label="Order history pages">{page>1&&<Link href={"?history=1&page="+(page-1)+"#past-orders"}><UiText text="← Newer orders"/></Link>}<span><UiText text="Page"/> {page} / {Math.ceil(orderCount/20)}</span>{page*20<orderCount&&<Link href={"?history=1&page="+(page+1)+"#past-orders"}><UiText text="Older orders →"/></Link>}</nav>}</details>
-    {!productsOnly&&<details className="customer-order-archive"><summary><UiText text="Your plans"/> · {subscriptions.length}</summary>      {true&&<article className="customer-panel">
-        <div className="customer-panel-heading"><div><span className="eyebrow"><UiText text="Meal plans"/></span><h2><UiText text="Your plans"/></h2></div><span className="customer-count">{subscriptions.length}</span></div>
+    {!productsOnly&&<details className="customer-order-archive" id="meal-plans" open={params.plans==="1" || undefined}><summary><UiText text="Your plans"/> · {subscriptions.length}</summary><article className="customer-panel">
         {!activityAvailable ? <p className="customer-empty"><UiText text="We couldn’t load your meal plans right now. Refresh this page in a moment."/></p> : subscriptions.length ? <ul className="customer-record-list customer-plan-list">
-          {subscriptions.map((subscription) => <li key={subscription.id}>
+          {subscriptions.map(subscription => {
+            const planned = eligiblePlans.get(subscription.id) ?? [];
+            const pauseDays = subscription.status === "ACTIVE" && subscription.manual ? planned : [];
+            const first = pauseDays[0];
+            const renewUrl = subscription.kitchenId && ["EXPIRED", "CANCELLED"].includes(subscription.status)
+              ? "/customer/kitchens/"+encodeURIComponent(subscription.kitchenId)+"?mode=subscription&renew="+encodeURIComponent(subscription.id)+"#kitchen-subscription"
+              : null;
+            return <li key={subscription.id}>
             <div className="customer-record-main"><strong>{subscription.mealPlan.name}</strong><span>{title(subscription.mealPlan.cadence)} · {subscription.mealPlan.mealCount} <UiText text="meals"/></span><small><UiText text="Started"/>{date(subscription.startsAt)}{subscription.endsAt&&<> · <UiText text="Ends"/> {date(subscription.endsAt)}</>}{subscription.nextRenewalAt&&<> · <UiText text="Next renewal"/> {date(subscription.nextRenewalAt)}</>}</small></div>
             <div className="customer-record-meta"><b>{money(Number(subscription.mealPlan.price), subscription.mealPlan.currency)}</b><span className={`customer-status customer-status-${subscription.status.toLowerCase()}`}>{title(subscription.status)}</span></div>
-          </li>)}
+            {(first||renewUrl)&&<div className="plan-inline-actions">
+              {renewUrl && <Link className="button button-small button-quiet" href={renewUrl}><UiText text="Renew plan"/> →</Link>}
+              {first && <><small><UiText text="{count} eligible meal days" values={{count:pauseDays.length}}/></small>
+                <CancelOrderButton orderId={first.id} orderStatus={first.status} scheduledFor={first.scheduledFor.toISOString()}
+                  cutoffOverride={new Date(Math.min(...pauseDays.map(day => mealDayCutoff(day.scheduledFor, day.weeklyPaymentDueAt).getTime()))).toISOString()}
+                  pauseOrderIds={pauseDays.map(day=>day.id)}/>
+              </>}
+            </div>}
+          </li>;})}
         </ul> : <div className="customer-empty-state"><span className="card-icon" aria-hidden="true">☷</span><strong><UiText text="No meal plan yet"/></strong><span><UiText text="When you choose a plan through the live marketplace, its status and renewal details will appear here."/></span><Link className="text-link" href="/customer/dashboard#customer-discover"><UiText text="Find a kitchen"/><span aria-hidden="true">→</span></Link></div>}
-      </article>}</details>}
+      </article></details>}
   </section>;
 
   return <main className={"dashboard-shell customer-dashboard"+(productsOnly?" customer-product-purchases":"")}>
@@ -107,11 +138,7 @@ export default async function CustomerOrderHistory({ searchParams,productsOnly=f
     </div>
 
 
-    <nav className="settings-links"><Link href="/customer/orders"><UiText text="Meal orders & history"/></Link><Link href="/customer/purchases"><UiText text="Product purchases & tracking"/></Link></nav>{activityPanel}
+    <nav className="settings-links"><Link href="/customer/orders"><UiText text="Meal orders & history"/></Link>{!productsOnly&&<Link href="/customer/orders?plans=1#meal-plans"><UiText text="Your plans"/></Link>}<Link href="/customer/purchases"><UiText text="Product purchases & tracking"/></Link></nav>{activityPanel}
 <PaymentMethods/>
-    {activeOrders.some((order) => ["ORDER_PLACED", "CONFIRMED"].includes(order.status)) && <section className="customer-cancellation-panel" aria-label="Cancel an upcoming meal day">
-      <div><span className="eyebrow"><UiText text="Plans stay flexible"/></span><h2><UiText text={productsOnly?"Need to cancel a product delivery?":"Need to skip a meal day?"}/></h2><p><UiText text="Weekly meals can be cancelled up to four hours before cooking. Single meals can be cancelled up to four hours before delivery. Eligible refunds return to the original payment sources."/></p></div>
-      <ul>{activeOrders.filter((order) => ["ORDER_PLACED", "CONFIRMED"].includes(order.status)).map((order) => <li key={order.id}><span><strong>{order.orderNumber}</strong><small>{order.kitchen.name} · {date(order.scheduledFor)}</small></span><CancelOrderButton orderId={order.id} orderStatus={order.status} scheduledFor={order.scheduledFor.toISOString()} /></li>)}</ul>
-    </section>}
   </main>;
 }

@@ -17,7 +17,7 @@ const orderSelect = (customerId:string)=>({
       } as const);
 const terminal = ["DELIVERED", "CANCELLED", "FAILED"] as const;
 const planSelect = {
-  id: true, status: true, startsAt: true, endsAt: true, nextRenewalAt: true,
+  id: true, kitchenId: true, preferences: true, status: true, startsAt: true, endsAt: true, nextRenewalAt: true,
   mealPlan: { select: { name: true, cadence: true, mealCount: true, price: true, currency: true } },
 } as const;
 async function customerPlans(customerId:string) {
@@ -27,7 +27,9 @@ async function customerPlans(customerId:string) {
     prisma.subscription.findMany({where:{customerId,status:"ACTIVE",orders:{some:{status:{notIn:[...terminal]}}}},orderBy:{createdAt:"desc"},select:planSelect}),
     prisma.subscription.findMany({where:{customerId},orderBy:{createdAt:"desc"},take:4,select:planSelect}),
   ]);
-  return [...new Map([...active,...recent].map(plan=>[plan.id,plan])).values()];
+  return [...new Map([...active,...recent].map(plan=>[plan.id,plan])).values()].map(({preferences,...plan})=>({
+    ...plan, manual: Boolean(preferences && typeof preferences === "object" && !Array.isArray(preferences) && preferences.renewal === "MANUAL"),
+  }));
 }
 export async function loadCustomerActivity(customerId: string, page: number, productsOnly=false) {
   return Promise.all([

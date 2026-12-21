@@ -1,3 +1,4 @@
+import { publishPostcodeAlerts } from "@/lib/postcode-availability";
 import { closeFinishedMealPlans } from "@/lib/meal-plan-lifecycle";
 import { processWeeklyMealDeadlines } from "@/lib/weekly-meal-deadlines";
 import { reconcilePendingOrderRefunds } from "@/lib/order-source-refund";
@@ -35,8 +36,8 @@ export async function GET(request: Request) {
   const refunds = await reconcilePendingOrderRefunds().catch(() => null);
   if (!refunds || refunds.some(result => result.status === "rejected")) console.error("Paustik refund reconciliation will retry.");
   if (new URL(request.url).searchParams.get("handler") === "sattu-alerts") {
-    const outcomes = await Promise.allSettled([sendSonaliAvailabilityAlerts(), sendPendingOrderEmails()]);
-    if (outcomes.some(result => result.status === "rejected")) console.error("Paustik scheduled email check was incomplete.");
+    const outcomes = await Promise.allSettled([sendSonaliAvailabilityAlerts(), sendPendingOrderEmails(), publishPostcodeAlerts()]);
+    if (outcomes.some(result => result.status === "rejected")) console.error("Paustik scheduled notification or email check was incomplete.");
     const finishedMealPlans = await closeFinishedMealPlans(prisma);
     return NextResponse.json({ checked: true, finishedMealPlans });
   }

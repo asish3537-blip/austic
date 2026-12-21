@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { FavoriteKitchenButton } from "@/components/customer-marketplace-controls";
 import { kitchenMoney, kitchenMenuDate, mealCategoryLabel, type CustomerKitchen } from "@/lib/customer-kitchen-types";
+import { PostcodeCheck } from "./postcode-check";
 import {filterCustomerKitchens} from "@/lib/customer-discovery-filters";
 import {UiText,useUiLanguage} from "@/components/ui-language";
 
@@ -58,7 +59,8 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
 
   return <section className="kitchen-discovery discovery-compact" id="customer-discover" aria-labelledby="nearby-kitchens-title">
     <div className="kitchen-section-heading"><div><h2 id="nearby-kitchens-title">{showMeals?t("One-time meals"):browseOnly?words("Browse kitchens","रसोई देखें","ରୋଷେଇଘର ଦେଖନ୍ତୁ"):t(hasDeliveryPin?"Kitchens near you":"Explore mother-led kitchens")}</h2>{deliveryArea&&<small>{deliveryArea}</small>}</div><Link className="text-link" href="/help#customer-workspace">{t("Help")} ↗</Link></div>
-    {!previewOnly && available && (!hasDeliveryPin || browseOnly) && <aside className="pk-area"><strong><UiText text={!hasDeliveryPin ? "Check if Paustik operates in your area" : coverageUnavailable ? "Delivery is not operational at this location yet" : "No nearby meal menus available right now"}/></strong><p><UiText text={!hasDeliveryPin ? "Choose your postal PIN and map location in Settings to check nearby kitchens." : "You can still explore menus and prices."}/></p><Link className="button button-small button-quiet" href="/account/settings#delivery-address"><UiText text={!hasDeliveryPin ? "Check postcode & location" : "Update delivery location"}/> →</Link></aside>}
+    {!previewOnly && available && (!hasDeliveryPin || browseOnly) && <aside className="pk-area"><strong><UiText text={!hasDeliveryPin ? "Check if Paustik operates in your area" : coverageUnavailable ? "Delivery is not operational at this location yet" : "No nearby meal menus available right now"}/></strong><p><UiText text={!hasDeliveryPin ? "Choose your postal PIN and map location in Settings to check nearby kitchens." : "You can still explore menus and prices."}/></p><Link className="button button-small button-quiet" href="/account/settings#delivery-address"><UiText text={!hasDeliveryPin ? "Check postcode & location" : "Update delivery location"}/> →</Link>
+      {(!hasDeliveryPin || coverageUnavailable) && <PostcodeCheck settingsHref="/account/settings#delivery-address"/>}</aside>}
     {kitchens.length>0&&<div className="kitchen-filters compact-discovery-filters">
      <label className="kitchen-search"><span className="visually-hidden">{t("Search kitchens or meals")}</span><input type="search" placeholder={t("Search kitchens or meals")} value={search} onChange={e=>setSearch(e.target.value)}/></label>
      <div className="kitchen-diet-tabs" role="group" aria-label={t("Meal preference")}>

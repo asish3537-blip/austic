@@ -10,11 +10,11 @@ import {SavedDeliveryAddressPicker} from "./saved-delivery-address";
 export type CheckoutSelection = { menuIds?: string[]; quantity: number; productRequestId?: string };
 export type CheckoutQuote = { paymentDeadlines?: string[]; availableCoins?:number; coinsUsed?:number; cod?:boolean; skipWallet?:boolean; totals?:number[]; walletReview?:boolean; charges?:{platform:number;gstAdded:number;demand:number}|null; offers?:CheckoutOffer[]; quoteId: string; addressId?:string; deliveryAddress?:string; expiresAt: string; subtotal: number; deliveryFee: number; discount: number; total: number; walletApplied: number; amountDue: number; couponCode: string; distanceKm: number; feeRule?: {included?:boolean;firstDeliveryFree?: boolean}; selectionKey: string };
 
-export function useCheckoutQuote(selection: CheckoutSelection | null, weekly = false) {
+export function useCheckoutQuote(selection: CheckoutSelection | null, weekly = false, initialAddressId = "") {
   const [savingEmails,setSavingEmails] = useState(false);
   const [cod,setCod]=useState(false);
   const [useWallet, setUseWallet] = useState(!weekly);
-  const [addressId,setAddressId] = useState("");
+  const [addressId,setAddressId] = useState(initialAddressId);
   const [code, setCode] = useState("");
   const [appliedCode, setAppliedCode] = useState("");
   const [revision, setRevision] = useState(0);
@@ -49,7 +49,7 @@ export function useCheckoutQuote(selection: CheckoutSelection | null, weekly = f
   }, [selectionKey, enabled, revision]);
   const quote = enabled && result?.selectionKey === selectionKey ? result : null;
   const currentFailure = enabled && failure?.selectionKey === selectionKey ? failure : null;
-  return { savingEmails,setSavingEmails,quote,cod,setCod,weekly,useWallet,setUseWallet,addressId,setAddressId, product:Boolean(selection?.productRequestId), error: currentFailure?.message ?? "", addressBlocked: currentFailure?.addressBlocked ?? false, code, setCode, useOffer:(value:string)=>{setCode(value==="PAUSTIK:COINS"?"":value);setAppliedCode(value);setRevision(n=>n+1);}, apply: () => { setAppliedCode(code.trim().toUpperCase()); setRevision(n => n + 1); }, clear: () => { setCode(""); setAppliedCode(""); setRevision(n => n + 1); } };
+  return { savingEmails,setSavingEmails,quote,cod,setCod,weekly,useWallet,setUseWallet,addressId,setAddressId, product:Boolean(selection?.productRequestId), error: currentFailure?.message ?? "", addressBlocked: currentFailure?.addressBlocked ?? false, code, setCode, retry:()=>setRevision(n=>n+1), useOffer:(value:string)=>{setCode(value==="PAUSTIK:COINS"?"":value);setAppliedCode(value);setRevision(n=>n+1);}, apply: () => { setAppliedCode(code.trim().toUpperCase()); setRevision(n => n + 1); }, clear: () => { setCode(""); setAppliedCode(""); setRevision(n => n + 1); } };
 }
 
 export function AvailableCheckoutOffers({quote,onUse}:{quote:CheckoutQuote;onUse:(code:string)=>void}){
@@ -119,7 +119,7 @@ export function CheckoutReview({ review, foodSubtotal }: { review: ReturnType<ty
     {review.error && <p className="checkout-review-error" role="alert"><UiText text={review.error} /> {review.error.includes("pilot test credit") ?
       <a className="text-link" href="/help"><UiText text="Help & support"/> →</a> : review.addressBlocked ?
       <a className="text-link" href="/account/settings#delivery-address"><UiText text="Edit delivery address"/> →</a> :
-      <button type="button" className="plain-button" onClick={review.apply}><UiText text="Retry" /></button>}</p>}
+      <button type="button" className="plain-button" onClick={review.retry}><UiText text="Retry" /></button>}</p>}
     {q && <CheckoutEmails saving={review.savingEmails} setSaving={review.setSavingEmails}/>}
     {!q && !review.error && <p role="status"><UiText text="Calculating your delivery and total…" /></p>}
   </section>;

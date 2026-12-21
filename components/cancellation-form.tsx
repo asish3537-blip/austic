@@ -11,9 +11,9 @@ const reasons = [
   ["OTHER","Other reason"],
 ] as const;
 
-export function CancellationForm({orderNumber, kitchen=false, busy, onClose, onConfirm, description}:{
+export function CancellationForm({orderNumber, kitchen=false, busy, onClose, onConfirm, description, title = "Cancel order"}:{
   orderNumber?:string; kitchen?:boolean; busy:boolean; onClose:()=>void;
-  onConfirm:(reason:string,note:string)=>void; description:string;
+  onConfirm:(reason:string,note:string)=>void; description:string; title?:string;
 }) {
   const form=useRef<HTMLFormElement>(null);
   const [reason,setReason]=useState("");
@@ -22,7 +22,7 @@ export function CancellationForm({orderNumber, kitchen=false, busy, onClose, onC
     event.preventDefault();
     if(!busy)onConfirm(reason,note.trim());
   }}>
-    <h3><UiText text="Cancel order"/>{orderNumber&&" · "+orderNumber}</h3>
+    <h3><UiText text={title}/>{orderNumber&&" · "+orderNumber}</h3>
     <p><UiText text={description}/></p>
     {kitchen&&<>
       <label><UiText text="Cancellation reason"/>
