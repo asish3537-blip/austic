@@ -1,3 +1,4 @@
+import {customerDeliveryAddress} from "@/lib/saved-address-pin";
 import { approximateDistanceKm } from "@/lib/location-privacy";
 import { weeklyMealSchedule, weeklyPaymentExpired } from "@/lib/weekly-meal-schedule";
 import { isPracticeDeliveryAddress } from "@/lib/practice-delivery-address";
@@ -44,7 +45,7 @@ export async function loadCustomerKitchenDiscovery(customerId: string) {
   if (isLocalAuthMode()) return { kitchens: [] as CustomerKitchen[], hasDeliveryPin: false, deliveryArea: "", deliveryCity: "", cityHasKitchens: null, areaOperational: null, postalCode: "", available: true };
 
   const [address, favorites] = await Promise.all([
-    prisma.address.findFirst({ where: { userId: customerId }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }], select: { locality: true, city: true, pinCode: true, latitude: true, longitude: true } }),
+    customerDeliveryAddress(customerId),
     prisma.favoriteKitchen.findMany({ where: { customerId }, select: { kitchenId: true } }),
   ]);
   const savedAddress = address && isPracticeDeliveryAddress(address) ? null : address;

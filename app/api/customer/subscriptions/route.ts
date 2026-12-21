@@ -1,3 +1,4 @@
+import {customerDeliveryAddress} from "@/lib/saved-address-pin";
 import {sameWorkspaceIdentity} from "@/lib/role-workspace-policy";
 import { weeklyMealSchedule, weeklyPaymentExpired } from "@/lib/weekly-meal-schedule";
 import {splitFood} from "@/lib/settlement";
@@ -39,12 +40,12 @@ export async function POST(request: Request) {
     if (replay) return NextResponse.json(replay, { status: 201 });
     if (parsed.data.cod) throw new CheckoutError("Weekly plans must be paid before cooking.");
     const [address, menus] = await Promise.all([
-      prisma.address.findFirst({ where: { userId: user.id, id:parsed.data.addressId }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }] }),
+      customerDeliveryAddress(user.id,parsed.data.addressId,true),
       prisma.menu.findMany({ where: { id: { in: parsed.data.menuIds } }, include: { meal: true, cycle: true, kitchen: { include: { mother: { include: { user: true } } } } } }),
     ]);
     if (!address) return NextResponse.json({ error: "Add a delivery address before selecting a weekly meal plan." }, { status: 409 });
     if (!deliveryPhone(address.phone)) return NextResponse.json({error:"Add a valid delivery phone number before checkout."},{status:409});
-    if (address.latitude === null || address.longitude === null) return NextResponse.json({ error: "Set your delivery pin before choosing a meal plan." }, { status: 409 });
+    if (address.latitude === null || address.longitude === null) return NextResponse.json({ error: "Your saved address needs a one-time delivery location confirmation." }, { status: 409 });
     if (menus.length !== parsed.data.menuIds.length) return NextResponse.json({ error: "One of those menu days is no longer available. Refresh and choose again." }, { status: 409 });
     const kitchenId = menus[0]?.kitchenId;
     if (!kitchenId || menus.some((menu) => menu.kitchenId !== kitchenId)) return NextResponse.json({ error: "A weekly plan must be from one mother-led kitchen." }, { status: 400 });

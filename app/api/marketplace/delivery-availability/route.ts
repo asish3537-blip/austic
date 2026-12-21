@@ -1,3 +1,4 @@
+import {customerDeliveryAddress} from "@/lib/saved-address-pin";
 import {NextResponse} from "next/server";
 import {getCurrentUser} from "@/lib/auth";
 import {prisma} from "@/lib/prisma";
@@ -16,11 +17,11 @@ export async function GET(req:Request){
  try{
   const [menu, address] = await Promise.all([
     prisma.menu.findUnique({where:{id},select:{isAvailable:true,kitchen:{select:{city:true,latitude:true,longitude:true,isAcceptingOrders:true,verificationStatus:true}}}}),
-    prisma.address.findFirst({ where: { userId: user.id, id: addressId }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }], select: { city: true, latitude: true, longitude: true } }),
+    customerDeliveryAddress(user.id,addressId),
   ]);
   if(!menu||!menu.isAvailable||!menu.kitchen.isAcceptingOrders||menu.kitchen.verificationStatus!=="APPROVED")return NextResponse.json({available:false,message:"This menu is currently unavailable."},{headers:{"Cache-Control":"private, no-store"}});
   if (address?.latitude == null || address.longitude == null) {
-    return NextResponse.json({ available: false, message: "Add a delivery address with a map pin to check availability." }, { headers });
+    return NextResponse.json({ available: false, message: "Your saved address needs a one-time delivery location confirmation." }, { headers });
   }
   const { city, latitude, longitude } = menu.kitchen;
   const sameCity = !address.city.trim() || address.city.trim().toLowerCase() === city.trim().toLowerCase();

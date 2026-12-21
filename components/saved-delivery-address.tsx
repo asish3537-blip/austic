@@ -54,7 +54,8 @@ export function SavedDeliveryAddressPicker({value,onChange,name}:{value?:string;
       <option value="">{defaultAddress ? `${addressName(defaultAddress)} · ${t("Default delivery address")}` : t("Default delivery address")}</option>
       {addresses.filter(address => address.id !== defaultAddress?.id || address.id === value).map(address => <option key={address.id} value={address.id}>{addressName(address)}</option>)}
     </select></label>}
-    {selectedAddress&&!selectedAddress.pinned&&<p className="checkout-delivery-note" role="status"><UiText text="Your saved address needs a map pin before placing an order."/></p>}
+    {selectedAddress?.pinned&&<p className="checkout-delivery-note"><UiText text="Saved delivery location will be used automatically."/></p>}
+    {selectedAddress&&!selectedAddress.pinned&&<p className="checkout-delivery-note" role="status"><UiText text="Your saved address needs a one-time delivery location confirmation."/></p>}
     <a className="text-link" href="/account/settings#delivery-address"><UiText text="Manage saved addresses"/> →</a>
   </div>;
 }

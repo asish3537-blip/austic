@@ -1,3 +1,4 @@
+import {customerDeliveryAddress} from "@/lib/saved-address-pin";
 import {productPhotoFingerprint} from "@/lib/food-photo-verification";
 import {hasProductPhoto} from "@/lib/product-photo";
 import {onlineCouriers} from "@/lib/delivery-availability";
@@ -14,7 +15,7 @@ export type LoadedProduct=Prisma.FoodProductGetPayload<{include:typeof productIn
 export function readyKitchen(p:LoadedProduct){const k=p.meal.kitchen;return k.verificationStatus==="APPROVED"&&k.isAcceptingOrders&&k.mother.verificationStatus==="APPROVED"&&k.mother.user.status==="ACTIVE";}
 export function availableProduct(p:LoadedProduct,at=new Date()){return p.isActive&&p.meal.isAvailable&&readyKitchen(p)&&p.stockCount>=p.minimumQuantity&&(p.preparationMode!=="READY"||(p.readyUntil!==null&&p.readyUntil>at));}
 export function assertProductSlot(p:LoadedProduct,date:Date,now=new Date()){if(!validProductSlot(date,p.preparationMode==="READY"?0:p.preparationMinutes,now))throw new MarketError("Choose delivery 06:00–21:00 IST, at least preparation time plus 30 minutes ahead, within seven days.");if(p.preparationMode==="READY"&&(!p.readyUntil||date>p.readyUntil))throw new MarketError("Choose delivery before this prepared batch expires, or ask the kitchen for another batch.");}
-export function assertProductArea(p:LoadedProduct,a:{city:string;latitude:unknown;longitude:unknown}){const k=p.meal.kitchen;if(a.latitude==null||a.longitude==null||k.latitude==null||k.longitude==null)throw new MarketError("Set the customer delivery pin and kitchen pickup pin first.");if(a.city.trim().toLowerCase()!==k.city.trim().toLowerCase()||distanceMeters({latitude:Number(a.latitude),longitude:Number(a.longitude)},{latitude:Number(k.latitude),longitude:Number(k.longitude)})>PRODUCT_DELIVERY_RADIUS_METERS)throw new MarketError("This kitchen does not deliver to your saved address.");}
+export function assertProductArea(p:LoadedProduct,a:{city:string;latitude:unknown;longitude:unknown}){const k=p.meal.kitchen;if(a.latitude==null||a.longitude==null)throw new MarketError("Your saved address needs a one-time delivery location confirmation.");if(k.latitude==null||k.longitude==null)throw new MarketError("This kitchen is still setting its pickup pin. Try another nearby kitchen.");if(a.city.trim().toLowerCase()!==k.city.trim().toLowerCase()||distanceMeters({latitude:Number(a.latitude),longitude:Number(a.longitude)},{latitude:Number(k.latitude),longitude:Number(k.longitude)})>PRODUCT_DELIVERY_RADIUS_METERS)throw new MarketError("This kitchen does not deliver to your saved address.");}
 export function productView(p:LoadedProduct){return {id:p.id,hasImage:hasProductPhoto(p.meal.imageUrl),photoVerified:p.photoVerified===true&&!!p.photoVerificationHash&&p.photoVerificationHash===productPhotoFingerprint(p.meal.imageUrl,p.meal.name,p.category,p.meal.description),diet:p.meal.category,category:p.category,name:p.meal.name,description:p.meal.description,ingredients:p.meal.ingredients,allergens:p.meal.allergens,price:Number(p.meal.price),unitLabel:p.unitLabel,stock:p.stockCount,minQuantity:p.minimumQuantity,mode:p.preparationMode,prepMinutes:p.preparationMinutes,storage:p.storageInstructions,shelfLifeHours:p.shelfLifeHours,readyUntil:p.readyUntil?.toISOString(),published:availableProduct(p),active:p.isActive,updatedAt:p.updatedAt.toISOString(),kitchen:p.meal.kitchen.name,kitchenId:p.meal.kitchenId,locality:p.meal.kitchen.locality,city:p.meal.kitchen.city};}
 export async function getProductCatalog(userId:string,includeBrowse=false,addressId?:string){
  const browse=async()=>{
@@ -22,7 +23,7 @@ export async function getProductCatalog(userId:string,includeBrowse=false,addres
   const rows=await prisma.foodProduct.findMany({where:{isActive:true,meal:{isAvailable:true,kitchen:{verificationStatus:"APPROVED",isAcceptingOrders:true,mother:{verificationStatus:"APPROVED",user:{status:"ACTIVE"}}}}},include:productInclude,orderBy:{createdAt:"desc"},take:100});
   return rows.filter(p=>availableProduct(p)).map(p=>({...productView(p),serviceable:false,deliveryAvailable:false}));
  };
- const address=await prisma.address.findFirst({where:{userId,id:addressId},orderBy:[{isDefault:"desc"},{createdAt:"asc"}]});
+ const address=await customerDeliveryAddress(userId,addressId);
  if(!address?.city.trim())return {products:await browse(),needsPin:true};
  const city=address.city.trim(),needsPin=address.latitude===null||address.longitude===null;
  const [products,agents]=await Promise.all([

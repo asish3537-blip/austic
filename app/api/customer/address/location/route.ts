@@ -1,3 +1,4 @@
+import {customerDeliveryAddress,findSavedPin,reusableSavedPin,sameSavedPlace} from "@/lib/saved-address-pin";
 import { isPracticeDeliveryAddress } from "@/lib/practice-delivery-address";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -9,7 +10,7 @@ export const runtime = "nodejs";
 const addressSchema = z.object({
   label: z.string().trim().min(1).max(40).default("Home"),
   recipientName: z.string().trim().min(2).max(100), phone: z.string().trim().regex(/^[+0-9 ()-]{8,20}$/),
-  addressLine1: z.string().trim().min(4).max(160), locality: z.string().trim().min(2).max(100),
+  addressLine1: z.string().trim().min(4).max(160), addressLine2:z.string().trim().max(160).nullable().optional(), locality: z.string().trim().min(2).max(100),
   city: z.string().trim().min(2).max(100), pinCode: z.string().trim().regex(/^[1-9]\d{5}$/),
   latitude: z.number().min(-90).max(90).nullable(), longitude: z.number().min(-180).max(180).nullable(),
 }).refine(value => (value.latitude === null) === (value.longitude === null));
@@ -21,14 +22,16 @@ export async function GET(request: Request) {
   if (!user || user.role !== "CUSTOMER" || user.status !== "ACTIVE") return NextResponse.json({ error: "An active customer account is required." }, { status: 403 });
   try {
     if (new URL(request.url).searchParams.get("list") === "1") {
-      const addresses = await prisma.address.findMany({ where:{userId:user.id}, orderBy:[{isDefault:"desc"},{createdAt:"desc"}], take:60,
-        select:{id:true,label:true,recipientName:true,addressLine1:true,locality:true,city:true,pinCode:true,isDefault:true,latitude:true,longitude:true} });
-      return NextResponse.json({ addresses:addresses.filter(address => !isPracticeDeliveryAddress(address)).map(({latitude,longitude,...address}) => ({...address,pinned:latitude!==null&&longitude!==null})) }, { headers:{"Cache-Control":"private, no-store"} });
+      const addresses = await prisma.address.findMany({ where:{userId:user.id}, orderBy:[{isDefault:"desc"},{createdAt:"desc"}], take:60 });
+      return NextResponse.json({ addresses:addresses.filter(address => !isPracticeDeliveryAddress(address)).map(address => ({
+        id:address.id,label:address.label,recipientName:address.recipientName,addressLine1:address.addressLine1,locality:address.locality,city:address.city,pinCode:address.pinCode,isDefault:address.isDefault,
+        pinned:(address.latitude!==null&&address.longitude!==null)||Boolean(reusableSavedPin(address,user.id,addresses))
+      })) }, { headers:{"Cache-Control":"private, no-store"} });
     }
-    const found = await prisma.address.findFirst({ where: { userId: user.id }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }], select: { id: true, label:true, latitude: true, longitude: true, locality: true, city: true, pinCode: true, addressLine1: true, recipientName: true, phone: true } });
-    const address = found && !isPracticeDeliveryAddress(found) ? found : null;
+    const found = await customerDeliveryAddress(user.id);
+    const address=found&&!isPracticeDeliveryAddress(found)?found:null;
     return NextResponse.json({ pinned: Boolean(address?.latitude !== null && address?.latitude !== undefined && address?.longitude !== null && address?.longitude !== undefined), address: address ? address.locality + ", " + address.city : null, pinCode: address?.pinCode ?? null, details: address && new URL(request.url).searchParams.get("details") === "1" ? {
-      label:address.label, recipientName: address.recipientName, phone: address.phone, addressLine1: address.addressLine1,
+      label:address.label, recipientName: address.recipientName, phone: address.phone, addressLine1: address.addressLine1, addressLine2:address.addressLine2,
       locality: address.locality, city: address.city, pinCode: address.pinCode,
       latitude: address.latitude == null ? null : Number(address.latitude),
       longitude: address.longitude == null ? null : Number(address.longitude),
@@ -73,9 +76,15 @@ export async function PATCH(request: Request) {
     await prisma.$transaction(async tx => {
       await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"customer-address:" + user.id}, 0))`;
       const current = await tx.address.findFirst({ where: { userId: user.id, isDefault: true } });
-      const value = input.data;
+      const value = {...input.data,addressLine2:input.data.addressLine2??null};
+      // A contact/name or formatting edit is not a new delivery location.
+      // Recover the saved coordinates only when the complete physical address matches.
+      if(value.latitude===null&&value.longitude===null){
+        const prior=current&&sameSavedPlace(current,value)&&current.latitude!==null&&current.longitude!==null?current:await findSavedPin(tx,user.id,value);
+        if(prior){value.latitude=Number(prior.latitude);value.longitude=Number(prior.longitude);}
+      }
       if (current && current.label === value.label && current.recipientName === value.recipientName && current.phone === value.phone &&
-          current.addressLine1 === value.addressLine1 && current.locality === value.locality && current.city === value.city && current.pinCode === value.pinCode &&
+          current.addressLine1 === value.addressLine1 && current.addressLine2 === value.addressLine2 && current.locality === value.locality && current.city === value.city && current.pinCode === value.pinCode &&
           (current.latitude == null ? null : Number(current.latitude)) === value.latitude &&
           (current.longitude == null ? null : Number(current.longitude)) === value.longitude) return;
       await tx.address.updateMany({ where: { userId: user.id, isDefault: true }, data: { isDefault: false } });
