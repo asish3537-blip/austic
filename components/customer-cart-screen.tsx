@@ -1,0 +1,43 @@
+"use client";
+import Link from "next/link";
+import {useState} from "react";
+import {cartSubtotal,cartMoney as kitchenMoney,lineKey,type CartLine} from "@/lib/customer-cart";
+import {kitchenMenuDate} from "@/lib/customer-kitchen-types";
+import {useCustomerCart} from "./customer-cart-provider";
+import {MealCatalogPhoto} from "./catalog-meal";
+import {ProductPhoto} from "./product-photo";
+import {UiText,useUiLanguage} from "./ui-language";
+
+export function CartLinePhoto({line}:{line:CartLine}){
+ return line.kind==="meal"?<MealCatalogPhoto tier={line.tier} name={line.name}/>:<ProductPhoto product={{id:line.id,name:line.name,updatedAt:line.updatedAt||"",hasImage:line.hasImage,photoVerified:line.photoVerified,kitchen:line.kitchen}}/>;
+}
+export function CartLineDetails({line}:{line:CartLine}){
+ const {locale}=useUiLanguage();
+ return <><strong><UiText text={line.name}/></strong><small>{line.kitchen}</small><small>{line.kind==="meal"?kitchenMenuDate(line.serviceDate,locale)+" · "+line.deliveryTime+" IST":line.unit}</small></>;
+}
+export function CustomerCartScreen(){
+ const cart=useCustomerCart(),{t}=useUiLanguage();
+ const [error,setError]=useState(""),[busy,setBusy]=useState(false);
+ async function change(line:CartLine,quantity?:number){
+  if(!cart||busy)return;setError("");setBusy(true);
+  try{if(line.kind==="product"&&line.requestId)await cancelCartRequest(line);if(quantity===undefined)cart.remove(lineKey(line));else cart.quantity(lineKey(line),quantity);}
+  catch(e){setError(e instanceof Error?e.message:"Could not update cart.");}
+  finally{setBusy(false);}
+ }
+ if(!cart?.ready)return <main className="dashboard-shell"><p role="status">{t("Loading cart…")}</p></main>;
+ return <main className="dashboard-shell paustik-cart-page">
+  <header className="paustik-flow-header"><Link className="text-link" href="/customer/dashboard?mode=once#customer-discover">← {t("Continue shopping")}</Link><h1>{t("Your cart")}</h1><p>{cart.lines.length} {t(cart.lines.length===1?"item":"items")}</p></header>
+  {error&&<p role="alert" className="checkout-review-error">{error}</p>}
+  {!cart.lines.length?<div className="dashboard-card paustik-cart-empty"><h2>{t("Your cart is empty")}</h2><p>{t("Choose a meal or homemade product to get started.")}</p><Link className="button" href="/customer/dashboard?mode=once#customer-discover">{t("Browse meals")}</Link><Link className="button button-quiet" href="/customer/marketplace">{t("Browse products")}</Link></div>:<div className="paustik-dedicated-cart-layout"><section aria-label={t("Selected items")} className="paustik-cart-list">{cart.lines.map(line=><article key={lineKey(line)} className="paustik-cart-line"><CartLinePhoto line={line}/><div className="paustik-cart-line-info"><CartLineDetails line={line}/><strong>{kitchenMoney(line.price)}</strong><div className="paustik-quantity-controls"><button type="button" disabled={busy||line.quantity<=line.min} aria-label={t("Decrease quantity")} onClick={()=>void change(line,line.quantity-1)}>−</button><output>{line.quantity}</output><button type="button" disabled={busy||line.quantity>=line.max} aria-label={t("Increase quantity")} onClick={()=>void change(line,line.quantity+1)}>+</button></div><button className="plain-button" disabled={busy} onClick={()=>void change(line)}>{t("Remove")}</button></div><strong className="paustik-cart-price">{kitchenMoney(line.price*line.quantity)}</strong></article>)}</section>
+    <aside className="paustik-cart-totals"><h2>{t("Order summary")}</h2><dl><div><dt>{t("Food subtotal")}</dt><dd>{kitchenMoney(cartSubtotal(cart.lines))}</dd></div><div><dt>{t("Delivery and discounts")}</dt><dd>{t("Calculated at checkout")}</dd></div></dl><p>{t("Each selection is reviewed as a separate order. Final prices and availability are checked at checkout.")}</p><Link className="button paustik-order-action" href="/customer/checkout">{t("Proceed to checkout")} →</Link><Link className="text-link" href="/customer/marketplace">{t("Browse homemade products")}</Link></aside>
+  </div>}
+ </main>;
+}
+
+export async function cancelCartRequest(line:CartLine){
+ if(line.kind!=="product"||!line.requestId)return;
+ const response=await fetch("/api/marketplace/product-requests",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"cancel",requestId:line.requestId,version:line.requestVersion??0})});
+ if(response.ok)return;const data=await response.json().catch(()=>({}));
+ if(data.error==="This offer expired. Start a new request."||data.error==="This request is already closed.")return;
+ throw Error(data.error||"Could not cancel the unfinished product checkout. Check your Requests.");
+}

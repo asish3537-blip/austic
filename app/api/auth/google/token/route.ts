@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     const email = payload.email.toLowerCase();
     let user = await prisma.user.findUnique({ where: { googleSubject: payload.sub } });
     if (!user) {
-      const existing = await prisma.user.findUnique({ where: { email } });
+      const existing = await prisma.user.findFirst({ where: { email, identityOwnerId: null } });
       if (existing) {
         if (existing.role === "ADMIN" || existing.googleSubject || !googleCanLinkEmail(email, payload.hd)) return NextResponse.json({ error: "Use your existing email sign-in for this account." }, { status: 403 });
         const linked = await prisma.$transaction(async tx => {

@@ -113,7 +113,7 @@ export async function POST(request: Request) {
     if (priorAccount) {
       return NextResponse.json({ error: "This phone number already has a Paustik account. Sign in with a phone code instead." }, { status: 409 });
     }
-    const priorEmail = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+    const priorEmail = await prisma.user.findFirst({ where: { email, identityOwnerId: null }, select: { id: true } });
     if (priorEmail) {
       return NextResponse.json({ error: "An account already uses that email address. Sign in or request a fresh email confirmation link." }, { status: 409 });
     }

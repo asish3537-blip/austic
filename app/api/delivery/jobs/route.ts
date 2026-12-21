@@ -1,3 +1,4 @@
+import {linkedOrderParties} from "@/lib/workspace-order-eligibility";
 import { approximateDistanceKm, mealLocationAccess, projectMealLocations } from "@/lib/location-privacy";
 import {ruleSchema} from "@/lib/extra-pay";
 import {canFulfil,fulfilmentFilter,isCashOrder} from "@/lib/cod";
@@ -38,10 +39,11 @@ export async function GET() {
     const policy = await loadEstimatePolicy();
     const dispatch = await loadDispatchPolicy();
     const hasAsap = await prisma.asapShipment.count({where:{courierId:agent.id,status:{in:ASAP_CARRYING_STATES}}});
+    const parties=await linkedOrderParties(user.id);
     const bounds = hasAsap ? null : courierKitchenBounds(agent);
     const [available, allAssigned, upcoming] = await Promise.all([
       !bounds ? Promise.resolve([]) : prisma.delivery.findMany({
-        where: { agentId: null, status: "ASSIGNED", order: { courierDeclines: { none: { agentId: agent.id } }, status: "READY_FOR_PICKUP", ...fulfilmentFilter, orderNumber: { not: { startsWith: "TEST-LIFE-" } }, bulkDeliveryRequest: null, kitchen: bounds! } },
+        where: { agentId: null, status: "ASSIGNED", order: { ...parties.orderFilter, courierDeclines: { none: { agentId: agent.id } }, status: "READY_FOR_PICKUP", ...fulfilmentFilter, orderNumber: { not: { startsWith: "TEST-LIFE-" } }, bulkDeliveryRequest: null, kitchen: bounds! } },
         orderBy: { createdAt: "asc" }, take: 100,
         include: { order: { include: { kitchen: true, address: true, payments:{where:{status:"PENDING"},select:{amount:true}}, items: { select: { mealName: true, quantity: true } } } } },
       }),
@@ -50,7 +52,7 @@ export async function GET() {
         orderBy: { order:{scheduledFor:"asc"} },
         include: { order: { include: { kitchen: true, address: true, payments:{where:{status:"PENDING"},select:{amount:true}}, items: { select: { mealName: true, quantity: true } }, bulkDeliveryRequest: {select:{id:true}} } } },
       }),
-      !bounds ? Promise.resolve([]) : prisma.order.findMany({ where: { courierDeclines: { none: { agentId: agent.id } }, bulkDeliveryRequest: null, delivery:null, ...fulfilmentFilter,status: { in: ["ORDER_PLACED","CONFIRMED","PREPARING"] }, orderNumber: { not: { startsWith: "TEST-LIFE-" } }, kitchen: bounds!, scheduledFor: { gte: new Date(Date.now()-3600000), lte: new Date(Date.now()+7*86400000) } }, include: { kitchen: true, address: true, items: { select: { mealName:true,quantity:true } } }, orderBy: { scheduledFor:"asc" },take:100 }),
+      !bounds ? Promise.resolve([]) : prisma.order.findMany({ where: { ...parties.orderFilter, courierDeclines: { none: { agentId: agent.id } }, bulkDeliveryRequest: null, delivery:null, ...fulfilmentFilter,status: { in: ["ORDER_PLACED","CONFIRMED","PREPARING"] }, orderNumber: { not: { startsWith: "TEST-LIFE-" } }, kitchen: bounds!, scheduledFor: { gte: new Date(Date.now()-3600000), lte: new Date(Date.now()+7*86400000) } }, include: { kitchen: true, address: true, items: { select: { mealName:true,quantity:true } } }, orderBy: { scheduledFor:"asc" },take:100 }),
     ]);
     const planned=allAssigned.filter(d=>d.status==="ASSIGNED" && d.acceptedAt && canFulfil(d.order) && !["CANCELLED","DELIVERED","FAILED"].includes(d.order.status));
     const assigned=allAssigned.filter(d=>d.status!=="ASSIGNED"||!d.acceptedAt);
@@ -108,6 +110,8 @@ export async function POST(request: Request) {
       for (const customerId of [...new Set(customers.map(d=>d.order.customerId))].sort()) await lockWallet(tx, customerId);
       await lockCourier(tx, agent.id);
       const candidates = await tx.delivery.findMany({ where: { id: { in: ids } }, include: { order: { include: { kitchen: true, address: true, items: true, bulkDeliveryRequest: true } } } });
+      const parties=await linkedOrderParties(user.id,tx);
+      if(candidates.some(d=>parties.customers.includes(d.order.customerId)||parties.mothers.includes(d.order.motherId)))throw new DispatchError("You cannot deliver orders involving your own account or kitchen.");
       if (candidates.length !== ids.length) throw new DispatchError("One of these delivery requests is unavailable.");
       if (candidates.every(d => d.agentId === agent.id && ["ACCEPTED", "GOING_TO_PICKUP"].includes(d.status))) return candidates.map(d => d.orderId);
       if(await tx.courierOfferDecline.count({where:{agentId:agent.id,orderId:{in:candidates.map(d=>d.orderId)}}}))throw new DispatchError("You declined this offer. It remains available to other couriers.");

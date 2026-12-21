@@ -1,3 +1,4 @@
+import {sameWorkspaceIdentity} from "@/lib/role-workspace-policy";
 import { weeklyMealSchedule, weeklyPaymentExpired } from "@/lib/weekly-meal-schedule";
 import {splitFood} from "@/lib/settlement";
 import {mealSnapshot} from "@/lib/menu-price";
@@ -48,6 +49,7 @@ export async function POST(request: Request) {
     const kitchenId = menus[0]?.kitchenId;
     if (!kitchenId || menus.some((menu) => menu.kitchenId !== kitchenId)) return NextResponse.json({ error: "A weekly plan must be from one mother-led kitchen." }, { status: 400 });
     const kitchen = menus[0]!.kitchen;
+    if (sameWorkspaceIdentity(user,kitchen.mother.user)) return NextResponse.json({error:"Choose another kitchen. You cannot subscribe to your own kitchen."},{status:409});
     if (kitchen.verificationStatus !== "APPROVED" || !kitchen.isAcceptingOrders || kitchen.mother.user.status !== "ACTIVE" || kitchen.latitude === null || kitchen.longitude === null) {
       return NextResponse.json({ error: "This kitchen is not ready to accept a weekly plan." }, { status: 409 });
     }

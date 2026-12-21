@@ -1,5 +1,6 @@
 "use client";
 
+import {CustomerCartButton,CustomerCartProvider} from "@/components/customer-cart-provider";
 import {AppBottomNavigation} from "@/components/app-bottom-navigation";
 import { usePathname,useSelectedLayoutSegments } from "next/navigation";
 import type { AppRole } from "@/lib/app-navigation";
@@ -20,6 +21,7 @@ export function AccountNavigation({ name, role }: Account) {
         <div className="app-header-tools">
 
 
+          {role==="CUSTOMER"&&<CustomerCartButton/>}
           <AppNotificationLink />
           <AccountMenu name={name} role={role} />
         </div>
@@ -28,13 +30,14 @@ export function AccountNavigation({ name, role }: Account) {
   );
 }
 
-export function SignedInWebsite({ name, role, children }: Account & { children: React.ReactNode }) {
+export function SignedInWebsite({ name, role, userId, children }: Account & { userId:string; children: React.ReactNode }) {
   // Protected routes already provide their own workspace or admin console.
   const path=usePathname();
   const [group] = useSelectedLayoutSegments();
-  if (group === "(protected)") return children;
+  const wrap=(content:React.ReactNode)=>role==="CUSTOMER"?<CustomerCartProvider key={userId} userId={userId}>{content}</CustomerCartProvider>:content;
+  if (group === "(protected)") return wrap(children);
 
-  return (
+  return wrap(
     <div className="role-app-shell">
       <AccountNavigation name={name} role={role} />
       {children}

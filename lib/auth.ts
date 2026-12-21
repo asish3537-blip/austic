@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import {canUseBusinessSession} from "@/lib/admin-access";
+import {availableWorkspace,canSwitchWorkspace,workspaceRootId} from "@/lib/role-workspace-policy";
 import { isLocalAuthMode } from "@/lib/local-auth-mode";
 
 const SESSION_COOKIE = "paustik_session";
@@ -18,6 +19,7 @@ export type SessionUser = {
   email: string;
   role: AppRole;
   status: "PENDING" | "ACTIVE" | "SUSPENDED" | "REJECTED";
+  identityOwnerId?: string | null;
   emailVerifiedAt: Date | null;
   adminAuthVersion?: number;
   adminAuthenticatorEnabled?: boolean;
@@ -36,7 +38,7 @@ export async function createSession(userId: string, adminAuthVersion?: number) {
   } else {
     await prisma.$transaction(async (tx) => {
       const user = await tx.user.findUniqueOrThrow({ where: { id: userId } });
-      if (user.status === "SUSPENDED" || user.status === "REJECTED") throw new Error("ACCOUNT_UNAVAILABLE");
+      if (user.identityOwnerId || user.status === "SUSPENDED" || user.status === "REJECTED") throw new Error("ACCOUNT_UNAVAILABLE");
       // A concurrent enrollment/reset can only issue a stale, unusable session.
       if (user.role === "ADMIN" && (adminAuthVersion === undefined || user.adminAuthVersion !== adminAuthVersion)) throw new Error("ADMIN_AUTH_CHANGED");
       await tx.authSession.create({
@@ -52,6 +54,33 @@ export async function createSession(userId: string, adminAuthVersion?: number) {
     path: "/",
     expires: expiresAt,
   });
+}
+
+// Rotate the current session after a server-authorized role switch. Keep the
+// previous expiration and lock the root identity against password resets.
+export async function switchWorkspaceSession(currentId:string,targetId:string) {
+  const cookieStore=await cookies(),previous=cookieStore.get(SESSION_COOKIE)?.value;
+  if(!previous||isLocalAuthMode())throw new Error("WORKSPACE_UNAVAILABLE");
+  const rawToken=randomBytes(32).toString("base64url");
+  const expiresAt=await prisma.$transaction(async tx=>{
+    const sourceBefore=await tx.user.findUnique({where:{id:currentId}});
+    if(!sourceBefore)throw new Error("WORKSPACE_UNAVAILABLE");
+    const rootId=workspaceRootId(sourceBefore);
+    await tx.$queryRaw`SELECT id FROM paustik_marketplace.users WHERE id = ${rootId}::uuid FOR UPDATE`;
+    const [source,target,owner,previousSession]=await Promise.all([
+      tx.user.findUnique({where:{id:currentId}}),
+      tx.user.findUnique({where:{id:targetId}}),
+      tx.user.findUnique({where:{id:rootId}}),
+      tx.authSession.findUnique({where:{tokenHash:sha256(previous)}}),
+    ]);
+    if(!source||!target||!owner||!canSwitchWorkspace(source,target,owner)||!previousSession||previousSession.userId!==currentId||previousSession.revokedAt||previousSession.expiresAt<=new Date())throw new Error("WORKSPACE_UNAVAILABLE");
+    if(source.identityOwnerId&&previousSession.adminAuthVersion!==owner.adminAuthVersion)throw new Error("WORKSPACE_UNAVAILABLE");
+    const revoked=await tx.authSession.updateMany({where:{id:previousSession.id,revokedAt:null},data:{revokedAt:new Date()}});
+    if(revoked.count!==1)throw new Error("WORKSPACE_UNAVAILABLE");
+    await tx.authSession.create({data:{userId:target.id,tokenHash:sha256(rawToken),expiresAt:previousSession.expiresAt,adminAuthVersion:owner.adminAuthVersion}});
+    return previousSession.expiresAt;
+  });
+  cookieStore.set(SESSION_COOKIE,rawToken,{httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax",path:"/",expires:expiresAt});
 }
 
 export async function clearSession() {
@@ -91,11 +120,16 @@ export const getSecuritySetupUser = cache(async (): Promise<SessionUser | null> 
   const session = await prisma.authSession.findUnique({
     where: { tokenHash: sha256(rawToken) },
     select: { userId: true, revokedAt: true, expiresAt: true, adminAuthVersion: true,
-      user: { select: { id: true, name: true, email: true, role: true, status: true, emailVerifiedAt: true, adminAuthVersion: true, adminAuthenticator: {select: {enabledAt:true}} } },
+      user: { select: { id: true, name: true, email: true, role: true, status: true, emailVerifiedAt: true, adminAuthVersion: true, adminAuthenticator: {select: {enabledAt:true}}, identityOwnerId: true, identityOwner: {select:{id:true,role:true,status:true,identityOwnerId:true,emailVerifiedAt:true,adminAuthVersion:true}} } },
     },
   });
   if (!session || session.revokedAt || session.expiresAt <= new Date()) return null;
   if (session.user.role === "ADMIN" && session.adminAuthVersion !== session.user.adminAuthVersion) return null;
+  // A linked workspace can only be entered by the authenticated identity owner.
+  // Password resets and identity suspension invalidate all linked sessions.
+  const owner=session.user.identityOwner;
+  if(session.user.identityOwnerId&&(!owner||!availableWorkspace(owner)||owner.identityOwnerId||!owner.emailVerifiedAt||session.user.role==="ADMIN"||session.adminAuthVersion!==owner.adminAuthVersion))return null;
+
   if (session.user.status === "SUSPENDED" || session.user.status === "REJECTED") {
     await prisma.authSession.updateMany({
       where: { userId: session.userId, revokedAt: null },
@@ -110,6 +144,7 @@ export const getSecuritySetupUser = cache(async (): Promise<SessionUser | null> 
     role: session.user.role as AppRole,
     status: session.user.status,
     emailVerifiedAt: session.user.emailVerifiedAt,
+    identityOwnerId: session.user.identityOwnerId,
     adminAuthVersion: session.user.adminAuthVersion,
     adminAuthenticatorEnabled: Boolean(session.user.adminAuthenticator?.enabledAt),
   };

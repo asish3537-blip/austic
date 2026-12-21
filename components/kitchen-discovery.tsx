@@ -1,6 +1,7 @@
 "use client";
 
 import {useOfferWords} from "./coupon-shelf";
+import {useCustomerCart} from "@/components/customer-cart-provider";
 import {CustomerMealCard} from "@/components/customer-meal-card";
 import {KitchenCardCover,KitchenCuisineTags} from "@/components/kitchen-card-cover";
 import { KitchenAvatar } from "@/components/kitchen-avatar";
@@ -56,6 +57,7 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
   initialMode?:string; initialQuery?:string; initialDiet?:Diet;
 }) {
   const {t,locale}=useUiLanguage();
+  const cart=useCustomerCart();
   const [view, setView] = useState<"list" | "grid">("grid");
   const [search, setSearch] = useState(initialQuery);
   const [diet, setDiet] = useState<Diet>(initialDiet);
@@ -117,8 +119,9 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
       <div className="paustik-menu-card-grid">{mealRows.filter(row=>row.kitchen.id===kitchen.id).map(({meal})=>{
         const canBook=hasDeliveryPin&&kitchen.canDeliver!==false&&meal.servings>0&&!!meal.menuId;
         const href="/customer/kitchens/"+encodeURIComponent(kitchen.id)+"?"+new URLSearchParams(canBook?{mode:"once",meal:meal.menuId!}:{mode:"once",day:meal.serviceDate}).toString()+"#kitchen-menu";
-        return <CustomerMealCard key={meal.id+":"+meal.mealPeriod} meal={meal} locale={locale}>
-          {canBook?<Link className="button paustik-order-action" href={href}>{t("+ Add to order")}</Link>:<Link className="text-link" href={href}>{t("View menu →")}</Link>}
+        const added=cart?.lines.some(line=>line.kind==="meal"&&line.id===meal.menuId);
+        return <CustomerMealCard key={meal.id+":"+meal.mealPeriod} meal={meal} locale={locale} inCart={added}>
+          {canBook&&cart?(added?<Link className="button paustik-order-action paustik-in-cart-action" href="/customer/cart">{t("✓ In cart")}</Link>:<button type="button" className="button paustik-order-action" disabled={!cart.ready||cart.lines.length>=50} onClick={()=>cart.add({kind:"meal",id:meal.menuId!,name:meal.name,kitchen:kitchen.name,kitchenId:kitchen.id,tier:meal.tier,serviceDate:meal.serviceDate,deliveryTime:meal.deliveryTime,price:meal.price,quantity:1,min:1,max:Math.min(8,meal.servings)})}>{t("+ Add to order")}</button>):<Link className="text-link" href={href}>{t("View menu →")}</Link>}
         </CustomerMealCard>;
       })}</div>
     </section>)}</div></>:results.length>0?<><p className="kitchen-result-count" role="status">{browseOnly?words("Browse only","केवल देखें","କେବଳ ଦେଖନ୍ତୁ")+" · "+results.length:t("{count} kitchens available",{count:results.length})}</p><div className={"kitchen-result-grid kitchen-view-"+view}>{results.map(k=><KitchenCard key={k.id} kitchen={k} sample={previewOnly} onSelect={onPreviewSelect} mode={mode}/>)}</div></>:<div className="discovery-empty-inline" role="status"><p>{t(!available?"Kitchen availability is temporarily unavailable":activeFilters&&kitchens.length?"No kitchens match these filters":coverageUnavailable?"Delivery is not operational at this location yet":"No published meals in this area yet.")}</p><p>{t(!available?"Refresh this page to retry. Your existing orders are still available in Orders.":kitchens.length?"Try fewer filters or a different meal period.":"Check your delivery address, try another area or return when new menus are published.")}</p><a className="text-link" href={previewOnly?"/browse":"/account/settings#delivery-address"}>{t(previewOnly?"Browse kitchens":"Check postcode & location")} →</a>{activeFilters&&kitchens.length>0&&<button type="button" className="plain-button" onClick={clearFilters}>{t("Clear filters")}</button>}</div>}

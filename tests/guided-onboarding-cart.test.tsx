@@ -40,11 +40,9 @@ test("meal card shows actual price, dated availability and illustration disclosu
  assert.match(html,/Sold out/);
  assert.match(html,/12:30 IST/);
 });
-test("existing one-time menu selection renders in-cart state and exact subtotal",()=>{
- const html=renderToStaticMarkup(<KitchenMenu cartKey="test" hasPin meals={[meal]} sample={false} canOrder initialMenuId={meal.menuId}/>);
- assert.match(html,/paustik-menu-in-cart/);
- assert.match(html,/In cart/);
- assert.match(html,/paustik-cart-count/);
+test("one-time menu stays focused on selection rather than mounting checkout",()=>{
+ const html=renderToStaticMarkup(<KitchenMenu kitchenId="00000000-0000-4000-8000-000000000001" kitchenName="QA kitchen" meals={[meal]} sample={false} canOrder initialMenuId={meal.menuId}/>);
+ assert.match(html,/Add to order/);
  assert.match(html,/₹100/);
- assert.doesNotMatch(html,/paustik-cart-order-summary/);
+ assert.doesNotMatch(html,/paustik-cart-order-summary|checkout-review/);
 });

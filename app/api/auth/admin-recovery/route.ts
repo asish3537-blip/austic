@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     const passwordHash = await bcrypt.hash(randomBytes(32).toString("base64url"), 12);
     const userId = await prisma.$transaction(async tx => {
       await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"owner:" + owner}, 0))`;
-      let user = await tx.user.findUnique({ where: { email } });
+      let user = await tx.user.findFirst({ where: { email, identityOwnerId: null } });
       if (user && (user.role !== "ADMIN" || ["SUSPENDED", "REJECTED"].includes(user.status))) {
         const approved = process.env.PAUSTIK_OWNER_RESTORE_EMAIL?.trim().toLowerCase() === owner;
         const restored = await tx.adminActivityLog.findFirst({ where: { entityId: user.id, action: "APPROVED_OWNER_RESTORATION" } });

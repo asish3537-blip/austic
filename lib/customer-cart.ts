@@ -1,0 +1,38 @@
+import { z } from "zod";
+
+const base=z.object({
+  id:z.string().uuid(), name:z.string().min(1).max(160), kitchen:z.string().max(160),
+  price:z.number().finite().min(0).max(100000), quantity:z.number().int().min(1).max(100),
+  min:z.number().int().min(1).max(100), max:z.number().int().min(1).max(100),
+});
+export const cartLineSchema=z.discriminatedUnion("kind",[
+  base.extend({kind:z.literal("meal"),tier:z.string().max(40),serviceDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(d=>{const date=new Date(d+"T00:00:00Z");return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===d;}),deliveryTime:z.string().max(30),kitchenId:z.string().uuid()}),
+  base.extend({kind:z.literal("product"),unit:z.string().max(50),addressId:z.string().uuid().optional(),scheduledFor:z.string().datetime().optional(),requestId:z.string().uuid().optional(),requestVersion:z.number().int().min(0).optional(),hasImage:z.boolean().optional(),photoVerified:z.boolean().optional(),updatedAt:z.string().max(60).optional()}),
+]);
+export type CartLine=z.infer<typeof cartLineSchema>;
+export function lineKey(line:Pick<CartLine,"id"|"kind">){return line.kind+":"+line.id;}
+export function parseCart(value:unknown):CartLine[]{
+  if(!Array.isArray(value))return [];
+  const unique=new Map<string,CartLine>();
+  for(const raw of value.slice(0,50)){
+    const parsed=cartLineSchema.safeParse(raw);if(!parsed.success)continue;
+    const row=parsed.data;if(row.min>row.max||row.quantity<row.min||row.quantity>row.max||(row.kind==="meal"&&(row.min!==1||row.max>8)))continue;
+    unique.set(lineKey(row),row);
+  }
+  return [...unique.values()];
+}
+export function cartAdd(lines:CartLine[],line:CartLine){
+  const validated=parseCart([line])[0];if(!validated)return lines;
+  const key=lineKey(validated),existing=lines.find(x=>lineKey(x)===key);
+  if(existing){if(existing.kind==="product"&&existing.requestId)return lines;if(existing.quantity===validated.quantity&&existing.price===validated.price&&existing.kind==="product"&&validated.kind==="product"&&existing.addressId===validated.addressId&&existing.scheduledFor===validated.scheduledFor)return lines;return lines.map(x=>lineKey(x)===key?validated:x);}
+  return lines.length>=50?lines:[...lines,validated];
+}
+export function cartQuantity(lines:CartLine[],key:string,quantity:number){
+  return lines.map(line=>{
+    if(lineKey(line)!==key||!Number.isInteger(quantity)||quantity<line.min||quantity>line.max||line.quantity===quantity)return line;
+    return line.kind==="product"?{...line,quantity,requestId:undefined,requestVersion:undefined}:{...line,quantity};
+  });
+}
+export function cartSubtotal(lines:CartLine[]){return Math.round(lines.reduce((sum,line)=>sum+line.price*line.quantity,0)*100)/100;}
+
+export const cartMoney=(n:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(n);

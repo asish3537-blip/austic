@@ -64,7 +64,7 @@ export async function POST(request: Request) {
     const ip = request.headers.get("x-real-ip") || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
     await reserveAdminAttempt(`email-verification:ip:${ip}`, 20);
     await reserveAdminAttempt(`email-verification:email:${email}`, 4);
-    const user = await prisma.user.findUnique({ where: { email }, select: { id: true, emailVerifiedAt: true } });
+    const user = await prisma.user.findFirst({ where: { email, identityOwnerId: null }, select: { id: true, emailVerifiedAt: true } });
     if (!user || user.emailVerifiedAt) return NextResponse.json({ message: genericMessage });
 
     const now = new Date();

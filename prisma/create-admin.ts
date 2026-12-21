@@ -30,7 +30,7 @@ const prisma = new PrismaClient({ adapter: new PrismaNeon({ connectionString }) 
 try {
   const existing = await prisma.user.findUnique({ where: { username } });
   if (existing) throw new Error("That username already exists. No account or password was changed.");
-  const emailOwner = await prisma.user.findUnique({ where: { email } });
+  const emailOwner = await prisma.user.findFirst({ where: { email, identityOwnerId: null } });
   const passwordHash = await bcrypt.hash(password, 12);
   if (emailOwner) {
     if (emailOwner.role !== "ADMIN") throw new Error("That email belongs to a non-admin account. No role or password was changed.");

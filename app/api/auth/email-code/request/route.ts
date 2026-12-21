@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     const ip = request.headers.get("x-real-ip") || "unknown";
     await reserveAdminAttempt(`email-code-send:ip:${ip}`, 20);
     await reserveAdminAttempt(`email-code-send:${email}`, 4);
-    const user = await prisma.user.findUnique({ where: { email } });
+    const user = await prisma.user.findFirst({ where: { email, identityOwnerId: null } });
     if (user && user.role !== "ADMIN" && user.status !== "SUSPENDED" && user.status !== "REJECTED") {
       const code = newEmailCode();
       await prisma.$transaction(async tx => {

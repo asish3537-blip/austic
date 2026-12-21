@@ -1,3 +1,4 @@
+import {linkedOrderParties} from "@/lib/workspace-order-eligibility";
 import { asapLocationAccess, approximateDistanceKm } from "@/lib/location-privacy";
 import {after} from "next/server";
 import {verifyFoodPhoto} from "@/lib/food-photo-verification";
@@ -304,6 +305,7 @@ export async function POST(request: Request) {
           await tx.asapShipment.update({where:{id:row.id},data:{declinedBy:{push:agent.id}}});
           return {changed:true};
         }
+        if((await linkedOrderParties(currentAgent.userId,tx)).customers.includes(row.senderId))throw new AsapError("You cannot accept a shipment from your own account.",403);
         const slot=businessSlot();
         if(row.businessFeePaise && (!slot || !currentAgent[slot] || !currentAgent.isAvailable || await tx.delivery.findFirst({where:{agentId:agent.id,...businessConflict()},select:{id:true}})))throw new AsapError("This job is outside your availability or overlaps a scheduled delivery.");
         if(row.serviceFeePaise>0&&!row.serviceFeeCapturedAt)throw new AsapError("The delivery fee has not been verified.");

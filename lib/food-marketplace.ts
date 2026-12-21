@@ -9,7 +9,7 @@ import {validProductSlot} from "@/lib/service-windows";
 import type {Prisma} from "@/app/generated/prisma/client";
 export const PRODUCT_DELIVERY_RADIUS_METERS=CUSTOMER_DELIVERY_RADIUS_METERS;
 export class MarketError extends Error{constructor(message:string,public status=409){super(message);}}
-export const productInclude={meal:{include:{kitchen:{include:{mother:{include:{user:{select:{id:true,status:true}}}}}}}}} satisfies Prisma.FoodProductInclude;
+export const productInclude={meal:{include:{kitchen:{include:{mother:{include:{user:{select:{id:true,status:true,identityOwnerId:true}}}}}}}}} satisfies Prisma.FoodProductInclude;
 export type LoadedProduct=Prisma.FoodProductGetPayload<{include:typeof productInclude}>;
 export function readyKitchen(p:LoadedProduct){const k=p.meal.kitchen;return k.verificationStatus==="APPROVED"&&k.isAcceptingOrders&&k.mother.verificationStatus==="APPROVED"&&k.mother.user.status==="ACTIVE";}
 export function availableProduct(p:LoadedProduct,at=new Date()){return p.isActive&&p.meal.isAvailable&&readyKitchen(p)&&p.stockCount>=p.minimumQuantity&&(p.preparationMode!=="READY"||(p.readyUntil!==null&&p.readyUntil>at));}

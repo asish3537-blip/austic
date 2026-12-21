@@ -1,3 +1,4 @@
+import {sameWorkspaceIdentity} from "@/lib/role-workspace-policy";
 import {splitFood} from "@/lib/settlement";
 import {mealSnapshot} from "@/lib/menu-price";
 import {codProvider} from "@/lib/cod";
@@ -47,6 +48,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "That meal is no longer available. Refresh the menu and choose another serving." }, { status: 409 });
     }
     if (!menu.meal.oneTimeOnly && (!componentsAllowed(menu.mealPeriod,menu.meal.components) || !mealPriceAllowed(menu.meal.tier, Number(menu.meal.price),menu.mealPeriod,menu.meal.kitchenNet==null?null:Number(menu.meal.kitchenNet)))) return NextResponse.json({ error: "This older menu needs a mother update before orders can be accepted. Choose a meal with a valid starting price." }, { status: 409 });
+    if (sameWorkspaceIdentity(user,menu.kitchen.mother.user)) return NextResponse.json({error:"Choose another kitchen. You cannot order from your own kitchen."},{status:409});
     if (menu.kitchen.verificationStatus !== "APPROVED" || !menu.kitchen.isAcceptingOrders || menu.kitchen.mother.user.status !== "ACTIVE") {
       return NextResponse.json({ error: "This kitchen is not accepting orders right now." }, { status: 409 });
     }

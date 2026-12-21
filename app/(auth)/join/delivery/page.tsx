@@ -1,4 +1,5 @@
 import {AsapWordmark} from "@/components/asap-delivery-brand";
+import {redirect} from "next/navigation";
 import {getCurrentUser,roleHome} from "@/lib/auth";
 import Link from "next/link";
 import {AuthPanel} from "@/components/auth-panel";
@@ -7,16 +8,5 @@ import {LocalEmailNotice} from "@/components/local-email-notice";
 import {UiText} from "@/components/ui-language";
 export default async function JoinPage(){
  const user=await getCurrentUser();
- if (user) return (
-  <AuthPanel eyebrow="" title="Join ASAP Delivery" description="" foodVideo>
-   <p><UiText text={user.role === "DELIVERY_AGENT"
-    ? "You already have a Delivery Partner account. Review your profile and delivery area in Settings."
-    : "You are signed in to Paustik. To apply with a different account, sign out from your profile menu, then return here."}/></p>
-   <p><Link href="/delivery-guide"><UiText text="How local delivery works"/> →</Link></p>
-   <p className="partner-entry-links">
-    <Link href={roleHome(user)}><UiText text="Back to your workspace"/></Link>
-    {user.role === "DELIVERY_AGENT" && <Link href="/account/settings#delivery-preferences"><UiText text="Set delivery area and GPS"/></Link>}
-   </p>
-  </AuthPanel>
- );
+ if(user)redirect(user.role==="DELIVERY_AGENT"?roleHome(user):"/account/workspaces?apply=DELIVERY_AGENT");
  return <AuthPanel eyebrow="" title="Join ASAP Delivery" description="" guided showBrowse={false}><div className="auth-role-mark"><AsapWordmark/></div><LocalEmailNotice/><SignUpForm initialRole="DELIVERY_AGENT"/><div className="auth-entry-links"><Link href="/delivery-guide"><UiText text="How local delivery works"/></Link><Link href="/sign-up"><UiText text="Create a Customer account"/></Link></div></AuthPanel>;}

@@ -374,3 +374,54 @@ html body .paustik-cart-order-summary dl dd{margin:0;text-align:right}
 html body .paustik-cart-order-summary dl div:last-child{border-top:1px solid #ded6cb;padding-top:12px;font-weight:700;color:#a92430}
 html body .paustik-cart-order-summary .customer-order-action>.button:not(.button-quiet){background:linear-gradient(120deg,#c82135,#ae2630)!important;color:#fff!important;border:0!important;width:100%}
 @media(max-width:620px){html body .paustik-cart-layout{grid-template-columns:1fr}}
+
+/* Focused customer shopping and earnings workspaces. */
+html body .paustik-header-cart{position:relative;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;color:inherit;text-decoration:none;flex:none}
+html body .paustik-header-cart .paustik-cart-count{position:absolute;top:-1px;right:-3px;min-width:19px;height:19px;font-size:10px}
+html body .paustik-earn-strip{display:flex;align-items:center;gap:10px;padding:12px 15px;margin:8px 0 12px;background:linear-gradient(125deg,#a92430,#c82135)!important;color:white!important;border-radius:16px;text-decoration:none;min-height:58px}
+html body .paustik-earn-strip>span:nth-child(2){flex:1;display:grid;gap:2px}
+html body .paustik-earn-strip strong,html body .paustik-earn-strip small{color:white!important}
+html body .paustik-earn-strip small{opacity:.9;font-size:12px}
+html body .paustik-flow-header{margin-bottom:18px;display:grid;gap:7px}
+html body .paustik-flow-header h1,html body .paustik-flow-header p{margin:0}
+html body .paustik-dedicated-cart-layout,html body .paustik-checkout-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;align-items:start}
+html body .paustik-cart-list{display:grid;gap:10px}
+html body .paustik-cart-line,html body :is(.paustik-cart-totals,.paustik-checkout-selected,.paustik-checkout-details,.paustik-workspace-option,.paustik-role-application){border:1px solid #e5ded6;background:#fff!important;color:#292522!important;border-radius:18px;padding:16px}
+html body .paustik-cart-line{display:grid;grid-template-columns:85px minmax(0,1fr) auto;gap:12px;align-items:start}
+html body :is(.paustik-cart-line,.paustik-checkout-line) :is(.catalog-meal-photo,.market-product-photo){width:85px;height:auto;border-radius:12px;overflow:hidden;margin:0}
+html body :is(.paustik-cart-line,.paustik-checkout-line) :is(.catalog-meal-photo,.market-product-photo) img{width:85px;height:80px;object-fit:cover}
+html body :is(.paustik-cart-line,.paustik-checkout-line) :is(.catalog-meal-photo span,.product-photo-label){position:static;display:block;white-space:normal;font-size:10px;text-align:center}
+html body .paustik-cart-line-info{display:grid;gap:6px;min-width:0;overflow-wrap:anywhere}
+html body .paustik-cart-line-info small{color:#6e6259!important;font-size:12px}
+html body .paustik-cart-price{font-size:15px;color:#af2632!important;white-space:nowrap}
+html body .paustik-cart-totals{display:grid;gap:12px;position:sticky;top:14px}
+html body .paustik-cart-totals h2,html body .paustik-checkout-selected h2,html body .paustik-checkout-details h2{font-size:18px;margin:0;color:#302a26!important}
+html body .paustik-cart-totals dl{display:grid;gap:12px;margin:0}
+html body .paustik-cart-totals dl div{display:flex;justify-content:space-between;gap:8px}
+html body .paustik-cart-totals dd{margin:0;text-align:right}
+html body .paustik-cart-totals p{font-size:13px;color:#6e6259!important;margin:0}
+html body .paustik-cart-empty{display:grid;gap:12px;max-width:500px;margin:0 auto}
+html body .paustik-checkout-selected,html body .paustik-checkout-details{display:grid;gap:12px}
+html body .paustik-checkout-line{display:grid;grid-template-columns:85px minmax(0,1fr);gap:12px;align-items:start}
+html body .paustik-checkout-details .checkout-review{max-width:none}
+html body .paustik-checkout-items{padding:12px;border:1px solid #dfd7cc;border-radius:12px;margin:0 0 12px}
+html body .paustik-payment-choice{display:flex;gap:8px}
+html body .paustik-payment-choice button[aria-pressed=true]{border:1px solid #b92230;color:#b92230;background:#fff1f2}
+html body .paustik-checkout-result{display:grid;gap:10px;max-width:460px;margin:auto}
+html body :is(.paustik-cart-totals,.paustik-checkout-details,.paustik-workspace-option,.catalog-product-summary) .paustik-order-action{display:flex;align-items:center;justify-content:center;min-height:44px;background:linear-gradient(120deg,#c82135,#ae2630)!important;color:#fff!important;border:0;border-radius:10px;padding:10px 12px;text-decoration:none}
+html body .catalog-product-summary .paustik-in-cart-action{background:#e4f6ed!important;color:#126749!important;border:1px solid #a5dbc4!important}
+html body :is(.paustik-cart-totals,.paustik-checkout-details,.catalog-product-summary) .paustik-order-action:disabled{opacity:.55}
+html body .paustik-workspace-select{max-width:760px}
+html body .paustik-workspace-options{display:grid;gap:12px}
+html body .paustik-workspace-option{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:12px}
+html body .paustik-workspace-option h2{font-size:17px;margin:0;color:#292522!important}
+html body .paustik-workspace-option p{font-size:13px;color:#665e57!important;margin:4px 0}
+html body .paustik-current-workspace{font-size:12px;color:#126749;background:#e6f7ed;border-radius:20px;padding:3px 8px}
+html body .paustik-workspace-option-icon{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:#f8e6e6;color:#b92230}
+html body .paustik-role-application{max-width:600px;margin:auto}
+html body .paustik-role-fields{display:grid;gap:10px}
+html body .paustik-role-fields input,html body .paustik-role-fields select{width:100%;min-height:44px}
+html body .paustik-role-application .auth-wizard-actions{display:flex;gap:12px;margin-top:16px}
+html body .paustik-workspace-review{display:grid;gap:10px}
+html body .paustik-workspace-review p{margin:0}
+@media(max-width:700px){html body .paustik-dedicated-cart-layout,html body .paustik-checkout-layout{grid-template-columns:minmax(0,1fr)}html body .paustik-cart-totals{position:static}html body .paustik-cart-line{grid-template-columns:72px minmax(0,1fr) auto;padding:12px;gap:8px}html body :is(.paustik-cart-line,.paustik-checkout-line) :is(.catalog-meal-photo,.market-product-photo){width:72px}html body .paustik-workspace-option{grid-template-columns:40px minmax(0,1fr) auto;gap:8px;padding:10px}html body .paustik-workspace-option>.button{font-size:12px;padding:8px}}
