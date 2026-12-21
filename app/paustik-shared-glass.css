@@ -1,0 +1,194 @@
+/* The original Paustik frosted surfaces, carried through the newer screens.
+   Translucent fills keep the page gradient visible. Status/verification badges,
+   disabled controls, and transaction-specific sliders retain their own styles. */
+:root {
+  --pk-glass-surface: linear-gradient(145deg,rgba(255,255,255,.84),rgba(255,249,239,.68));
+  --pk-glass-secondary: linear-gradient(145deg,rgba(255,255,255,.92),rgba(224,243,229,.79));
+  --pk-glass-primary: linear-gradient(145deg,rgba(23,99,70,.94),rgba(18,77,56,.90));
+  --pk-glass-red: linear-gradient(145deg,rgba(170,36,45,.94),rgba(136,28,43,.90));
+  --pk-glass-alert: radial-gradient(ellipse at 5% 0%,rgba(181,44,46,.95),transparent 55%),linear-gradient(145deg,rgba(169,42,50,.93),rgba(117,27,44,.92));
+  --pk-glass-border: rgba(255,255,255,.91);
+  --pk-glass-control-line: rgba(39,100,66,.26);
+  --pk-glass-shadow: 0 8px 24px rgba(34,66,47,.09),inset 0 1px 0 rgba(255,255,255,.65);
+  --pk-glass-ink: #203d32;
+  --pk-glass-muted: #4b6155;
+  --frost: var(--pk-glass-surface);
+  --glass-shadow: var(--pk-glass-shadow);
+  --paustik-alert-gradient: var(--pk-glass-alert);
+}
+html[data-theme="dark"] {
+  --pk-glass-surface: linear-gradient(145deg,rgba(31,56,46,.9),rgba(22,41,34,.82));
+  --pk-glass-secondary: linear-gradient(145deg,rgba(43,75,60,.98),rgba(34,62,50,.92));
+  --pk-glass-border: rgba(152,191,171,.44);
+  --pk-glass-control-line: rgba(165,204,180,.38);
+  --pk-glass-ink: #eff9f2;
+  --pk-glass-muted:#c0d6c9;
+  --pk-glass-shadow:0 8px 24px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.10);
+  /* Preserve the previously light workspace cards when a dark-mode marker is present. */
+  --frost:linear-gradient(118deg,#ffffffc4,#fffef9a3);
+}
+/* Main role panels, orders, home kitchens, product cart and account screens.
+   The bigger card surfaces are translucent, not a collection of opaque boxes. */
+html:not([data-theme="dark"]) body :is(.role-app-shell,.admin-console,.app-landing,.browse-app) :is(.dashboard-card,.customer-recent-orders,.customer-active-order,.customer-order-card,.workspace-record-list>article,.workspace-menu-list>article,.checkout-panel,.account-card,.workspace-state,.milestones-panel,.kitchen-profile-card-v2,.paustik-cart-line,.paustik-cart-totals,.paustik-checkout-selected,.paustik-checkout-details,.paustik-checkout-items,.paustik-workspace-option,.paustik-role-application,.paustik-menu-card,.product-card,.market-product,.market-product-grid>article) {
+  background:var(--pk-glass-surface) !important;
+  border-color:var(--pk-glass-border) !important;
+  box-shadow:var(--pk-glass-shadow);
+}
+html body :is(.role-app-shell,.app-landing,.browse-app) :is(.dashboard-card,.customer-recent-orders,.paustik-cart-totals,.paustik-checkout-details,.paustik-role-application) {
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+}
+html body :is(.role-app-shell,.admin-console,.app-landing,.browse-app) .workspace-state[data-kind=error] {
+  background:linear-gradient(145deg,#fff5ee,#ffe5e5) !important;
+  border-color:#e3aeb1 !important;
+  color:#702830;
+}
+html[data-theme="dark"] body :is(.role-app-shell,.admin-console,.app-landing,.browse-app) .workspace-state[data-kind=error] {
+  background:#47292b !important;
+  border-color:#966469 !important;
+  color:#ffd5d5;
+}
+html body .simple-auth.auth-wizard-scene:not(.auth-wizard-glass) {
+  background:var(--mist);
+}
+html:not([data-theme="dark"]) body .auth-wizard-scene:not(.auth-wizard-glass).simple-auth .auth-panel.account-phone {
+  background:var(--pk-glass-surface) !important;
+  border-color:var(--pk-glass-border);
+  box-shadow:var(--pk-glass-shadow);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+}
+html body .role-app-shell :is(.account-navigation-shell,.account-popover,.workspace-menu-panel,.storefront-entry,.glass-dock,.app-bottom-nav) {
+  background:var(--pk-glass-surface) !important;
+  border-color:var(--pk-glass-border) !important;
+  box-shadow:var(--pk-glass-shadow);
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+}
+html body .role-app-shell :is(.workspace-menu-panel nav a,.workspace-menu-panel nav button,.storefront-entry .service-shortcut-link) {
+  background:var(--pk-glass-secondary);
+  border-color:var(--pk-glass-control-line);
+  color:var(--pk-glass-ink);
+}
+html body .role-app-shell :is(.workspace-menu-panel nav a,.storefront-entry .service-shortcut-link,.glass-dock>a)[aria-current="page"] {
+  background:linear-gradient(145deg,#ffffffed,#f8e0dace);
+  color:#8b2734;
+  border-color:#bd6b6a77;
+}
+/* Buttons remain easy to read against frosted surfaces, and only their
+   appearance changes. Do not repaint emergency, destructive or state controls. */
+html body :is(.role-app-shell,.admin-console,.app-landing,.browse-app) :is(.button,.sf-button):not(:where(.button-warm,.button-danger,.danger,.button-light,.button-quiet,.button-secondary,.button-admin,.button-outline,.paustik-order-action,.paustik-in-cart-action,.order-update-card *,.delivery-offer-dialog *,.notification-panel *,.app-download-prompt *)):not(:disabled):not([aria-disabled="true"]) {
+  background:var(--pk-glass-primary);
+  border:1px solid rgba(17,79,57,.5);
+  color:#fffdf8;
+  box-shadow:0 3px 10px rgba(23,71,50,.13),inset 0 1px 0 rgba(255,255,255,.17);
+}
+html body :is(.role-app-shell,.admin-console,.app-landing,.browse-app) :is(.button-quiet,.button-light,.button-secondary,.button-admin,.button-outline,.sf-secondary):not(:where(.order-update-card *,.delivery-offer-dialog *,.notification-panel *,.app-download-prompt *)):not(:disabled):not([aria-disabled="true"]) {
+  background:var(--pk-glass-secondary);
+  border-color:var(--pk-glass-control-line);
+  color:var(--pk-glass-ink);
+}
+html body .role-app-shell :is(.paustik-menu-card-actions,.paustik-cart-totals,.paustik-checkout-details,.paustik-workspace-option,.catalog-product-summary) .paustik-order-action:not(.paustik-in-cart-action):not(:disabled):not([aria-disabled="true"]),
+html body .auth-wizard-scene .auth-panel .auth-wizard-actions .form-submit:not(:disabled),
+html body .paustik-earn-strip {
+  background:var(--pk-glass-red) !important;
+  color:#fffdf8 !important;
+  border:1px solid rgba(255,255,255,.36);
+  box-shadow:0 5px 14px rgba(142,28,46,.15),inset 0 1px 0 rgba(255,255,255,.21);
+}
+html body .paustik-earn-strip {backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);}
+html body .role-app-shell :is(.paustik-menu-card-actions,.catalog-product-summary) .paustik-in-cart-action {
+  background:linear-gradient(135deg,#f0fff6e8,#d2f4e5d9) !important;
+  color:#126749 !important;
+  border-color:#a2d9be !important;
+}
+html body .role-app-shell :is(.button,.paustik-order-action):focus-visible,
+html body .auth-wizard-scene .form-submit:focus-visible {
+  outline:2px solid #fffdf5;
+  outline-offset:2px;
+  box-shadow:0 0 0 4px #275f46;
+}
+/* Red notifications and order receipts retain the authentic Paustik red
+   palette with more glass, higher-contrast text, and flat legible list rows. */
+html body :is(.app-download-prompt,.delivery-offer-dialog,.order-update-card),
+html[data-theme="dark"] body .delivery-offer-dialog {
+  background:var(--pk-glass-alert);
+  border-color:rgba(255,255,255,.37);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+}
+html body .order-update-card :is(.order-update-details>div,.order-update-summary) {
+  background:linear-gradient(135deg,rgba(255,255,255,.13),rgba(61,9,22,.18));
+  border-color:rgba(255,255,255,.30);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+}
+html body .order-update-card a.order-update-view,
+html body .delivery-offer-dialog > .button {
+  background:linear-gradient(135deg,#fffaf3ed,#ffe7dbe3);
+  color:#751e2c;
+  border-color:#ffffffb0;
+}
+html body .order-float-panel,
+html[data-theme="dark"] body .order-float-panel {
+  --order-panel-ink:#fffaf5;
+  --order-panel-surface:var(--pk-glass-alert);
+  --order-row-line:rgba(255,255,255,.29);
+  color:var(--order-panel-ink);
+  background:var(--order-panel-surface);
+  border-color:var(--order-row-line);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+}
+html body .notification-panel.updates-panel,
+html body .notification-full .notification-panel.updates-panel,
+html[data-theme="dark"] body .notification-panel.updates-panel {
+  --updates-ink:#fffaf5;
+  --updates-muted:#fff4ee;
+  --updates-line:rgba(255,255,255,.30);
+  --updates-surface:var(--pk-glass-alert);
+  --updates-current:rgba(255,255,255,.12);
+  color:var(--updates-ink);
+  background:var(--updates-surface);
+  border:1px solid var(--updates-line);
+  border-radius:18px;
+  padding:12px;
+  box-shadow:0 12px 32px #520f2033,inset 0 1px 0 #ffffff26;
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+}
+html body .updates-panel :is(.notification-open-item,.notification-entry-copy strong,.notification-head-actions button,.notification-filter,.notification-details,.notification-filter-count,.notification-feed-footer a,.notification-feed-footer button) {color:var(--updates-ink);}
+html body .updates-panel .notification-entry-copy :is(p,time) {color:var(--updates-muted);}
+html body .updates-panel .notification-filter[aria-pressed="true"] {
+  background:linear-gradient(135deg,rgba(255,255,255,.17),rgba(255,255,255,.07)) !important;
+  border-color:var(--updates-line) !important;
+  color:var(--updates-ink) !important;
+}
+html body .updates-panel > ul > li,
+html body .notification-full .notification-panel.updates-panel > ul > li {
+  background:transparent;
+  border-block-start:1px solid var(--updates-line);
+}
+html body .meal-promos .pk-personalized :is(.pk-order,.pk-address,.pk-notice) {
+  background:var(--pk-glass-alert);
+}
+html body .meal-promos .pk-carousel-controls,
+html body .meal-promos .voucher-drawer {
+  background:var(--pk-glass-surface);
+}
+@media (hover:hover) {
+  html body .role-app-shell :is(.button,.paustik-order-action):not(:disabled):not([aria-disabled="true"]):hover {filter:brightness(1.035);}
+}
+@media(max-width:480px) {
+  html body .notification-panel.updates-panel,
+  html body .notification-full .notification-panel.updates-panel {padding:10px;}
+}
+@media(prefers-reduced-transparency:reduce) {
+  :root {
+    --pk-glass-surface:#fffaf1;
+    --pk-glass-secondary:#eaf5eb;
+    --pk-glass-primary:#176346;
+    --pk-glass-red:#a92430;
+    --pk-glass-alert:#942332;
+  }
+  html[data-theme="dark"] {--pk-glass-surface:#1c3128;--pk-glass-secondary:#294438;}
+}
