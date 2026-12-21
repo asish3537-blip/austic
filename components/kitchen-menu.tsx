@@ -15,7 +15,7 @@ import { kitchenMenuDate, type KitchenMeal } from "@/lib/customer-kitchen-types"
 export function KitchenMenu({ meals, sample, canOrder,kitchenId,kitchenName,initialQuery="",initialMenuId,initialDay }: { kitchenId:string; kitchenName:string; initialQuery?:string;initialMenuId?:string;initialDay?:string;meals: KitchenMeal[]; sample: boolean; canOrder: boolean }) {
   const {locale,t}=useUiLanguage();
   const days = [...new Set(meals.map((meal) => meal.serviceDate))].sort();
-  const selected = !sample&&canOrder?meals.find(m=>m.menuId===initialMenuId&&m.servings>0):undefined;
+  const selected = !sample?meals.find(m=>m.menuId===initialMenuId&&m.servings>0):undefined;
   const [selectedDay, setSelectedDay] = useState(selected?.serviceDate??(days.includes(initialDay??"")?initialDay!:days[0]??""));
   const [period,setPeriod]=useState("ALL");
   const [diet, setDiet] = useState("all");
@@ -41,14 +41,14 @@ export function KitchenMenu({ meals, sample, canOrder,kitchenId,kitchenName,init
     if(sample||!meal.menuId)return null;
     const same=isAdded(meal);
     if(same)return <Link href="/customer/cart" className="button paustik-order-action paustik-in-cart-action"><UiText text="✓ In cart"/></Link>;
-    return <button type="button" className="button meal-add paustik-order-action" disabled={!canOrder||!cart?.ready||meal.servings<1||cart.lines.length>=50} onClick={()=>{
+    return <button type="button" className="button meal-add paustik-order-action" disabled={!cart?.ready||meal.servings<1||cart.lines.length>=50} onClick={()=>{
       cart?.add({kind:"meal",id:meal.menuId!,name:meal.name,kitchen:kitchenName,kitchenId,tier:meal.tier,serviceDate:meal.serviceDate,deliveryTime:meal.deliveryTime,price:meal.price,quantity:1,min:1,max:Math.min(8,meal.servings)});
       close?.();
-    }}><UiText text={meal.servings<1?"Sold out":!canOrder?"Check delivery address":"+ Add to order"}/></button>;
+    }}><UiText text={meal.servings<1?"Sold out":"+ Add to order"}/></button>;
   }
   return <section className="kitchen-menu-section" id="kitchen-menu" aria-labelledby="kitchen-menu-heading">
     <div className="kitchen-section-heading"><div><h2 id="kitchen-menu-heading"><UiText text="One-time meals"/></h2><p><UiText text={"Pick a meal and delivery date for a single order."}/></p></div><label className="kitchen-diet-select"><UiText text="Meal preference"/><select value={diet} onChange={(event) => setDiet(event.target.value)}><option value="all"><UiText text={"All meals"}/></option><option value="veg"><UiText text={"Vegetarian"}/></option><option value="nonveg"><UiText text={"Non-vegetarian"}/></option></select></label></div>
-    {!sample&&!canOrder&&<p className="form-note"><UiText text="Check delivery address before adding meals."/> <Link href="/account/settings#delivery-address"><UiText text="Delivery address"/> →</Link></p>}
+    {!sample&&!canOrder&&<p className="form-note"><UiText text="Add meals to your cart and confirm delivery at checkout."/> <Link href="/account/settings#delivery-address"><UiText text="Delivery address"/> →</Link></p>}
     {!sample&&cart&&cart.lines.length>0&&<Link href="/customer/cart" className="paustik-cart-summary"><UiText text="View cart"/> <span className="paustik-cart-count">{cart.lines.length}</span></Link>}
     {initialQuery&&<p className="repeat-review-note"><UiText text="Review current price, menu dates and availability before confirming. Your previous order will not be copied automatically."/></p>}
     <label className="menu-search"><UiText text="Search meals"/><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={t("Search meals")}/></label>

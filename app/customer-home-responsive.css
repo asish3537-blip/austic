@@ -275,3 +275,7 @@ html body .paustik-checkout-details .checkout-review-error {overflow-wrap:break-
   html body .paustik-cart-line .paustik-cart-price {grid-column:2;text-align:right;}
   html body .paustik-cart-line :is(.catalog-meal-photo,.market-product-photo) {width:62px;}
 }
+
+/* Retire the old floating workspace tab when the new shared shortcut is present. */
+html body:has(.customer-orders-shortcut) .workspace-orders-tab {display:none!important;pointer-events:none!important;}
+html body .checkout-delivery-note {display:block;font-size:13px;line-height:1.4;color:#83323e;font-weight:650;}

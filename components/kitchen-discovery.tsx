@@ -69,7 +69,7 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
   const nearby=filteredResults.filter(k=>hasDeliveryPin&&k.canDeliver===true);
   const results=homeLayout&&!browseOpen&&nearby.length?nearby:filteredResults;
   const showMeals=mode==="once"&&!previewOnly;
-  const mealRows = results.filter(kitchen => hasDeliveryPin && kitchen.canDeliver === true).flatMap(kitchen => {
+  const mealRows = results.flatMap(kitchen => {
     const unique = new Map<string, CustomerKitchen["meals"][number]>();
     for (const meal of [...kitchen.meals].sort((a,b)=>a.serviceDate.localeCompare(b.serviceDate))) {
       const key = meal.id + ":" + (meal.mealPeriod ?? "LUNCH");
@@ -107,14 +107,15 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
        <button type="button" aria-pressed={diet==="non-vegetarian"} onClick={()=>setDiet("non-vegetarian")}>{t("Non-vegetarian")}</button>
      </div>
     </div>}
+    {showMeals&&mealRows.length>0&&browseOnly&&<p className="form-note"><UiText text="Add meals to your cart and confirm delivery at checkout."/> <Link className="text-link" href="/account/settings#delivery-address">{t("Check delivery address")} →</Link></p>}
     {showMeals && !mealRows.length ? <div className="discovery-empty-inline" role="status">
       <p>{t(!available ? "Kitchen availability is temporarily unavailable" : !hasDeliveryPin ? "Check if Paustik operates in your area" : coverageUnavailable ? "Delivery is not operational at this location yet" : "No single meals available for this address right now.")}</p>
       <Link className="text-link" href="/account/settings#delivery-address">{t("Check delivery address")} →</Link>
       {activeFilters && kitchens.length > 0 && <button type="button" className="plain-button" onClick={clearFilters}>{t("Clear filters")}</button>}
     </div> : showMeals ? <><p className="kitchen-result-count" role="status">{mealRows.length} <UiText text="meals"/></p><div className="paustik-kitchen-meal-groups">{results.filter(k=>mealRows.some(row=>row.kitchen.id===k.id)).map(kitchen=><section className="paustik-kitchen-meal-group" key={kitchen.id}>
-      <header className="paustik-menu-kitchen-heading"><KitchenAvatar name={kitchen.motherName} image={kitchen.profileImage} kind={kitchen.imageKind}/><div><h3>{kitchen.name} <span className="paustik-menu-approved"><UiText text="Approved kitchen"/></span></h3><p>{kitchen.motherName} · {kitchen.locality}{kitchen.rating>0&&" · ★ "+kitchen.rating.toFixed(1)}</p></div><Link className="text-link" href={"/customer/kitchens/"+encodeURIComponent(kitchen.id)+"?mode=once#kitchen-menu"}>{t("View menu →")}</Link></header>
+      <header className="paustik-menu-kitchen-heading"><KitchenAvatar name={kitchen.motherName} image={kitchen.profileImage} kind={kitchen.imageKind}/><div><h3>{kitchen.name} <span className="paustik-menu-approved"><UiText text="Approved kitchen"/></span></h3><p>{kitchen.motherName} · {kitchen.locality}{kitchen.rating>0&&" · ★ "+kitchen.rating.toFixed(1)}</p>{(!hasDeliveryPin||kitchen.canDeliver!==true)&&<small className="checkout-delivery-note"><UiText text="Check delivery at checkout"/></small>}</div><Link className="text-link" href={"/customer/kitchens/"+encodeURIComponent(kitchen.id)+"?mode=once#kitchen-menu"}>{t("View menu →")}</Link></header>
       <div className="paustik-menu-card-grid">{mealRows.filter(row=>row.kitchen.id===kitchen.id).map(({meal})=>{
-        const canBook=hasDeliveryPin&&kitchen.canDeliver!==false&&meal.servings>0&&!!meal.menuId;
+        const canBook=meal.servings>0&&!!meal.menuId;
         const href="/customer/kitchens/"+encodeURIComponent(kitchen.id)+"?"+new URLSearchParams(canBook?{mode:"once",meal:meal.menuId!}:{mode:"once",day:meal.serviceDate}).toString()+"#kitchen-menu";
         const added=cart?.lines.some(line=>line.kind==="meal"&&line.id===meal.menuId);
         return <CustomerMealCard key={meal.id+":"+meal.mealPeriod} meal={meal} locale={locale} inCart={added}>
