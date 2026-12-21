@@ -52,18 +52,18 @@ html body .role-customer .kitchen-discovery .kitchen-compact-collection .kitchen
   border:1px solid #91ae994f;box-shadow:0 3px 12px #19483410;
 }
 html body .role-customer .kitchen-discovery .kitchen-compact-collection .kitchen-compact-tile .kitchen-result-main {
-  display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:6px 6px 0;
+  display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:0!important;
   flex:1 1 auto;width:100%;min-width:0;min-height:0;border:0;
   background:transparent!important;box-shadow:none;color:inherit;text-align:left;
 }
 html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-card-cover {
-  height:clamp(94px,25vw,138px);width:100%;aspect-ratio:auto;border-radius:10px;overflow:hidden;
+  height:clamp(94px,25vw,138px);width:100%;aspect-ratio:auto;border-radius:13px 13px 0 0;overflow:hidden;
 }
 html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-card-cover .catalog-meal-photo,
 html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-card-cover .catalog-meal-photo img {
   width:100%;height:100%;min-height:0;aspect-ratio:auto;object-fit:cover;
 }
-html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-card-logo .kitchen-card-upload {padding:6px;}
+html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-card-cover .kitchen-card-upload {display:block;width:100%;height:100%;padding:0!important;object-fit:cover;object-position:center;aspect-ratio:auto;max-width:none;max-height:none;}
 html body .role-customer .kitchen-discovery .kitchen-compact-tile :is(.kitchen-card-trust,.kitchen-card-photo-label) {
   font-size:9px;padding:3px 5px;max-width:calc(100% - 10px);right:5px;
 }
@@ -72,7 +72,7 @@ html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-card-
 html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-card-trust svg {width:11px;height:11px;flex:none;}
 html body .role-customer .kitchen-discovery .kitchen-compact-tile .catalog-meal-photo span {font-size:9px;padding:3px 5px;}
 html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-compact-copy {
-  min-width:0;width:100%;display:flex;flex-direction:column;gap:4px;flex:1;padding:0 4px;
+  min-width:0;width:100%;display:flex;flex-direction:column;gap:4px;flex:1;padding:0 10px;
 }
 html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-card-identity {
   display:block;min-width:0;

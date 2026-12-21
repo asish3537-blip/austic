@@ -1,0 +1,97 @@
+/* Greeting and card-first customer home: normal document ordering on every viewport. */
+html body .role-customer .customer-ordering-home > * {min-width:0;max-width:100%;}
+html body .role-customer .customer-ordering-home .customer-home-greeting {
+  padding:10px 4px 2px;margin:0;
+}
+html body .role-customer .customer-ordering-home .customer-home-greeting h1 {
+  font-size:clamp(22px,3vw,32px);line-height:1.25;overflow-wrap:break-word;margin:0;color:inherit;
+}
+html body .role-customer .customer-ordering-home .customer-browse-kitchens {
+  min-width:0;max-width:100%;min-height:44px;justify-content:center;padding:9px 16px;
+  border:1px solid #4f82655c;border-radius:13px;color:#164b3b;background:linear-gradient(135deg,#f7fbf5,#fff3e6);
+  text-decoration:none;white-space:normal;align-self:start;margin:8px 0 3px;
+}
+html body .role-customer .customer-ordering-home .customer-order-status {margin-block:12px;}
+html body .role-customer .customer-ordering-home #customer-area-check {margin-top:14px;min-width:0;}
+html body .role-customer .customer-ordering-home .customer-service-shortcuts {margin-top:12px;}
+/* One responsive order record, with payment controls kept separate from the meal heading.
+   Container width matters, not just viewport width (tablet, split view, wide desktop sidebar). */
+html body .role-customer .customer-compact-orders {container-type:inline-size;min-width:0;}
+html body .role-customer .customer-compact-orders .customer-record-list > li {
+  display:grid;grid-template-columns:minmax(0,1fr);align-items:start;
+  justify-content:stretch;gap:10px;min-width:0;
+}
+html body .role-customer .customer-compact-orders .customer-record-list > li > :is(.customer-record-main,.customer-record-meta,.customer-record-extras,.plan-inline-actions) {
+  width:100%;min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:break-word;
+  word-break:normal;text-align:start;order:0;
+}
+html body .role-customer .customer-compact-orders .customer-record-main > strong.customer-order-meal-title {
+  font-size:clamp(17px,2.5vw,21px);line-height:1.35;overflow-wrap:break-word;
+}
+html body .role-customer .customer-compact-orders .customer-record-main > span {
+  max-width:none;font-size:14px;white-space:normal;overflow-wrap:break-word;
+}
+html body .role-customer .customer-compact-orders .customer-record-main > small {font-size:13px;}
+html body .role-customer .customer-compact-orders .customer-record-meta {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:8px 12px;
+  justify-items:start;align-items:center;justify-content:stretch;border-top:1px solid #78958335;padding-top:10px;
+}
+html body .role-customer .customer-compact-orders .customer-record-meta > :is(div,small,strong,p,a) {grid-column:1/-1;min-width:0;width:100%;max-width:100%;white-space:normal;}
+html body .role-customer .customer-compact-orders .customer-record-meta > :is(b,.customer-status) {min-width:0;white-space:normal;overflow-wrap:break-word;}
+html body .role-customer .customer-compact-orders .customer-record-meta .customer-status {justify-self:end;}
+html body .role-customer .customer-compact-orders :is(.customer-record-meta,#weekly-payments) .upi-payment {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:4px;min-width:0;width:100%;max-width:480px;
+}
+html body .role-customer .customer-compact-orders :is(.customer-record-meta,#weekly-payments) .upi-payment :is(.slide-control,.slide-track) {
+  min-width:0;width:100%;max-width:100%;box-sizing:border-box;
+}
+html body .role-customer .customer-compact-orders .upi-payment :is(.slide-track > span,.plain-button) {
+  min-width:0;white-space:normal;overflow-wrap:break-word;word-break:normal;
+}
+html body .role-customer .customer-compact-orders .customer-record-extras {grid-column:1/-1;display:grid;gap:6px;}
+html body .role-customer .customer-compact-orders .customer-record-extras :is(.order-call-controls,.order-tracking,.order-more,.order-price-breakdown) {min-width:0;max-width:100%;}
+html body .role-customer .customer-compact-orders .customer-record-list > li > .plan-inline-actions {grid-column:1/-1;}
+html body .role-customer .customer-compact-orders #order-history {scroll-margin-top:84px;}
+@container (min-width:900px) {
+  html body .role-customer .customer-compact-orders .customer-record-list > li {
+    grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr);
+    gap:14px 20px;
+  }
+  html body .role-customer .customer-compact-orders .customer-record-meta {border-top:0;padding-top:0;}
+}
+
+/* Tracking is often nested in narrow order panes even on larger screens.
+   Let the timeline's own available width decide whether dates sit beside or below status. */
+html body .order-progress {container-type:inline-size;min-width:0;max-width:100%;box-sizing:border-box;}
+html body .order-progress .paustik-milestones {min-width:0;max-width:100%;}
+html body .order-progress .paustik-milestones > li {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:4px;align-items:start;min-width:0;
+}
+html body .order-progress .paustik-milestones > li > :is(.milestone-copy,time) {
+  grid-column:1;min-width:0;max-width:100%;white-space:normal;word-break:normal;overflow-wrap:break-word;
+}
+html body .order-progress .paustik-milestones > li .milestone-copy :is(strong,small) {
+  white-space:normal;word-break:normal;overflow-wrap:break-word;
+}
+html body .order-progress .paustik-milestones > li > time {justify-self:start;text-align:start;}
+html body .order-progress .timeline-photo {max-width:100%;}
+@container (min-width:520px) {
+  html body .order-progress .paustik-milestones > li {
+    grid-template-columns:minmax(0,1fr) minmax(0,42%);column-gap:12px;
+  }
+  html body .order-progress .paustik-milestones > li > time {grid-column:2;justify-self:end;text-align:end;}
+}
+
+/* The customer's Orders shortcut navigates, never opens the notification drawer. */
+html body .role-customer .customer-orders-shortcut {
+  position:fixed;z-index:85;inset:auto auto calc(104px + env(safe-area-inset-bottom,0px)) max(0px,env(safe-area-inset-left,0px));
+  display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:7px 12px;
+  color:#164b3b;background:linear-gradient(135deg,#fffaf5f5,#e5f4ebf5);
+  border:1px solid #578b7666;border-left:0;border-radius:0 15px 15px 0;
+  text-decoration:none;box-shadow:0 3px 16px #174c3a15;backdrop-filter:blur(14px);font-weight:650;font-size:14px;
+}
+html body .role-customer .customer-orders-shortcut svg {width:19px;height:19px;}
+html body .role-customer .customer-orders-shortcut:focus-visible {outline:2px solid #8d2939;outline-offset:-2px;}
+@media(max-width:700px) {
+  html body .role-customer .customer-orders-shortcut {bottom:calc(82px + env(safe-area-inset-bottom,0px));}
+}

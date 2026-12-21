@@ -12,7 +12,7 @@ export function selectCustomerHighlightKitchens(kitchens:CustomerKitchen[],diet:
  };
  return {recommended:card(recommended),newKitchen:card(newest?.id!==recommended?.id?newest:undefined)};
 }
-export type HighlightOrder={id:string;orderNumber:string;status:string;kitchenName:string;scheduledFor:string;href:string;paymentDue:boolean};
+export type HighlightOrder={id:string;items:{mealName:string;quantity:number}[];status:string;kitchenName:string;scheduledFor:string;href:string;paymentDue:boolean};
 export type HighlightNotice={title:string;createdAt:string};
 export function highlightPriority({order,hasPin,offer,notice,newKitchen}:{order:HighlightOrder|null;hasPin:boolean;offer:unknown;notice:HighlightNotice|null;newKitchen:HighlightKitchen|null}){
  const first=order?"order":!hasPin?"address":offer?"offer":"browse";

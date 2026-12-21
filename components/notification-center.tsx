@@ -165,18 +165,6 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
     setLoading(true);
     setView(next);
   }
-  useEffect(()=>{
-    if(!iconOnly)return;
-    const openActive = () => {
-      trigger.current?.focus({preventScroll:true});
-      setActiveWork(null);
-      setLoading(true);
-      setView("active");
-      setOpen(true);
-    };
-    window.addEventListener("paustik-open-active-orders",openActive);
-    return()=>window.removeEventListener("paustik-open-active-orders",openActive);
-  },[iconOnly]);
   async function manage(action: "enable" | "disable" | "test") {
     setBusy(true); setMessage("");
     try {
@@ -237,11 +225,6 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
       {settings&&<div className="notification-settings"><strong><UiText text={enabled ? "Device push is on" : "Stay updated"}/></strong><p><UiText text={"Order, kitchen, payment and delivery updates. Lock-screen messages hide account details."}/></p><button type="button" disabled={busy || (!enabled && !configured)} onClick={() => void manage(enabled ? "disable" : "enable")}><UiText text={busy ? "Updating…" : enabled ? "Turn off device push" : "Enable device push"}/></button>{enabled && <button type="button" disabled={busy} onClick={() => void manage("test")}><UiText text={"Send test notification"}/></button>}{!configured && <small><UiText text={"Push activation is pending. In-app updates are available now."}/></small>}{!supported && <small><UiText text={"Use a browser with Web Push support. On iPhone/iPad, open the installed Home Screen app."}/></small>}</div>}
       {message && <p className="notification-message" role="status"><UiText text={message}/></p>}
       <NotificationFeedTabs showActive={iconOnly||full} compact={!full} view={view} newCount={unread} onViewChange={changeView}/>
-      {view==="active" && (ordersHref.startsWith("/mother/") || ordersHref.startsWith("/delivery/")) && (
-        <Link className="orders-sound-link" href={ordersHref.split("#")[0]+"#delivery-sound"}>
-          <AppIcon name="bell"/><UiText text="Delivery sound"/>
-        </Link>
-      )}
       {view==="active" ? (loading ? <p className="notification-empty" role="status"><UiText text="Checking deliveries…"/></p>
         : activeWork!==null ? <NotificationActiveWork orders={activeWork} href={ordersHref} onOpen={(event,order)=>{
           if((order.action==="VIEW_OFFER"||order.action==="VIEW_SCHEDULE")&&window.location.pathname==="/delivery/dashboard"){

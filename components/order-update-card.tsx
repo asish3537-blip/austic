@@ -27,7 +27,8 @@ export function OrderUpdateCard({order,href,paymentAction,tracking}:{order:Updat
       <header className="order-update-header">
         <div className="order-update-heading">
           <p className="order-update-eyebrow"><UiText text="Order update"/></p>
-          <h1 id="order-update-title">{order.orderNumber}</h1>
+          <h1 id="order-update-title">{order.items.map(item=>(item.quantity>1?item.quantity+" × ":"")+item.mealName).join(", ")||order.orderNumber}</h1>
+          <small>{order.orderNumber}</small>
         </div>
         <span className="order-update-status" data-tone={statusTone(order.status)}>
           <span className="order-update-status-dot" aria-hidden="true"/>

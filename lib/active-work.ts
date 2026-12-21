@@ -24,7 +24,7 @@ export async function loadActiveWork(user:{id:string;role:string}):Promise<Activ
       where:{...orderScope,status:{notIn:["DELIVERED","CANCELLED","FAILED"]},
         ...(rider?{delivery:{agentId:agent!.id,status:{notIn:["DELIVERED","CANCELLED","FAILED"]}}}:{})},
       orderBy:[{scheduledFor:"asc"},{id:"asc"}],take:8,
-      select:{id:true,orderNumber:true,status:true,paymentStatus:true,policySnapshot:true,scheduledFor:true,
+      select:{id:true,orderNumber:true,status:true,paymentStatus:true,policySnapshot:true,scheduledFor:true,productRequest:{select:{id:true}},
         kitchen:{select:{name:true}},items:{select:{mealName:true,quantity:true}},delivery:{select:{id:true,status:true,acceptedAt:true}}},
     }),
     mother?[]:prisma.asapShipment.findMany({
@@ -43,11 +43,11 @@ export async function loadActiveWork(user:{id:string;role:string}):Promise<Activ
       const pendingOffer=rider&&order.delivery?.status==="ASSIGNED"&&!order.delivery.acceptedAt;
       const target=pendingOffer?notificationTarget("DELIVERY_AGENT",{...order,offeredToRider:true}):null;
       return {
-        id:order.id,title:order.kitchen.name,detail:order.items.map(item=>item.quantity+" × "+item.mealName).join(", "),
+        id:order.id,title:customer?(order.items.map(item=>item.quantity+" × "+item.mealName).join(", ")||order.kitchen.name):order.kitchen.name,detail:customer?order.kitchen.name:order.items.map(item=>item.quantity+" × "+item.mealName).join(", "),
         status:["PICKED_UP","OUT_FOR_DELIVERY"].includes(order.delivery?.status??"")?order.delivery!.status:order.status,
         scheduledFor:order.scheduledFor.toISOString(),
         paymentStatus:order.paymentStatus==="PENDING"&&isCashOrder(order.policySnapshot)?"Cash due at delivery":order.paymentStatus,
-        href:target?.href??orderUpdatePath(order.id),action:target?.action,
+        href:customer?(order.productRequest?"/customer/purchases#order-":"/customer/orders#order-")+order.id:target?.href??orderUpdatePath(order.id),action:target?.action,
       };
     }),
     ...parcels.map(parcel=>({id:parcel.id,title:"ASAP parcel",status:parcel.status,href:rider?"/delivery/dashboard#asap-deliveries":"/asap"})),
