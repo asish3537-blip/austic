@@ -1,3 +1,4 @@
+import { closeFinishedMealPlans } from "@/lib/meal-plan-lifecycle";
 import { queueFullWeeklyRefund } from "@/lib/order-source-refund";
 import {cancelCash,isCashOrder} from "@/lib/cod";
 import { prisma } from "@/lib/prisma";
@@ -39,6 +40,7 @@ export async function expireOverdueOrders(customerId?: string) {
       await tx.orderEvent.create({ data: { orderId: order.id, status: "CANCELLED", detail: weekly ? "Automatically cancelled after a one-hour delay. Razorpay refund queued. No cancellation fee." : `Automatically cancelled after the scheduled delivery became one hour overdue. ₹${credit.toFixed(2)} paid value credited to wallet, with no cancellation fee.` } });
       await tx.cancellationRequest.create({ data: { userId: order.customerId, orderId: order.id, subscriptionId: order.subscriptionId, status: "APPROVED", refundAmount: credit + weeklyRefund, decidedAt: now, ruleSnapshot: { reason: "DELIVERY_OVERDUE", overdueMinutes: 60, operationFeeINR: 0, mode: weekly ? "original-payment-method" : "wallet-credit" } } });
       if (order.subscriptionId && !await tx.order.count({ where: { subscriptionId: order.subscriptionId, status: { not: "CANCELLED" } } })) await tx.subscription.update({ where: { id: order.subscriptionId }, data: { status: "CANCELLED", cancelledAt: now } });
+      if (order.subscriptionId) await closeFinishedMealPlans(tx, now, order.subscriptionId);
       const recipients = new Set([order.customerId, order.mother.userId, ...(order.delivery?.agent ? [order.delivery.agent.userId] : [])]);
       await tx.notification.createMany({ data: [...recipients].map(userId => ({ userId, title: "Order cancelled after delivery delay", body: weekly ? order.orderNumber + " exceeded its scheduled delivery by one hour. A refund to the original payment method has been queued." : `${order.orderNumber} exceeded its scheduled delivery by one hour. ${credit > 0 ? `₹${credit.toFixed(2)} returned to the customer wallet.` : "No paid value was due for wallet credit."}`, kind: "ORDER", entityId: order.id })) });
       return true;

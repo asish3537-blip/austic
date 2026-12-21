@@ -1,6 +1,8 @@
 import { expireWeeklyMeal } from "@/lib/weekly-meal-deadlines";
 import { weeklyPaymentExpired } from "@/lib/weekly-meal-schedule";
 import { queueFullWeeklyRefund } from "@/lib/order-source-refund";
+import { scheduleCourierOffers } from "@/lib/courier-offers";
+import { scheduleEntityPush } from "@/lib/web-push";
 import { randomUUID } from "node:crypto";
 import { isCashOrder } from "@/lib/cod";
 import { lockWallet } from "@/lib/marketplace-rules";
@@ -26,12 +28,12 @@ const closed = (status:string) => ["CANCELLED","FAILED","DELIVERED"].includes(st
 const paise = (payments:{amount:{mul(n:number):{toFixed(n:number):string}}}[]) =>
   payments.reduce((sum,payment)=>sum+Number(payment.amount.mul(100).toFixed(0)),0);
 
-export async function createWeeklyCheckout(subscriptionId:string,customerId:string) {
+export async function createWeeklyCheckout(subscriptionId:string,customerId:string,database=prisma) {
   if(!weeklyCheckoutAvailable())throw new Error("Weekly checkout unavailable.");
   const config=razorpayConfig()!;
   const mode=razorpayMode(config.id);
   const description=mode==="test"?"Weekly meal plan · Test":"Weekly meal plan";
-  return prisma.$transaction(async tx=>{
+  return database.$transaction(async tx=>{
     await lockWallet(tx,customerId);
     const subscription=await tx.subscription.findFirst({
       where:{id:subscriptionId,customerId,status:"ACTIVE",...(mode==="test"?{customer:{email:{endsWith:"@paustik.invalid"}}}:{})},
@@ -95,7 +97,14 @@ export async function createWeeklyCheckout(subscriptionId:string,customerId:stri
   },{timeout:20000});
 }
 
-export async function recordWeeklyReceipt(providerOrderId:string,paymentId:string,database=prisma) {
+type WeeklySettlement = { affectedOrderIds: string[]; fulfilmentOrderIds: string[] };
+function dispatchWeeklySettlement({affectedOrderIds,fulfilmentOrderIds}:WeeklySettlement) {
+  if (affectedOrderIds.length) scheduleEntityPush(affectedOrderIds);
+  if (fulfilmentOrderIds.length) scheduleCourierOffers(fulfilmentOrderIds);
+}
+
+export async function recordWeeklyReceipt(providerOrderId:string,paymentId:string,database=prisma,
+  onSettlement = database === prisma ? dispatchWeeklySettlement : undefined) {
   const mode=weeklyCheckoutMode();
   if(!mode || (mode==="test" && process.env.VERCEL_ENV==="production"))return null;
   const matched=await database.weeklyPayment.findUnique({
@@ -130,12 +139,13 @@ export async function recordWeeklyReceipt(providerOrderId:string,paymentId:strin
     if(!matches(remote))throw new Error("The captured amount does not match the plan.");
   }
   if(remote.status!=="captured"||remote.captured!==true)return {paid:false};
-  return database.$transaction(async tx=>{
+  const settlement = await database.$transaction(async tx=>{
     await lockWallet(tx,matched.subscription.customerId);
-    const group=await tx.weeklyPayment.findUniqueOrThrow({where:{id:matched.id},include:{payments:{include:{order:true}}}});
+    const group=await tx.weeklyPayment.findUniqueOrThrow({where:{id:matched.id},include:{payments:{include:{order:{include:{mother:{select:{userId:true}}}}}}}});
     if(group.capturedAt){
       if(group.providerPaymentId!==paymentId)throw new Error("A different receipt already settled this plan.");
-      return {paid:true};
+      return {receipt:{paid:true},affectedOrderIds:[],fulfilmentOrderIds:mode==="live"&&!group.supersededAt
+        ? group.payments.filter(row=>row.status==="CAPTURED"&&row.order.paymentStatus==="CAPTURED"&&!closed(row.order.status)).map(row=>row.orderId):[]};
     }
     if(group.payments.length<(group.manualCapture?1:2)||paise(group.payments)!==group.amountPaise||group.payments.some(row=>
       (!group.supersededAt && (row.status!=="PENDING"||row.order.paymentStatus!=="PENDING"))||row.order.customerId!==matched.subscription.customerId
@@ -143,6 +153,7 @@ export async function recordWeeklyReceipt(providerOrderId:string,paymentId:strin
     const capturedAt=new Date();
     await tx.weeklyPayment.update({where:{id:group.id},data:{capturedAt,providerPaymentId:paymentId}});
     let refundPending=false;
+    const fulfilmentOrderIds:string[]=[];
     for(const row of group.payments){
       const expired = !group.supersededAt && row.order.weeklyPaymentDueAt ? await expireWeeklyMeal(tx, row.orderId, capturedAt) : false;
       const orderClosed=Boolean(group.supersededAt)||expired||closed(row.order.status);
@@ -151,8 +162,19 @@ export async function recordWeeklyReceipt(providerOrderId:string,paymentId:strin
       if(!group.supersededAt)await tx.order.update({where:{id:row.orderId},data:{paymentStatus:"CAPTURED"}});
       await tx.paymentLedgerEntry.create({data:{paymentId:row.id,orderId:row.orderId,category:"CUSTOMER_CHARGE",amount:row.amount,currency:"INR",reference:"razorpay-weekly:"+paymentId,metadata:{weeklyPaymentId:group.id,providerOrderId,paymentMode:mode,refundPending:orderClosed}}});
       if(orderClosed)await queueFullWeeklyRefund(tx,{...row,weeklyPayment:{...group,providerPaymentId:paymentId}});
+      else if(mode==="live")fulfilmentOrderIds.push(row.orderId);
+      await tx.notification.createMany({data:[
+        {userId:matched.subscription.customerId,entityId:row.orderId,kind:"PAYMENT",title:orderClosed?"Weekly payment refund queued":"Weekly meal payment received",
+          body:orderClosed?"A refund to the original payment method was queued for "+row.order.orderNumber+".":"Payment confirmed for "+row.order.orderNumber+"."},
+        ...(!orderClosed?[{userId:row.order.mother.userId,entityId:row.orderId,kind:"ORDER" as const,title:"Weekly meal paid",
+          body:row.order.orderNumber+" is paid. Check your kitchen queue for the scheduled meal."}]:[]),
+      ]});
       await tx.orderEvent.create({data:{orderId:row.orderId,status:expired?"CANCELLED":row.order.status,detail:orderClosed?"Weekly payment arrived after closure. A refund to the original payment method was queued.":"Razorpay weekly payment allocated to this meal."}});
     }
-    return {paid:true,refundPending};
+    return {receipt:{paid:true,refundPending},affectedOrderIds:mode==="live"?group.payments.map(row=>row.orderId):[],fulfilmentOrderIds};
   });
+  // Dispatch only after the database transaction commits. Repeated gateway events
+  // may retry eligible courier offers; their notification keys prevent duplicates.
+  onSettlement?.(settlement);
+  return settlement.receipt;
 }

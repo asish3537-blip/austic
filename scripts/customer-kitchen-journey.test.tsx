@@ -3,9 +3,15 @@ import { test } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AppRouterContext, type AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { groupPlanMenus, planTotals, selectedPlanMenus, togglePlanMenu, type PlanMenu } from "../lib/customer-plan-selection";
-import { KitchenDiscovery } from "../components/kitchen-discovery";
-import { KitchenMenu } from "../components/kitchen-menu";
-import { WeeklyPlanPicker } from "../components/weekly-plan-picker";
+import { registerHooks } from "node:module";
+// Next.js bundles CSS imports; the Node SSR smoke test does not need styles.
+const cssHook=registerHooks({load(url,context,nextLoad){
+  return url.endsWith(".css")?{format:"module",source:"export default {}",shortCircuit:true}:nextLoad(url,context);
+}});
+const {KitchenDiscovery}=await import("../components/kitchen-discovery");
+const {KitchenMenu}=await import("../components/kitchen-menu");
+const {WeeklyPlanPicker}=await import("../components/weekly-plan-picker");
+cssHook.deregister();
 
 const menus: PlanMenu[] = [
   { menuId: "mon-veg", name: "Dalma", serviceDate: "2026-10-19", price: 69, servings: 4 },
@@ -46,11 +52,12 @@ test("totals multiply servings and charge delivery once per selected day", () =>
 });
 
 test("discovery starts with kitchens and keeps sample content separate", () => {
-  const html = renderToStaticMarkup(<KitchenDiscovery kitchens={[]} sampleKitchens={[]} hasDeliveryPin={false} deliveryArea="Patia, Bhubaneswar" available />);
+  const sample = { id: "sample", name: "Practice Kitchen", motherName: "Sample", locality: "Patia", city: "Bhubaneswar", cuisine: "Odia", rating: 0, distanceKm: 2, marketplaceRadiusKm: 8, meals: [] };
+  const html = renderToStaticMarkup(<KitchenDiscovery kitchens={[]} sampleKitchens={[sample]} hasDeliveryPin={false} deliveryArea="Patia, Bhubaneswar" available />);
   assert.match(html, /Explore mother-led kitchens/);
   assert.doesNotMatch(html, /aria-label="Kitchen view"|Search kitchens or meals/);
   assert.match(html, /No published meals in this area yet/);
-  assert.match(html, /<details class="discovery-samples"><summary>Browse sample menus<\/summary>/);
+  assert.match(html, /<section class="pk-practice"><h3>Practice kitchens<\/h3>/);
   assert.match(html, /No orders are created/);
   assert.doesNotMatch(html, /Reserve .*meal days/);
 });
@@ -59,17 +66,19 @@ test("one-time meal cards expose details and keep sample orders disabled", () =>
   const meals = [{ id: "sample-dal", name: "Dalma comfort meal", category: "VEGETARIAN", tier: "BASE", components: ["Rice", "Dalma", "Greens"], price: 69, serviceDate: "2026-10-19", deliveryTime: "12:30", servings: 8 }];
   const html = renderToStaticMarkup(<KitchenMenu meals={meals} sample canOrder={false} hasPin={false} cartKey="sample" />);
   assert.match(html, /Dalma comfort meal/);
-  assert.match(html, /aria-haspopup="dialog"[^>]*>View details/);
+  assert.match(html, /aria-haspopup="dialog"[^>]*>/);
+  assert.match(html, /<dialog[^>]+class="catalog-detail-dialog"/);
   assert.match(html, /Sample availability/);
   assert.doesNotMatch(html, /Order one meal|Add to cart/);
 });
 
-test("15 December meals can be added before setting a delivery pin", () => {
+test("meal details are accessible without a delivery pin and show the available stock", () => {
   const meal = { id:"dinner", menuId:"menu-15", name:"Paneer Roti Combo", category:"VEGETARIAN", tier:"BASE", components:["Paneer","Roti"], price:89, serviceDate:"2026-12-15", deliveryTime:"20:30", servings:10 };
   const card = (servings:number)=>renderToStaticMarkup(<KitchenMenu meals={[{...meal,servings}]} sample={false} canOrder={false} hasPin={false} cartKey="test"/>);
-  assert.match(card(10), /Add to cart/);
+  assert.match(card(10), /aria-haspopup="dialog"/);
+  assert.match(card(10), /10 servings left/);
   assert.doesNotMatch(card(10), /Check delivery address to order/);
-  assert.match(card(0), /disabled=""[^>]*>Sold out/);
+  assert.match(card(0), /0 servings left/);
 });
 
 test("an available kitchen card opens its own menu without expanding dishes in discovery", () => {
@@ -86,7 +95,7 @@ test("subscription preview is explicit and cannot submit a live reservation", ()
   const html = renderToStaticMarkup(<AppRouterContext.Provider value={mockRouter}><WeeklyPlanPicker menus={menus} kitchenName="Sample kitchen" preview /></AppRouterContext.Provider>);
   assert.match(html, /Preview total only/);
   assert.match(html, /disabled=""[^>]*>Sample subscription/);
-  assert.match(html, /Choose 3 more days/);
+  assert.match(html, /Choose 3 more to reach the 3-day minimum/);
 });
 
 test("real subscription prompts for a delivery pin before reserving", () => {

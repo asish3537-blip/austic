@@ -1,3 +1,4 @@
+import { closeFinishedMealPlans } from "@/lib/meal-plan-lifecycle";
 import {snapshotFee} from "@/lib/settlement";
 import {kitchenShare} from "@/lib/menu-price";
 
@@ -87,6 +88,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ deliv
           delivery.estimationRule && typeof delivery.estimationRule==="object" && "method" in delivery.estimationRule && delivery.estimationRule.method==="ROUTE_MIN19_EXTRA10"){
           await tx.earning.create({data:{orderId:delivery.orderId,userId:user.id,agentId:agent.id,beneficiaryRole:"DELIVERY_AGENT",grossAmount:delivery.estimatedPayout,netAmount:delivery.estimatedPayout,status:"PENDING"}});
         }
+        if (x.status === "DELIVERED" && delivery.order.subscriptionId) await closeFinishedMealPlans(tx, now, delivery.order.subscriptionId);
         if (x.status === "DELIVERED") await tx.deliveryAgentProfile.update({ where: { id: agent.id }, data: { completedDeliveries: { increment: 1 } } });
         if (x.status === "DELIVERED") await tx.bulkDeliveryRequest.updateMany({ where: { orderId: delivery.orderId, status: "DISPATCHED" }, data: { status: "DELIVERED", version: { increment: 1 } } });
       }

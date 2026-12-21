@@ -1,3 +1,4 @@
+import { closeFinishedMealPlans } from "@/lib/meal-plan-lifecycle";
 import { queueFullWeeklyRefund } from "@/lib/order-source-refund";
 import {isCashOrder,cancelCash} from "@/lib/cod";
 import {paymentBlocksPreparation} from "@/lib/order-preparation";
@@ -64,6 +65,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ order
       const next = await tx.order.update({ where: { id: order.id }, data: { status: parsed.data.status, ...(kitchenWalletRefund>0?{paymentStatus:"REFUNDED"}:{}) } });
       if(parsed.data.status==="CANCELLED"){const assigned=await tx.delivery.findUnique({where:{orderId:order.id},select:{agent:{select:{userId:true}}}});if(assigned?.agent)await tx.notification.create({data:{userId:assigned.agent.userId,entityId:order.id,kind:"DELIVERY",title:"Order cancelled by kitchen",body:order.orderNumber+" · Do not collect this order."}});await tx.delivery.updateMany({where:{orderId:order.id,status:{in:["ASSIGNED","ACCEPTED","GOING_TO_PICKUP"]},pickupAt:null},data:{status:"CANCELLED",handoverNonce:null}});await tx.cancellationRequest.create({data:{userId:order.customerId,orderId:order.id,subscriptionId:live.subscriptionId,status:"APPROVED",refundAmount:kitchenWalletRefund+weeklyRefund,decidedAt:new Date(),ruleSnapshot:{reason:parsed.data.reason,note:parsed.data.note??"",operationFeeINR:0,mode:weeklyRefund?"original-payment-method":"wallet-credit"}}});if(kitchenWalletRefund>0)await tx.paymentLedgerEntry.create({data:{orderId:order.id,category:"REFUND",amount:kitchenWalletRefund,currency:live.currency,reference:"kitchen-cancellation:"+order.id,metadata:{mode:"wallet-credit"}}});}
       await tx.orderEvent.create({ data: { orderId: order.id, actorUserId: user.id, status: parsed.data.status, detail: (parsed.data.status==="CANCELLED"?"Kitchen cancelled: "+parsed.data.reason+(parsed.data.note?" · "+parsed.data.note:""):"Kitchen updated order status.")+(kitchenWalletRefund>0?" Full wallet credit ₹"+kitchenWalletRefund.toFixed(2)+" returned without a customer fee.":"") } });
+      if(parsed.data.status==="CANCELLED" && live.subscriptionId) await closeFinishedMealPlans(tx, new Date(), live.subscriptionId);
       if(parsed.data.status==="CANCELLED" && isCashOrder(live.policySnapshot)) await cancelCash(tx,order.id);
       if(parsed.data.status==="CANCELLED")await tx.payment.updateMany({where:{orderId:order.id,status:"PENDING",provider:"not_configured"},data:{status:"FAILED"}});
       if (parsed.data.status === "READY_FOR_PICKUP") {

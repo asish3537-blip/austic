@@ -1,3 +1,4 @@
+import { closeFinishedMealPlans } from "@/lib/meal-plan-lifecycle";
 import { processWeeklyMealDeadlines } from "@/lib/weekly-meal-deadlines";
 import { reconcilePendingOrderRefunds } from "@/lib/order-source-refund";
 import {remindMealParticipants,remindRiders} from "@/lib/advance-delivery";
@@ -36,14 +37,16 @@ export async function GET(request: Request) {
   if (new URL(request.url).searchParams.get("handler") === "sattu-alerts") {
     const outcomes = await Promise.allSettled([sendSonaliAvailabilityAlerts(), sendPendingOrderEmails()]);
     if (outcomes.some(result => result.status === "rejected")) console.error("Paustik scheduled email check was incomplete.");
-    return NextResponse.json({ checked: true });
+    const finishedMealPlans = await closeFinishedMealPlans(prisma);
+    return NextResponse.json({ checked: true, finishedMealPlans });
   }
   await Promise.allSettled([remindRiders(),remindMealParticipants()]).then(results=>{
     if (results.some(result=>result.status==="rejected")) console.error("Paustik delivery reminder check was incomplete.");
   });
   const [orders,school]=await Promise.all([expireOverdueOrders(),flagLateSchoolTiffins()]);
+  const finishedMealPlans = await closeFinishedMealPlans(prisma);
   const receipts = await prisma.whatsappSupportReceipt.deleteMany({
     where: {createdAt:{lt:new Date(Date.now()-7*24*60*60*1000)}}
   });
-  return NextResponse.json({...orders,...school,expiredWeeklyMeals,whatsappReceiptsRemoved:receipts.count});
+  return NextResponse.json({...orders,...school,expiredWeeklyMeals,finishedMealPlans,whatsappReceiptsRemoved:receipts.count});
 }

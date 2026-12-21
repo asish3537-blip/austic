@@ -1,3 +1,4 @@
+import { closeFinishedMealPlans } from "@/lib/meal-plan-lifecycle";
 import type { Prisma } from "@/app/generated/prisma/client";
 import { lockWallet } from "@/lib/marketplace-rules";
 import { prisma } from "@/lib/prisma";
@@ -53,6 +54,7 @@ export async function expireWeeklyMeal(tx: Prisma.TransactionClient, orderId: st
   if (order.subscriptionId && !(await tx.order.count({ where: { subscriptionId: order.subscriptionId, status: { not: "CANCELLED" } } }))) {
     await tx.subscription.update({ where: { id: order.subscriptionId }, data: { status: "CANCELLED", cancelledAt: now } });
   }
+  if (order.subscriptionId) await closeFinishedMealPlans(tx, now, order.subscriptionId);
   await tx.notification.createMany({ data: [
     { userId: order.customerId, entityId: orderId, kind: "ORDER", title: "Weekly meal reservation expired", body: "Payment was not confirmed by the deadline for " + order.orderNumber + ". Other meal days are unchanged." },
     { userId: order.mother.userId, entityId: orderId, kind: "ORDER", title: "Unpaid weekly meal released", body: order.orderNumber + " will not be prepared as a subscription meal." },

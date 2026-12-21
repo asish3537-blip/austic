@@ -16,6 +16,19 @@ const orderSelect = (customerId:string)=>({
         ratings: { where: { authorId: customerId }, select: { mealScore: true, deliveryScore: true } },
       } as const);
 const terminal = ["DELIVERED", "CANCELLED", "FAILED"] as const;
+const planSelect = {
+  id: true, status: true, startsAt: true, endsAt: true, nextRenewalAt: true,
+  mealPlan: { select: { name: true, cadence: true, mealCount: true, price: true, currency: true } },
+} as const;
+async function customerPlans(customerId:string) {
+  // Retain every active plan with pending fulfilment, even when a customer has
+  // created more than four plans, and keep the latest four historical entries.
+  const [active,recent] = await Promise.all([
+    prisma.subscription.findMany({where:{customerId,status:"ACTIVE",orders:{some:{status:{notIn:[...terminal]}}}},orderBy:{createdAt:"desc"},select:planSelect}),
+    prisma.subscription.findMany({where:{customerId},orderBy:{createdAt:"desc"},take:4,select:planSelect}),
+  ]);
+  return [...new Map([...active,...recent].map(plan=>[plan.id,plan])).values()];
+}
 export async function loadCustomerActivity(customerId: string, page: number, productsOnly=false) {
   return Promise.all([
     prisma.order.findMany({
@@ -25,19 +38,7 @@ export async function loadCustomerActivity(customerId: string, page: number, pro
       skip: (page - 1) * 20,
       select: orderSelect(customerId),
     }),
-    prisma.subscription.findMany({
-      where: { customerId },
-      orderBy: { createdAt: "desc" },
-      take: 4,
-      select: {
-        id: true,
-        status: true,
-        startsAt: true,
-        endsAt: true,
-        nextRenewalAt: true,
-        mealPlan: { select: { name: true, cadence: true, mealCount: true, price: true, currency: true } },
-      },
-    }),
+    productsOnly ? Promise.resolve([]) : customerPlans(customerId),
     prisma.order.count({ where: { customerId,status:{in:[...terminal]},...(productsOnly?{productRequest:{isNot:null}}:{productRequest:{is:null}}) } }),
     prisma.order.findMany({where:{customerId,status:{notIn:[...terminal]},...(productsOnly?{productRequest:{isNot:null}}:{productRequest:{is:null}})},orderBy:{scheduledFor:"asc"},select:orderSelect(customerId)}),
   ]);

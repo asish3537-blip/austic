@@ -1,3 +1,4 @@
+import { closeFinishedMealPlans } from "@/lib/meal-plan-lifecycle";
 import { reconcileOrderRefund } from "@/lib/order-source-refund";
 import { razorpayConfig } from "@/lib/razorpay";
 import { razorpayMode, readRazorpayOrderReference } from "@/lib/razorpay-order-reference";
@@ -84,7 +85,16 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
         gatewayPaise > 0 ? "₹" + (gatewayPaise / 100).toFixed(2) + " scheduled for refund to your original payment method." : "",
         feePaise > 0 ? "Cancellation fee ₹" + (feePaise / 100).toFixed(2) + "." : "",
       ].filter(Boolean).join(" ");
-      await tx.delivery.updateMany({where:{orderId:order.id,status:"ASSIGNED",acceptedAt:{not:null}},data:{status:"CANCELLED"}});
+      const delivery = await tx.delivery.findUnique({where:{orderId:order.id},select:{pickupAt:true,status:true,agent:{select:{userId:true}}}});
+      if(delivery?.pickupAt || (delivery && ["PICKED_UP","OUT_FOR_DELIVERY","DELIVERED"].includes(delivery.status))) throw new Error("PREPARATION_STARTED");
+      const cancelledDelivery = await tx.delivery.updateMany({
+        where:{orderId:order.id,status:{in:["ASSIGNED","ACCEPTED","GOING_TO_PICKUP"]},pickupAt:null},
+        data:{status:"CANCELLED",handoverNonce:null,failureReason:"Customer cancelled the meal day"},
+      });
+      if(cancelledDelivery.count && delivery?.agent) await tx.notification.create({data:{
+        userId:delivery.agent.userId,entityId:order.id,kind:"DELIVERY",title:"Meal delivery cancelled",
+        body:order.orderNumber+" was cancelled by the customer. Do not collect this order.",
+      }});
       if(isCashOrder(order.policySnapshot))await cancelCash(tx,order.id);
       await tx.payment.updateMany({where:{orderId:order.id,status:"PENDING",provider:"not_configured"},data:{status:"FAILED"}});
       await tx.orderEvent.create({ data: { orderId: order.id, actorUserId: user.id, status: "CANCELLED", detail: refundMessage } });
@@ -92,6 +102,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
       if (order.subscriptionId) {
         const remaining = await tx.order.count({ where: { subscriptionId: order.subscriptionId, status: { not: "CANCELLED" } } });
         if (remaining === 0) await tx.subscription.update({ where: { id: order.subscriptionId }, data: { status: "CANCELLED", cancelledAt: now } });
+        else await closeFinishedMealPlans(tx, now, order.subscriptionId);
       }
       await tx.notification.createMany({ data: [
         { userId: order.customerId, title: "Meal day cancelled", body: refundMessage, kind: "ORDER", entityId: order.id },
