@@ -3,7 +3,7 @@ import Link from "next/link";
 import {useRef,useState,type ReactNode} from "react";
 import {useOfferWords} from "./coupon-shelf";
 
-export function MarketSlides({children,slides}:{children?:ReactNode;slides?:{title:string;content:ReactNode}[]}){
+export function MarketSlides({children,slides,greeting}:{children?:ReactNode;greeting?:ReactNode;slides?:{title:string;content:ReactNode}[]}){
  const w=useOfferWords(),track=useRef<HTMLDivElement>(null),[slide,setSlide]=useState(0);
  const titles=[w("Offers","ऑफ़र","ଅଫର୍"),w("Meal plans","भोजन योजना","ଭୋଜନ ଯୋଜନା"),w("Paustik Food Store","पौष्टिक फूड स्टोर","ପୌଷ୍ଟିକ ଫୁଡ୍ ଷ୍ଟୋର୍")];
  const cards=slides??[
@@ -13,7 +13,8 @@ export function MarketSlides({children,slides}:{children?:ReactNode;slides?:{tit
  ];
  const current=Math.min(slide,cards.length-1);
  function go(i:number){const el=track.current;if(!el)return;const index=Math.max(0,Math.min(i,cards.length-1));el.scrollTo({left:index*el.clientWidth,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});}
- return <div className={"pk-slider"+(slides?" pk-personalized":"")} role="region" aria-label={w("Latest for you","आपके लिए नया","ଆପଣଙ୍କ ପାଇଁ ନୂଆ")} aria-roledescription="carousel">
+ return <div className={"pk-slider"+(slides?" pk-personalized":"")+(greeting?" pk-has-greeting":"")} role="region" aria-label={w("Latest for you","आपके लिए नया","ଆପଣଙ୍କ ପାଇଁ ନୂଆ")} aria-roledescription="carousel">
+ {greeting&&<header className="customer-home-greeting">{greeting}</header>}
  <div className="pk-track" ref={track} onScroll={e=>{
  const el=e.currentTarget;
  setSlide(Math.max(0,Math.min(cards.length-1,Math.round(el.scrollLeft/Math.max(1,el.clientWidth)))));

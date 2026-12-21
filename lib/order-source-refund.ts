@@ -53,18 +53,29 @@ export async function reconcileOrderRefund(paymentId: string) {
       || !["captured", "refunded"].includes(captured.status)) {
       throw new Error("Captured payment does not match the refund.");
     }
-    // A payment row represents one delivery. Its UUID is stable across retries,
-    // including a lost provider response after the refund has been created.
-    try {
-      remote = await razorpayRequest(path + "/refund", {
-        amount: refund.amountPaise, speed: "normal", receipt: paymentId,
-      }, "paustik-order-refund-" + paymentId);
-    } catch (error) {
-      const refunds = await razorpayRequest(path + "/refunds?count=100");
-      remote = Array.isArray(refunds.items)
-        ? refunds.items.find((item: {receipt?: string}) => item.receipt === paymentId)
-        : undefined;
-      if (!remote) throw error;
+    // Check for an existing provider receipt before attempting any retry.
+    const list = await razorpayRequest(path + "/refunds?count=100");
+    if (!Array.isArray(list.items)) throw new Error("Refund history unavailable.");
+    remote = list.items.find((item: {receipt?: string}) => item.receipt === paymentId);
+    if (!remote) {
+      if (captured.status !== "captured" || captured.captured !== true ||
+          !Number.isSafeInteger(captured.amount_refunded) ||
+          captured.amount_refunded + refund.amountPaise > refund.capturedPaise ||
+          (!refund.payment.weeklyPaymentId && (captured.amount_refunded !== 0 || list.items.length > 0))) {
+        throw new Error("Existing or insufficient provider payment needs refund review.");
+      }
+      // A payment row represents one delivery. Its UUID is stable across retries.
+      try {
+        remote = await razorpayRequest(path + "/refund", {
+          amount: refund.amountPaise, speed: "normal", receipt: paymentId,
+        }, "paustik-order-refund-" + paymentId);
+      } catch (error) {
+        const refunds = await razorpayRequest(path + "/refunds?count=100");
+        remote = Array.isArray(refunds.items)
+          ? refunds.items.find((item: {receipt?: string}) => item.receipt === paymentId)
+          : undefined;
+        if (!remote) throw error;
+      }
     }
   }
   if (!/^rfnd_[A-Za-z0-9]+$/.test(remote.id) || remote.payment_id !== refund.providerPaymentId
@@ -89,7 +100,7 @@ export async function reconcileOrderRefund(paymentId: string) {
     });
     if (!updated.count) return;
     const wallet = await tx.walletLedgerEntry.aggregate({
-      where: { reference: { in: ["cancel:" + order.id, "weekly-deadline:" + order.id] } }, _sum: { amount: true },
+      where: { reference: { in: ["cancel:" + order.id, "weekly-deadline:" + order.id, "kitchen-cancel:" + order.id] } }, _sum: { amount: true },
     });
     const settledAmount = order.totalAmount.minus(amount).minus(wallet._sum.amount ?? 0);
     await tx.paymentLedgerEntry.create({ data: {

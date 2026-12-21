@@ -1,9 +1,10 @@
 import { z } from "zod";
+import { cancellationRefundSplit } from "@/lib/cancellation-refund-split";
 import { readBoundedBody } from "@/lib/request-body";
 import { canSkipMealDay, mealDayCutoff } from "@/lib/meal-day-cancellation";
 import { closeFinishedMealPlans } from "@/lib/meal-plan-lifecycle";
 import { reconcileOrderRefund } from "@/lib/order-source-refund";
-import { razorpayConfig } from "@/lib/razorpay";
+import { razorpayConfig,razorpayRequest } from "@/lib/razorpay";
 import { razorpayMode, readRazorpayOrderReference } from "@/lib/razorpay-order-reference";
 import {cancelCash,isCashOrder} from "@/lib/cod";
 import {restoreUnpreparedCapacity} from "@/lib/restore-capacity";
@@ -23,7 +24,11 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
   if (!user || user.role !== "CUSTOMER" || user.status !== "ACTIVE") return NextResponse.json({ error: "An active customer account is required." }, { status: 403 });
   const customerId = user.id;
   const { orderId } = await context.params;
-  const pause = new URL(request.url).searchParams.get("pause") === "1";
+  const params = new URL(request.url).searchParams;
+  const pause = params.get("pause") === "1";
+  const requestedPreference = params.get("refund") ?? "source";
+  if (requestedPreference !== "source" && requestedPreference !== "wallet") return NextResponse.json({error:"Choose a valid refund method."},{status:400});
+  const preference = requestedPreference === "wallet" ? "wallet" as const : "source" as const;
   const payload = pause ? z.array(z.string().uuid()).min(1).max(7).safeParse(
     await readBoundedBody(request, 512).then(JSON.parse).catch(() => null)
   ) : null;
@@ -32,6 +37,24 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
   }
   const orderIds = payload?.success ? payload.data : [orderId];
   try {
+    // For wallet conversion of captured gateway funds, verify the matching
+    // live receipt against Razorpay before changing ledger entries.
+    const verifiedWalletPayments = new Set<string>();
+    if (preference === "wallet") {
+      const paidRows=await prisma.payment.findMany({where:{orderId:{in:orderIds},order:{customerId},status:"CAPTURED"},include:{weeklyPayment:true}});
+      for (const payment of paidRows) {
+        const config=razorpayConfig();
+        if(!config||razorpayMode(config.id)!=="live")throw new Error("TEST_WALLET_REFUND");
+        const ref=payment.weeklyPayment?.providerOrderRef??payment.idempotencyKey;
+        const providerOrderId=readRazorpayOrderReference(ref,"live");
+        const paymentId=payment.weeklyPayment?.providerPaymentId??payment.providerPaymentId;
+        const totalPaise=payment.weeklyPayment?.amountPaise??Math.round(Number(payment.amount)*100);
+        if(payment.provider!=="razorpay"||!providerOrderId||!paymentId||!/^pay_[A-Za-z0-9]+$/.test(paymentId))throw new Error("REFUND_REVIEW");
+        const remote=await razorpayRequest("payments/"+paymentId).catch(()=>null);
+        if(!remote||remote.id!==paymentId||remote.order_id!==providerOrderId||remote.amount!==totalPaise||remote.currency!=="INR"||remote.status!=="captured"||remote.captured!==true||remote.amount_refunded!==0)throw new Error("REFUND_REVIEW");
+        verifiedWalletPayments.add(payment.id);
+      }
+    }
     const result = await prisma.$transaction(async (tx) => {
       await lockWallet(tx, customerId);
       const now = new Date();
@@ -52,20 +75,21 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
         const paidTotalPaise = walletUsedPaise + paidPaise;
         if (captured.length > 1 || captured.some(row => row.provider !== "razorpay" || row.currency !== "INR")
           || paidTotalPaise > Math.round(Number(order.totalAmount) * 100)) throw new Error("REFUND_REVIEW");
-        const feePaise = Math.min(paidTotalPaise, Math.round(CANCELLATION_OPERATION_FEE_INR * 100));
-        const totalRefundPaise = paidTotalPaise - feePaise;
-        // Deduct the existing fee from the online share first, then the wallet
-        // share if necessary. Neither source receives more than it paid.
-        const credit = Math.min(walletUsedPaise, totalRefundPaise) / 100;
-        const gatewayPaise = totalRefundPaise - Math.round(credit * 100);
-        if (gatewayPaise && payment) {
+        const split = cancellationRefundSplit(walletUsedPaise, paidPaise, Math.round(CANCELLATION_OPERATION_FEE_INR * 100), preference);
+        const { feePaise, totalPaise: totalRefundPaise, gatewayPaise } = split;
+        const credit = split.walletPaise / 100;
+        if (payment && paidPaise > 0) {
           const group = payment.weeklyPayment;
           const providerOrderRef = group?.providerOrderRef ?? payment.idempotencyKey;
           const providerPaymentId = group?.providerPaymentId ?? payment.providerPaymentId;
           const config = razorpayConfig();
           if (!providerOrderRef || !providerPaymentId || !/^pay_[A-Za-z0-9]+$/.test(providerPaymentId) || !config
             || !readRazorpayOrderReference(providerOrderRef, razorpayMode(config.id))) throw new Error("REFUND_REVIEW");
-          await tx.orderSourceRefund.create({ data: {
+          // Never convert a provider test payment to a spendable live wallet balance.
+          if (preference === "wallet" && razorpayMode(config.id) !== "live") throw new Error("TEST_WALLET_REFUND");
+          if (preference === "wallet" && !verifiedWalletPayments.has(payment.id)) throw new Error("REFUND_REVIEW");
+          if (preference === "wallet" && await tx.orderSourceRefund.findFirst({where:{providerPaymentId}})) throw new Error("REFUND_REVIEW");
+          if (gatewayPaise > 0) await tx.orderSourceRefund.create({ data: {
             paymentId: payment.id, providerOrderRef, providerPaymentId,
             capturedPaise: group?.amountPaise ?? paidPaise, amountPaise: gatewayPaise,
           } });
@@ -86,7 +110,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
           userId: customerId, subscriptionId: order.subscriptionId, orderId: order.id, status: "APPROVED",
           refundAmount: totalRefundPaise / 100, decidedAt: now,
           ruleSnapshot: { ...(pause ? { requestedAction: "PAUSE" } : {}), cutoffHours: CANCELLATION_CUTOFF_HOURS, operationFeeINR: feePaise / 100,
-            eligiblePaidValue: paidTotalPaise / 100, walletCreditINR: credit, razorpayRefundINR: gatewayPaise / 100 },
+            refundPreference: preference, eligiblePaidValue: paidTotalPaise / 100, walletCreditINR: credit, razorpayRefundINR: gatewayPaise / 100 },
         } });
         if (credit > 0) await tx.paymentLedgerEntry.create({ data: {
           orderId: order.id, category: "REFUND", amount: credit, currency: order.currency,
@@ -154,6 +178,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
     if (code === "ORDER_NOT_FOUND") return NextResponse.json({ error: "Order not found." }, { status: 404 });
     if (code === "PREPARATION_STARTED") return NextResponse.json({ error: "This meal is already in preparation and can no longer be cancelled online. Contact Paustik support." }, { status: 409 });
     if (code === "CUTOFF_PASSED") return NextResponse.json({ error: "The cancellation deadline for this meal has passed." }, { status: 409 });
+    if (code === "TEST_WALLET_REFUND") return NextResponse.json({ error: "A test payment cannot be credited to a live wallet. Choose original payment method." }, {status:409});
     if (code === "REFUND_REVIEW") return NextResponse.json({ error: "This payment needs a refund review. Contact Paustik support." }, { status: 409 });
     if (code === "ALREADY_CANCELLED") return NextResponse.json({ error: "This order day is already cancelled." }, { status: 409 });
     console.error("Paustik customer cancellation failed.", code || "unknown error");

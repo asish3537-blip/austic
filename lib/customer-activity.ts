@@ -1,11 +1,13 @@
 import "server-only";
+import type { Prisma } from "@/app/generated/prisma/client";
 import {prisma} from "@/lib/prisma";
 const orderSelect = (customerId:string)=>({
         id: true,
         orderNumber: true,
         status: true,
         paymentStatus: true, policySnapshot:true, subscriptionId:true,
-        payments: { where: { status: "PENDING" }, select: { amount: true, weeklyPaymentId:true, idempotencyKey:true } },
+        payments: { where: { OR:[{status:"PENDING"},{sourceRefund:{isNot:null}}] }, select: { status:true,amount: true, weeklyPaymentId:true, idempotencyKey:true,sourceRefund:{select:{amountPaise:true,status:true,providerRefundId:true}} } },
+        ledgerEntries:{where:{category:"REFUND"},select:{amount:true,metadata:true}},
         orderedAt: true,
         scheduledFor: true, weeklyPaymentDueAt: true,
         totalAmount: true, subtotal: true, deliveryFee: true, discountAmount: true, taxAmount: true,
@@ -14,7 +16,7 @@ const orderSelect = (customerId:string)=>({
         items: { select: { mealName: true, quantity: true } },
         delivery: { select: { status: true } },
         ratings: { where: { authorId: customerId }, select: { mealScore: true, deliveryScore: true } },
-      } as const);
+      } satisfies Prisma.OrderSelect);
 const terminal = ["DELIVERED", "CANCELLED", "FAILED"] as const;
 const planSelect = {
   id: true, kitchenId: true, preferences: true, status: true, startsAt: true, endsAt: true, nextRenewalAt: true,

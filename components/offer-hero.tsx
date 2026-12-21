@@ -10,7 +10,7 @@ import {useUiLanguage,UiText} from "./ui-language";
 import {OrderGreeting} from "./order-greeting";
 import {CustomerOrderTime} from "./customer-order-time";
 
-export function OfferHero({offer,extra,kitchen,newKitchen,order,notice,hasPin,available,mode}:{kitchen:HighlightKitchen|null;newKitchen:HighlightKitchen|null;order:HighlightOrder|null;notice:HighlightNotice|null;hasPin:boolean;available:boolean;mode:string;offer:{id:string;headline:string;text:string}|null;extra:CouponCard[]|null}){
+export function OfferHero({offer,extra,kitchen,newKitchen,order,notice,hasPin,available,mode,greeting}:{greeting?:{text:string;name:string};kitchen:HighlightKitchen|null;newKitchen:HighlightKitchen|null;order:HighlightOrder|null;notice:HighlightNotice|null;hasPin:boolean;available:boolean;mode:string;offer:{id:string;headline:string;text:string}|null;extra:CouponCard[]|null}){
  useEffect(()=>{if(!offer?.id)return;
   const send=()=>{if(document.visibilityState==="visible")void emailCurrentCampaign(offer.id).catch(()=>{})};
   send();document.addEventListener("visibilitychange",send);
@@ -29,7 +29,7 @@ export function OfferHero({offer,extra,kitchen,newKitchen,order,notice,hasPin,av
  const noticeCard=notice&&<section className="live-meal-offer pk-notice"><span className="pk-slide-label">{w("Latest update","नया अपडेट","ନୂଆ ଅପଡେଟ୍")} · {new Date(notice.createdAt).toLocaleDateString(locale,{day:"numeric",month:"short",timeZone:"Asia/Kolkata"})}</span><h2><UiText text={notice.title}/></h2><Link href="/notifications"><UiText text="View notifications"/> →</Link></section>;
  const storeCard=<section className="live-meal-offer pk-pantry"><h2>{w("Paustik Food Store","पौष्टिक फूड स्टोर","ପୌଷ୍ଟିକ ଫୁଡ୍ ଷ୍ଟୋର୍")}</h2><p>{w("Explore homemade products from local kitchens.","स्थानीय रसोई के घर में बने उत्पाद देखें।","ସ୍ଥାନୀୟ ରୋଷେଇଘରର ଘରୋଇ ଉତ୍ପାଦ ଦେଖନ୍ତୁ।")}</p><Link href="/customer/marketplace"><UiText text="Browse products"/> →</Link></section>;
  return <div className="meal-promos">
- <MarketSlides slides={[
+ <MarketSlides greeting={greeting&&<h1><UiText text={greeting.text} values={{name:greeting.name}}/></h1>} slides={[
   {title:w("For you","आपके लिए","ଆପଣଙ୍କ ପାଇଁ"),content:priority.first==="order"?orderCard:priority.first==="address"?addressCard:priority.first==="offer"?offerCard:browseCard},
   {title:w("Nearby kitchens","पास की रसोई","ନିକଟସ୍ଥ ରୋଷେଇଘର"),content:recommended},
   {title:w("Latest","नया","ନୂଆ"),content:priority.latest==="notice"?noticeCard:priority.latest==="offer"?offerCard:priority.latest==="kitchen"&&newKitchen?kitchenCard(newKitchen,w("New nearby","पास में नया","ପାଖରେ ନୂଆ")):storeCard},
