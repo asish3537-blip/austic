@@ -1,0 +1,183 @@
+/* Mother workspace: one glass date row per day, no extra white container. */
+html body .role-app-shell.role-mother .mother-workspace > .mother-orders-panel {
+  background:transparent !important;
+  border:0 !important;
+  box-shadow:none;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  padding:0;
+}
+html body .role-mother .mother-orders-panel > .workspace-section-heading {
+  justify-content:flex-start;
+  margin:0 0 10px;
+}
+html body .role-mother .mother-orders-panel > .workspace-section-heading h2 {
+  color:#651e2d;
+  font-size:clamp(17px,4.5vw,20px);
+  font-weight:700;
+  line-height:1.4;
+  margin:0;
+  text-align:start;
+}
+html body .role-mother .kitchen-order-days {
+  gap:8px;
+}
+html body .role-mother .kitchen-order-day {
+  background:linear-gradient(130deg,rgba(242,217,204,.76),rgba(247,230,207,.66)) !important;
+  border:1px solid #ad71625e;
+  border-radius:15px;
+  color:#492e2a;
+  box-shadow:0 4px 13px #663c3010,inset 0 1px 0 #ffffff67;
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+}
+html body .role-mother .kitchen-order-day[open] {
+  background:linear-gradient(150deg,rgba(244,221,207,.86),rgba(251,237,214,.79)) !important;
+}
+html body .role-mother .kitchen-order-day > summary {
+  grid-template-columns:minmax(0,1fr) auto 16px;
+  min-height:52px;
+  gap:9px;
+  padding:9px 12px;
+}
+html body .role-mother .kitchen-order-day .kitchen-order-day-title {
+  font-weight:750;
+  font-size:15px;
+  color:#651e2d;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+}
+html body .role-mother .kitchen-order-day > summary .customer-count {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:0;
+  height:auto;
+  min-height:28px;
+  padding:4px 11px;
+  border-radius:999px;
+  background:var(--pk-glass-red) !important;
+  color:#fffaf5 !important;
+  font-size:12px;
+  line-height:1.4;
+  font-weight:700;
+  white-space:normal;
+}
+html body .role-mother .kitchen-order-chevron {color:#812336;font-size:22px;}
+html body .role-mother .kitchen-order-day[open] > summary {
+  border-bottom:1px solid #ad71624d;
+}
+html body .role-mother .kitchen-order-day > summary:focus-visible {
+  outline:2px solid #812336;
+  outline-offset:-3px;
+}
+html body .role-app-shell.role-mother .kitchen-order-day .workspace-record-list > article {
+  background:transparent !important;
+  border:0 !important;
+  border-radius:0;
+  box-shadow:none;
+  padding:10px 6px;
+  color:#492e2a;
+}
+html body .role-app-shell.role-mother .kitchen-order-day .workspace-record-list > article + article {
+  border-top:1px solid #ad71624d !important;
+}
+html body .role-mother .kitchen-order-day .workspace-record-list > article :is(.workspace-record-head strong,p,small) {
+  overflow-wrap:anywhere;
+}
+html body .role-mother .kitchen-order-day .workspace-record-list > article > :is(p,small) {
+  color:#5b433a;
+}
+html body .role-mother .kitchen-order-day :is(.milestones-panel,.order-photo-panel) {
+  background:rgba(247,243,224,.60) !important;
+  border-color:#9d776249 !important;
+  box-shadow:none;
+}
+html body .role-mother .kitchen-order-day .order-call-controls {
+  display:flex !important;
+  align-items:flex-start;
+  flex-wrap:wrap;
+  gap:0 12px !important;
+}
+html body .role-mother .kitchen-order-day .order-call-controls .order-notes {
+  flex:0 1 auto;
+  width:auto;
+}
+html body .role-mother .kitchen-order-day .order-call-controls :is(.order-notes[open],.order-contact-panel) {
+  flex:1 1 100%;
+  width:100%;
+}
+html body .role-mother .kitchen-order-day :is(.order-note-summary,.order-contact-toggle) {
+  background:transparent;
+  color:#651e2d;
+  border:0;
+  box-shadow:none;
+  padding-inline:2px;
+  min-height:44px;
+}
+
+/* In the red order update/receipt, the progress section is itself
+   dark glass. Keep photo badges semantic and the evidence note legible. */
+html body .order-update-card .order-update-tracking .milestones-panel {
+  background:linear-gradient(145deg,rgba(125,35,46,.97),rgba(97,25,43,.96)) !important;
+  color:#fffaf5;
+  border:1px solid #ffffff45 !important;
+  border-radius:16px;
+  box-shadow:none;
+  padding:10px 12px;
+  min-width:0;
+}
+html body .order-update-card .order-update-tracking .milestones-panel > summary,
+html body .order-update-card .order-update-tracking .milestones-panel > summary::after {
+  color:#fffaf5;
+}
+html body .order-update-card .order-update-tracking .milestones-panel .order-progress {
+  background:transparent !important;
+  border:0;
+  color:#fffaf5;
+  padding:0;
+}
+html body .order-update-card .order-update-tracking .order-progress :is(.milestone-copy strong,.milestone-copy small,time,.timeline-photo-note,.timeline-photo > small,.timeline-photo > span:not(.photo-status-badge),p) {
+  color:#fff5ed;
+}
+html body .order-update-card .order-update-tracking .order-progress .milestone-copy small,
+html body .order-update-card .order-update-tracking .order-progress .timeline-photo-note {
+  font-size:13px;
+  line-height:1.5;
+}
+html body .order-update-card .order-update-tracking .order-progress .paustik-milestones li {
+  border-inline-start-color:#ffffff4d;
+}
+html body .order-update-card .order-update-tracking .order-progress .paustik-milestones li::before {
+  background:#b58a94;
+  box-shadow:0 0 0 3px #742b3a;
+}
+html body .order-update-card .order-update-tracking .order-progress .paustik-milestones li:is([data-state=passed],[data-state=recorded])::before {
+  background:#a7edc1;
+}
+html body .order-update-card .order-update-tracking .order-progress .paustik-milestones li[data-state=current]::before {
+  background:#fff0bf;
+  box-shadow:0 0 0 4px #e3a68b65;
+}
+html body .order-update-card .order-update-tracking .order-progress .paustik-milestones li[data-state=current] .milestone-copy strong {
+  color:#fff0bf;
+}
+html body .order-update-card .order-update-tracking .order-progress .timeline-photo {
+  background:#ffffff12;
+  border:1px solid #ffffff37;
+  border-radius:12px;
+  color:#fffaf5;
+}
+html body .order-update-card .order-update-tracking .order-progress > button.button {
+  min-height:44px;
+  background:linear-gradient(145deg,#fff8e9,#f3d7cc);
+  color:#732539;
+  border:1px solid #fff6e8;
+  border-radius:12px;
+  margin-block:6px;
+}
+@media(prefers-reduced-transparency:reduce) {
+  html body .role-mother .kitchen-order-day {background:#eed7c9 !important;backdrop-filter:none;-webkit-backdrop-filter:none;}
+  html body .role-mother .kitchen-order-day[open] {background:#f5dfce !important;}
+  html body .order-update-card .order-update-tracking .milestones-panel {background:#792a3b !important;}
+}
