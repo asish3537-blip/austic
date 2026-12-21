@@ -1,3 +1,4 @@
+import { approximateDistanceKm } from "@/lib/location-privacy";
 import { weeklyMealSchedule, weeklyPaymentExpired } from "@/lib/weekly-meal-schedule";
 import { mealDeliveryInstant } from "@/lib/marketplace-rules";
 import {coinAccount} from "@/lib/coin-account";
@@ -55,7 +56,7 @@ export async function POST(request: Request) {
       const offers=await availableCheckoutOffers(tx,user.id,pricing.subtotal,pricing.deliveryFee);
       return { ...pricing, paymentDeadlines: paymentDeadlines.map(date => date.toISOString()), addressId:destination.id, skipWallet:x.skipWallet, deliveryAddress:`${destination.label} · ${destination.recipientName} · ${destination.addressLine1}, ${destination.locality}, ${destination.city} ${destination.pinCode}`, availableCoins:pricing.coinsUsed??(await coinAccount(tx,user.id)).total, cod:Boolean(x.cod), walletReview: funds.review, charges:separateCharges(pricing), offers, quoteId: quote.id, expiresAt: quote.expiresAt, walletApplied, amountDue: Math.round((pricing.total - walletApplied) * 100) / 100 };
     });
-    return NextResponse.json(result, { headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({ ...result, distanceKm: approximateDistanceKm(result.distanceKm) }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (error instanceof CheckoutError) return NextResponse.json({ error: error.message }, { status: 409 });
     return serviceUnavailable();

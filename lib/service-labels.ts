@@ -8,6 +8,10 @@ for(const key of ["One-time meals","One-time meal","Order a Meal","Explore one-t
 for(const key of ["Paustik Food Store","Homemade products","Homemade Products","Homemade Foods","Homemade foods"])
  labels[key]=["Paustik Food Store","पौष्टिक फूड स्टोर","ପୌଷ୍ଟିକ ଫୁଡ୍ ଷ୍ଟୋର୍"];
 Object.assign(labels,{
+ "Save notes":["Save notes","निर्देश सहेजें","ନିର୍ଦ୍ଦେଶ ସେଭ୍‌ କରନ୍ତୁ"],
+ "No preference":["No preference","कोई प्राथमिकता नहीं","କୌଣସି ପସନ୍ଦ ନାହିଁ"],
+ "Optional":["Optional","वैकल्पिक","ଇଚ୍ଛାଧୀନ"],
+
  "Verified by Paustik":["Verified by Paustik","पौष्टिक द्वारा सत्यापित","ପୌଷ୍ଟିକ ଦ୍ୱାରା ଯାଞ୍ଚିତ"],
  "Unverified photo":["Unverified photo","असत्यापित फ़ोटो","ଅଯାଞ୍ଚିତ ଫଟୋ"],
  "Photo match only":["Photo match only","केवल फ़ोटो मिलान","କେବଳ ଫଟୋ ମେଳ"],

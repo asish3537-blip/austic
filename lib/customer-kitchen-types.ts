@@ -27,8 +27,6 @@ export type CustomerKitchen = {
   city: string;
   cuisine: string;
   rating: number;
-  latitude?: number;
-  longitude?: number;
   distanceKm?: number;
   marketplaceRadiusKm?: number;
   canDeliver?:boolean;

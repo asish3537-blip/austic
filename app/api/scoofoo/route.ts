@@ -1,3 +1,4 @@
+import { schoolPickupAccess } from "@/lib/location-privacy";
 import { ASAP_CARRYING_STATES } from "@/lib/asap-rules";
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
@@ -40,9 +41,9 @@ export async function GET(request:Request){
   const staffIds=user.role==="ADMIN"?[...new Set(schools.flatMap(s=>s.staffUserIds))]:[];
   const staff=staffIds.length?await prisma.user.findMany({where:{id:{in:staffIds}},select:{id:true,email:true}}):[];
   const mapped=bookings.map(b=>{
-   const isGuardian=b.guardianId===user.id;const privatePickup=user.role==="ADMIN"||isGuardian||(courier&&b.courierId===courier.id&&Boolean(b.courierAcceptedAt)&&!["RECEIVED","CANCELLED","RETURNED"].includes(b.status));
+   const isGuardian=b.guardianId===user.id;const privatePickup=user.role==="ADMIN"||isGuardian||schoolPickupAccess(Boolean(courier?.verificationStatus==="APPROVED"&&b.courierId===courier.id),Boolean(b.courierAcceptedAt),b.status);
    const gpsFresh=b.locationUpdatedAt&&Date.now()-b.locationUpdatedAt.getTime()<300000&&["PICKED_UP","AT_SCHOOL"].includes(b.status);
-   return {id:b.id,reference:b.reference,schoolId:b.schoolId,schoolName:b.school.name,serviceDate:b.serviceDate,tiffinLabel:b.tiffinLabel,classSection:b.classSection,boxCount:b.boxCount,status:b.status,courierId:b.courierId,courierAcceptedAt:b.courierAcceptedAt,pickupDeadline:b.pickupDeadline,arrivalDeadline:b.arrivalDeadline,lateAlertAt:b.lateAlertAt,schoolSnapshot:b.schoolSnapshot,pickupSnapshot:privatePickup?b.pickupSnapshot:null,pickupCode:isGuardian&&b.courierId&&b.courierAcceptedAt&&["CONFIRMED","READY"].includes(b.status)?deliveryHandoverCode("scoofoo:"+b.id,b.pickupNonce):null,receivedBy:b.receivedBy,receivedAt:b.receivedAt,receiptMethod:b.receiptMethod,events:b.events.map(e=>({status:e.status,note:e.note,createdAt:e.createdAt})),location:gpsFresh&&privatePickup?{latitude:b.latitude,longitude:b.longitude,updatedAt:b.locationUpdatedAt}:null};
+   return {id:b.id,reference:b.reference,schoolId:b.schoolId,schoolName:b.school.name,serviceDate:b.serviceDate,tiffinLabel:b.tiffinLabel,classSection:b.classSection,boxCount:b.boxCount,status:b.status,courierId:b.courierId,courierAcceptedAt:b.courierAcceptedAt,pickupDeadline:b.pickupDeadline,arrivalDeadline:b.arrivalDeadline,lateAlertAt:b.lateAlertAt,schoolSnapshot:b.schoolSnapshot,pickupSnapshot:privatePickup?b.pickupSnapshot:null,pickupCode:isGuardian&&b.courierId&&b.courierAcceptedAt&&["CONFIRMED","READY"].includes(b.status)?deliveryHandoverCode("scoofoo:"+b.id,b.pickupNonce):null,receivedBy:b.receivedBy,receivedAt:b.receivedAt,receiptMethod:b.receiptMethod,events:b.events.map(e=>({status:e.status,note:e.note,createdAt:e.createdAt})),location:gpsFresh&&user.role==="ADMIN"?{latitude:b.latitude,longitude:b.longitude,updatedAt:b.locationUpdatedAt}:null};
   });
   return NextResponse.json({role:user.role,desk,canBook,today:indiaSchoolDate(),schools:user.role==="ADMIN"?schools.map(s=>({...s,staffEmails:staff.filter(u=>s.staffUserIds.includes(u.id)).map(u=>u.email)})):schools.map(schoolPublic),bookings:mapped,addresses,couriers},{headers:{"Cache-Control":"private, no-store"}});
  }catch{return serviceUnavailable();}

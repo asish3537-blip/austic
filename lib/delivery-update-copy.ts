@@ -1,5 +1,7 @@
 import type {UiLanguage} from "./ui-translations";
 export const deliveryUpdateCopy:Record<string,[string,string]>={
+  "Order items":["ऑर्डर में शामिल वस्तुएँ","ଅର୍ଡର ସାମଗ୍ରୀ"],
+  "Scheduled delivery":["तय डिलीवरी समय","ନିର୍ଦ୍ଧାରିତ ଡେଲିଭରି"],
   "Order update":["ऑर्डर अपडेट","ଅର୍ଡର ଅଦ୍ୟତନ"],
   "Payment receipt":["भुगतान रसीद","ପେମେଣ୍ଟ ରସିଦ"],
   "Payment received":["भुगतान प्राप्त हुआ","ଦେୟ ମିଳିଛି"],

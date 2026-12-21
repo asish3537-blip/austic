@@ -1,3 +1,4 @@
+import { approximateDistanceKm } from "@/lib/location-privacy";
 import { weeklyMealSchedule, weeklyPaymentExpired } from "@/lib/weekly-meal-schedule";
 import { isPracticeDeliveryAddress } from "@/lib/practice-delivery-address";
 import {componentsAllowed,slotAllowed,indiaDate} from "@/lib/service-windows";
@@ -40,7 +41,7 @@ export function sampleCustomerKitchens(now = new Date()): CustomerKitchen[] {
 }
 
 export async function loadCustomerKitchenDiscovery(customerId: string) {
-  if (isLocalAuthMode()) return { kitchens: [] as CustomerKitchen[], hasDeliveryPin: false, deliveryArea: "", deliveryCity: "", cityHasKitchens: null, available: true };
+  if (isLocalAuthMode()) return { kitchens: [] as CustomerKitchen[], hasDeliveryPin: false, deliveryArea: "", deliveryCity: "", cityHasKitchens: null, areaOperational: null, postalCode: "", available: true };
 
   const [address, favorites] = await Promise.all([
     prisma.address.findFirst({ where: { userId: customerId }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }], select: { locality: true, city: true, pinCode: true, latitude: true, longitude: true } }),
@@ -53,13 +54,17 @@ export async function loadCustomerKitchenDiscovery(customerId: string) {
   const favoriteIds = new Set(favorites.map((favorite) => favorite.kitchenId));
   const kitchens = await publishedKitchens(savedAddress?.city, customerPin, favoriteIds);
   const deliveryCity = savedAddress?.city.trim() ?? "";
-  const cityHasKitchens = kitchens.length > 0 ? true : customerPin && deliveryCity
-    ? Boolean(await prisma.kitchen.findFirst({
-      where: { city: { equals: deliveryCity, mode: "insensitive" }, verificationStatus: "APPROVED", isAcceptingOrders: true, latitude: { not: null }, longitude: { not: null }, mother: { user: { status: "ACTIVE" } } },
-      select: { id: true },
-    }))
-    : null;
-  return { kitchens, hasDeliveryPin: Boolean(customerPin), deliveryArea: savedAddress ? [savedAddress.locality, savedAddress.city].filter(Boolean).join(", ") : "", deliveryCity, cityHasKitchens, available: true };
+  // Coverage is independent of menu stock. Do not confuse a temporarily empty
+  // catalogue with a postcode or delivery pin outside the serviced area.
+  const activeKitchens = customerPin && deliveryCity && !kitchens.some(k => k.canDeliver)
+    ? await prisma.kitchen.findMany({
+        where: { city: { equals: deliveryCity, mode: "insensitive" }, verificationStatus: "APPROVED", isAcceptingOrders: true, latitude: { not: null }, longitude: { not: null }, mother: { user: { status: "ACTIVE" } } },
+        select: { latitude: true, longitude: true },
+      })
+    : [];
+  const cityHasKitchens = kitchens.length > 0 ? true : customerPin && deliveryCity ? activeKitchens.length > 0 : null;
+  const areaOperational = customerPin ? kitchens.some(k => k.canDeliver) || activeKitchens.some(k => distanceMeters(customerPin, { latitude: Number(k.latitude), longitude: Number(k.longitude) }) <= CUSTOMER_DELIVERY_RADIUS_METERS) : null;
+  return { kitchens, hasDeliveryPin: Boolean(customerPin), deliveryArea: savedAddress ? [savedAddress.locality, savedAddress.city].filter(Boolean).join(", ") : "", deliveryCity, postalCode: savedAddress?.pinCode ?? "", cityHasKitchens, areaOperational, available: true };
 }
 
 async function publishedKitchens(city: string | null | undefined, customerPin?: { latitude: number; longitude: number }, favoriteIds = new Set<string>()) {
@@ -86,9 +91,9 @@ async function publishedKitchens(city: string | null | undefined, customerPin?: 
     joinedAt:kitchen.createdAt.getTime()>now.getTime()-30*86400000?kitchen.createdAt.getTime():undefined, id: kitchen.id, name: kitchen.name, motherName: kitchen.mother.user.name, locality: kitchen.locality, city: kitchen.city,
     profileImage: readKitchenBranding(kitchen.operatingHours)?.image, imageKind: readKitchenBranding(kitchen.operatingHours)?.kind,
     cuisine: kitchen.cuisine, rating: Number(kitchen.mother.rating), isFavorite: favoriteIds.has(kitchen.id),
-    latitude: Number(kitchen.latitude), longitude: Number(kitchen.longitude), marketplaceRadiusKm: CUSTOMER_DELIVERY_RADIUS_METERS / 1000,
+    marketplaceRadiusKm: CUSTOMER_DELIVERY_RADIUS_METERS / 1000,
     canDeliver: !customerPin || distanceMeters(customerPin,{latitude:Number(kitchen.latitude),longitude:Number(kitchen.longitude)})<=CUSTOMER_DELIVERY_RADIUS_METERS,
-    distanceKm: customerPin ? distanceMeters(customerPin, { latitude: Number(kitchen.latitude), longitude: Number(kitchen.longitude) }) / 1000 : undefined,
+    distanceKm: customerPin ? approximateDistanceKm(distanceMeters(customerPin, { latitude: Number(kitchen.latitude), longitude: Number(kitchen.longitude) }) / 1000) : undefined,
     meals: kitchen.menus.filter((menu) => {
       const delivery = mealDeliveryInstant(menu.serviceDate, menu.deliveryTime);
       return (menu.meal.oneTimeOnly || componentsAllowed(menu.mealPeriod,menu.meal.components)) && slotAllowed(menu.mealPeriod,menu.deliveryTime) && (menu.meal.oneTimeOnly || mealPriceAllowed(menu.meal.tier, Number(menu.meal.price),menu.mealPeriod,menu.meal.kitchenNet==null?null:Number(menu.meal.kitchenNet))) && delivery.getTime()>=now.getTime()+30*60000 && delivery <= weekEnd;

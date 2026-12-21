@@ -80,31 +80,83 @@ html body .delivery-offer-dialog .offer-close {
   font-size: 26px;
   font-weight: 500;
 }
-html body .notification-panel.compact-updates .notification-feed-tabs,
-html body .account-settings-page .notification-panel.compact-updates .notification-feed-tabs {
-  display: flex;
-  flex-wrap: wrap;
+/* Filters are controls, not site navigation; neither global menus nor settings
+   buttons should style them. The count retains its own strong contrast. */
+html body .notification-panel.compact-updates > .notification-feed-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
   gap: 6px;
-  margin: 0 0 10px;
-  padding: 0;
+  margin: 0 0 12px;
+  padding: 5px;
+  background: #67172555;
+  border: 1px solid rgba(255,255,255,.25);
+  border-radius: 16px;
 }
-html body .notification-panel.compact-updates .notification-feed-tabs button,
-html body .account-settings-page .notification-panel.compact-updates .notification-feed-tabs button {
-  border: 1px solid var(--paustik-alert-line) !important;
-  border-radius: 999px !important;
-  background: var(--paustik-alert-glass) !important;
-  color: var(--paustik-alert-ink) !important;
-  padding: 8px 13px !important;
-  min-height: 44px;
+html body .notification-panel.compact-updates > .notification-feed-tabs > button.notification-filter {
+  display: flex !important;
+  align-items: center;
+  justify-content: center !important;
+  gap: 7px;
+  width: 100% !important;
+  min-width: 0;
+  min-height: 44px !important;
+  margin: 0;
+  padding: 8px !important;
+  border: 1px solid transparent !important;
+  border-radius: 11px !important;
+  background: transparent !important;
+  color: #fffaf5 !important;
+  font: inherit;
   font-size: 13px !important;
+  font-weight: 750 !important;
+  line-height: 1.35 !important;
+  text-align: center !important;
+  white-space: normal;
+  box-shadow: none !important;
+  cursor: pointer;
 }
-html body .notification-panel.compact-updates .notification-feed-tabs button[aria-pressed="true"],
-html body .account-settings-page .notification-panel.compact-updates .notification-feed-tabs button[aria-pressed="true"] {
-  background: #fff2e6 !important;
-  color: #81212c !important;
-  border-color: #fff2e6 !important;
+html body .notification-panel.compact-updates > .notification-feed-tabs > button.notification-filter[aria-pressed="true"] {
+  background: #fff3e9 !important;
+  color: #781c2b !important;
+  border-color: #fff3e9 !important;
+  box-shadow: 0 2px 7px #5b0d2040 !important;
 }
-html body .notification-panel.compact-updates .notification-feed-tabs b { color: inherit; }
+html body .notification-panel.compact-updates .notification-filter-label {
+  color: inherit !important;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+html body .notification-panel.compact-updates .notification-filter-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  margin: 0;
+  background: #fff3e9 !important;
+  color: #781c2b !important;
+  border-radius: 999px;
+  border: 1px solid #fff3e9;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+html body .notification-panel.compact-updates .notification-filter[aria-pressed="true"] .notification-filter-count {
+  background: #781c2b !important;
+  border-color: #781c2b !important;
+  color: #fff3e9 !important;
+}
+@media (hover:hover) {
+  html body .notification-panel.compact-updates > .notification-feed-tabs > button.notification-filter[aria-pressed="false"]:hover {
+    background: rgba(255,255,255,.13) !important;
+  }
+}
+@media(max-width:340px){
+  html body .notification-panel.compact-updates > .notification-feed-tabs {grid-template-columns:minmax(0,1fr)}
+}
 html body .notification-panel.compact-updates > ul {
   display: grid;
   gap: 8px;
@@ -436,3 +488,540 @@ html body .order-float-panel .order-float-toolbar .mother-incoming-accept {
   html body .compact-updates .notification-head-actions { justify-content: flex-start; margin-inline-start: 0; }
   html body .compact-updates .notification-panel-head strong { flex-basis: 100%; }
 }
+
+/* Notification deep-links: a compact order receipt with the very same
+   red gradient as the install prompt. Scoped to this route only. */
+html body .order-update-shell {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 800px);
+  justify-content: center;
+  align-content: start;
+  width: 100%;
+  min-height: calc(100svh - 72px);
+  padding: clamp(18px, 4vw, 48px) clamp(12px, 3vw, 34px) 48px;
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 2% 0%, #fbe8dc 0%, transparent 54%),
+    radial-gradient(ellipse at 100% 100%, #f4c5b9 0%, transparent 60%),
+    #fff7ed;
+}
+html body .order-update-card {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  background: var(--paustik-alert-gradient);
+  color: var(--paustik-alert-ink);
+  border: 1px solid #a84249;
+  border-radius: clamp(20px, 3vw, 28px);
+  box-shadow: var(--paustik-alert-shadow);
+  padding: clamp(18px, 4vw, 36px);
+}
+html body .order-update-card :is(h1,h2,p,dt,dd,li) { color: inherit; margin: 0; }
+html body .order-update-card .order-update-header {
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap: 12px 18px;
+  margin-bottom: 23px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.order-update-heading {min-width: 0;}
+html body .order-update-card .order-update-eyebrow {
+  color: #ffe7ce;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.4;
+  letter-spacing: .045em;
+  margin-bottom: 7px;
+  text-transform: uppercase;
+}
+html body .order-update-card h1 {
+  font-size: clamp(22px, 4.5vw, 34px);
+  line-height: 1.25;
+  font-weight: 750;
+  letter-spacing: -.035em;
+  color: #fffaf5;
+  overflow-wrap: anywhere;
+}
+html body .order-update-card :is(.order-update-status,.order-update-payment-status) {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex-shrink: 0;
+  padding: 7px 11px;
+  border: 1px solid #ffedcb;
+  border-radius: 999px;
+  background: #ffedcb;
+  color: #6c3216;
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 750;
+  text-transform: capitalize;
+  overflow-wrap: anywhere;
+}
+html body .order-update-card :is(.order-update-status,.order-update-payment-status)[data-tone="success"] {
+  background: #e0f5e4;
+  color: #194e32;
+  border-color: #e0f5e4;
+}
+html body .order-update-card :is(.order-update-status,.order-update-payment-status)[data-tone="neutral"] {
+  background: #f6e9e8;
+  color: #623540;
+  border-color: #f6e9e8;
+}
+.order-update-status-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+html body .order-update-card .order-update-details {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 12px;
+  margin: 0 0 14px;
+}
+html body .order-update-card .order-update-details > div {
+  min-width:0;
+  border: 1px solid var(--paustik-alert-line);
+  border-radius: 15px;
+  background: rgba(61,9,22,.23);
+  padding: 14px 16px;
+}
+html body .order-update-card :is(.order-update-details,.order-update-payment) dt {
+  margin: 0 0 5px;
+  color: #fff0e3;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.4;
+}
+html body .order-update-card .order-update-details dd {
+  color: #fffaf5;
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 1.45;
+}
+html body .order-update-card .order-update-summary {
+  display:grid;
+  grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);
+  gap: 18px;
+  border: 1px solid var(--paustik-alert-line);
+  border-radius: 17px;
+  background: rgba(61,9,22,.27);
+  padding: 18px;
+}
+html body .order-update-card .order-update-items {min-width:0;}
+html body .order-update-card .order-update-items h2 {
+  color: #fff0e3;
+  font-size: 13px;
+  line-height:1.4;
+  font-weight: 700;
+  margin: 0 0 12px;
+}
+html body .order-update-card .order-update-items ul {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+html body .order-update-card .order-update-items li {
+  display: flex;
+  align-items:baseline;
+  gap: 9px;
+  font-weight: 650;
+  font-size: 16px;
+  line-height: 1.45;
+  min-width: 0;
+  color:#fffaf5;
+}
+.order-update-quantity {
+  flex-shrink:0;
+  color:#ffe7ce;
+  font-variant-numeric:tabular-nums;
+}
+html body .order-update-card .order-update-payment {
+  display:grid;
+  min-width:0;
+  gap:14px;
+  align-content:start;
+  padding-inline-start:18px;
+  border-inline-start:1px solid var(--paustik-alert-line);
+  margin:0;
+}
+html body .order-update-card .order-update-total {
+  color:#fffaf5;
+  font-weight:750;
+  font-size:clamp(24px,4vw,32px);
+  line-height:1.2;
+  font-variant-numeric:tabular-nums;
+}
+html body .order-update-card .order-update-payment-action {
+  display:grid;
+  margin-top:14px;
+  max-width: 100%;
+}
+html body .order-update-card .order-update-payment-action .upi-payment {margin:0;min-width:0;}
+html body .order-update-card .order-update-payment-action .slide-track {
+  background:rgba(255,255,255,.10);
+  border-color:rgba(255,255,255,.65);
+  color:#fffaf5;
+  box-shadow:none;
+}
+html body .order-update-card .order-update-payment-action .slide-track > span {color:#fffaf5;}
+html body .order-update-card .order-update-payment-action .slide-track > button.slide-thumb {
+  background:#fff3e9;
+  border-color:#fff3e9;
+  color:#781c2b;
+  box-shadow: 0 3px 10px #400a1955;
+}
+html body .order-update-card .order-update-payment-action :is(button.plain-button,p[role="status"]) {
+  color:#fffaf5;
+  border-color:var(--paustik-alert-line);
+}
+html body .order-update-card .order-update-actions {display:flex; margin-top: 20px;}
+html body .order-update-card a.order-update-view {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  min-height:48px;
+  padding:12px 20px;
+  border:1px solid #fff3e9;
+  border-radius:12px;
+  background:#fff3e9;
+  color:#781c2b;
+  font-size:16px;
+  font-weight:750;
+  text-decoration:none;
+  box-shadow:0 6px 18px #500d2333;
+}
+html body .order-update-card a.order-update-view span {font-size:20px;line-height:1;}
+html body .order-update-card :is(a,button):focus-visible {
+  outline:3px solid #ffe7af;
+  outline-offset:3px;
+}
+@media (hover:hover) {
+  html body .order-update-card a.order-update-view:hover {background:#fffaf5;border-color:#fffaf5;}
+}
+@media (max-width:600px) {
+  html body .order-update-card .order-update-header {flex-wrap:wrap; margin-bottom:16px;}
+  html body .order-update-card .order-update-details {grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:10px;}
+  html body .order-update-card .order-update-details > div {padding:12px 14px;}
+  html body .order-update-card .order-update-summary {grid-template-columns:minmax(0,1fr);gap:14px;padding:14px;}
+  html body .order-update-card .order-update-payment {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;border-inline-start:0;padding-inline-start:0;border-top:1px solid var(--paustik-alert-line);padding-top:14px;}
+  html body .order-update-card .order-update-actions {margin-top:16px;}
+  html body .order-update-card a.order-update-view {width:100%;}
+}
+@media (max-width:340px) {
+  html body .order-update-card .order-update-payment {grid-template-columns:minmax(0,1fr);}
+}
+
+/* A recent order is a vertical task card: details, status + action, then a
+   full-width optional notes area. No persistent right-hand pane. */
+html body .customer-order-status > ul > li.customer-active-order {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-items:stretch;
+  gap:10px;
+  width:100%;
+  min-width:0;
+  padding:14px 0;
+}
+html body .customer-order-status > ul > li.customer-active-order > div {
+  width:100%;
+  min-width:0;
+  text-align:start;
+}
+html body .customer-order-status .customer-active-order-main {
+  display:grid;
+  gap:4px;
+  align-content:start;
+}
+html body .customer-order-status .customer-active-order :is(p,strong,small) {
+  white-space:normal;
+  overflow:visible;
+  text-overflow:clip;
+  overflow-wrap:anywhere;
+}
+html body .customer-order-status .customer-active-order .customer-active-order-actions {
+  display:flex;
+  flex-flow:row wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px 10px;
+}
+html body .customer-order-status .customer-active-order-track {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  flex:0 1 auto;
+  min-height:44px;
+  max-width:100%;
+  border:1px solid #247251;
+  border-radius:12px;
+  padding:8px 14px;
+  background:linear-gradient(135deg,#237451,#13563e);
+  color:#fffaf5 !important;
+  font-size:14px;
+  font-weight:750;
+  text-decoration:none;
+}
+html body .customer-order-status .customer-active-order-notes {
+  display:block;
+  align-items:start;
+  min-width:0;
+}
+html body .customer-order-status .customer-active-order-notes > div {justify-items:stretch !important;}
+html body .customer-order-status .customer-active-order-notes .order-notes {
+  max-width:none;
+  width:100%;
+}
+@media(max-width:420px){
+  html body .customer-order-status .customer-active-order-track {flex:1 1 135px;}
+}
+
+/* Optional note controls remain clear on desktop and narrow phones. */
+html body .order-notes {
+  --notes-ink:#174c39;
+  --notes-paper:#fffdf7;
+  --notes-line:#a9c0af;
+  width:100%;
+  max-width:42rem;
+  min-width:0;
+  color:var(--notes-ink);
+}
+html body .order-notes > summary.order-note-summary,
+html body .order-notes .order-note-kitchen > summary {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  min-height:44px;
+  max-width:100%;
+  padding:5px 12px;
+  margin:0;
+  border:1px solid var(--notes-line);
+  border-radius:999px;
+  background:#f7fbf6;
+  color:var(--notes-ink);
+  list-style:none;
+  cursor:pointer;
+  font-size:14px;
+  line-height:1.4;
+  font-weight:700;
+}
+html body .order-notes summary::-webkit-details-marker {display:none;}
+html body .order-notes > summary.order-note-summary::after,
+html body .order-notes .order-note-kitchen > summary::after {
+  content:"+";
+  color:#15573f;
+  font-size:17px;
+  font-weight:800;
+}
+html body .order-notes[open] > summary.order-note-summary::after,
+html body .order-notes .order-note-kitchen[open] > summary::after {content:"−";}
+html body .order-notes > summary.order-note-summary small {
+  margin:0;
+  color:#52675a;
+  font-size:11px;
+  font-weight:500;
+}
+html body .order-notes .order-note-content {display:grid;gap:8px;padding-top:8px;}
+html body .order-notes .order-note-form {
+  display:grid;
+  gap:8px;
+  width:100%;
+  min-width:0;
+  margin:0;
+  padding:0;
+  background:transparent;
+}
+html body .order-notes .order-note-options {
+  display:flex;
+  flex-flow:row wrap;
+  align-items:stretch;
+  gap:6px;
+}
+html body .order-notes .order-note-options > button.order-note-chip {
+  display:inline-flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  min-height:44px;
+  max-width:100%;
+  width:auto;
+  min-width:0;
+  padding:7px 10px;
+  border:1px solid var(--notes-line);
+  border-radius:12px;
+  background:#f5faf3;
+  color:#174c39;
+  font:inherit;
+  font-size:13px;
+  font-weight:650;
+  line-height:1.35;
+  white-space:normal;
+  text-align:start;
+  cursor:pointer;
+}
+html body .order-notes .order-note-options > button.order-note-chip[aria-expanded="true"] {
+  border-color:#23664a;
+  background:#e0f0e4;
+  color:#154b37;
+}
+.order-note-expand {font-size:17px;line-height:1;font-weight:800;}
+.order-note-added {color:#17623c;font-weight:800;}
+html body .order-notes .order-note-field[hidden] {display:none !important;}
+html body .order-notes .order-note-field {min-width:0;}
+html body .order-notes label {
+  display:grid;
+  gap:5px;
+  width:100%;
+  min-width:0;
+  color:#234f40;
+  font-size:13px;
+  font-weight:650;
+}
+html body .order-notes :is(textarea,select) {
+  display:block;
+  box-sizing:border-box;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  min-height:44px;
+  margin:0;
+  padding:9px 12px;
+  border:1px solid #a9c0af;
+  border-radius:11px;
+  background:var(--notes-paper);
+  color:#163e31;
+  font:inherit;
+  font-weight:400;
+}
+html body .order-notes textarea {resize:vertical;}
+html body .order-notes button.order-note-save {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  justify-self:start;
+  min-height:44px;
+  padding:8px 15px;
+  border:1px solid #22664a;
+  border-radius:12px;
+  background:linear-gradient(135deg,#237451,#13563e);
+  color:#fffaf5;
+  font-size:14px;
+  font-weight:750;
+  cursor:pointer;
+}
+html body .order-notes button.order-note-save:disabled {opacity:.55;cursor:default;}
+html body .order-notes button.order-note-contact {
+  display:inline-flex;
+  justify-self:start;
+  align-items:center;
+  text-align:start;
+  padding:7px 10px;
+  min-height:44px;
+  max-width:100%;
+  border:1px solid var(--notes-line);
+  border-radius:12px;
+  background:#fffdf7;
+  color:#174c39;
+  font-size:12px;
+  font-weight:650;
+  line-height:1.4;
+  white-space:normal;
+  cursor:pointer;
+}
+html body .order-notes button.order-note-contact[aria-pressed="true"] {
+  background:#dfeee2;
+  border-color:#31805a;
+}
+html body .order-notes :is(.order-note-read,.order-note-message) {
+  width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  overflow:visible;
+  text-overflow:clip;
+  margin:0;
+  padding:9px 11px;
+  border-radius:10px;
+  background:#f3f8f0;
+  color:#174c39;
+}
+html body .order-notes :is(button,summary,textarea,select):focus-visible,
+html body .customer-active-order-track:focus-visible {outline:3px solid #1e7751;outline-offset:2px;}
+
+/* Compact, consistent slide track and thumb. The 44px handle remains
+   touch-friendly; three chevrons clearly indicate the drag direction. */
+html body .slide-control .slide-track {
+  --slide-thumb-bg:linear-gradient(145deg,#32815c 0%,#155e43 65%,#104b35 100%);
+  box-sizing:border-box;
+  min-height:52px;
+  border-radius:999px !important;
+  padding:4px 11px 4px 54px;
+}
+html body .slide-control .slide-track.slide-reverse {
+  --slide-thumb-bg:linear-gradient(145deg,#bd5050 0%,#96323a 65%,#79262e 100%);
+  padding:4px 54px 4px 11px;
+}
+html body .slide-control .slide-track > button.slide-thumb,
+html body .delivery-offer-dialog .slide-control .slide-track > button.slide-thumb,
+html body .order-update-card .order-update-payment-action .slide-track > button.slide-thumb {
+  box-sizing:border-box;
+  width:44px !important;
+  min-width:44px !important;
+  height:44px !important;
+  min-height:44px !important;
+  inset:0 auto 0 3px;
+  margin:auto 0;
+  padding:0 !important;
+  display:grid !important;
+  place-items:center;
+  border:1px solid rgba(255,255,255,.30) !important;
+  border-radius:999px !important;
+  background:var(--slide-thumb-bg) !important;
+  color:#fffaf5 !important;
+  box-shadow:0 2px 6px #0b3d3330 !important;
+}
+html body .slide-control .slide-track.slide-reverse > button.slide-thumb {
+  left:auto;
+  right:3px;
+}
+html body .slide-control .slide-thumb .slide-chevrons {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:0px;
+  width:29px;
+  height:20px;
+  color:#fffaf5;
+}
+html body .slide-control .slide-thumb .slide-chevrons i {
+  box-sizing:border-box;
+  display:block;
+  width:8px;
+  height:8px;
+  border:solid currentColor;
+  border-width:2px 2px 0 0;
+  transform:rotate(45deg);
+  border-radius:1px;
+}
+html body .slide-control .slide-reverse .slide-thumb .slide-chevrons {transform:rotate(180deg);}
+html body .slide-control .slide-thumb:focus-visible {outline:2px solid #ffedbd;outline-offset:-4px;}
+
+/* The area checker uses the same button rhythm as other optional settings. */
+.postcode-check{display:grid;gap:10px;justify-items:start;width:100%;margin-block:12px}
+.postcode-check label{display:grid;gap:6px;width:min(100%,240px)}
+.postcode-check .button{min-height:40px;border-radius:12px;padding-inline:14px}
+.postcode-result{width:100%;padding:12px 14px;border:1px solid #b8cfc1;border-radius:14px;background:#f0f8f2;color:#184836}
+.postcode-result[data-status="unserved"],.postcode-result[data-status="error"]{border-color:#e7c9aa;background:#fff6e8;color:#633c17}
+.postcode-result p{margin:5px 0 0;font-size:.9rem;line-height:1.5}
+.pk-area .button,.neighbourhood-availability .button{align-self:start;min-height:40px;border-radius:12px;white-space:normal}

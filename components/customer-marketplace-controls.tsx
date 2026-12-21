@@ -25,7 +25,7 @@ export function CustomerDeliveryPin({ initialPinned = false, manage = false }: {
 
   if (pinned && !manage) return null;
   return <aside className="customer-pin-card">
-    <div><strong><UiText text="Delivery address"/></strong><span><UiText text="Set the address and map pin for your order."/></span></div>
+    <div><strong><UiText text="Delivery address"/></strong><span><UiText text="Manage your address and map pin in Settings."/></span></div>
     <a href="/account/settings#delivery-address" className="button button-small"><UiText text="Update delivery location"/></a>
   </aside>;
 }

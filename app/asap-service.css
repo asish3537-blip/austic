@@ -59,17 +59,17 @@ html body #email-preferences form label{padding:0!important;margin:0}
 html body :is(.delivery-gps-preference,#email-preferences,.workspace-form,.sf-workspace,.asap-hub form) input[type=checkbox]{
  flex:0 0 18px!important;width:18px!important;min-width:18px!important;height:18px!important;min-height:18px!important;accent-color:#11614a;margin:2px 0 0!important
 }
-html body .account-settings-page :is(.settings-links,.delivery-settings-actions,.notification-feed-tabs),html body .delivery-workspace .delivery-chime-control{
+html body .account-settings-page :is(.settings-links,.delivery-settings-actions),html body .delivery-workspace .delivery-chime-control{
  display:flex!important;flex-flow:row wrap;align-items:center;justify-content:flex-start!important;gap:2px 16px;padding:0 4px;background:none!important;border:0;box-shadow:none;backdrop-filter:none
 }
 html body .delivery-workspace .delivery-chime-control{margin:12px 0 0}
 html body .delivery-chime-control small{flex-basis:100%;padding:0 3px}
-html body :is(.account-settings-page .settings-links a,.account-settings-page .notification-feed-tabs button,.account-settings-page .delivery-area-settings button,#email-preferences button,.delivery-chime-control button,.sf-workspace button.asap-listen,.role-app-shell .account-menu .account-popover nav button,.role-app-shell .account-menu .account-popover nav a){
+html body :is(.account-settings-page .settings-links a,.account-settings-page .delivery-area-settings button,#email-preferences button,.delivery-chime-control button,.sf-workspace button.asap-listen,.role-app-shell .account-menu .account-popover nav button,.role-app-shell .account-menu .account-popover nav a){
  display:inline-flex!important;align-items:center;justify-content:flex-start!important;justify-self:start;flex:0 1 auto;width:fit-content!important;max-width:100%;min-width:0!important;min-height:44px!important;height:auto!important;
  padding:6px 3px!important;text-align:start!important;background:transparent!important;box-shadow:none!important;border:none!important;border-radius:5px!important;
  font-size:14px!important;line-height:1.35!important;font-weight:700;color:#07543e!important;white-space:normal;cursor:pointer
 }
-html body .account-settings-page .settings-links a:is(:hover,:focus-visible),html body .role-app-shell .account-menu .account-popover nav a:hover,html body .account-settings-page .notification-feed-tabs button[aria-pressed=true],html body .role-app-shell .delivery-chime-control button[aria-pressed=true],html body .account-settings-page .delivery-settings-actions button.button-quiet{color:#a12323!important}
+html body .account-settings-page .settings-links a:is(:hover,:focus-visible),html body .role-app-shell .account-menu .account-popover nav a:hover,html body html body .role-app-shell .delivery-chime-control button[aria-pressed=true],html body .account-settings-page .delivery-settings-actions button.button-quiet{color:#a12323!important}
 html body .account-settings-page :is(.settings-links a,button):focus-visible,html body .delivery-chime-control button:focus-visible{outline:2px solid #0c6146;outline-offset:2px}
 html body .account-settings-page button:disabled{cursor:default;opacity:.6}
 html body .account-settings-page .delivery-setting-fields{align-items:end}

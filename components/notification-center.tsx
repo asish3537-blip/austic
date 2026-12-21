@@ -1,4 +1,5 @@
 "use client";
+import {NotificationFeedTabs} from "@/components/notification-feed-tabs";
 import {useOrderGreeting} from "./order-greeting";
 import {UiText,UiDate,useUiLanguage} from "@/components/ui-language";
 
@@ -176,7 +177,7 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
       </div>
       {settings&&<div className="notification-settings"><strong><UiText text={enabled ? "Device push is on" : "Stay updated"}/></strong><p><UiText text={"Order, kitchen, payment and delivery updates. Lock-screen messages hide account details."}/></p><button type="button" disabled={busy || (!enabled && !configured)} onClick={() => void manage(enabled ? "disable" : "enable")}><UiText text={busy ? "Updating…" : enabled ? "Turn off device push" : "Enable device push"}/></button>{enabled && <button type="button" disabled={busy} onClick={() => void manage("test")}><UiText text={"Send test notification"}/></button>}{!configured && <small><UiText text={"Push activation is pending. In-app updates are available now."}/></small>}{!supported && <small><UiText text={"Use a browser with Web Push support. On iPhone/iPad, open the installed Home Screen app."}/></small>}</div>}
       {message && <p className="notification-message" role="status"><UiText text={message}/></p>}
-      <nav className="notification-feed-tabs" aria-label={t("Notification view")}><button type="button" aria-pressed={view==="latest"} onClick={()=>setView("latest")}><UiText text="Latest updates"/></button><button type="button" aria-pressed={view==="new"} onClick={()=>setView("new")}><UiText text="New updates"/> <b>{newItems.length}</b></button></nav>
+      <NotificationFeedTabs view={view} newCount={newItems.length} onViewChange={setView}/>
       <ul>{shown.slice(0,full ? 30 : 5).map(item => <li key={item.id} className={item.readAt ? "is-read" : "is-unread"}><Link className="notification-open-item" href={destination(item)} onClick={event=>{
     if(!item.readAt)void markRead(item.id);
     if(item.action==="VIEW_DELIVERY"&&window.location.pathname==="/delivery/dashboard"){

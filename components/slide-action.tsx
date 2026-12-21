@@ -57,7 +57,7 @@ export function SlideAction({ label, onConfirm, disabled = false, reverse = fals
         style={{transform:`translateX(${offset}px)`}} onPointerDown={begin} onPointerMove={move}
         onPointerUp={event=>finish(event,true)} onPointerCancel={event=>finish(event,false)} onLostPointerCapture={event=>finish(event,false)}
         onClick={event=>{if(event.detail===0||!suppressClick.current)setConfirming(value=>!value);suppressClick.current=false;}}>
-        <span aria-hidden="true">{reverse ? "←" : "→"}</span>
+        <span className="slide-chevrons" aria-hidden="true"><i/><i/><i/></span>
       </button>
     </div>
     {confirming && !disabled && <div className="slide-alternative">

@@ -1,3 +1,4 @@
+import { distanceMeters } from "@/lib/marketplace-rules";
 import { expireOverdueOrders } from "@/lib/overdue-orders";
 import { deliveryHandoverCode } from "@/lib/delivery-handover";
 import { NextRequest, NextResponse } from "next/server";
@@ -21,7 +22,7 @@ export async function GET(request: NextRequest) {
     });
     if (!order) return NextResponse.json({ error: "Order not found." }, { status: 404 });
     const age = order.delivery?.locationUpdatedAt ? Date.now() - order.delivery.locationUpdatedAt.getTime() : Infinity;
-    const live = Boolean(age >= 0 && age <= 120_000 && order.delivery?.locationConsentAt && order.delivery?.currentLatitude !== null && order.delivery?.currentLongitude !== null && order.delivery?.currentAccuracyMeters !== null && Number(order.delivery?.currentAccuracyMeters) <= 50 && !["DELIVERED", "CANCELLED", "FAILED"].includes(order.status) && ["PICKED_UP", "OUT_FOR_DELIVERY"].includes(order.delivery?.status ?? ""));
+    const live = Boolean(age >= 0 && age <= 120_000 && order.delivery?.locationConsentAt && order.delivery?.currentLatitude !== null && order.delivery?.currentLongitude !== null && order.delivery?.currentAccuracyMeters !== null && Number(order.delivery?.currentAccuracyMeters) <= 50 && !["DELIVERED", "CANCELLED", "FAILED"].includes(order.status) && order.delivery?.status === "OUT_FOR_DELIVERY");
     return NextResponse.json({
       handoverCode: order.delivery && ["ACCEPTED", "GOING_TO_PICKUP", "PICKED_UP", "OUT_FOR_DELIVERY"].includes(order.delivery.status) && !["DELIVERED","CANCELLED","FAILED"].includes(order.status) ? deliveryHandoverCode(order.delivery.id, order.delivery.handoverNonce ?? "legacy") : null,
       handoverMethod: order.delivery?.handoverMethod,
@@ -31,12 +32,17 @@ export async function GET(request: NextRequest) {
       scheduledFor: order.scheduledFor.toISOString(),
       courierName: order.delivery?.agent?.user.name ?? null,
       events: order.events.map(event => ({ status: event.status, at: event.createdAt.toISOString() })),
-      dropoff: live && order.address.latitude !== null && order.address.longitude !== null ? { latitude: Number(order.address.latitude), longitude: Number(order.address.longitude) } : null,
-      location: live ? {
-        latitude: Number(order.delivery!.currentLatitude), longitude: Number(order.delivery!.currentLongitude),
-        accuracyMeters: Number(order.delivery!.currentAccuracyMeters ?? 0), updatedAt: order.delivery!.locationUpdatedAt!.toISOString(),
+      // Keep old-client fields null. Never expose a rider or destination map pin.
+      dropoff: null,
+      location: null,
+      arrival: live && order.address.latitude !== null && order.address.longitude !== null ? {
+        nearby: distanceMeters(
+          { latitude: Number(order.delivery!.currentLatitude), longitude: Number(order.delivery!.currentLongitude) },
+          { latitude: Number(order.address.latitude), longitude: Number(order.address.longitude) }
+        ) <= 1000,
+        updatedAt: order.delivery!.locationUpdatedAt!.toISOString(),
       } : null,
-    }, { headers: { "Cache-Control": "no-store" } });
+    }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     console.error("Paustik customer tracking read failed.", error instanceof Error ? error.name : "unknown error");
     return serviceUnavailable();

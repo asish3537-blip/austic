@@ -1,3 +1,4 @@
+import { asapLocationAccess, approximateDistanceKm } from "@/lib/location-privacy";
 import {after} from "next/server";
 import {verifyFoodPhoto} from "@/lib/food-photo-verification";
 import {ASAP_INTERNAL_FEE_PAISE,externalDeliveryProviders} from "@/lib/asap-pricing";
@@ -130,21 +131,19 @@ async function courierBusy(db: Prisma.TransactionClient, agentId: string) {
 
 function project(row: AsapShipment, access: "owner" | "offer" | "courier" | "admin") {
   const open = row.status === "OFFERED" && row.offerEndsAt.getTime() > Date.now();
-  const privateRoute = access !== "offer" && !(access === "courier" && row.status==="DELIVERED");
+  const routeAccess = asapLocationAccess(access, row.status);
   return {
     serviceFeePaise:row.serviceFeePaise,serviceFeePaid:Boolean(row.serviceFeeCapturedAt),serviceFeeCheckoutStarted:Boolean(row.serviceFeeOrderId),serviceFeeRefunded:Boolean(row.serviceFeeRefundedAt),...(access==="admin"?{serviceFeeProcessorPaise:row.serviceFeeProcessorPaise}:{}),
     businessFeePaise:row.businessFeePaise,...(access==="admin"&&row.businessFeePaise?{businessAccount:row.senderId}:{}),
     id: row.id, version: row.version, status: row.status === "OFFERED" && !open ? "UNCLAIMED" : row.status,
     offerEndsAt: row.offerEndsAt, category: row.category, sizeCm: row.sizeCm, grams: row.grams,
-    discountPaise:row.discountPaise,distanceMeters: row.distanceMeters, payoutRupees: row.payoutRupees,
+    discountPaise:row.discountPaise,distanceMeters: access === "owner" || access === "admin" ? row.distanceMeters : approximateDistanceKm(row.distanceMeters / 1000) * 1000, payoutRupees: row.payoutRupees,
     cashAtDropoff: row.cashAtDropoff, cashReceivedAt: row.cashReceivedAt,
-    pickup: privateRoute ? row.pickup : row.pickupArea,
-    dropoff: privateRoute ? row.dropoff : row.dropoffArea,
-    ...(privateRoute && {description: row.description}),
-    ...(access === "courier" && row.status!=="DELIVERED" && {
-      pickupNavigation: googleDirectionsUrl({latitude:Number(row.pickupLatitude),longitude:Number(row.pickupLongitude)}),
-      dropoffNavigation: googleDirectionsUrl({latitude:Number(row.dropoffLatitude),longitude:Number(row.dropoffLongitude)})
-    }),
+    pickup: routeAccess.pickup ? row.pickup : row.pickupArea,
+    dropoff: routeAccess.dropoff ? row.dropoff : "Destination area withheld until collection",
+    ...((routeAccess.pickup || routeAccess.dropoff) && {description: row.description}),
+    ...(access === "courier" && routeAccess.pickup && {pickupNavigation: googleDirectionsUrl({latitude:Number(row.pickupLatitude),longitude:Number(row.pickupLongitude)})}),
+    ...(access === "courier" && routeAccess.dropoff && {dropoffNavigation: googleDirectionsUrl({latitude:Number(row.dropoffLatitude),longitude:Number(row.dropoffLongitude)})}),
     ...(access === "owner" && {photoKey:photoKey(row)}),
     ...(access === "owner" && row.status === "ACCEPTED" && {
       pickupCode: deliveryHandoverCode(handoverId(row.id, "pickup"), row.handoverNonce)

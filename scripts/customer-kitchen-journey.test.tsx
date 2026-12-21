@@ -86,7 +86,7 @@ test("an available kitchen card opens its own menu without expanding dishes in d
   const html = renderToStaticMarkup(<AppRouterContext.Provider value={mockRouter}><KitchenDiscovery kitchens={[kitchen]} sampleKitchens={[]} hasDeliveryPin deliveryArea="Patia, Bhubaneswar" available /></AppRouterContext.Provider>);
   assert.match(html, /href="\/customer\/kitchens\/kitchen-one"/);
   assert.match(html, /View menu/);
-  assert.match(html, /2.0 km/);
+  assert.match(html, /~2 km/);
   assert.doesNotMatch(html, /Dalma comfort meal/);
   assert.doesNotMatch(html, /Order meal/);
 });
@@ -102,4 +102,10 @@ test("real subscription prompts for a delivery pin before reserving", () => {
   const html = renderToStaticMarkup(<AppRouterContext.Provider value={mockRouter}><WeeklyPlanPicker menus={menus} kitchenName="Kitchen" canReserve={false} /></AppRouterContext.Provider>);
   assert.match(html, /Set your delivery pin above/);
   assert.match(html, /disabled=""[^>]*>Choose at least 3 days/);
+});
+
+test("unserved location has a clear Settings action, distinct from an empty menu", () => {
+  const html = renderToStaticMarkup(<KitchenDiscovery kitchens={[]} sampleKitchens={[]} hasDeliveryPin deliveryArea="Example area" areaOperational={false} available />);
+  assert.match(html, /Delivery is not operational at this location yet/);
+  assert.match(html, /href="\/account\/settings#delivery-address"/);
 });

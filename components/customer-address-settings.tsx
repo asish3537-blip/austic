@@ -1,5 +1,6 @@
 "use client";
 
+import { PostcodeCheck } from "@/components/postcode-check";
 import { deliveryPhone } from "@/lib/order-calling";
 import { useEffect, useState, type FormEvent } from "react";
 import { UiText } from "@/components/ui-language";
@@ -145,6 +146,7 @@ export function CustomerAddressSettings() {
         {field.key === "phone" && <small><UiText text="Use the recipient’s number with their permission."/></small>}
       </label>)}
     </fieldset>
+    <PostcodeCheck postcode={address.pinCode}/>
     <p><UiText text={address.latitude !== null ? "Map pin set." : "Use device location to add a map pin for checkout."}/></p>
     <button className="button" disabled={busy} type="submit"><UiText text="Save delivery address"/></button>
     {message && <p role="status"><UiText text={message}/></p>}
