@@ -5,5 +5,5 @@ import { DeliveryChimeControl, useDeliveryChime, useOfferRing } from "@/componen
 export function KitchenIncomingAlert({ orderId }: { orderId?:string }) {
   const chime=useDeliveryChime("kitchen");
   useOfferRing(chime,orderId,undefined,"kitchen");
-  return orderId?<div className="kitchen-incoming-sound"><DeliveryChimeControl chime={chime}/></div>:null;
+  return <div className="kitchen-incoming-sound"><DeliveryChimeControl chime={chime}/></div>;
 }

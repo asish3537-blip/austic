@@ -1,4 +1,4 @@
-/* Shared workspace controls. Navigation and utilities sit in the document flow. */
+/* Shared workspace controls and safe-area spacing. */
 :root {
   --paustik-control-ink: #164539;
   --paustik-control-muted: #476457;
@@ -36,13 +36,11 @@ html body .role-app-shell :is(.workspace-menu-panel nav a,.workspace-menu-panel 
   overflow-wrap: anywhere;
 }
 html body .role-app-shell :is(.workspace-menu-panel nav a,.glass-dock>a)[aria-current="page"] {
-  background: var(--paustik-control-selected);
+  background: transparent;
   color: var(--paustik-control-accent);
 }
 html body .role-app-shell>.glass-dock,
 html body .market-workspace>.glass-dock {
-  position: static;
-  inset: auto;
   display: grid;
   grid-template-columns: repeat(5,minmax(0,1fr));
   gap: 4px;
@@ -244,4 +242,58 @@ html body .role-customer .customer-order-toolbar .text-link {
   align-items: center;
   gap: 5px;
   min-height: 44px;
+}
+html body .role-app-shell .workspace-orders-tab {
+  position: fixed;
+  left: env(safe-area-inset-left, 0px);
+  bottom: var(--paustik-rail-bottom);
+  z-index: 76;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  max-width: calc(100vw - 92px);
+  padding: 6px 13px;
+  border: 1px solid var(--paustik-control-border);
+  border-radius: 0 16px 16px 0;
+  background: color-mix(in srgb, var(--paustik-control-surface) 86%, transparent);
+  backdrop-filter: blur(12px);
+  color: var(--paustik-control-ink);
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+html body :is(.workspace-orders-tab,.orders-sound-link) svg { width: 19px; height: 19px; }
+html body .notification-header .orders-sound-link {
+  display: inline-flex; align-items: center; min-height: 44px; gap: 6px; color: inherit;
+}
+#delivery-sound { scroll-margin-block: 100px 210px; }
+body:has(.notification-header .updates-panel,.pausstik-chat-panel,.workspace-menu-panel:popover-open,dialog[open]) .role-app-shell .workspace-orders-tab,
+body:has(.notification-header .updates-panel,dialog[open]) .workspace-utilities { visibility: hidden; }
+html body .role-app-shell > .glass-dock > a[aria-current="page"] {
+  color: var(--paustik-control-accent);
+  background: transparent;
+  font-weight: 750;
+}
+html body .role-app-shell :is(.glass-dock,.workspace-menu-panel nav) :is(a,button) {
+  background: transparent;
+  box-shadow: none;
+}
+html body .role-mother .scheduled-meal-list > article,
+html body .role-mother .glass-dishes > button,
+html body .role-customer .one-time-meal-row {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--paustik-control-border);
+  color: var(--paustik-control-ink);
+}
+html body .role-app-shell :is(.scheduled-meal-row > summary,.glass-dishes > button,.one-time-meal-row) {
+  padding: 8px;
+  gap: 10px;
+}
+html body .role-app-shell :is(.scheduled-meal-row > summary,.glass-dishes > button,.one-time-meal-row):is(:hover,:focus-visible) strong {
+  color: var(--paustik-control-accent);
 }

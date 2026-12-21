@@ -29,7 +29,14 @@ function CustomerBottomNavigation(){
  return <nav ref={dock} data-workspace-dock="" className="glass-dock" aria-label="Customer app navigation">{customerBottomNavigation.map((item,index)=><Link key={item.href} href={item.href} aria-current={index===active?"page":undefined}><span aria-hidden="true" className="app-nav-icon"><AppIcon name={item.icon}/></span><span className="app-nav-label"><UiText text={item.label}/></span></Link>)}</nav>;
 }
 export function AppBottomNavigation({role}:{role:AppRole}){
- return role==="CUSTOMER"?<Suspense><CustomerBottomNavigation/></Suspense>:<RoleBottomNavigation role={role}/>;
+ if (role === "ADMIN") return <RoleBottomNavigation role={role}/>;
+ return <>
+   <button type="button" className="workspace-orders-tab"
+     onClick={() => window.dispatchEvent(new Event("paustik-open-active-orders"))}>
+     <AppIcon name="orders"/><UiText text="Orders"/>
+   </button>
+   {role === "CUSTOMER" ? <Suspense><CustomerBottomNavigation/></Suspense> : <RoleBottomNavigation role={role}/>}
+ </>;
 }
 function RoleBottomNavigation({role}:{role:Exclude<AppRole,"CUSTOMER">}){
  const dock=useDockHeight();

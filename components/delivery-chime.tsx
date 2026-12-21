@@ -149,7 +149,7 @@ export function useOfferRing(chime:ReturnType<typeof useDeliveryChime>, key:stri
 
 export function DeliveryChimeControl({ chime }: { chime: ReturnType<typeof useDeliveryChime> }) {
   const needsUnlock = chime.enabled && !chime.ready;
-  return <div className="delivery-chime-control">
+  return <div className="delivery-chime-control" id="delivery-sound" tabIndex={-1}>
     <button type="button" className="button button-small" aria-pressed={chime.enabled} onClick={() => void (needsUnlock ? chime.preview() : chime.toggle())}>
       <UiText text={needsUnlock ? "Enable delivery sound" : chime.enabled ? "Mute delivery sound" : "Enable delivery sound"}/>
     </button>

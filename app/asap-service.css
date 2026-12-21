@@ -275,7 +275,6 @@ body .role-income-summary :is(.role-income-cards,.income-cards)>article>small{gr
 body .role-income-summary :is(.role-income-cards,.income-cards)>article>span{font-size:14px;line-height:1.35}
 body .kitchen-branding-editor{display:flex;align-items:center}
 body .kitchen-branding-editor .branding-upload{flex:1 1 140px}
-body:has(.kitchen-today) .pausstik-assistant-launcher[aria-expanded=false]{display:none!important}
 body .kitchen-today .plan-toggle{padding-inline-end:16px}
 body .role-income-summary .income-calculator label{display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
 body .role-income-summary .income-calculator input{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
@@ -340,7 +339,6 @@ body .partner-payout dd{margin:0;font-weight:700}
 html body .role-app-shell.role-app-shell :is(.dashboard-card.mother-menu-editor,form.workspace-form,form.market-editor,.market-editor form,.sf-workspace form,.dashboard-card.saved-meal-scheduler,.income-calculator){--frost:transparent;background:none!important;background-image:none!important;box-shadow:none!important;backdrop-filter:none!important;border:0!important}
 html body .role-app-shell .dashboard-card.saved-meal-scheduler{min-height:0!important;height:auto;padding:0!important;margin:4px 0 8px}
 body .saved-meal-scheduler>summary{padding-block:10px;min-height:44px;box-sizing:border-box;color:#0a493c}
-@media(max-width:540px){body:has(.mother-wordmark):has(#product-catalog) .pausstik-assistant-launcher[aria-expanded=false]{display:none!important}}
 
 html body .delivery-dashboard .delivery-workspace{gap:12px}
 html body .delivery-dashboard .courier-status-bar{margin:0;gap:10px;padding:14px;align-items:center}
@@ -355,7 +353,6 @@ body .delivery-dashboard .asap-choices{margin:10px 0 14px}
 body .delivery-dashboard .asap-choices a{min-height:48px;padding:8px 4px}
 body .delivery-dashboard :is(.delivery-jobs-grid,.asap-choices,.workspace-record-list,.sf-workspace){min-width:0}
 @media(max-width:640px){
-body:has(.delivery-dashboard) .pausstik-assistant-launcher[aria-expanded=false]{display:none!important}
 body .delivery-dashboard .courier-status-actions{width:100%;justify-content:space-between}
 body .delivery-dashboard .asap-hero{padding:16px;background-position:center,center 60%;background-size:cover,125% auto}
 body .delivery-dashboard .asap-hero p{max-width:72%}
