@@ -1,0 +1,144 @@
+/* Customer kitchen discovery: product-sized tiles, consistent at any count. */
+html body .role-customer .kitchen-discovery .kitchen-collection-heading {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:4px 0;
+}
+html body .role-customer .kitchen-discovery .kitchen-compact-view-switch,
+html body .role-customer .kitchen-discovery .kitchen-slide-controls {
+  display:flex;align-items:center;gap:5px;
+}
+html body .role-customer .kitchen-discovery .kitchen-compact-view-switch button,
+html body .role-customer .kitchen-discovery .kitchen-slide-controls button {
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  min-height:44px;min-width:44px;padding:5px 9px;border:1px solid #4e78634d;
+  background:#fffaf3df;color:#164b3b;border-radius:12px;font-size:13px;font-weight:700;
+}
+html body .role-customer .kitchen-discovery .kitchen-compact-view-switch button[aria-pressed=true] {
+  background:#9b293b;color:white;border-color:#9b293b;
+}
+html body .role-customer .kitchen-discovery .kitchen-slide-controls {justify-content:flex-end;margin-bottom:6px;}
+html body .role-customer .kitchen-discovery .kitchen-slide-controls button {font-size:22px;}
+html body .role-customer .kitchen-discovery .kitchen-slide-controls button:disabled {opacity:.4;}
+html body .role-customer .kitchen-discovery .kitchen-compact-collection.kitchen-view-grid {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:9px;margin:0;
+}
+@media(min-width:600px) {
+  html body .role-customer .kitchen-discovery .kitchen-compact-collection.kitchen-view-grid {
+    grid-template-columns:repeat(auto-fill,minmax(174px,1fr));gap:12px;
+  }
+}
+@media(min-width:1000px) {
+  html body .role-customer .kitchen-discovery .kitchen-compact-collection.kitchen-view-grid {
+    grid-template-columns:repeat(auto-fill,minmax(212px,1fr));
+  }
+}
+@media(max-width:300px) {
+  html body .role-customer .kitchen-discovery .kitchen-compact-collection.kitchen-view-grid {grid-template-columns:minmax(0,1fr);}
+}
+html body .role-customer .kitchen-discovery .kitchen-compact-collection.kitchen-view-slide {
+  display:grid;grid-template-columns:none;grid-auto-flow:column;
+  grid-auto-columns:min(76%,238px);align-items:stretch;gap:10px;
+  overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;scrollbar-width:thin;
+  margin:0;padding:2px 1px 8px;
+}
+html body .role-customer .kitchen-discovery .kitchen-view-slide .kitchen-compact-tile {scroll-snap-align:start;scroll-snap-stop:always;}
+html body .role-customer .kitchen-discovery .kitchen-compact-collection .kitchen-compact-tile {
+  min-width:0;position:relative;display:flex;flex-direction:column;
+  padding:0!important;overflow:hidden;border-radius:14px;
+  border:1px solid #91ae994f;box-shadow:0 3px 12px #19483410;
+}
+html body .role-customer .kitchen-discovery .kitchen-compact-collection .kitchen-compact-tile .kitchen-result-main {
+  display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:6px 6px 0;
+  flex:1 1 auto;width:100%;min-width:0;min-height:0;border:0;
+  background:transparent!important;box-shadow:none;color:inherit;text-align:left;
+}
+html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-card-cover {
+  height:clamp(94px,25vw,138px);width:100%;aspect-ratio:auto;border-radius:10px;overflow:hidden;
+}
+html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-card-cover .catalog-meal-photo,
+html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-card-cover .catalog-meal-photo img {
+  width:100%;height:100%;min-height:0;aspect-ratio:auto;object-fit:cover;
+}
+html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-card-logo .kitchen-card-upload {padding:6px;}
+html body .role-customer .kitchen-discovery .kitchen-compact-tile :is(.kitchen-card-trust,.kitchen-card-photo-label) {
+  font-size:9px;padding:3px 5px;max-width:calc(100% - 10px);right:5px;
+}
+html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-card-trust {top:5px;}
+html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-card-photo-label {bottom:5px;}
+html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-card-trust svg {width:11px;height:11px;flex:none;}
+html body .role-customer .kitchen-discovery .kitchen-compact-tile .catalog-meal-photo span {font-size:9px;padding:3px 5px;}
+html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-compact-copy {
+  min-width:0;width:100%;display:flex;flex-direction:column;gap:4px;flex:1;padding:0 4px;
+}
+html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-card-identity {
+  display:block;min-width:0;
+}
+html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-card-identity h3 {
+  font-size:14px;font-weight:750;line-height:1.3;margin:0;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-card-identity p {
+  display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-size:12px;color:#355d4e;margin:2px 0 0;
+}
+html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-compact-meta {
+  display:flex;align-items:center;gap:4px 6px;flex-wrap:wrap;font-size:12px;line-height:1.25;
+}
+html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-compact-meta strong {color:#164b3b;font-size:14px;}
+html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-result-rating {font-size:11px;padding:3px 5px;}
+html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-sample-label {font-size:11px;margin:0;color:#794b27;}
+html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-result-bottom {
+  min-height:44px;display:flex;align-items:center;flex-wrap:wrap;margin: auto 0 0;padding:0 43px 0 0;border:0;font-size:12px;line-height:1.2;
+}
+html body .role-customer .kitchen-discovery .kitchen-compact-tile.is-sample .kitchen-result-bottom {padding-right:0;}
+html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-result-bottom b {color:#8d2939;overflow-wrap:anywhere;}
+html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-result-save {
+  position:absolute;right:4px;bottom:3px;padding:0;border:0;
+}
+html body .role-customer .kitchen-discovery .kitchen-compact-tile .favorite-kitchen-compact button {
+  min-width:44px;min-height:44px;width:44px;padding:0;font-size:20px;line-height:1;
+  display:grid;place-items:center;background:#f6fcf4;color:#17604a;border:1px solid #8cb3a088;border-radius:12px;
+}
+html body .role-customer .kitchen-discovery .kitchen-compact-tile .favorite-kitchen-compact small {
+  position:absolute;right:0;bottom:100%;z-index:2;width:min(140px,39vw);padding:7px;background:#fdfaf0;border:1px solid #90b19e;border-radius:8px;
+  color:#164b3b;font-size:11px;overflow-wrap:anywhere;
+}
+html body .role-customer .kitchen-discovery .kitchen-compact-tile :is(button,a):focus-visible,
+html body .role-customer .kitchen-discovery .kitchen-compact-view-switch button:focus-visible,
+html body .role-customer .kitchen-discovery .kitchen-slide-controls button:focus-visible {outline:2px solid #9b293b;outline-offset:-2px;}
+
+/* Native modal: opaque, readable glass surface with an independently scrolling menu. */
+html body .role-customer .kitchen-details-dialog {
+  position:fixed;inset:0;margin:auto;width:min(510px,calc(100% - 24px));
+  max-height:calc(100dvh - 24px);padding:0;border:1px solid #91a997;border-radius:22px;
+  background:linear-gradient(145deg,#f7fbf5,#fff3e6);color:#183e32;
+  box-shadow:0 16px 60px #133b3555;overflow:hidden;
+}
+html body .role-customer .kitchen-details-dialog::backdrop {background:#142e28a6;backdrop-filter:blur(5px);}
+html body .role-customer .kitchen-details-inner {display:flex;flex-direction:column;max-height:calc(100dvh - 26px);min-height:0;}
+html body .role-customer .kitchen-details-heading {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:1px solid #a7bdab66;
+}
+html body .role-customer .kitchen-details-heading h2 {font-size:clamp(19px,4vw,24px);line-height:1.3;margin:0;overflow-wrap:anywhere;}
+html body .role-customer .kitchen-details-close {width:44px;min-height:44px;flex:none;padding:0;border:1px solid #9db7a555;background:#fffaf3;color:#174938;font-size:24px;border-radius:12px;}
+html body .role-customer .kitchen-details-scroll {overflow-y:auto;min-height:0;padding:12px 14px;display:grid;gap:9px;overscroll-behavior:contain;}
+html body .role-customer .kitchen-details-scroll .kitchen-card-cover {width:100%;height:138px;aspect-ratio:auto;border-radius:14px;}
+html body .role-customer .kitchen-details-scroll .kitchen-card-cover .catalog-meal-photo,
+html body .role-customer .kitchen-details-scroll .kitchen-card-cover .catalog-meal-photo img {width:100%;height:100%;object-fit:cover;}
+html body .role-customer .kitchen-details-identity {display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+html body .role-customer .kitchen-details-identity p {margin:3px 0 0;font-size:13px;color:#385a4c;}
+html body .role-customer .kitchen-details-rating {flex:none;color:#8b5c17;background:#fff6db;padding:5px 9px;border-radius:10px;font-size:13px;font-weight:750;}
+html body .role-customer .kitchen-details-scroll .kitchen-card-tags {display:flex;flex-wrap:wrap;gap:5px;margin:0;}
+html body .role-customer .kitchen-details-meta {display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;}
+html body .role-customer .kitchen-details-meta > span {border:1px solid #94b09c69;background:#edf5e7;padding:5px 8px;border-radius:10px;color:#174938;}
+html body .role-customer .kitchen-details-meta > .is-browse-only {background:#fff0dd;color:#775027;border-color:#b8895455;}
+html body .role-customer .kitchen-details-location {font-size:13px;color:#5d4935;margin:0;}
+html body .role-customer .kitchen-details-scroll h3 {font-size:16px;margin:2px 0 0;color:#672b35;}
+html body .role-customer .kitchen-details-meals {padding:0;margin:0;list-style:none;}
+html body .role-customer .kitchen-details-meals li {display:flex;align-items:flex-start;justify-content:space-between;gap:8px;border-top:1px solid #9db5a24a;padding:9px 0;font-size:14px;overflow-wrap:anywhere;}
+html body .role-customer .kitchen-details-meals li > strong {flex:none;color:#8d2939;}
+html body .role-customer .kitchen-details-meals li small {display:block;font-size:12px;color:#426052;margin-top:3px;}
+html body .role-customer .kitchen-details-footer {display:grid;gap:4px;padding:10px 14px;border-top:1px solid #a7bdab66;background:#fff9ee;}
+html body .role-customer .kitchen-details-footer .kitchen-details-menu {
+  display:flex;justify-content:center;align-items:center;min-height:44px;background:#165440!important;color:white!important;border-radius:13px;text-decoration:none;
+}
+html body .role-customer .kitchen-details-footer .kitchen-details-address {min-height:44px;display:flex;align-items:center;justify-content:center;font-weight:700;color:#8d2939;text-decoration:none;}
