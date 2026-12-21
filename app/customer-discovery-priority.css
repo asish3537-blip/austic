@@ -1,0 +1,37 @@
+/* Kitchen cards are the first discovery content after the personalized hero.
+   Keep the essential controls compact and the location panel below the results. */
+html body .role-customer .customer-ordering-home .compact-discovery-filters {
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0;
+}
+html body .role-customer .customer-ordering-home .compact-discovery-filters .kitchen-search {
+  flex:1 1 145px;min-width:0;
+}
+html body .role-customer .customer-ordering-home .compact-discovery-filters .kitchen-search input {
+  width:100%;box-sizing:border-box;min-width:0;
+}
+html body .role-customer .customer-ordering-home .compact-discovery-filters .discovery-more-filters {
+  flex:0 0 auto;min-width:0;max-width:100%;
+}
+html body .role-customer .customer-ordering-home .compact-discovery-filters .discovery-more-filters[open] {
+  flex:1 0 100%;box-sizing:border-box;
+}
+html body .role-customer .customer-ordering-home .compact-discovery-filters .discovery-more-filters summary {
+  display:list-item;align-content:center;box-sizing:border-box;min-height:44px;
+  padding:6px 12px;border:1px solid #31654b55;border-radius:14px;
+  color:#174d3c;background:#fffaf3cc;
+}
+html body .role-customer .customer-ordering-home .compact-discovery-filters .kitchen-diet-tabs {
+  flex:1 0 100%;box-sizing:border-box;
+}
+@media(min-width:760px) {
+  html body .role-customer .customer-ordering-home .compact-discovery-filters .kitchen-diet-tabs {
+    flex:0 1 auto;
+  }
+}
+html body .role-customer .customer-ordering-home .pk-area {
+  margin-block:14px 6px;
+}
+html body .role-customer .customer-ordering-home .pk-area > a.location-check-action,
+html body .role-customer .customer-ordering-home .pk-area > a.location-check-action:is(:hover,:focus-visible,:active) {
+  text-decoration:none !important;
+}
