@@ -8,7 +8,7 @@ import type {CheckoutOffer} from "@/lib/checkout-offers";
 import {SavedDeliveryAddressPicker} from "./saved-delivery-address";
 
 export type CheckoutSelection = { menuIds?: string[]; quantity: number; productRequestId?: string };
-export type CheckoutQuote = { paymentDeadlines?: string[]; availableCoins?:number; coinsUsed?:number; cod?:boolean; skipWallet?:boolean; totals?:number[]; walletReview?:boolean; charges?:{platform:number;gstAdded:number;demand:number}|null; offers?:CheckoutOffer[]; quoteId: string; addressId?:string; deliveryAddress?:string; expiresAt: string; subtotal: number; deliveryFee: number; discount: number; total: number; walletApplied: number; amountDue: number; couponCode: string; distanceKm: number; feeRule?: {included?:boolean;firstDeliveryFree?: boolean}; selectionKey: string };
+export type CheckoutQuote = { scheduledFor?:string; paymentDeadlines?: string[]; availableCoins?:number; coinsUsed?:number; cod?:boolean; skipWallet?:boolean; totals?:number[]; walletReview?:boolean; charges?:{platform:number;gstAdded:number;demand:number}|null; offers?:CheckoutOffer[]; quoteId: string; addressId?:string; deliveryAddress?:string; expiresAt: string; subtotal: number; deliveryFee: number; discount: number; total: number; walletApplied: number; amountDue: number; couponCode: string; distanceKm: number; feeRule?: {included?:boolean;firstDeliveryFree?: boolean}; selectionKey: string };
 
 export function useCheckoutQuote(selection: CheckoutSelection | null, weekly = false, initialAddressId = "") {
   const [savingEmails,setSavingEmails] = useState(false);
@@ -49,7 +49,7 @@ export function useCheckoutQuote(selection: CheckoutSelection | null, weekly = f
   }, [selectionKey, enabled, revision]);
   const quote = enabled && result?.selectionKey === selectionKey ? result : null;
   const currentFailure = enabled && failure?.selectionKey === selectionKey ? failure : null;
-  return { savingEmails,setSavingEmails,quote,cod,setCod,weekly,useWallet,setUseWallet,addressId,setAddressId, product:Boolean(selection?.productRequestId), error: currentFailure?.message ?? "", addressBlocked: currentFailure?.addressBlocked ?? false, code, setCode, retry:()=>setRevision(n=>n+1), useOffer:(value:string)=>{setCode(value==="PAUSTIK:COINS"?"":value);setAppliedCode(value);setRevision(n=>n+1);}, apply: () => { setAppliedCode(code.trim().toUpperCase()); setRevision(n => n + 1); }, clear: () => { setCode(""); setAppliedCode(""); setRevision(n => n + 1); } };
+  return { savingEmails,setSavingEmails,quote,cod,setCod,weekly,useWallet,setUseWallet,addressId,setAddressId, product:Boolean(selection?.productRequestId), error: currentFailure?.message ?? "", addressBlocked: currentFailure?.addressBlocked ?? false, code, setCode, retry:()=>{setResult(null);setFailure(null);setRevision(n=>n+1);}, useOffer:(value:string)=>{setCode(value==="PAUSTIK:COINS"?"":value);setAppliedCode(value);setRevision(n=>n+1);}, apply: () => { setAppliedCode(code.trim().toUpperCase()); setRevision(n => n + 1); }, clear: () => { setCode(""); setAppliedCode(""); setRevision(n => n + 1); } };
 }
 
 export function AvailableCheckoutOffers({quote,onUse}:{quote:CheckoutQuote;onUse:(code:string)=>void}){
@@ -77,7 +77,7 @@ export function CheckoutReview({ review, foodSubtotal, compact=false }: { review
   const words=useOfferWords();
   const bill = q && <CheckoutBill quote={q} weekly={review.weekly}/>;
   return <section className="checkout-review" aria-label={words("Review your payment", "अपने भुगतान की समीक्षा करें", "ଆପଣଙ୍କ ଦେୟ ଯାଞ୍ଚ କରନ୍ତୁ")}>
-    {review.weekly && (bill || (foodSubtotal !== undefined && <dl className="kitchen-plan-totals">
+    {(review.weekly || compact) && (bill || (foodSubtotal !== undefined && <dl className="kitchen-plan-totals">
       <div><dt><UiText text="Food subtotal"/></dt><dd>{incomeMoney(foodSubtotal)}</dd></div>
     </dl>))}
     {!review.product && <SavedDeliveryAddressPicker value={review.addressId} onChange={review.setAddressId}/>}
@@ -115,12 +115,11 @@ export function CheckoutReview({ review, foodSubtotal, compact=false }: { review
     {q && review.weekly && !q.cod && q.amountDue > 0 && <p className="checkout-handoff">{words("Pay from Orders by the listed deadline to keep each meal reservation.", "हर भोजन का आरक्षण बनाए रखने के लिए दिखाई गई समय-सीमा से पहले ऑर्डर से भुगतान करें।", "ପ୍ରତ୍ୟେକ ଭୋଜନର ବୁକିଂ ରଖିବାକୁ ଦର୍ଶାଯାଇଥିବା ସମୟ ପୂର୍ବରୁ ଅର୍ଡରରୁ ଦେୟ ଦିଅନ୍ତୁ।")}</p>}
     {q && review.weekly && !q.cod && q.amountDue === 0 && <p role="status">{words("Your wallet covers the full plan. No payment is due at delivery.", "आपका वॉलेट पूरी योजना का भुगतान करेगा। डिलीवरी पर कोई भुगतान देय नहीं है।", "ଆପଣଙ୍କ ୱାଲେଟ୍ ପୂରା ପ୍ଲାନ୍‌ର ଦେୟ ଦେବ। ଡେଲିଭରି ବେଳେ କୌଣସି ଦେୟ ନାହିଁ।")}</p>}
     {q&&!review.weekly&&!q.cod&&!q.walletReview&&q.amountDue>0&&!q.selectionKey.includes('"productRequestId"')&&<p className="checkout-handoff">{words("After placing your order, select Pay securely in Orders to open Razorpay for the remaining amount.","ऑर्डर देने के बाद Razorpay के लिए ऑर्डर में सुरक्षित भुगतान चुनें।","ଅର୍ଡର ପରେ ଅବଶିଷ୍ଟ ରାଶି ପାଇଁ ଅର୍ଡରରୁ ସୁରକ୍ଷିତ ପେମେଣ୍ଟ ବାଛନ୍ତୁ।")}</p>}
-    {!review.weekly && bill}
+    {!review.weekly && !compact && bill}
     {review.error && <p className="checkout-review-error" role="alert"><UiText text={review.error} /> {review.error.includes("pilot test credit") ?
       <a className="text-link" href="/help"><UiText text="Help & support"/> →</a> : review.addressBlocked ?
       <a className="text-link" href="/account/settings#delivery-address"><UiText text="Edit delivery address"/> →</a> :
       <button type="button" className="plain-button" onClick={review.retry}><UiText text="Retry" /></button>}</p>}
-    {q && <CheckoutEmails saving={review.savingEmails} setSaving={review.setSavingEmails}/>}
     {!q && !review.error && <p role="status"><UiText text="Calculating your delivery and total…" /></p>}
   </section>;
 }
@@ -151,45 +150,3 @@ function CheckoutBill({ quote: q, weekly }: { quote: CheckoutQuote; weekly: bool
   </section>;
 }
 
-function CheckoutEmails({saving,setSaving}:{saving:boolean;setSaving:(value:boolean)=>void}) {
-  const [orders,setOrders] = useState<boolean|null>(null);
-  const [notice,setNotice] = useState("");
-  const url = "/api/notifications?emailPreferences=1";
-  const words = useOfferWords();
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch(url,{cache:"no-store",signal:controller.signal}).then(async response => {
-      if (!response.ok) throw new Error();
-      const data = await response.json();
-      if (typeof data.orders !== "boolean") throw new Error();
-      if (!controller.signal.aborted) setOrders(data.orders);
-    }).catch(() => {
-      if (!controller.signal.aborted) setNotice("Manage order emails and offers");
-    });
-    return () => controller.abort();
-  },[]);
-  async function save(next:boolean) {
-    setSaving(true);
-    setNotice("");
-    try {
-      const response = await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({orders:next}),signal:AbortSignal.timeout(8000)});
-      if (!response.ok || !(await response.json()).saved) throw new Error();
-      setOrders(next);
-      setNotice("Email preferences saved.");
-    } catch {
-      setNotice("Could not save email preferences. Try again.");
-    } finally {
-      setSaving(false);
-    }
-  }
-  if (orders === null) return notice ? <a href="/account/settings#email-preferences"><UiText text={notice}/></a> : null;
-  return <div>
-    <label style={{display:"flex",alignItems:"center",gap:10,minHeight:44,cursor:"pointer"}}>
-      <input style={{flex:"0 0 18px",width:18,height:18,minHeight:18,margin:0}} type="checkbox"
-        checked={orders} disabled={saving} onChange={e=>void save(e.target.checked)}/>
-      <span>{words("Email me confirmations and status updates for my orders","मेरे ऑर्डर की पुष्टि और स्थिति के अपडेट ईमेल से भेजें","ମୋ ଅର୍ଡରର ନିଶ୍ଚିତକରଣ ଓ ସ୍ଥିତି ସମ୍ପର୍କରେ ଇମେଲ୍ ପଠାନ୍ତୁ")}</span>
-    </label>
-    <small role="status">{saving ? words("Saving…","सहेज रहे हैं…","ସଞ୍ଚୟ ହେଉଛି…") : notice && <UiText text={notice}/>}</small>
-  </div>;
-}

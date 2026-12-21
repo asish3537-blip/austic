@@ -13,6 +13,7 @@ test("advance acceptance reserves one rider, does not start pickup, and rejects 
  let events=0;
  const tx={
   $queryRaw:async()=>[],
+  user:{findUniqueOrThrow:async({where}:{where:{id:string}})=>({id:where.id,identityOwnerId:null}),findMany:async({where}:{where:{OR:{id?:string;identityOwnerId?:string}[]}})=>[{id:where.OR[0].id,motherProfile:null}]},
   deliveryAgentProfile:{findFirst:async()=>({isAvailable:true,serviceLatitude:20.2,serviceLongitude:85.8,serviceRadiusMeters:5000,mealCapacity:6})},
   order:{findFirst:async()=>({delivery:saved,id:"o",customerId:"c",scheduledFor:new Date(Date.now()+86400000),kitchen:place,address:place,items:[{quantity:1}],status:"ORDER_PLACED"})},
   delivery:{findMany:async()=>[],createMany:async({data}:{data:NonNullable<typeof saved>[]})=>{

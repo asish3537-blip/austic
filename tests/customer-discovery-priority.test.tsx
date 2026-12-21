@@ -15,10 +15,10 @@ const kitchen:CustomerKitchen={
 };
 const renderDiscovery=(node:ReactNode)=>renderToStaticMarkup(<AppRouterContext.Provider value={{} as AppRouterInstance}>{node}</AppRouterContext.Provider>);
 const discoveryProps={kitchens:[kitchen],sampleKitchens:[],deliveryArea:"",available:true};
-test("customer landing presents greeting, quick discovery, active orders, services, then final area check",()=>{
+test("customer landing starts with the greeting carousel and services, then active orders, discovery and final area check",()=>{
  const page=readFileSync("app/(protected)/customer/dashboard/page.tsx","utf8");
- const greeting=page.indexOf('className="customer-home-greeting"'),discovery=page.indexOf("<KitchenDiscovery homeLayout"),orders=page.indexOf('<section className="customer-recent-orders'),services=page.indexOf('className="storefront-entry customer-service-shortcuts"'),area=page.indexOf("<KitchenAreaCheck always");
- assert.ok(greeting>0&&greeting<discovery&&discovery<orders&&orders<services&&services<area);
+ const greeting=page.indexOf('<OfferHero greeting='),discovery=page.indexOf("<KitchenDiscovery homeLayout"),orders=page.indexOf('<section className="customer-recent-orders'),services=page.indexOf('className="storefront-entry customer-service-shortcuts"'),area=page.indexOf("<KitchenAreaCheck always");
+ assert.ok(greeting>0&&greeting<services&&services<orders&&orders<discovery&&discovery<area);
  assert.doesNotMatch(page,/email-preferences/);
  assert.match(page,/const mode=params.mode==="once"\?"once":params.mode==="subscription"\?"subscription":"all"/);
  assert.equal(page.match(/<KitchenDiscovery /g)?.length,1);

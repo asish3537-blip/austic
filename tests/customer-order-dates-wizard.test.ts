@@ -1,0 +1,69 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {groupCustomerOrdersByDate} from "../lib/customer-order-dates";
+import {weeklyPlanSelectionState,togglePlanMenu,type PlanMenu} from "../lib/customer-plan-selection";
+
+test("customer date groups use India scheduled-delivery dates and stable chronological order",()=>{
+ const orders=[
+  {id:"next",scheduledFor:new Date("2026-12-22T18:30:00Z")},
+  {id:"later",scheduledFor:new Date("2026-12-22T18:29:00Z")},
+  {id:"early",scheduledFor:new Date("2026-12-22T06:00:00Z")},
+ ];
+ assert.deepEqual(groupCustomerOrdersByDate(orders).map(([day,items])=>[day,items.map(i=>i.id)]),[["2026-12-22",["early","later"]],["2026-12-23",["next"]]]);
+ assert.deepEqual(groupCustomerOrdersByDate(orders,"desc").map(([day,items])=>[day,items.map(i=>i.id)]),[["2026-12-23",["next"]],["2026-12-22",["later","early"]]]);
+ assert.equal(orders[0].id,"next");
+});
+
+const menus:PlanMenu[]=Array.from({length:8},(_,i)=>({menuId:"meal"+i,serviceDate:"2026-12-"+(22+i),name:"Meal "+i,servings:3,price:100}));
+const alternative={...menus[0],menuId:"alternative",servings:2};
+
+test("subscription can proceed only with 3–7 available dates",()=>{
+ const dates=menus.map(menu=>menu.serviceDate);
+ assert.equal(weeklyPlanSelectionState(menus,dates.slice(0,2),[],1).readyDates,false);
+ assert.equal(weeklyPlanSelectionState(menus,dates,[],1).readyDates,false);
+ assert.equal(weeklyPlanSelectionState(menus,dates.slice(0,3),[],4).readyDates,false);
+ assert.equal(weeklyPlanSelectionState(menus,[...dates.slice(0,2),"2099-01-01"],[],1).readyDates,false);
+ assert.equal(weeklyPlanSelectionState(menus,dates.slice(0,3),[],1).readyDates,true);
+});
+test("subscription reviews only one valid, in-stock meal per chosen date",()=>{
+ const dates=menus.slice(0,3).map(m=>m.serviceDate);
+ const all=[...menus,alternative];
+ const first=weeklyPlanSelectionState(all,dates,["meal0","alternative","meal1","meal7"],1);
+ assert.deepEqual(first.remaining,[dates[2]]);
+ assert.equal(first.readyReview,false);
+ const changed=togglePlanMenu(all,["meal0","meal1","meal2"],alternative);
+ assert.deepEqual(changed,["meal1","meal2","alternative"]);
+ const complete=weeklyPlanSelectionState(all,dates,changed,1);
+ assert.equal(complete.readyReview,true);
+ assert.deepEqual(complete.chosen.map(m=>m.menuId),["alternative","meal1","meal2"]);
+ assert.equal(weeklyPlanSelectionState(all,dates,changed,3).readyReview,false);
+});
+test("website highlights earning in hero and directly before ASAP, with real partner joining routes",()=>{
+ const src=readFileSync("components/editorial-home.tsx","utf8");
+ assert.match(src,/className="hero-earn-button" href="#earn-with-paustik"/);
+ assert.ok(src.indexOf('id="earn-with-paustik"')<src.indexOf('id="asap-delivery"'));
+ assert.match(src,/\/join\/mother/);
+ assert.match(src,/\/join\/delivery/);
+});
+test("wizard does not request quotes until all meals are chosen and review is shown",()=>{
+ const src=readFileSync("components/weekly-plan-picker.tsx","utf8");
+ assert.match(src,/useCheckoutQuote\(!preview&&step===2&&readyReview/);
+ assert.match(src,/if\(busy\|\|reserved\.current\|\|step!==2\|\|preview/);
+ assert.match(src,/\["Choose dates","Choose meals","Review & reserve"\]/);
+});
+
+test("dedicated checkout shows selected items and exact quoted bill before confirming",()=>{
+ const cart=readFileSync("components/customer-cart-screen.tsx","utf8");
+ const checkout=readFileSync("components/customer-checkout-screen.tsx","utf8");
+ const review=readFileSync("components/checkout-review.tsx","utf8");
+ assert.match(cart,/href="\/customer\/checkout"/);
+ assert.match(cart,/\/customer\/checkout\?item=/);
+ assert.match(checkout,/CheckoutReview review=\{review\} compact foodSubtotal=/);
+ assert.match(checkout,/!review\.quote\|\|review\.savingEmails/);
+ assert.match(checkout,/Review delivery and total/);
+ assert.match(checkout,/Selected item/);
+ assert.match(review,/\(review\.weekly \|\| compact\) && \(bill/);
+ assert.doesNotMatch(review,/<CheckoutEmails/);
+ assert.match(review,/Remaining payable/);
+});

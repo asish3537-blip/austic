@@ -1,6 +1,3 @@
-import Link from "next/link";
-import {AppIcon} from "@/components/app-icon";
-import {UiText} from "@/components/ui-language";
 import { OrderRecipient } from "@/components/order-greeting";
 import { CustomerWelcome } from "@/components/workspace-welcome";
 import { requireAuthenticatedUser } from "@/lib/auth";
@@ -22,7 +19,6 @@ export default async function ProtectedLayout({ children }: Readonly<{ children:
       <AccountNavigation name={user.name} role={user.role}/>
       {children}
       {user.role==="MOTHER"&&<KitchenIncomingAlert orderId={incoming?.id}/>}
-      {user.role==="CUSTOMER"&&<Link className="customer-orders-shortcut" href="/customer/orders#order-history"><AppIcon name="orders"/><UiText text="Orders"/></Link>}
       <AppBottomNavigation role={user.role}/>
     </div>
   </OrderRecipient>;

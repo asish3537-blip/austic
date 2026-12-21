@@ -37,14 +37,14 @@ export async function loadCustomerActivity(customerId: string, page: number, pro
   return Promise.all([
     prisma.order.findMany({
       where: { customerId,status:{in:[...terminal]},...(productsOnly?{productRequest:{isNot:null}}:{productRequest:{is:null}}) },
-      orderBy: { orderedAt: "desc" },
+      orderBy: [{ scheduledFor: "desc" }, { id: "desc" }],
       take: 20,
       skip: (page - 1) * 20,
       select: orderSelect(customerId),
     }),
     productsOnly ? Promise.resolve([]) : customerPlans(customerId),
     prisma.order.count({ where: { customerId,status:{in:[...terminal]},...(productsOnly?{productRequest:{isNot:null}}:{productRequest:{is:null}}) } }),
-    prisma.order.findMany({where:{customerId,status:{notIn:[...terminal]},...(productsOnly?{productRequest:{isNot:null}}:{productRequest:{is:null}})},orderBy:{scheduledFor:"asc"},select:orderSelect(customerId)}),
+    prisma.order.findMany({where:{customerId,status:{notIn:[...terminal]},...(productsOnly?{productRequest:{isNot:null}}:{productRequest:{is:null}})},orderBy:[{scheduledFor:"asc"},{id:"asc"}],select:orderSelect(customerId)}),
   ]);
 }
 
