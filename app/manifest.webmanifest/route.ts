@@ -1,3 +1,4 @@
+import { androidDownload } from "@/lib/android-download";
 import type { MetadataRoute } from "next";
 
 export const dynamic = "force-static";
@@ -13,6 +14,7 @@ export function GET() {
     scope: "/",
     display: "standalone",
     related_applications: [
+      { platform: "play", id: "in.paustik.mobile.website", url: "https://paustik.in" + androidDownload },
       { platform: "play", id: "in.paustik.mobile.web", url: "https://paustik.in/downloads/Paustik-2.0.5-Android.apk" },
       { platform: "webapp", url: "https://paustik.in/manifest.webmanifest" },
     ],

@@ -1,4 +1,6 @@
 "use client";
+import { androidDownload } from "@/lib/android-download";
+
 
 import {PwaInstallButton} from "@/components/pwa-runtime";
 import {useEffect,useRef} from "react";
@@ -117,6 +119,6 @@ export function AppDownloadPrompt(){
  return <dialog ref={dialog} className="app-download-prompt" aria-labelledby="app-download-prompt-title" aria-describedby="app-download-description">
   <button className="app-download-close notification-dismiss" type="button" aria-label={copy.close} onClick={()=>dialog.current?.close()}>×</button>
   <div className="app-download-phone" aria-hidden="true"><div className="app-download-phone-screen"><span className="app-download-phone-name">Paustik</span><div className="app-download-phone-food"/><span>Made with care.</span><span>Delivered with love.</span></div></div>
-  <div className="app-download-copy"><h2 id="app-download-prompt-title">{copy.title}</h2><p id="app-download-description">{copy.body}</p><PwaInstallButton/><a className="app-download-link" href="/downloads/Paustik-2.0.5-Android.apk" download><UiText text="Download Paustik for Android"/> <span aria-hidden="true">↓</span></a><small>{copy.note}</small></div>
+  <div className="app-download-copy"><h2 id="app-download-prompt-title">{copy.title}</h2><p id="app-download-description">{copy.body}</p><PwaInstallButton/><a className="app-download-link" href={androidDownload} download><UiText text="Download Paustik for Android"/> <span aria-hidden="true">↓</span></a><small><UiText text="Separate installation"/></small></div>
  </dialog>;
 }

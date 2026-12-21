@@ -1,3 +1,4 @@
+import { androidDownload, androidVersion, webVersion } from "@/lib/android-download";
 import {cookies} from "next/headers";
 import Image from "next/image";
 import Link from "next/link";
@@ -54,8 +55,8 @@ export async function EditorialHome(){
        <Image src="/assets/paustik-green-k-wordmark.png" alt="Paustik" width={150} height={70}/>
        <h3><UiText text="Scan to get the app."/></h3>
        <Image className="pocket-qr" src="/assets/app-install-qr.png" width={180} height={180} alt="paustik.in/install" unoptimized/>
-       <p>Android installer 2.0.5 · Web release 2.1.1</p>
-       <a className="button" href="/downloads/Paustik-2.0.5-Android.apk" download><UiText text="Download Android app"/> ↓</a>
+       <p><UiText text="Android installer"/> {androidVersion} · <UiText text="Web release"/> {webVersion} · <UiText text="Separate installation"/></p>
+       <a className="button" href={androidDownload} download><UiText text="Download Android app"/> ↓</a>
        <Link href="/install"><UiText text="Install Paustik app"/> →</Link></div>
      </div>
    </section>}

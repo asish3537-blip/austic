@@ -1,4 +1,7 @@
 export const usabilityTranslations:Record<string,[string,string]>={
+ "Separate installation":["अलग ऐप के रूप में इंस्टॉल होगा","ଅଲଗା ଆପ୍ ଭାବେ ଇନଷ୍ଟଲ୍ ହେବ"],
+ "Android installer":["Android इंस्टॉलर","ଆଣ୍ଡ୍ରଏଡ୍ ଇନଷ୍ଟଲର୍"],
+ "Web release":["वेब संस्करण","ୱେବ୍ ସଂସ୍କରଣ"],
  "Check Test refund":["टेस्ट रिफंड जाँचें","ଟେଷ୍ଟ ଫେରସ୍ତ ଯାଞ୍ଚ କରନ୍ତୁ"],
  "Test refund completed":["टेस्ट रिफंड पूरा हुआ","ଟେଷ୍ଟ ଫେରସ୍ତ ସମ୍ପୂର୍ଣ୍ଣ"],
  "Test refund pending":["टेस्ट रिफंड लंबित है","ଟେଷ୍ଟ ଫେରସ୍ତ ବକେୟା"],
