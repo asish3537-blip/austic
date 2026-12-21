@@ -49,7 +49,7 @@ export function CustomerOrderDock({ initialOrders }: { initialOrders: ActiveOrde
 
   if (!active.length) return null;
   const orderLink = (order: ActiveOrder) => (order.productRequest ? "/customer/purchases#order-" : "/customer/orders#order-") + order.id;
-  return <OrderStrip floating rows={active.map(order=>{
+  return <OrderStrip floating olderOrdersHref="/customer/orders?history=1#order-history" rows={active.map(order=>{
     const pending=order.paymentStatus==="PENDING";
     const minutesUntil=(Date.parse(order.scheduledFor)-checkedAt)/60_000;
     const soon=minutesUntil>0&&minutesUntil<=MEAL_DELIVERY_REMINDER_MINUTES;

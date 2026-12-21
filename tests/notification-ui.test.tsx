@@ -44,3 +44,22 @@ test("uniform slider retains accessible confirmation and shows three decorative 
   assert.ok(markup.includes(reverse?"Slide left to Pay securely":"Slide right to Pay securely"));
  }
 });
+
+import {OrderStrip} from "../components/order-strip";
+
+test("floating orders show only two rows and link to the remaining orders", () => {
+  const rows = [1, 2, 3].map(number => ({
+    id: String(number),
+    orderNumber: "PS-FIXTURE-00" + number,
+    title: "Sample meal",
+    status: "Order accepted",
+    time: "2026-12-24T07:00:00.000Z",
+    action: null,
+  }));
+  const html = renderToStaticMarkup(<OrderStrip floating rows={rows} olderOrdersHref="/customer/orders?history=1#order-history"/>);
+  assert.match(html, /PS-FIXTURE-001/);
+  assert.match(html, /PS-FIXTURE-002/);
+  assert.doesNotMatch(html, /PS-FIXTURE-003/);
+  assert.match(html, /href="\/customer\/orders\?history=1#order-history"/);
+  assert.match(html, /Explore older orders/);
+});

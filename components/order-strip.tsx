@@ -4,14 +4,15 @@ import {UiText,UiDate,useUiLanguage} from "./ui-language";
 import { AppIcon } from "./app-icon";
 
 type Row={id:string;orderNumber:string;status:string;title:string;time:string;detail?:string;notice?:string;action:ReactNode};
-export function OrderStrip({rows,children,panel,floating=false}:{rows:Row[];children?:ReactNode;panel?:ReactNode;floating?:boolean}){
+export function OrderStrip({rows,children,panel,floating=false,olderOrdersHref}:{rows:Row[];children?:ReactNode;panel?:ReactNode;floating?:boolean;olderOrdersHref?:string}){
  const {t}=useUiLanguage();
  const [open,toggle]=useState(false);
  const paneId=useId();
  const trigger=useRef<HTMLButtonElement>(null);
  const first=rows[0];
  if(!first)return null;
- const list=rows.map(row=><div key={row.id} className="strip-row">
+ const displayed = floating ? rows.slice(0,2) : rows;
+ const list=displayed.map(row=><div key={row.id} className="strip-row">
    <div className="strip-row-copy">
      <strong className="strip-order-number">{row.orderNumber}</strong>
      <small className="strip-order-status"><UiText text={row.status}/></small>
@@ -32,6 +33,7 @@ export function OrderStrip({rows,children,panel,floating=false}:{rows:Row[];chil
        <div className="order-float-list" onClick={e=>{if((e.target as Element).closest("a, .strip-link"))toggle(false)}}>
          {(panel||children)&&<div className="order-float-toolbar">{children}{panel}</div>}{list}
        </div>
+       {olderOrdersHref && <footer className="order-float-toolbar"><a className="strip-link" href={olderOrdersHref} onClick={()=>toggle(false)}><UiText text="Explore older orders"/> →</a></footer>}
      </section>
    </aside>;
  }

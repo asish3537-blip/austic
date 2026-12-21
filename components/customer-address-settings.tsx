@@ -1,6 +1,7 @@
 "use client";
 
 import { PostcodeCheck } from "@/components/postcode-check";
+import { googleMapUrl } from "@/lib/google-maps";
 import { deliveryPhone } from "@/lib/order-calling";
 import { useEffect, useState, type FormEvent } from "react";
 import { UiText } from "@/components/ui-language";
@@ -70,7 +71,7 @@ export function CustomerAddressSettings() {
   }
 
   async function loadRecipientPin() {
-    setBusy(true);setSaved(false);
+    setBusy(true);setSaved(false);setMessage("");
     try {
       const response = await fetch("/api/customer/address/reverse",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mapLink})});
       const pin = await response.json();
@@ -78,7 +79,7 @@ export function CustomerAddressSettings() {
       setFreshPin(true);
       setAddress(current=>({...current,latitude:pin.latitude,longitude:pin.longitude,...(pin.cityLookupAvailable?{city:pin.city,locality:pin.locality,pinCode:pin.pinCode}:{})}));
       setMessage("Map pin found. Enter or confirm your city and postal PIN code before saving.");
-    } catch { setMessage("Paste a Google Maps link for a dropped pin."); }
+    } catch (error) { setMessage(error instanceof SyntaxError ? "Could not load the map pin. Try again or use your location." : error instanceof Error ? error.message : "Could not load the map pin. Try again or use your location."); }
     finally { setBusy(false); }
   }
 
@@ -121,6 +122,8 @@ export function CustomerAddressSettings() {
     finally { setBusy(false); }
   }
 
+  const pinPreview = address.latitude !== null && address.longitude !== null
+    ? googleMapUrl({latitude:address.latitude,longitude:address.longitude}) : null;
   return <>
   {!!addresses.length&&<div className="saved-address-list">
     <h3><UiText text="Saved delivery addresses"/></h3>
@@ -130,7 +133,15 @@ export function CustomerAddressSettings() {
   <form className="workspace-form" onSubmit={save}>
     <p><UiText text="Choose where you want your order delivered. Use device location to set the map pin and look up your area when available."/></p>
     <button type="button" className="button button-secondary" onClick={useLocation} disabled={busy}><UiText text="Use my location"/></button>
-    <div className="checkout-address-picker"><label><UiText text="Recipient’s Google Maps pin link"/><input type="url" value={mapLink} maxLength={2048} onChange={event=>setMapLink(event.target.value)}/></label><button type="button" className="plain-button" disabled={busy||!mapLink.trim()} onClick={()=>void loadRecipientPin()}><UiText text="Use this pin"/></button></div>
+    <div className="checkout-address-picker">
+      <label><UiText text="Recipient’s Google Maps pin link"/>
+        <input type="text" inputMode="url" value={mapLink} maxLength={2048} disabled={busy}
+          placeholder="https://maps.app.goo.gl/…"
+          onChange={event=>setMapLink(event.target.value)}
+          onKeyDown={event=>{if(event.key==="Enter"){event.preventDefault();if(!busy&&mapLink.trim())void loadRecipientPin();}}}/>
+      </label>
+      <button type="button" className="plain-button" disabled={busy||!mapLink.trim()} onClick={()=>void loadRecipientPin()}><UiText text="Use this pin"/></button>
+    </div>
     <fieldset disabled={busy}>
       <legend><UiText text="Delivery address"/></legend>
       {inputs.map(field => <label key={field.key}>
@@ -148,6 +159,7 @@ export function CustomerAddressSettings() {
     </fieldset>
     <PostcodeCheck postcode={address.pinCode}/>
     <p><UiText text={address.latitude !== null ? "Map pin set." : "Use device location to add a map pin for checkout."}/></p>
+    {pinPreview && <a className="plain-button" href={pinPreview} target="_blank" rel="noopener noreferrer"><UiText text="Check in Google Maps"/> ↗</a>}
     <button className="button" disabled={busy} type="submit"><UiText text="Save delivery address"/></button>
     {message && <p role="status"><UiText text={message}/></p>}
     {saved && <a href="/customer/dashboard"><UiText text="See kitchens near this address"/> →</a>}

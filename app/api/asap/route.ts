@@ -21,7 +21,8 @@ import { lockCourier } from "@/lib/delivery-batches";
 import { courierCovers } from "@/lib/courier-area";
 import { deliveryHandoverCode, matchesHandoverCode, newHandoverNonce } from "@/lib/delivery-handover";
 import { ACTIVE_DELIVERY_STATES } from "@/lib/dispatch-rules";
-import { googleDirectionsUrl, googlePinFromUrl, validMapPoint } from "@/lib/google-maps";
+import { resolveGooglePin } from "@/lib/resolve-google-pin";
+import { googleDirectionsUrl, validMapPoint } from "@/lib/google-maps";
 import { distanceMeters } from "@/lib/marketplace-rules";
 import { indiaSchoolDate } from "@/lib/scoofoo-rules";
 import { scheduleEntityPush } from "@/lib/web-push";
@@ -75,14 +76,7 @@ async function resolveDropoff(input: z.infer<typeof create>) {
     return {latitude:input.latitude, longitude:input.longitude};
   }
   if (input.mapLink) {
-    let pin = googlePinFromUrl(input.mapLink);
-    if (!pin && /^https:\/\/maps\.app\.goo\.gl\/[A-Za-z0-9]+(?:\?[^#]*)?$/.test(input.mapLink)) {
-      const shortLink = new URL(input.mapLink);
-      shortLink.search = "";
-      const response = await fetch(shortLink, {redirect:"manual",cache:"no-store",signal:AbortSignal.timeout(5000)})
-        .catch(() => null);
-      pin = googlePinFromUrl(response?.headers.get("location") ?? "");
-    }
+    const pin = await resolveGooglePin(input.mapLink);
     if (pin) return pin;
     throw new AsapError("Open the dropped pin in Google Maps and copy the full browser URL, or choose Use current location.", 400);
   }

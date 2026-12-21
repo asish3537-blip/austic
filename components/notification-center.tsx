@@ -4,7 +4,7 @@ import {useOrderGreeting} from "./order-greeting";
 import {UiText,UiDate,useUiLanguage} from "@/components/ui-language";
 
 import Link from "next/link";
-import {isNewNotification} from "@/lib/notification-feed";
+import {isNewNotification,recentNotificationOrders} from "@/lib/notification-feed";
 import {useNearbyDeliveryBell} from "@/components/nearby-delivery-bell";
 import {AppIcon} from "@/components/app-icon";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
@@ -47,7 +47,7 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
   useNearbyDeliveryBell(items);
   const [configured, setConfigured] = useState(false), [publicKey, setPublicKey] = useState("");
   const supported = useSyncExternalStore(subscribeSupport, pushSupported, () => false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true), [feedFailed, setFeedFailed] = useState(false);
   const [enabled, setEnabled] = useState(false), [busy, setBusy] = useState(false), [message, setMessage] = useState("");
   useEffect(()=>{
     if(full||!open)return;
@@ -63,7 +63,7 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
       if (!active || document.visibilityState !== "visible" || inFlight) return;
       inFlight=true;
       const version=++feedVersion.current;
-      try { const r = await fetch("/api/notifications", { cache: "no-store" }); if (!r.ok) throw new Error("Inbox unavailable."); if (r.ok) { const d = await r.json(); if (active&&version===feedVersion.current) { setItems(d.items); setUnread(d.unread);setMessage(""); if(d.asOf) setAsOf(new Date(d.asOf).getTime());setOrdersHref(d.ordersHref||"/app"); } } } catch { if (active&&version===feedVersion.current) setMessage("Updates could not load. Refresh your notifications to try again."); } finally { inFlight=false; if (active) setLoading(false); }
+      try { const r = await fetch("/api/notifications", { cache: "no-store" }); if (!r.ok) throw new Error("Inbox unavailable."); if (r.ok) { const d = await r.json(); if (active&&version===feedVersion.current) { setItems(d.items); setUnread(d.unread);setFeedFailed(false); if(d.asOf) setAsOf(new Date(d.asOf).getTime());setOrdersHref(d.ordersHref||"/app"); } } } catch { if (active&&version===feedVersion.current) setFeedFailed(true); } finally { inFlight=false; if (active) setLoading(false); }
     };
     void load();
     let checkingPush = false;
@@ -161,7 +161,9 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
     return ordersHref;
   }
   const newItems=items.filter(item=>isNewNotification(item,asOf));
-  const shown=view==="new"?newItems:items;
+  const feed=view==="new"?newItems:items;
+  const shown=full?feed:recentNotificationOrders(feed);
+  const olderOrdersHref=ordersHref==="/customer/orders"?"/customer/orders?history=1#past-orders":ordersHref;
   const canMarkAll=unread>0||items.some(item=>!item.readAt);
   if(onNavigate)return <Link href="/account/settings#notifications" onClick={onNavigate}><AppIcon name="bell"/><UiText text="Notifications"/>{unread>0&&<b> · {unread}</b>}</Link>;
   return <div ref={root} className={"notification-center " + (full ? "notification-full" : iconOnly?"notification-header":"")}>
@@ -178,7 +180,7 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
       {settings&&<div className="notification-settings"><strong><UiText text={enabled ? "Device push is on" : "Stay updated"}/></strong><p><UiText text={"Order, kitchen, payment and delivery updates. Lock-screen messages hide account details."}/></p><button type="button" disabled={busy || (!enabled && !configured)} onClick={() => void manage(enabled ? "disable" : "enable")}><UiText text={busy ? "Updating…" : enabled ? "Turn off device push" : "Enable device push"}/></button>{enabled && <button type="button" disabled={busy} onClick={() => void manage("test")}><UiText text={"Send test notification"}/></button>}{!configured && <small><UiText text={"Push activation is pending. In-app updates are available now."}/></small>}{!supported && <small><UiText text={"Use a browser with Web Push support. On iPhone/iPad, open the installed Home Screen app."}/></small>}</div>}
       {message && <p className="notification-message" role="status"><UiText text={message}/></p>}
       <NotificationFeedTabs view={view} newCount={newItems.length} onViewChange={setView}/>
-      <ul>{shown.slice(0,full ? 30 : 5).map(item => <li key={item.id} className={item.readAt ? "is-read" : "is-unread"}><Link className="notification-open-item" href={destination(item)} onClick={event=>{
+      <ul>{shown.map(item => <li key={item.id} className={item.readAt ? "is-read" : "is-unread"}><Link className="notification-open-item" href={destination(item)} onClick={event=>{
     if(!item.readAt)void markRead(item.id);
     if(item.action==="VIEW_DELIVERY"&&window.location.pathname==="/delivery/dashboard"){
       event.preventDefault();const id=new URL(destination(item),window.location.origin).searchParams.get("delivery");window.dispatchEvent(new CustomEvent("paustik-open-assigned-delivery",{detail:id}));
@@ -188,8 +190,9 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
     }
     if(!full)setOpen(false);
   }}><span className="notification-entry-copy"><NoticeText item={item} customer={ordersHref.startsWith("/customer/")}/><small><UiDate value={item.createdAt}/> <UiText text="IST"/></small></span><span aria-hidden="true" className="notification-row-arrow">›</span></Link></li>)}</ul>
-      {!shown.length&&<p className="notification-empty"><UiText text={loading?"Loading your updates…":view==="new"?"You’re all caught up.":"No updates yet."}/></p>}
-      <footer className="notification-feed-footer"><Link href={ordersHref}><UiText text="Explore orders"/> →</Link>{!full&&<Link href="/notifications"><UiText text="Open notification inbox →"/></Link>}</footer>
+      {feedFailed&&<div className="notification-empty" role="status"><UiText text="Updates could not load."/> <button className="plain-button" type="button" onClick={()=>window.dispatchEvent(new Event("paustik-notifications-changed"))}><UiText text="Retry"/></button></div>}
+      {!shown.length&&!feedFailed&&<p className="notification-empty"><UiText text={loading?"Loading your updates…":view==="new"?"You’re all caught up.":"No updates yet."}/></p>}
+      <footer className="notification-feed-footer"><Link href={olderOrdersHref}><UiText text={full?"Explore orders":"Explore older orders"}/> →</Link>{!full&&<Link href="/notifications"><UiText text="Open notification inbox →"/></Link>}</footer>
     </section>}
   </div>;
 }

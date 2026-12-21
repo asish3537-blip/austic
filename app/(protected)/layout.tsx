@@ -28,7 +28,7 @@ export default async function ProtectedLayout({ children }: Readonly<{ children:
   if (!isLocalAuthMode() && user.role === "MOTHER") {
     try {
       const rows = await prisma.order.findMany({
-        where:{mother:{userId:user.id},status:{in:["ORDER_PLACED","CONFIRMED","PREPARING","READY_FOR_PICKUP"]}}, orderBy:{orderedAt:"asc"}, take:10,
+        where:{mother:{userId:user.id},status:{in:["ORDER_PLACED","CONFIRMED","PREPARING","READY_FOR_PICKUP"]}}, orderBy:{orderedAt:"desc"}, take:10,
         select:{id:true,orderNumber:true,status:true,scheduledFor:true,customer:{select:{name:true}},items:{select:{mealName:true,quantity:true}}},
       });
       incomingKitchenOrders = rows.map(row=>({id:row.id,orderNumber:row.orderNumber,status:row.status,scheduledFor:row.scheduledFor.toISOString(),customer:row.customer.name,items:row.items.map(item=>`${item.quantity} × ${item.mealName}`)}));
