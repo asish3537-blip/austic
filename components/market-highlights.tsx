@@ -3,23 +3,24 @@ import Link from "next/link";
 import {useRef,useState,type ReactNode} from "react";
 import {useOfferWords} from "./coupon-shelf";
 
-export function MarketSlides({children}:{children:ReactNode}){
+export function MarketSlides({children,slides}:{children?:ReactNode;slides?:{title:string;content:ReactNode}[]}){
  const w=useOfferWords(),track=useRef<HTMLDivElement>(null),[slide,setSlide]=useState(0);
  const titles=[w("Offers","ऑफ़र","ଅଫର୍"),w("Meal plans","भोजन योजना","ଭୋଜନ ଯୋଜନା"),w("Paustik Food Store","पौष्टिक फूड स्टोर","ପୌଷ୍ଟିକ ଫୁଡ୍ ଷ୍ଟୋର୍")];
- return <div className="pk-slider">
+ const cards=slides??[
+  {title:titles[0],content:children},
+  {title:titles[1],content:<section className="live-meal-offer pk-plan"><h2>{titles[1]}</h2><p>{w("Choose 3–7 days with one kitchen.","एक रसोई से 3–7 दिन चुनें।","ଗୋଟିଏ ରୋଷେଇଘରରୁ ୩–୭ ଦିନ ବାଛନ୍ତୁ।")}</p><Link href="/customer/dashboard?mode=subscription#customer-discover">{w("Plan meals","भोजन चुनें","ଭୋଜନ ବାଛନ୍ତୁ")} →</Link></section>},
+  {title:titles[2],content:<section className="live-meal-offer pk-pantry"><h2>{titles[2]}</h2><p>{w("Sattu, pickles and sweets","सत्तू, अचार और मिठाइयाँ","ଛତୁଆ, ଆଚାର ଓ ମିଠା")}</p><Link href="/customer/marketplace">{w("Visit food shop","दुकान देखें","ଦୋକାନ ଦେଖନ୍ତୁ")} →</Link></section>},
+ ];
+ const current=Math.min(slide,cards.length-1);
+ function go(i:number){const el=track.current;if(!el)return;const index=Math.max(0,Math.min(i,cards.length-1));el.scrollTo({left:index*el.clientWidth,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});}
+ return <div className={"pk-slider"+(slides?" pk-personalized":"")} role="region" aria-label={w("Latest for you","आपके लिए नया","ଆପଣଙ୍କ ପାଇଁ ନୂଆ")} aria-roledescription="carousel">
  <div className="pk-track" ref={track} onScroll={e=>{
  const el=e.currentTarget;
- setSlide(Math.round(el.scrollLeft/Math.max(1,el.clientWidth)));
+ setSlide(Math.max(0,Math.min(cards.length-1,Math.round(el.scrollLeft/Math.max(1,el.clientWidth)))));
  }}>
- {children}
- <section className="live-meal-offer pk-plan"><h2>{titles[1]}</h2>
- <p>{w("Choose 3–7 days with one kitchen.","एक रसोई से 3–7 दिन चुनें।","ଗୋଟିଏ ରୋଷେଇଘରରୁ ୩–୭ ଦିନ ବାଛନ୍ତୁ।")}</p>
- <Link href="/customer/dashboard?mode=subscription#customer-discover">{w("Plan meals","भोजन चुनें","ଭୋଜନ ବାଛନ୍ତୁ")} →</Link></section>
- <section className="live-meal-offer pk-pantry"><h2>{titles[2]}</h2>
- <p>{w("Sattu, pickles and sweets","सत्तू, अचार और मिठाइयाँ","ଛତୁଆ, ଆଚାର ଓ ମିଠା")}</p>
- <Link href="/customer/marketplace">{w("Visit food shop","दुकान देखें","ଦୋକାନ ଦେଖନ୍ତୁ")} →</Link></section>
+ {cards.map((card,i)=><div className="pk-slide" key={i} role="group" aria-roledescription="slide" aria-label={(i+1)+" / "+cards.length+": "+card.title}>{card.content}</div>)}
  </div>
- <div className="pk-dots">{titles.map((title,i)=><button type="button" key={i} aria-label={title} aria-pressed={slide===i} onClick={()=>{const el=track.current;if(el)el.scrollTo({left:i*el.clientWidth,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"})}}/>)}</div>
+ <div className="pk-carousel-controls"><button type="button" className="pk-arrow" aria-label={w("Previous update","पिछला अपडेट","ପୂର୍ବ ଅପଡେଟ୍")} disabled={current===0} onClick={()=>go(current-1)}>‹</button><div className="pk-dots">{cards.map((card,i)=><button type="button" key={i} aria-label={card.title} aria-pressed={current===i} onClick={()=>go(i)}/>)}</div><button type="button" className="pk-arrow" aria-label={w("Next update","अगला अपडेट","ପରବର୍ତ୍ତୀ ଅପଡେଟ୍")} disabled={current===cards.length-1} onClick={()=>go(current+1)}>›</button></div>
  </div>
 }
 export function ProductChoices({category,choose}:{category:string;choose:(s:string)=>void}){

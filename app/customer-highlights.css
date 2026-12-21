@@ -1,0 +1,92 @@
+/* Customer dashboard: three swipeable, compact, user-relevant updates,
+   no auto-rotation or polling, with explicit keyboard/touch navigation. */
+html body .meal-promos .pk-track .pk-slide {
+  flex:0 0 100%;
+  min-width:0;
+  display:grid;
+  scroll-snap-align:start;
+}
+html body .meal-promos .pk-track .pk-slide .live-meal-offer {
+  min-width:0;
+  min-height:150px;
+  padding:16px 18px 12px;
+  align-content:center;
+  gap:6px;
+}
+html body .meal-promos .pk-personalized .live-meal-offer :is(h2,p,a,.pk-slide-label) {
+  max-width:min(100%,560px);
+  overflow-wrap:anywhere;
+}
+html body .meal-promos .pk-personalized .live-meal-offer h2 {
+  color:#fff;
+  font-size:clamp(20px,4vw,28px);
+  line-height:1.2;
+}
+html body .meal-promos .pk-personalized .live-meal-offer p {
+  font-size:14px;
+  line-height:1.4;
+}
+html body .meal-promos .pk-personalized .live-meal-offer a {
+  color:#fff;
+  text-decoration:underline;
+  text-underline-offset:3px;
+  min-height:40px;
+}
+html body .meal-promos .pk-personalized .pk-order,
+html body .meal-promos .pk-personalized .pk-address,
+html body .meal-promos .pk-personalized .pk-notice {
+  background:linear-gradient(115deg,#16463b,#235d4b);
+}
+html body .meal-promos .pk-personalized .pk-plan {background-image:linear-gradient(90deg,#56252af5 0%,#56252adb 56%,#56252a99 100%),url('/assets/home-meal-plans-v2.webp');}
+html body .meal-promos .pk-personalized .pk-pantry {background-image:linear-gradient(90deg,#432038f7 0%,#432038df 56%,#43203899 100%),url('/assets/home-homemade-v2.webp');}
+html body .meal-promos .pk-personalized .pk-offer {background-image:linear-gradient(90deg,#083d34fa 0%,#083d34db 56%,#083d3499 100%),url('/assets/home-find-meal-v2.webp');}
+html body .meal-promos .pk-slide-label {
+  color:#fff8df;
+  font-size:12px;
+  font-weight:700;
+}
+html body .meal-promos .pk-carousel-controls {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  background:#fff9f0;
+  padding:0 8px;
+}
+html body .meal-promos .pk-carousel-controls .pk-dots {
+  position:static;
+  display:flex;
+  align-items:center;
+}
+html body .meal-promos .pk-carousel-controls .pk-dots button {
+  min-width:34px;
+  min-height:40px;
+}
+html body .meal-promos .pk-carousel-controls .pk-dots button::after {background:#b2bdb6;}
+html body .meal-promos .pk-carousel-controls .pk-dots button[aria-pressed=true]::after {background:#b52c2e;}
+html body .meal-promos .pk-carousel-controls .pk-arrow {
+  width:42px;
+  height:40px;
+  min-width:42px;
+  min-height:40px;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:#294c3c;
+  font-size:25px;
+  line-height:1;
+}
+html body .meal-promos .pk-carousel-controls .pk-arrow:disabled {opacity:.35;}
+html body .meal-promos .pk-carousel-controls button:focus-visible {outline:2px solid #b52c2e;outline-offset:-2px;}
+@media(max-width:700px) {
+  html body .meal-promos .pk-track .pk-slide .live-meal-offer {min-height:144px;padding:13px 14px 8px;}
+  html body .meal-promos .pk-personalized .live-meal-offer h2 {font-size:22px;}
+}
+
+html body .meal-promos .pk-order-detail,
+html body .meal-promos .pk-order-detail :is(span,div,time) {
+  color:#fff9ee;
+  font-size:14px;
+  line-height:1.4;
+}
+html body .meal-promos .pk-order-detail .customer-order-time {margin:3px 0 0;}
