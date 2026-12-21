@@ -1,0 +1,140 @@
+import type { Prisma } from "@/app/generated/prisma/client";
+import { lockWallet } from "@/lib/marketplace-rules";
+import { prisma } from "@/lib/prisma";
+import { restoreUnpreparedCapacity } from "@/lib/restore-capacity";
+import { sendPendingPush } from "@/lib/web-push";
+import { WEEKLY_PAYMENT_LEAD_HOURS, weeklyPaymentExpired } from "@/lib/weekly-meal-schedule";
+
+const activeReservation = {
+  status: { in: ["ORDER_PLACED", "CONFIRMED", "ASSIGNED_TO_MOTHER"] },
+  paymentStatus: { in: ["PENDING", "AUTHORIZED"] },
+} satisfies Prisma.OrderWhereInput;
+const deadlineReminder = "Pay to keep your weekly meal";
+const deadlineText = (date: Date) =>
+  new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }).format(date) + " IST";
+
+// Call while holding the customer's wallet lock, including when a gateway receipt arrives late.
+export async function expireWeeklyMeal(tx: Prisma.TransactionClient, orderId: string, now: Date) {
+  const order = await tx.order.findFirst({
+    where: { id: orderId, ...activeReservation, weeklyPaymentDueAt: { lte: now } },
+    include: { items: true, mother: { select: { userId: true } } },
+  });
+  if (!order) return false;
+  const changed = await tx.order.updateMany({ where: { id: orderId, ...activeReservation }, data: { status: "CANCELLED" } });
+  if (!changed.count) return false;
+  const walletDebit = (await tx.walletLedgerEntry.aggregate({
+    where: { orderId, userId: order.customerId, direction: "DEBIT" }, _sum: { amount: true },
+  }))._sum.amount;
+  if (walletDebit?.gt(0)) {
+    const reference = "weekly-deadline:" + orderId;
+    await tx.walletLedgerEntry.create({ data: {
+      orderId, userId: order.customerId, subscriptionId: order.subscriptionId, direction: "CREDIT",
+      amount: walletDebit, reference, description: "Weekly payment deadline passed; wallet contribution returned",
+    } });
+    await tx.paymentLedgerEntry.create({ data: {
+      orderId, category: "REFUND", amount: walletDebit, currency: order.currency, reference,
+      metadata: { mode: "wallet-credit", reason: "WEEKLY_PAYMENT_DEADLINE" },
+    } });
+  }
+  await tx.payment.updateMany({
+    where: { orderId, status: "PENDING", provider: "not_configured", weeklyPaymentId: null },
+    data: { status: "FAILED" },
+  });
+  await tx.delivery.updateMany({
+    where: { orderId, pickupAt: null, status: { in: ["ASSIGNED", "ACCEPTED", "GOING_TO_PICKUP"] } },
+    data: { status: "CANCELLED", handoverNonce: null, failureReason: "Weekly payment deadline passed" },
+  });
+  if (order.scheduledFor.getTime() >= now.getTime() + 30 * 60_000) await restoreUnpreparedCapacity(tx, order.items, true);
+  await tx.cancellationRequest.create({ data: {
+    userId: order.customerId, orderId, subscriptionId: order.subscriptionId, status: "APPROVED",
+    refundAmount: walletDebit ?? 0, decidedAt: now, ruleSnapshot: { reason: "WEEKLY_PAYMENT_DEADLINE", operationFeeINR: 0 },
+  } });
+  await tx.orderEvent.create({ data: { orderId, status: "CANCELLED", detail: "Payment was not confirmed by the weekly meal deadline." } });
+  if (order.subscriptionId && !(await tx.order.count({ where: { subscriptionId: order.subscriptionId, status: { not: "CANCELLED" } } }))) {
+    await tx.subscription.update({ where: { id: order.subscriptionId }, data: { status: "CANCELLED", cancelledAt: now } });
+  }
+  await tx.notification.createMany({ data: [
+    { userId: order.customerId, entityId: orderId, kind: "ORDER", title: "Weekly meal reservation expired", body: "Payment was not confirmed by the deadline for " + order.orderNumber + ". Other meal days are unchanged." },
+    { userId: order.mother.userId, entityId: orderId, kind: "ORDER", title: "Unpaid weekly meal released", body: order.orderNumber + " will not be prepared as a subscription meal." },
+  ] });
+  return true;
+}
+
+export async function processWeeklyMealDeadlines(now = new Date(), customerId?: string) {
+  const candidates = await prisma.order.findMany({
+    where: { ...activeReservation, customerId, weeklyPaymentDueAt: { lte: now }, orderNumber: { not: { startsWith: "TEST-LIFE-" } } },
+    select: { id: true, customerId: true, mother: { select: { userId: true } } }, orderBy: { weeklyPaymentDueAt: "asc" }, take: 75,
+  });
+  const recipients = new Set<string>();
+  let expired = 0;
+  for (const candidate of candidates) {
+    const changed = await prisma.$transaction(async tx => {
+      await lockWallet(tx, candidate.customerId);
+      return expireWeeklyMeal(tx, candidate.id, now);
+    });
+    if (changed) {
+      expired++;
+      recipients.add(candidate.customerId);
+      recipients.add(candidate.mother.userId);
+    }
+  }
+
+  if (!customerId) {
+    const reminders = await prisma.order.findMany({
+      where: {
+        ...activeReservation, weeklyPaymentDueAt: { gt: now, lte: new Date(now.getTime() + 60 * 60_000) },
+        orderNumber: { not: { startsWith: "TEST-LIFE-" } },
+      },
+      select: { id: true, customerId: true }, orderBy: { weeklyPaymentDueAt: "asc" }, take: 75,
+    });
+    for (const candidate of reminders) {
+      const shouldNotify = await prisma.$transaction(async tx => {
+        await lockWallet(tx, candidate.customerId);
+        const order = await tx.order.findFirst({ where: { id: candidate.id, ...activeReservation }, select: { weeklyPaymentDueAt: true, orderNumber: true } });
+        if (!order?.weeklyPaymentDueAt || weeklyPaymentExpired(order.weeklyPaymentDueAt, now)) return false;
+        const notification = { userId: candidate.customerId, entityId: candidate.id, kind: "PAYMENT", title: deadlineReminder };
+        const existing = await tx.notification.findFirst({ where: notification, select: { readAt: true } });
+        if (existing) return existing.readAt === null;
+        await tx.notification.create({ data: {
+          ...notification, emailPending: false,
+          body: "Pay for " + order.orderNumber + " by " + deadlineText(order.weeklyPaymentDueAt) + " in Orders. Unpaid days are released at the deadline.",
+        } });
+        return true;
+      });
+      if (shouldNotify) recipients.add(candidate.customerId);
+    }
+    const fourHours = WEEKLY_PAYMENT_LEAD_HOURS * 3_600_000;
+    const cookingSoon = await prisma.order.findMany({
+      where: {
+        status: { in: ["ORDER_PLACED", "CONFIRMED", "ASSIGNED_TO_MOTHER"] },
+        paymentStatus: "CAPTURED", orderNumber: { not: { startsWith: "TEST-LIFE-" } },
+        weeklyPaymentDueAt: { gt: new Date(now.getTime()-fourHours), lte: new Date(now.getTime()-fourHours+30*60_000) },
+      },
+      select: { id: true, customerId: true, mother: { select: { userId: true } } }, take: 75,
+    });
+    for (const candidate of cookingSoon) {
+      const userId = candidate.mother.userId;
+      const shouldNotify = await prisma.$transaction(async tx => {
+        await lockWallet(tx, candidate.customerId);
+        const order = await tx.order.findFirst({
+          where: { id: candidate.id, paymentStatus: "CAPTURED", status: { in: ["ORDER_PLACED", "CONFIRMED", "ASSIGNED_TO_MOTHER"] } },
+          select: { weeklyPaymentDueAt: true, orderNumber: true },
+        });
+        if (!order?.weeklyPaymentDueAt) return false;
+        const notification = { userId, entityId: candidate.id, kind: "ORDER", title: "Paid weekly meal due for cooking" };
+        const existing = await tx.notification.findFirst({ where: notification, select: { readAt: true } });
+        if (existing) return existing.readAt === null;
+        await tx.notification.create({ data: {
+          ...notification, emailPending: false,
+          body: order.orderNumber + " is paid. Cooking is planned for " + deadlineText(new Date(order.weeklyPaymentDueAt.getTime()+fourHours)) + ".",
+        } });
+        return true;
+      });
+      if (shouldNotify) recipients.add(userId);
+    }
+  }
+  if (recipients.size) {
+    await sendPendingPush([...recipients]).catch(() => console.error("Paustik could not send weekly payment notifications."));
+  }
+  return expired;
+}

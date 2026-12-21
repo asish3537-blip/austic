@@ -22,8 +22,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 type MenuItem = {deliveryIncluded?:boolean; ingredients?:string[]; allergens?:string[]; oneTimeOnly?:boolean; mealPeriod?:string; id: string; mealId: string; name: string; description: string | null; category: string; tier: string; components: string[]; deliveryTime: string; price: number; serviceDate: string; servings: number; isAvailable: boolean; isPublished: boolean };
-type KitchenInfo = { id:string; name: string; approved: boolean; acceptingOrders: boolean; hasLocation: boolean; marketplaceRadiusKm: number; hasFssai:boolean; fssaiReview:string|null };
-type MotherOrder = { cod?:boolean; quantity:number; id: string; orderNumber: string; status: string; customer: string; items: string[]; total: number; scheduledFor: string; deliveryStatus: string | null };
+type KitchenInfo = { weeklyCookingLeadMinutes:number; id:string; name: string; approved: boolean; acceptingOrders: boolean; hasLocation: boolean; marketplaceRadiusKm: number; hasFssai:boolean; fssaiReview:string|null };
+type MotherOrder = { paymentStatus:string; weeklyPaymentDueAt:string|null; cod?:boolean; quantity:number; id: string; orderNumber: string; status: string; customer: string; items: string[]; total: number; scheduledFor: string; deliveryStatus: string | null };
 type Workspace = { kitchen: KitchenInfo; menus: MenuItem[]; orders: MotherOrder[]; earningsRecorded: number; currency: string };
 
 function dateLabel(value: string) {
@@ -232,7 +232,7 @@ export function MotherWorkspace() {
 
   const todayMeals=workspace.menus.filter(m=>m.serviceDate===localToday);
   const tomorrow=new Date(Date.parse(localToday)+86400000).toISOString().slice(0,10);
-  const toPrepare=workspace.orders.filter(o=>["CONFIRMED","PREPARING","DELIVERY_ASSIGNED"].includes(o.status)&&indiaDate(new Date(o.scheduledFor))===localToday).reduce((n,o)=>n+o.quantity,0);
+  const toPrepare=workspace.orders.filter(o=>["CONFIRMED","PREPARING","DELIVERY_ASSIGNED"].includes(o.status)&&(o.cod||o.paymentStatus==="CAPTURED")&&indiaDate(new Date(o.scheduledFor))===localToday).reduce((n,o)=>n+o.quantity,0);
   const byDate = new Map<string,MotherOrder[]>();
   const priority:Record<string,number> = {ORDER_PLACED:0,CONFIRMED:1,PREPARING:2,DELIVERY_ASSIGNED:3,READY_FOR_PICKUP:4};
   for (const order of [...workspace.orders].sort((a,b)=>(priority[a.status]??5)-(priority[b.status]??5)||a.scheduledFor.localeCompare(b.scheduledFor))) {
@@ -281,7 +281,7 @@ export function MotherWorkspace() {
           {["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED","PICKED_UP","OUT_FOR_DELIVERY"].includes(order.status)&&<OrderPhotos key={order.id+order.status} orderId={order.id} writable initiallyOpen={order.status==="PREPARING"}/>}
           <div className="workspace-record-actions">
             {order.status === "ORDER_PLACED" && <><SlideAction label="Accept order" onConfirm={()=>void updateOrder(order,"CONFIRMED")} disabled={busyId===order.id}/><SlideAction label="Decline" reverse onConfirm={()=>setCancelOrder(order)} disabled={busyId===order.id}/></>}
-            {order.status === "CONFIRMED" && <><SlideAction label="Start cooking" onConfirm={() => void updateOrder(order, "PREPARING")} disabled={busyId === order.id}/><SlideAction label="Cancel" reverse onConfirm={()=>setCancelOrder(order)} disabled={busyId === order.id}/></>}
+            {order.status === "CONFIRMED" && <>{!order.cod && order.paymentStatus!=="CAPTURED" ? <span><UiText text="Awaiting payment before cooking"/></span> : <SlideAction label="Start cooking" onConfirm={() => void updateOrder(order, "PREPARING")} disabled={busyId === order.id}/>}<SlideAction label="Cancel" reverse onConfirm={()=>setCancelOrder(order)} disabled={busyId === order.id}/></>}
             {["READY_FOR_PICKUP","DELIVERY_ASSIGNED"].includes(order.status)&&<SlideAction label="Cancel order" reverse disabled={busyId===order.id} onConfirm={()=>setCancelOrder(order)}/>}{order.status === "PREPARING" && <><SlideAction label="Ready for courier" onConfirm={()=>void updateOrder(order,"READY_FOR_PICKUP")} disabled={busyId===order.id}/><SlideAction label="Cancel" reverse onConfirm={()=>setCancelOrder(order)} disabled={busyId===order.id}/></>}
             {order.status === "READY_FOR_PICKUP" && <span><UiText text="Waiting for an approved courier to claim."/></span>}
             {order.status === "DELIVERY_ASSIGNED" && <span><UiText text="Courier accepted this delivery."/></span>}
@@ -345,11 +345,48 @@ export function MotherWorkspace() {
       
     </section>
 
+    <WeeklyCookingSetting minutes={workspace.kitchen.weeklyCookingLeadMinutes}/>
     <section className="mother-location-panel">
       <div><span className="eyebrow"><UiText text="Kitchen location"/></span><h2><UiText text={workspace.kitchen.hasLocation ? "Kitchen pin saved" : "Add your kitchen pickup pin"}/></h2><p><UiText text="Customers within 25 km can order when delivery is available. Use your pickup code for handover; GPS is optional."/></p><label className="mother-radius-setting"><UiText text="Customer delivery area"/><select value={marketplaceRadiusKm} onChange={(event) => setMarketplaceRadiusKm(Number(event.target.value))}>{[25].map((radius) => <option key={radius} value={radius}>{radius} <UiText text="km"/></option>)}</select></label></div>
       <button className="button button-small" type="button" onClick={pinKitchen} disabled={busyId === "location"}><UiText text={busyId === "location" ? "Waiting for GPS…" : workspace.kitchen.hasLocation ? "Refresh kitchen pin" : "Use this device location"}/></button>
     </section><nav className="mother-shortcuts" aria-label="Kitchen tools"><a href="#weekly-menu"><UiText text="Add / update meals ↓"/></a><Link href="/mother/marketplace#product-requests"><UiText text="Product requests →"/></Link><Link href="/mother/marketplace"><UiText text="Sell homemade products →"/></Link><Link href="/mother/bulk"><UiText text="Bulk bookings →"/></Link><Link href="/mother/quality"><UiText text="Photos, FSSAI & inspections →"/></Link><Link href="/mother-guide"><UiText text="Start your Mother Kitchen"/> →</Link></nav></details>
   </div>;
+}
+
+function WeeklyCookingSetting({ minutes }: { minutes: number }) {
+  const [current, setCurrent] = useState(minutes);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  async function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setMessage("");
+    try {
+      const input = new FormData(event.currentTarget).get("weeklyCookingLead");
+      const response = await fetch("/api/mother/menu", {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ weeklyCookingLeadMinutes: Number(input) }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      setCurrent(result.weeklyCookingLeadMinutes);
+      setMessage("Weekly cooking time saved.");
+    } catch {
+      setMessage("Could not save the cooking time. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <form className="mother-location-panel" onSubmit={save}>
+    <div>
+      <label className="mother-radius-setting"><UiText text="Weekly cooking start · minutes before delivery"/>
+        <input name="weeklyCookingLead" type="number" min={0} max={360} step={1} required defaultValue={current}/>
+      </label>
+      <small><UiText text="New weekly plans close for payment four hours before cooking."/></small>
+      {message && <p role="status"><UiText text={message}/></p>}
+    </div>
+    <button className="button button-small" disabled={busy}><UiText text={busy ? "Saving…" : "Save cooking time"}/></button>
+  </form>;
 }
 
 function Tomorrow({tomorrow,todayMeals,menus,refresh,add}:{tomorrow:string;todayMeals:MenuItem[];menus:MenuItem[];refresh:()=>Promise<void>;add:()=>void}){

@@ -1,11 +1,26 @@
 "use client";
 import { useEffect, useState } from "react";
 import { KitchenAvatar } from "@/components/kitchen-avatar";
+import { UiText } from "@/components/ui-language";
 type Branding = { kind: "photo" | "logo"; image: string };
-export function KitchenBrandingEditor() {
+type KitchenProfile = { name: string; locality: string; city: string };
+export function KitchenBrandingEditor({ ownerName }: { ownerName: string }) {
   const [branding, setBranding] = useState<Branding | null>(null), [kind, setKind] = useState<"photo" | "logo">("photo");
+  const [profile, setProfile] = useState<KitchenProfile | null>(null);
   const [busy, setBusy] = useState(false), [message, setMessage] = useState("");
-  useEffect(() => { const c = new AbortController(); fetch("/api/mother/kitchen/branding", { cache: "no-store", signal: c.signal }).then(r => r.ok ? r.json() : null).then(d => { if (d) { setBranding(d.branding); if (d.branding) setKind(d.branding.kind); } }).catch(() => {}); return () => c.abort(); }, []);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/mother/kitchen/branding", { cache: "no-store", signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(data => {
+        if (!data || controller.signal.aborted) return;
+        setBranding(data.branding);
+        setProfile(data.profile);
+        if (data.branding) setKind(data.branding.kind);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
   async function save(file: File | null) {
     setBusy(true); setMessage("");
     try {
@@ -26,5 +41,17 @@ export function KitchenBrandingEditor() {
       const d = await r.json(); if (!r.ok) throw new Error(d.error || "Image could not save."); setBranding(d.branding); setMessage(d.message);
     } catch (e) { setMessage(e instanceof Error ? e.message : "Image could not save."); } finally { setBusy(false); }
   }
-  return <section className="kitchen-branding-editor"><KitchenAvatar name="Your kitchen" image={branding?.image} kind={branding?.kind}/><div><h2>Your kitchen identity</h2><p>Add your photo or kitchen logo so neighbours recognise you.</p><label>Image type<select aria-label="Image type" value={kind} disabled={busy} onChange={e => setKind(e.target.value as "photo" | "logo")}><option value="photo">Mother profile photo</option><option value="logo">Kitchen logo</option></select></label><label className="branding-upload">{busy ? "Saving image…" : "Choose photo or logo"}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e => { const file = e.target.files?.[0]; if (file) void save(file); e.target.value = ""; }}/></label>{branding && <button className="plain-button" disabled={busy} onClick={() => void save(null)}>Remove image</button>}<small>PNG, JPG or WebP · up to 5 MB. Your image will be visible to customers.</small>{message && <p role="status">{message}</p>}</div></section>;
+  const profileDetails = [profile?.name ? ownerName : "", profile?.locality, profile?.city].filter(Boolean).join(" · ");
+  return <details className="dashboard-card kitchen-profile-card">
+    <summary>
+      <KitchenAvatar name={profile?.name || ownerName} image={branding?.image} kind={branding?.kind}/>
+      <span className="kitchen-profile-card-copy">
+        <small><UiText text="Kitchen profile & logo"/></small>
+        <strong>{profile?.name || ownerName}</strong>
+        {profileDetails && <span>{profileDetails}</span>}
+      </span>
+      <span className="kitchen-profile-chevron" aria-hidden="true">⌄</span>
+    </summary>
+    <section className="kitchen-branding-editor"><div><h2>Your kitchen identity</h2><p>Add your photo or kitchen logo so neighbours recognise you.</p><label>Image type<select aria-label="Image type" value={kind} disabled={busy} onChange={e => setKind(e.target.value as "photo" | "logo")}><option value="photo">Mother profile photo</option><option value="logo">Kitchen logo</option></select></label><label className="branding-upload">{busy ? "Saving image…" : "Choose photo or logo"}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={e => { const file = e.target.files?.[0]; if (file) void save(file); e.target.value = ""; }}/></label>{branding && <button className="plain-button" disabled={busy} onClick={() => void save(null)}>Remove image</button>}<small>PNG, JPG or WebP · up to 5 MB. Your image will be visible to customers.</small>{message && <p role="status">{message}</p>}</div></section>
+  </details>;
 }

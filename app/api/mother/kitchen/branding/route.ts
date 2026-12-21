@@ -10,8 +10,14 @@ const schema = z.object({ kind: z.enum(["photo", "logo"]), image: z.string().max
 export async function GET() {
   const user = await getCurrentUser();
   if (!user || user.role !== "MOTHER" || user.status !== "ACTIVE") return NextResponse.json({ error: "Mother access required." }, { status: 403 });
-  const kitchen = await prisma.kitchen.findFirst({ where: { mother: { userId: user.id } }, select: { operatingHours: true } });
-  return NextResponse.json({ branding: readKitchenBranding(kitchen?.operatingHours) }, { headers: { "Cache-Control": "private, no-store" } });
+  const kitchen = await prisma.kitchen.findFirst({
+    where: { mother: { userId: user.id } },
+    select: { name: true, locality: true, city: true, operatingHours: true },
+  });
+  return NextResponse.json({
+    branding: readKitchenBranding(kitchen?.operatingHours),
+    profile: kitchen ? { name: kitchen.name, locality: kitchen.locality, city: kitchen.city } : null,
+  }, { headers: { "Cache-Control": "private, no-store" } });
 }
 export async function POST(request: Request) {
   const blocked = rejectCrossOrigin(request); if (blocked) return blocked;

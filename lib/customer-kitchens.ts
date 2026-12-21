@@ -1,3 +1,4 @@
+import { weeklyMealSchedule, weeklyPaymentExpired } from "@/lib/weekly-meal-schedule";
 import { isPracticeDeliveryAddress } from "@/lib/practice-delivery-address";
 import {componentsAllowed,slotAllowed,indiaDate} from "@/lib/service-windows";
 import { readKitchenBranding } from "@/lib/kitchen-branding";
@@ -65,7 +66,7 @@ async function publishedKitchens(city: string | null | undefined, customerPin?: 
   const now = new Date();
   const today = new Date(indiaDate(now)+"T00:00:00.000Z");
   const weekEnd = new Date(now.getTime() + 7 * 24 * 60 * 60_000);
-  const menuWhere = { isAvailable: true, stockCount: { gt: 0 }, serviceDate: { gte: today, lte: weekEnd }, cycle: { status: "PUBLISHED" as const }, meal: { isAvailable: true } };
+  const menuWhere = { isAvailable: true, OR: [{stockCount:{gt:0}},{releasedSingleServings:{gt:0}}], serviceDate: { gte: today, lte: weekEnd }, cycle: { status: "PUBLISHED" as const }, meal: { isAvailable: true } };
   const rows = await prisma.kitchen.findMany({
     where: {
       verificationStatus: "APPROVED", isAcceptingOrders: true, mother: { user: { status: "ACTIVE" } },
@@ -75,9 +76,9 @@ async function publishedKitchens(city: string | null | undefined, customerPin?: 
     },
     orderBy: [{ mother: { rating: "desc" } }, { name: "asc" }],
     select: {
-      id: true, createdAt: true, name: true, locality: true, city: true, cuisine: true, operatingHours: true, latitude: true, longitude: true, marketplaceRadiusMeters: true,
+      id: true, createdAt: true, name: true, locality: true, city: true, cuisine: true, weeklyCookingLeadMinutes: true, operatingHours: true, latitude: true, longitude: true, marketplaceRadiusMeters: true,
       mother: { select: { rating: true, user: { select: { name: true } } } },
-      menus: { where: menuWhere, orderBy: [{ serviceDate: "asc" }, { meal: { name: "asc" } }], select: { id: true, serviceDate: true,mealPeriod:true, deliveryTime: true, stockCount: true, meal: { select: { id: true, name: true, description: true, oneTimeOnly: true, category: true, tier: true, components: true, ingredients: true, allergens: true, price: true, kitchenNet:true } } } },
+      menus: { where: menuWhere, orderBy: [{ serviceDate: "asc" }, { meal: { name: "asc" } }], select: { id: true, serviceDate: true,mealPeriod:true, deliveryTime: true, stockCount: true, releasedSingleServings: true, meal: { select: { id: true, name: true, description: true, oneTimeOnly: true, category: true, tier: true, components: true, ingredients: true, allergens: true, price: true, kitchenNet:true } } } },
     },
   });
 
@@ -91,7 +92,13 @@ async function publishedKitchens(city: string | null | undefined, customerPin?: 
     meals: kitchen.menus.filter((menu) => {
       const delivery = mealDeliveryInstant(menu.serviceDate, menu.deliveryTime);
       return (menu.meal.oneTimeOnly || componentsAllowed(menu.mealPeriod,menu.meal.components)) && slotAllowed(menu.mealPeriod,menu.deliveryTime) && (menu.meal.oneTimeOnly || mealPriceAllowed(menu.meal.tier, Number(menu.meal.price),menu.mealPeriod,menu.meal.kitchenNet==null?null:Number(menu.meal.kitchenNet))) && delivery.getTime()>=now.getTime()+30*60000 && delivery <= weekEnd;
-    }).map((menu) => ({ oneTimeOnly:menu.meal.oneTimeOnly, id: menu.meal.id, menuId: menu.id,mealPeriod:menu.mealPeriod, name: menu.meal.name, description:menu.meal.description, category: menu.meal.category, tier: menu.meal.tier, components: menu.meal.components, ingredients: menu.meal.ingredients, allergens: menu.meal.allergens, price: Number(menu.meal.price), serviceDate: menu.serviceDate.toISOString().slice(0, 10), deliveryTime: menu.deliveryTime, servings: menu.stockCount })),
+    }).flatMap((menu) => { const meal = { oneTimeOnly:menu.meal.oneTimeOnly, id: menu.meal.id, menuId: menu.id,mealPeriod:menu.mealPeriod, name: menu.meal.name, description:menu.meal.description, category: menu.meal.category, tier: menu.meal.tier, components: menu.meal.components, ingredients: menu.meal.ingredients, allergens: menu.meal.allergens, price: Number(menu.meal.price), serviceDate: menu.serviceDate.toISOString().slice(0, 10), deliveryTime: menu.deliveryTime, servings: menu.stockCount };
+      const paymentDueAt = weeklyMealSchedule(mealDeliveryInstant(menu.serviceDate, menu.deliveryTime), kitchen.weeklyCookingLeadMinutes).paymentDueAt;
+      return [
+        ...(menu.stockCount > 0 && (menu.meal.oneTimeOnly || !weeklyPaymentExpired(paymentDueAt, now)) ? [meal] : []),
+        ...(!menu.meal.oneTimeOnly && menu.releasedSingleServings > 0 ? [{...meal, id:menu.id, oneTimeOnly:true, servings:menu.releasedSingleServings}] : []),
+      ];
+    }),
   })).filter((kitchen) => kitchen.meals.length > 0)
     .sort((a, b) => Number(Boolean(b.isFavorite)) - Number(Boolean(a.isFavorite)) || (a.distanceKm !== undefined && b.distanceKm !== undefined ? a.distanceKm - b.distanceKm : b.rating - a.rating));
 

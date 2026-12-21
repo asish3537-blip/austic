@@ -43,7 +43,7 @@ export async function POST(request: Request) {
     ]);
     if (!address) return NextResponse.json({ error: "Add a delivery address to your account before placing an order." }, { status: 409 });
     if (!deliveryPhone(address.phone)) return NextResponse.json({error:"Add a valid delivery phone number before checkout."},{status:409});
-    if (!menu || !menu.isAvailable || !menu.meal.isAvailable || menu.stockCount < parsed.data.quantity || menu.cycle.status !== "PUBLISHED") {
+    if (!menu || !menu.isAvailable || !menu.meal.isAvailable || (menu.meal.oneTimeOnly ? menu.stockCount : menu.releasedSingleServings) < parsed.data.quantity || menu.cycle.status !== "PUBLISHED") {
       return NextResponse.json({ error: "That meal is no longer available. Refresh the menu and choose another serving." }, { status: 409 });
     }
     if (!menu.meal.oneTimeOnly && (!componentsAllowed(menu.mealPeriod,menu.meal.components) || !mealPriceAllowed(menu.meal.tier, Number(menu.meal.price),menu.mealPeriod,menu.meal.kitchenNet==null?null:Number(menu.meal.kitchenNet)))) return NextResponse.json({ error: "This older menu needs a mother update before orders can be accepted. Choose a meal with a valid starting price." }, { status: 409 });
@@ -62,7 +62,7 @@ export async function POST(request: Request) {
     }
     const kitchenDistance = distanceMeters({ latitude: Number(address.latitude), longitude: Number(address.longitude) }, { latitude: Number(menu.kitchen.latitude), longitude: Number(menu.kitchen.longitude) });
     if (kitchenDistance > CUSTOMER_DELIVERY_RADIUS_METERS) return NextResponse.json({ error: "This kitchen is outside its " + (CUSTOMER_DELIVERY_RADIUS_METERS / 1000).toFixed(1) + " km neighbourhood delivery area." }, { status: 409 });
-    if (!menu.meal.oneTimeOnly) return NextResponse.json({error:"This meal is available through a weekly subscription. Choose a reserved single meal for a one-time order."},{status:409});
+    if (!menu.meal.oneTimeOnly && menu.releasedSingleServings < parsed.data.quantity) return NextResponse.json({error:"This meal is available through a weekly subscription. Choose an available single meal to order."},{status:409});
     const subtotal = Number(menu.meal.price) * parsed.data.quantity;
     const scheduledFor = mealDeliveryInstant(menu.serviceDate, menu.deliveryTime);
     if (!slotAllowed(menu.mealPeriod,menu.deliveryTime)||scheduledFor.getTime()<Date.now()+30*60000) return NextResponse.json({ error: "Choose a valid meal period and delivery at least 30 minutes ahead. Dinner ends at 21:00 IST." }, { status: 409 });
@@ -82,8 +82,8 @@ export async function POST(request: Request) {
       const walletUsed = Math.min(funds.available, total);
       const amountDue = Math.round((total - walletUsed) * 100) / 100;
       const reserved = await tx.menu.updateMany({
-        where: { id: menu.id, isAvailable: true, meal: {oneTimeOnly:true}, stockCount: { gte: parsed.data.quantity } },
-        data: { stockCount: { decrement: parsed.data.quantity } },
+        where: { id: menu.id, isAvailable: true, meal: {oneTimeOnly:menu.meal.oneTimeOnly}, ...(menu.meal.oneTimeOnly ? {stockCount:{gte:parsed.data.quantity}} : {releasedSingleServings:{gte:parsed.data.quantity}}) },
+        data: menu.meal.oneTimeOnly ? {stockCount:{decrement:parsed.data.quantity}} : {releasedSingleServings:{decrement:parsed.data.quantity}},
       });
       if (reserved.count !== 1) throw new Error("MENU_SOLD_OUT");
       const created = await tx.order.create({
@@ -103,7 +103,7 @@ export async function POST(request: Request) {
           totalAmount: total,
           currency: "INR",
           policySnapshot: { ...(pricing.coinsUsed?{coinsUsed:Math.round(pricing.discounts[0]*100)}:{}), ...DELIVERY_WINDOW_POLICY, ...(menu.meal.kitchenNet==null?splitFood(subtotal):mealSnapshot(menu.meal.kitchenNet,parsed.data.quantity)),feeRule: pricing.feeRule, couponCode: pricing.couponCode, mealPeriod:menu.mealPeriod, cancellation: "Cancel at least four hours before the scheduled delivery. Eligible collected value less a ₹5 processing fee is returned to wallet.", cutoffHours: CANCELLATION_CUTOFF_HOURS, operationFeeINR: CANCELLATION_OPERATION_FEE_INR, paymentMode: cash&&amountDue>0?"COD":"PAYMENT_PROVIDER_NOT_CONFIGURED" },
-          items: { create: { mealId: menu.mealId, mealName: menu.meal.name, quantity: parsed.data.quantity, unitPrice: menu.meal.price, lineTotal: subtotal, dietarySnapshot: { category: menu.meal.category, tier: menu.meal.tier, components: menu.meal.components, allergens: menu.meal.allergens, menuId: menu.id,mealPeriod:menu.mealPeriod } } },
+          items: { create: { mealId: menu.mealId, mealName: menu.meal.name, quantity: parsed.data.quantity, unitPrice: menu.meal.price, lineTotal: subtotal, dietarySnapshot: { category: menu.meal.category, tier: menu.meal.tier, components: menu.meal.components, allergens: menu.meal.allergens, menuId: menu.id, releasedWeeklyServing: !menu.meal.oneTimeOnly,mealPeriod:menu.mealPeriod } } },
           ...(amountDue > 0 ? { payments: { create: { provider:cash?codProvider:"not_configured", status: "PENDING", amount: amountDue, currency: "INR" } } } : {}),
           events: { create: { actorUserId: user.id, status: "ORDER_PLACED", detail: cash&&amountDue>0?"Pay on delivery (UPI) selected. Verify payment at handover.":amountDue === 0 ? "Customer used wallet credit to settle this order." : "Meal reserved. Pay the outstanding balance from Orders." } },
         },

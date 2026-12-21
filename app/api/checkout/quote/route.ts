@@ -1,3 +1,5 @@
+import { weeklyMealSchedule, weeklyPaymentExpired } from "@/lib/weekly-meal-schedule";
+import { mealDeliveryInstant } from "@/lib/marketplace-rules";
 import {coinAccount} from "@/lib/coin-account";
 import { deliveryPhone } from "@/lib/order-calling";
 import {separateCharges} from "@/lib/bill-lines";
@@ -21,10 +23,12 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: "Choose meals or a product request to review." }, { status: 400 });
   try {
     const x = parsed.data;
+    const weekly = (x.menuIds?.length ?? 0) >= 3;
+    if (weekly && x.cod) return NextResponse.json({error:"Weekly plans must be paid before cooking."},{status:409});
     const address = await prisma.address.findFirst({ where: { userId: user.id, id:x.addressId }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }] });
     const menus = x.menuIds ? await prisma.menu.findMany({ where: { id: { in: x.menuIds } }, include: { meal: true, kitchen: true }, orderBy: { serviceDate: "asc" } }) : [];
     const product = x.productRequestId ? await prisma.productRequest.findFirst({ where: { id: x.productRequestId, customerId: user.id }, include: { address: true, product: { include: { meal: { include: { kitchen: true } } } } } }) : null;
-    if (x.menuIds?.length===1&&menus.length===1&&!menus[0].meal.oneTimeOnly) throw new CheckoutError("This meal is available through a weekly subscription. Choose a reserved single meal for a one-time order.");
+    if (x.menuIds?.length===1&&menus.length===1&&!menus[0].meal.oneTimeOnly&&menus[0].releasedSingleServings<x.quantity) throw new CheckoutError("This meal is available through a weekly subscription. Choose a reserved single meal for a one-time order.");
     const destination = product?.address ?? address;
     const kitchen = product?.product.meal.kitchen ?? menus[0]?.kitchen;
     if (destination && !deliveryPhone(destination.phone)) {
@@ -39,6 +43,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Delivery is unavailable to this address for the selected kitchen.", code: "DELIVERY_ADDRESS_UNAVAILABLE" }, { status: 409 });
     }
     if (x.skipWallet && (x.cod || !x.menuIds || x.menuIds.length < 3)) throw new CheckoutError("Choose a weekly online checkout to change wallet use.");
+    const paymentDeadlines = weekly ? menus.map(menu => weeklyMealSchedule(mealDeliveryInstant(menu.serviceDate, menu.deliveryTime), kitchen.weeklyCookingLeadMinutes).paymentDueAt) : [];
+    if (paymentDeadlines.some(deadline => weeklyPaymentExpired(deadline))) throw new CheckoutError("The payment deadline passed for a selected meal. Choose another day.");
     const input = { ...(x.cod?{cod:true}:{}), ...(x.skipWallet?{skipWallet:true}:{}), ...(product?{}:{included:menus.map(m=>m.meal.kitchenNet!=null)}),target: product ? `product:${product.id}:${product.version}` : `menus:${menus.map(menu => menu.id).sort().join(",")}:${x.quantity}:${destination.id}`, food: product ? [Number(product.unitPrice) * product.quantity] : menus.map(menu => Number(menu.meal.price) * x.quantity), distanceKm, couponCode: (x.couponCode || "").trim().toUpperCase() };
     const result = await prisma.$transaction(async tx => {
       await lockWallet(tx, user.id);
@@ -47,7 +53,7 @@ export async function POST(request: Request) {
       const walletApplied = Math.min(funds.available, pricing.total);
       const quote = await tx.checkoutQuote.create({ data: { customerId: user.id, inputHash: inputHash(input), payload: {...pricing,walletApplied}, expiresAt: new Date(Date.now() + 15 * 60_000) } });
       const offers=await availableCheckoutOffers(tx,user.id,pricing.subtotal,pricing.deliveryFee);
-      return { ...pricing, addressId:destination.id, skipWallet:x.skipWallet, deliveryAddress:`${destination.label} · ${destination.recipientName} · ${destination.addressLine1}, ${destination.locality}, ${destination.city} ${destination.pinCode}`, availableCoins:pricing.coinsUsed??(await coinAccount(tx,user.id)).total, cod:Boolean(x.cod), walletReview: funds.review, charges:separateCharges(pricing), offers, quoteId: quote.id, expiresAt: quote.expiresAt, walletApplied, amountDue: Math.round((pricing.total - walletApplied) * 100) / 100 };
+      return { ...pricing, paymentDeadlines: paymentDeadlines.map(date => date.toISOString()), addressId:destination.id, skipWallet:x.skipWallet, deliveryAddress:`${destination.label} · ${destination.recipientName} · ${destination.addressLine1}, ${destination.locality}, ${destination.city} ${destination.pinCode}`, availableCoins:pricing.coinsUsed??(await coinAccount(tx,user.id)).total, cod:Boolean(x.cod), walletReview: funds.review, charges:separateCharges(pricing), offers, quoteId: quote.id, expiresAt: quote.expiresAt, walletApplied, amountDue: Math.round((pricing.total - walletApplied) * 100) / 100 };
     });
     return NextResponse.json(result, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {

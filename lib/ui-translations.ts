@@ -1945,9 +1945,19 @@ Object.assign(uiTranslations,{
   "आपकी सुविधानुसार योजना",
   "ଆପଣଙ୍କ ସୁବିଧା ଅନୁସାରେ ଯୋଜନା"
  ],
- "Cancel at least four hours before delivery. Eligible paid value, less the ₹5 processing fee, goes to your Paustik wallet.": [
-  "डिलीवरी से कम से कम चार घंटे पहले रद्द करें। पात्र भुगतान से ₹5 शुल्क काटकर Paustik वॉलेट में लौटेगा।",
-  "ଡେଲିଭରିର ଅତିକମରେ ଚାରି ଘଣ୍ଟା ପୂର୍ବରୁ ବାତିଲ୍ କରନ୍ତୁ। ଯୋଗ୍ୟ ଦେୟରୁ ₹୫ ଶୁଳ୍କ କଟି Paustik ୱାଲେଟ୍‌କୁ ଫେରିବ।"
+ "Pay before": ["इस समय से पहले भुगतान करें","ଏହି ସମୟ ପୂର୍ବରୁ ଦେୟ ଦିଅନ୍ତୁ"],
+ "Weekly plans must be paid before cooking.": ["साप्ताहिक योजना का भुगतान खाना बनाने से पहले करें।","ସାପ୍ତାହିକ ଯୋଜନା ପାଇଁ ରୋଷେଇ ଆରମ୍ଭ ପୂର୍ବରୁ ଦେୟ ଦିଅନ୍ତୁ।"],
+ "Pay or cancel each weekly meal at least four hours before cooking. Unpaid reservations expire at the deadline. Eligible refunds return to the original payment methods, less the ₹5 cancellation fee.": ["हर साप्ताहिक भोजन का भुगतान करें या खाना बनाने से कम से कम चार घंटे पहले उसे रद्द करें। समय-सीमा पर बिना भुगतान वाला आरक्षण रद्द हो जाता है। ₹5 रद्दीकरण शुल्क काटकर पात्र राशि मूल भुगतान माध्यम में लौटाई जाएगी।","ପ୍ରତ୍ୟେକ ସାପ୍ତାହିକ ଭୋଜନ ପାଇଁ ରୋଷେଇର ଅତି କମରେ ଚାରି ଘଣ୍ଟା ପୂର୍ବରୁ ଦେୟ ଦିଅନ୍ତୁ କିମ୍ବା ବାତିଲ କରନ୍ତୁ। ସମୟସୀମା ଶେଷରେ ଦେୟ ହୋଇନଥିବା ବୁକିଂ ବାତିଲ ହେବ। ₹୫ ବାତିଲ ଶୁଳ୍କ କାଟି ଫେରସ୍ତଯୋଗ୍ୟ ରାଶି ମୂଳ ଦେୟ ମାଧ୍ୟମକୁ ଫେରିବ।"],
+ "Weekly meals can be cancelled up to four hours before cooking. Single meals can be cancelled up to four hours before delivery. Eligible refunds return to the original payment sources.": ["साप्ताहिक भोजन खाना बनाने से चार घंटे पहले तक रद्द किया जा सकता है। एक बार का भोजन डिलीवरी से चार घंटे पहले तक रद्द किया जा सकता है। पात्र धनवापसी मूल भुगतान माध्यम में जाएगी।","ସାପ୍ତାହିକ ଭୋଜନ ରୋଷେଇର ଚାରି ଘଣ୍ଟା ପୂର୍ବ ପର୍ଯ୍ୟନ୍ତ ବାତିଲ କରିହେବ। ଏକକ ଭୋଜନ ଡେଲିଭରିର ଚାରି ଘଣ୍ଟା ପୂର୍ବ ପର୍ଯ୍ୟନ୍ତ ବାତିଲ କରିହେବ। ଫେରସ୍ତଯୋଗ୍ୟ ଦେୟ ମୂଳ ମାଧ୍ୟମକୁ ଫେରିବ।"],
+ "Weekly cooking start · minutes before delivery": ["साप्ताहिक खाना बनाने की शुरुआत · डिलीवरी से पहले के मिनट","ସାପ୍ତାହିକ ରୋଷେଇ ଆରମ୍ଭ · ଡେଲିଭରିର କେତେ ମିନିଟ୍ ପୂର୍ବରୁ"],
+ "New weekly plans close for payment four hours before cooking.": ["नई साप्ताहिक योजनाओं की भुगतान समय-सीमा खाना बनाने से चार घंटे पहले है।","ନୂଆ ସାପ୍ତାହିକ ଯୋଜନାର ଦେୟ ସମୟସୀମା ରୋଷେଇର ଚାରି ଘଣ୍ଟା ପୂର୍ବରୁ ଶେଷ ହୁଏ।"],
+ "Save cooking time": ["खाना बनाने का समय सहेजें","ରୋଷେଇ ସମୟ ସଞ୍ଚୟ କରନ୍ତୁ"],
+ "Weekly cooking time saved.": ["साप्ताहिक खाना बनाने का समय सहेजा गया।","ସାପ୍ତାହିକ ରୋଷେଇ ସମୟ ସଞ୍ଚିତ ହେଲା।"],
+ "Could not save the cooking time. Try again.": ["खाना बनाने का समय सहेजा नहीं जा सका। फिर कोशिश करें।","ରୋଷେଇ ସମୟ ସଞ୍ଚୟ ହୋଇପାରିଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"],
+ "Awaiting payment before cooking": ["खाना बनाने से पहले भुगतान की प्रतीक्षा है","ରୋଷେଇ ପୂର୍ବରୁ ଦେୟକୁ ଅପେକ୍ଷା"],
+ "Cancel at least four hours before delivery. Eligible paid value, less the ₹5 processing fee, returns to the original payment sources.": [
+  "डिलीवरी से कम से कम चार घंटे पहले रद्द करें। पात्र भुगतान से ₹5 शुल्क काटकर उसी माध्यम में लौटाया जाएगा जिससे भुगतान किया गया था।",
+  "ଡେଲିଭରିର ଅତି କମରେ ଚାରି ଘଣ୍ଟା ପୂର୍ବରୁ ବାତିଲ କରନ୍ତୁ। ଫେରସ୍ତଯୋଗ୍ୟ ରାଶିରୁ ₹୫ ଶୁଳ୍କ କାଟି ମୂଳ ପେମେଣ୍ଟ ମାଧ୍ୟମକୁ ଫେରାଇ ଦିଆଯିବ।"
  ],
  "Updates retry every 15 seconds while this panel is open.": [
   "पैनल खुला रहने पर हर 15 सेकंड में अपडेट होगा।",
@@ -3749,7 +3759,7 @@ Object.assign(uiTranslations, {
   "This meal starts at ₹{amount}.": ["यह भोजन ₹{amount} से शुरू होता है।", "ଏହି ଭୋଜନ ₹{amount}ରୁ ଆରମ୍ଭ।"],
   "Weekly payment · Test": ["साप्ताहिक भुगतान · परीक्षण", "ସାପ୍ତାହିକ ଦେୟ · ପରୀକ୍ଷା"],
   "Pay weekly balance · Test": ["साप्ताहिक बकाया चुकाएँ · परीक्षण", "ସପ୍ତାହର ବାକି ଦେୟ ପୈଠ କରନ୍ତୁ · ପରୀକ୍ଷା"],
-  "Cash on delivery is collected separately at each delivery when selected at reservation.": ["बुकिंग के समय नकद विकल्प चुनने पर हर डिलीवरी का भुगतान अलग होता है।", "ବୁକିଂ ବେଳେ ନଗଦ ବାଛିଲେ ପ୍ରତି ଡେଲିଭରି ପାଇଁ ଦେୟ ଅଲଗା ହୁଏ।"],
+  "If you chose UPI on delivery, pay separately for each delivery.": ["अगर आपने डिलीवरी पर UPI चुना है, तो हर डिलीवरी का भुगतान अलग से करें।", "ଡେଲିଭରି ସମୟରେ UPI ବାଛିଥିଲେ, ପ୍ରତ୍ୟେକ ଡେଲିଭରି ପାଇଁ ଅଲଗା ଦେୟ ଦିଅନ୍ତୁ।"],
   "No single meals available for this address right now.": ["इस पते पर अभी एक बार का भोजन उपलब्ध नहीं है।", "ଏହି ଠିକଣାରେ ବର୍ତ୍ତମାନ ଗୋଟିଏ ଥର ପାଇଁ ଭୋଜନ ଉପଲବ୍ଧ ନାହିଁ।"],
   "Subscribe to weekly menus": ["साप्ताहिक मेन्यू की सदस्यता लें", "ସାପ୍ତାହିକ ମେନୁର ସଦସ୍ୟତା ନିଅନ୍ତୁ"],
 });

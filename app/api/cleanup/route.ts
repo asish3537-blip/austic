@@ -1,3 +1,5 @@
+import { processWeeklyMealDeadlines } from "@/lib/weekly-meal-deadlines";
+import { reconcilePendingOrderRefunds } from "@/lib/order-source-refund";
 import {remindMealParticipants,remindRiders} from "@/lib/advance-delivery";
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
@@ -25,6 +27,12 @@ export async function GET(request: Request) {
   const actual = request.headers.get("authorization") ?? "";
   const token = "Bearer " + expected;
   if (Buffer.byteLength(actual) !== Buffer.byteLength(token) || !timingSafeEqual(Buffer.from(actual), Buffer.from(token))) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const expiredWeeklyMeals = await processWeeklyMealDeadlines().catch(() => {
+    console.error("Paustik weekly deadline check was incomplete.");
+    return null;
+  });
+  const refunds = await reconcilePendingOrderRefunds().catch(() => null);
+  if (!refunds || refunds.some(result => result.status === "rejected")) console.error("Paustik refund reconciliation will retry.");
   if (new URL(request.url).searchParams.get("handler") === "sattu-alerts") {
     const outcomes = await Promise.allSettled([sendSonaliAvailabilityAlerts(), sendPendingOrderEmails()]);
     if (outcomes.some(result => result.status === "rejected")) console.error("Paustik scheduled email check was incomplete.");
@@ -37,5 +45,5 @@ export async function GET(request: Request) {
   const receipts = await prisma.whatsappSupportReceipt.deleteMany({
     where: {createdAt:{lt:new Date(Date.now()-7*24*60*60*1000)}}
   });
-  return NextResponse.json({...orders,...school,whatsappReceiptsRemoved:receipts.count});
+  return NextResponse.json({...orders,...school,expiredWeeklyMeals,whatsappReceiptsRemoved:receipts.count});
 }

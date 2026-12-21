@@ -1,6 +1,6 @@
+import { weeklyMealSchedule, weeklyPaymentExpired } from "@/lib/weekly-meal-schedule";
 import {splitFood} from "@/lib/settlement";
 import {mealSnapshot} from "@/lib/menu-price";
-import {codProvider} from "@/lib/cod";
 import { deliveryPhone } from "@/lib/order-calling";
 import { checkWalletQuote, CheckoutError, priceCheckout, previousCheckout, redeemCoupon, saveCheckout } from "@/lib/checkout-pricing";
 import {hasOnlineCourier,NO_COURIER_MESSAGE} from "@/lib/delivery-availability";
@@ -36,6 +36,7 @@ export async function POST(request: Request) {
   try {
     const replay = await prisma.$transaction(tx => previousCheckout(tx, user.id, parsed.data.quoteId, parsed.data));
     if (replay) return NextResponse.json(replay, { status: 201 });
+    if (parsed.data.cod) throw new CheckoutError("Weekly plans must be paid before cooking.");
     const [address, menus] = await Promise.all([
       prisma.address.findFirst({ where: { userId: user.id, id:parsed.data.addressId }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }] }),
       prisma.menu.findMany({ where: { id: { in: parsed.data.menuIds } }, include: { meal: true, cycle: true, kitchen: { include: { mother: { include: { user: true } } } } } }),
@@ -62,7 +63,7 @@ export async function POST(request: Request) {
       if (menu.meal.oneTimeOnly) return NextResponse.json({ error: "This special is available for one-time orders only. Choose regular menus for a subscription." }, { status: 409 });
       const scheduledFor = mealDeliveryInstant(menu.serviceDate, menu.deliveryTime);
       if (!componentsAllowed(menu.mealPeriod,menu.meal.components) || !mealPriceAllowed(menu.meal.tier, Number(menu.meal.price),menu.mealPeriod,menu.meal.kitchenNet==null?null:Number(menu.meal.kitchenNet))) return NextResponse.json({ error: "A selected menu needs a mother update before it can be reserved. Choose a meal with a valid starting price." }, { status: 409 });
-      if (!menu.isAvailable || !menu.meal.isAvailable || menu.stockCount < parsed.data.quantity || menu.cycle.status !== "PUBLISHED" || !slotAllowed(menu.mealPeriod,menu.deliveryTime) || scheduledFor.getTime()<now.getTime()+30*60000 || scheduledFor > weekEnd) {
+      if (!menu.isAvailable || !menu.meal.isAvailable || menu.stockCount < parsed.data.quantity || menu.cycle.status !== "PUBLISHED" || !slotAllowed(menu.mealPeriod,menu.deliveryTime) || weeklyPaymentExpired(weeklyMealSchedule(scheduledFor, kitchen.weeklyCookingLeadMinutes).paymentDueAt, now) || scheduledFor > weekEnd) {
         return NextResponse.json({ error: "Weekly plans need available menus for upcoming delivery days. Refresh the kitchen menu." }, { status: 409 });
       }
     }
@@ -71,14 +72,13 @@ export async function POST(request: Request) {
       await lockWallet(tx, user.id);
       const previous = await previousCheckout<{ subscriptionId: string; orders: { id: string; orderNumber: string; scheduledFor: string; amountDue: number }[] }>(tx, user.id, parsed.data.quoteId, parsed.data);
       if (previous) return previous;
-      const cash=parsed.data.cod===true;
       const skipWallet=parsed.data.skipWallet===true;
-      if((cash||skipWallet)&&!parsed.data.quoteId) throw new CheckoutError("Review the payment total before confirming.");
-      const pricing = await priceCheckout(tx, user.id, { ...(cash?{cod:true}:{}), ...(skipWallet?{skipWallet:true}:{}), included:sorted.map(m=>m.meal.kitchenNet!=null),target: "menus:" + sorted.map(m => m.id).sort().join(",") + ":" + parsed.data.quantity + ":" + address.id, food: sorted.map(m => Number(m.meal.price) * parsed.data.quantity), distanceKm: distance / 1000, couponCode: parsed.data.couponCode }, parsed.data.quoteId);
+      if(skipWallet&&!parsed.data.quoteId) throw new CheckoutError("Review the payment total before confirming.");
+      const pricing = await priceCheckout(tx, user.id, { ...(skipWallet?{skipWallet:true}:{}), included:sorted.map(m=>m.meal.kitchenNet!=null),target: "menus:" + sorted.map(m => m.id).sort().join(",") + ":" + parsed.data.quantity + ":" + address.id, food: sorted.map(m => Number(m.meal.price) * parsed.data.quantity), distanceKm: distance / 1000, couponCode: parsed.data.couponCode }, parsed.data.quoteId);
       if(pricing.platformFee>0 && !parsed.data.quoteId) throw new CheckoutError("Review the total with the platform fee before confirming.");
       const total = pricing.total;
       if(!await hasOnlineCourier(kitchen,tx))throw new Error("NO_COURIER");
-      const funds = cash || skipWallet ? {available:0} : await checkoutFunds(tx, user.id);
+      const funds = skipWallet ? {available:0} : await checkoutFunds(tx, user.id);
       checkWalletQuote(pricing,funds.available,parsed.data.quoteId);
       let remainingWallet = funds.available;
       const plan = await tx.mealPlan.create({ data: {
@@ -99,6 +99,8 @@ export async function POST(request: Request) {
       const createdOrders = [];
       for (const [index, menu] of sorted.entries()) {
         const scheduledFor = mealDeliveryInstant(menu.serviceDate, menu.deliveryTime);
+        const { cookingAt, paymentDueAt } = weeklyMealSchedule(scheduledFor, kitchen.weeklyCookingLeadMinutes);
+        if (weeklyPaymentExpired(paymentDueAt)) throw new CheckoutError("The payment deadline passed for a selected meal. Choose another day.");
         const reserved = await tx.menu.updateMany({ where: { id: menu.id, isAvailable: true, stockCount: { gte: parsed.data.quantity } }, data: { stockCount: { decrement: parsed.data.quantity } } });
         if (reserved.count !== 1) throw new Error("MENU_SOLD_OUT");
         const daySubtotal = Number(menu.meal.price) * parsed.data.quantity;
@@ -109,21 +111,21 @@ export async function POST(request: Request) {
         const id = orderNumber();
         const created = await tx.order.create({ data: {
           orderNumber: id, customerId: user.id, motherId: kitchen.motherId, kitchenId, addressId: address.id, subscriptionId: subscription.id,
-          status: "ORDER_PLACED", paymentStatus: due === 0 ? "CAPTURED" : "PENDING", scheduledFor,
+          status: "ORDER_PLACED", paymentStatus: due === 0 ? "CAPTURED" : "PENDING", scheduledFor, weeklyPaymentDueAt: paymentDueAt,
           subtotal: daySubtotal, deliveryFee: pricing.delivery[index], discountAmount: pricing.discounts[index], taxAmount: 0, totalAmount: dayTotal, currency: "INR",
-          policySnapshot: { ...(pricing.coinsUsed?{coinsUsed:Math.round(pricing.discounts[index]*100)}:{}), ...(menu.meal.kitchenNet==null?splitFood(daySubtotal):mealSnapshot(menu.meal.kitchenNet,parsed.data.quantity)),...(cash&&due>0?{paymentMode:"COD"}:{}), feeRule: pricing.feeRule, couponCode: pricing.couponCode, cutoffHours: CANCELLATION_CUTOFF_HOURS, operationFeeINR: CANCELLATION_OPERATION_FEE_INR, cancellation: "Cancel at least four hours before delivery; eligible paid value less the ₹5 processing fee returns to wallet." },
+          policySnapshot: { ...(pricing.coinsUsed?{coinsUsed:Math.round(pricing.discounts[index]*100)}:{}), ...(menu.meal.kitchenNet==null?splitFood(daySubtotal):mealSnapshot(menu.meal.kitchenNet,parsed.data.quantity)),cookingAt: cookingAt.toISOString(), feeRule: pricing.feeRule, couponCode: pricing.couponCode, cutoffHours: CANCELLATION_CUTOFF_HOURS, operationFeeINR: CANCELLATION_OPERATION_FEE_INR, cancellation: "Cancel at least four hours before cooking; eligible paid value less the ₹5 processing fee returns to the original payment sources." },
           items: { create: { mealId: menu.mealId, mealName: menu.meal.name, quantity: parsed.data.quantity, unitPrice: menu.meal.price, lineTotal: daySubtotal, dietarySnapshot: { category: menu.meal.category, tier: menu.meal.tier, components: menu.meal.components, allergens: menu.meal.allergens, menuId: menu.id,mealPeriod:menu.mealPeriod } } },
-          ...(due > 0 ? { payments: { create: { provider:cash?codProvider:"not_configured", status: "PENDING", amount: due, currency: "INR" } } } : {}),
-          events: { create: { actorUserId: user.id, status: "ORDER_PLACED", detail: cash&&due>0?"Pay by UPI on this delivery.":due === 0 ? "Weekly meal day reserved using existing wallet credit." : "Meal reserved. Pay the outstanding balance from Orders." } },
+          ...(due > 0 ? { payments: { create: { provider:"not_configured", status: "PENDING", amount: due, currency: "INR" } } } : {}),
+          events: { create: { actorUserId: user.id, status: "ORDER_PLACED", detail: due === 0 ? "Weekly meal day reserved using existing wallet credit." : "Meal reserved. Pay the outstanding balance from Orders." } },
         } });
         if (walletUsed > 0) await tx.walletLedgerEntry.create({ data: {
           userId: user.id, orderId: created.id, subscriptionId: subscription.id, direction: "DEBIT", amount: walletUsed,
           reference: "subscription:" + subscription.id + ":order:" + created.id, description: "Wallet applied to " + created.orderNumber,
         } });
-        if (due > 0) await tx.notification.create({ data: { userId: user.id, title:cash?"UPI due at delivery":"Payment due for weekly meal", body: "₹" + due.toFixed(2) + " remains due for " + created.orderNumber + ". No online payment was taken.", kind: "PAYMENT", entityId: created.id } });
+        if (due > 0) await tx.notification.create({ data: { userId: user.id, title:"Payment due for weekly meal", body: "₹" + due.toFixed(2) + " remains due for " + created.orderNumber + ". Pay before " + paymentDueAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST to keep this reservation.", kind: "PAYMENT", entityId: created.id } });
         await tx.notification.create({ data: { userId: kitchen.mother.userId, title: "Weekly meal reserved", body: created.orderNumber + " · " + parsed.data.quantity + " serving(s) of " + menu.meal.name, kind: "ORDER", entityId: created.id } });
-        await tx.notification.create({ data: { userId: user.id, title: "Meal day reserved", body: created.orderNumber + " has been reserved. Awaiting kitchen confirmation. " + (due === 0 ? "Covered by wallet credit." : cash ? "Pay on delivery (UPI): ₹" + due.toFixed(2) + "." : "Payment pending."), kind: "ORDER", entityId: created.id } });
-        createdOrders.push({ id: created.id, orderNumber: created.orderNumber, scheduledFor: scheduledFor.toISOString(), amountDue: due });
+        await tx.notification.create({ data: { userId: user.id, title: "Meal day reserved", body: created.orderNumber + " has been reserved. Awaiting kitchen confirmation. " + (due === 0 ? "Covered by wallet credit." : "Payment pending."), kind: "ORDER", entityId: created.id } });
+        createdOrders.push({ id: created.id, orderNumber: created.orderNumber, scheduledFor: scheduledFor.toISOString(), paymentDueAt: paymentDueAt.toISOString(), amountDue: due });
       }
       await redeemCoupon(tx, user.id, pricing, createdOrders.map(order => order.id));
       const response = { subscriptionId: subscription.id, orders: createdOrders };

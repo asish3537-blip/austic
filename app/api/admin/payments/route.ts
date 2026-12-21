@@ -1,3 +1,4 @@
+import { weeklyPaymentExpired } from "@/lib/weekly-meal-schedule";
 import {codProvider} from "@/lib/cod";
 import { scheduleEntityPush } from "@/lib/web-push";
 import { NextResponse } from "next/server";
@@ -32,6 +33,7 @@ export async function POST(request: Request) {
       const order = await tx.order.findUnique({ where: { id: parsed.data.orderId }, include: { payments: true } });
       if (!order) throw new Error("ORDER_NOT_FOUND");
       if (order.status === "CANCELLED" || order.status === "FAILED" || order.paymentStatus !== "PENDING") throw new Error("ORDER_NOT_PAYABLE");
+      if (weeklyPaymentExpired(order.weeklyPaymentDueAt)) throw new Error("ORDER_NOT_PAYABLE");
       const pending = order.payments.filter((payment) => payment.status === "PENDING");
       if (pending.some(payment => payment.provider === codProvider || payment.provider === "razorpay")) throw new Error("PAYMENT_CHANGED");
       const due = pending.reduce((sum, payment) => sum + Number(payment.amount), 0);

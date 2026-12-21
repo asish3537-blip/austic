@@ -31,7 +31,7 @@ export function AsapServicePayment({id,refresh,reconcileOnly=false}:{id:string;r
       if(!window.Razorpay)throw Error("Checkout unavailable.");
       const checkout=new window.Razorpay({
         key:data.key,amount:data.amount,currency:data.currency,order_id:data.providerOrderId,
-        name:"Paustik",description:"ASAP Delivery service fee",theme:{color:"#28644c"},
+        name:"Paustik Delivery",image:window.location.origin+"/icons/pausstik-app-192.png",description:"ASAP Delivery service fee",theme:{color:"#28644c"},
         handler:async(result:Result)=>{
           try{const receipt=await request({action:"confirm",paymentId:result.razorpay_payment_id,signature:result.razorpay_signature});setMessage(receipt.paid?"Payment verified.":"Payment is still pending.");await refresh();}
           catch(error){setMessage(error instanceof Error?error.message:"Check payment again.");}
