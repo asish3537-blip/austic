@@ -1,0 +1,96 @@
+/* A self-sized overview alongside the longer menu; never stretch the hero
+   to match list length. Stack naturally on smaller screens. */
+html body .role-mother .kitchen-today {
+  grid-template-columns:minmax(0,1fr);
+  gap:14px;
+}
+html body .role-mother .kitchen-overview-heading {
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:10px 18px;min-width:0;
+}
+html body .role-mother .kitchen-overview-heading > div {min-width:0;}
+html body .role-mother .kitchen-overview-heading p {margin-top:4px;color:#37594d;font-size:14px;}
+html body .role-mother .kitchen-overview-heading > button {flex:0 0 auto;min-width:140px;}
+html body .role-mother .kitchen-overview-grid {
+  display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:16px;min-width:0;
+}
+html body .role-mother :is(.kitchen-overview-column,.kitchen-menu-column) {
+  display:grid;align-content:start;gap:12px;min-width:0;
+}
+html body .role-mother .kitchen-overview-column > .kitchen-focus {
+  grid-area:auto;align-self:start;align-content:center;min-height:0;height:auto;
+}
+html body .role-mother .kitchen-menu-column .glass-dishes {min-width:0;}
+@media(min-width:768px) {
+  html body .role-mother .kitchen-overview-grid {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;}
+  html body .role-mother .kitchen-overview-column > .kitchen-focus {
+    min-height:168px;
+    padding:20px;
+  }
+  html body .role-mother .kitchen-menu-column .glass-dishes {
+    max-height:clamp(280px,54vh,500px);overflow-y:auto;scrollbar-width:thin;
+  }
+}
+@media(max-width:540px) {
+  html body .role-mother .kitchen-overview-heading > button {width:100%;}
+}
+
+/* The same small self-contained carousel is shared by both workspaces. */
+html body .role-app-shell .partner-highlights {
+  display:grid;gap:8px;min-width:0;
+}
+html body .role-app-shell .partner-highlights > h2 {
+  color:#642233;font-size:clamp(17px,2.5vw,21px);font-weight:750;margin:0;
+}
+html body .role-app-shell .partner-highlights .pk-slider {
+  background:linear-gradient(140deg,#f4ddd0e8,#f9eedce8);
+  border:1px solid #a36c6052;border-radius:18px;overflow:hidden;min-width:0;
+  box-shadow:0 5px 18px #512a2310;
+}
+html body .role-app-shell .partner-highlights .pk-track .pk-slide {
+  flex:0 0 100%;min-width:0;scroll-snap-align:start;display:grid;
+}
+html body .role-app-shell .partner-highlight-card {
+  display:grid;gap:6px;align-content:center;min-width:0;padding:14px 16px;
+  color:#592332;overflow-wrap:anywhere;
+}
+html body .role-app-shell .partner-highlight-card :is(h3,p,small) {
+  margin:0;color:#592332;line-height:1.45;
+}
+html body .role-app-shell .partner-highlight-card h3 {font-size:18px;font-weight:750;}
+html body .role-app-shell .partner-highlight-card p {font-size:14px;}
+html body .role-app-shell .partner-highlight-meta {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;
+}
+html body .role-app-shell .partner-highlight-meta small {font-size:12px;font-weight:650;}
+html body .role-app-shell .partner-highlight-status {
+  border-radius:999px;background:#8d2737;color:#fffaf5;
+  padding:4px 10px;font-size:12px;font-weight:700;line-height:1.4;
+}
+html body .role-app-shell .partner-highlight-card a {
+  justify-self:start;display:inline-flex;align-items:center;gap:8px;
+  color:#782135;font-size:14px;font-weight:750;min-height:44px;
+  text-decoration:underline;text-underline-offset:3px;
+}
+html body .role-app-shell .partner-highlight-empty {
+  background:linear-gradient(140deg,#f5ede1dd,#e4f1e2dd);border:1px solid #94a99a66;
+  border-radius:18px;
+}
+html body .role-app-shell .partner-highlights .pk-carousel-controls {
+  display:flex;justify-content:center;align-items:center;gap:8px;border-top:1px solid #a36c602e;
+}
+html body .role-app-shell .partner-highlights .pk-slider:has(.pk-slide:only-child) .pk-carousel-controls {display:none;}
+html body .role-app-shell .partner-highlights .pk-dots {position:static;display:flex;}
+html body .role-app-shell .partner-highlights .pk-dots button {
+  min-width:36px;min-height:44px;padding:0;border:0;background:transparent;box-shadow:none;
+}
+html body .role-app-shell .partner-highlights .pk-dots button::after {background:#ae837c;}
+html body .role-app-shell .partner-highlights .pk-dots button[aria-pressed=true]::after {background:#8d2737;}
+html body .role-app-shell .partner-highlights .pk-arrow {
+  width:44px;min-height:44px;padding:0;border:0;background:transparent;color:#782135;
+  font-size:25px;line-height:1;box-shadow:none;
+}
+html body .role-app-shell .partner-highlights .pk-arrow:disabled {opacity:.42;}
+html body .role-app-shell .partner-highlights :is(button,a):focus-visible {
+  outline:2px solid #782135;outline-offset:-2px;
+}

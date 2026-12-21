@@ -1,4 +1,6 @@
 "use client";
+import {PartnerWorkHighlights} from "./partner-work-highlights";
+import {kitchenWorkHighlights} from "@/lib/partner-work-highlights";
 import {SlideAction} from "./slide-action";
 import {CancellationForm} from "./cancellation-form";
 import {useOrderGreeting} from "@/components/order-greeting";
@@ -252,18 +254,26 @@ export function MotherWorkspace() {
     {!workspace.kitchen.approved&&<aside className="mother-approval-banner"><strong><UiText text="Waiting for Paustik approval"/></strong><span><UiText text="You can add meals and products as drafts while we review your kitchen."/></span><Link href="/mother/quality"><UiText text="View application status"/> →</Link></aside>}
     <MotherLicenceReminder kitchenId={workspace.kitchen.id} hasFssai={workspace.kitchen.hasFssai} fssaiReview={workspace.kitchen.fssaiReview}/>
         <section className="kitchen-today">
-      <h1>{workspace.kitchen.name}</h1>
-      <ManualRefreshButton refresh={async()=>{await refresh();router.refresh();}}/><small><UiText text="Refresh to check for new orders."/></small>
-      <p>{dateLabel(localToday)} · Paustik Kitchen</p>
+      <header className="kitchen-overview-heading">
+        <div><h1>{workspace.kitchen.name}</h1><p>{dateLabel(localToday)} · Paustik Kitchen</p></div>
+        <ManualRefreshButton refresh={async()=>{await refresh();router.refresh();}}/>
+      </header>
+      <div className="kitchen-overview-grid">
+      <div className="kitchen-overview-column">
       <div className="kitchen-focus">
         <small><UiText text="Today’s kitchen"/></small>
         <strong>{toPrepare ? <>{toPrepare} <UiText text={toPrepare===1?"meal to prepare":"meals to prepare"}/></> : <UiText text="No meals waiting for prep"/>}</strong>
         <a href="#incoming-orders"><UiText text="View open orders"/> · {workspace.orders.length}<span>→</span></a>
       </div>
+      <PartnerWorkHighlights role="MOTHER" highlights={kitchenWorkHighlights(workspace.orders)}/>
+      </div>
+      <div className="kitchen-menu-column">
       <div className="kitchen-label"><h2><UiText text="Today’s menu"/></h2><a href="#scheduled-menu"><UiText text="Edit menu"/></a></div>
       {todayMeals.length ? <div className="glass-dishes">{todayMeals.map(item=><button key={item.id} type="button" onClick={()=>editMeal(item)}>
         <MealCatalogPhoto tier={item.tier} name={item.name}/><span><strong>{item.name}</strong><small>₹{item.price} · {item.deliveryTime} · {item.isPublished&&item.isAvailable?<>{item.servings} <UiText text="left"/></>:<UiText text="Not live"/>}</small></span><span>›</span>
       </button>)}</div>:<p><UiText text="No meals scheduled for today. Add a meal or reuse a saved dish."/></p>}
+      </div>
+      </div>
       <button type="button" className="plan-toggle" aria-expanded={planning} onClick={()=>setPlanning(v=>!v)}><UiText text={planning?"Close planner":"Plan tomorrow’s menu"}/><span>{planning?"−":"→"}</span></button>
       {planning&&<Tomorrow key={localToday} tomorrow={tomorrow} todayMeals={todayMeals} menus={workspace.menus} refresh={refresh} add={()=>addMeal(false,tomorrow)}/>}
       <div className="kitchen-links service-shortcuts">
@@ -279,9 +289,8 @@ export function MotherWorkspace() {
         {deliveryDays.length ? <div className="kitchen-order-days">{deliveryDays.map(([date,orders]) => <details className="kitchen-order-day" name="kitchen-order-day" key={date}>
           <summary><span className="kitchen-order-day-title"><UiDate value={orders[0].scheduledFor} dateOnly/></span><span className="customer-count"><UiText text={orders.length===1?"1 order":"{count} orders"} values={{count:orders.length}}/></span><span className="kitchen-order-chevron" aria-hidden="true">›</span></summary>
           <div className="workspace-record-list">{orders.map(order => <article key={order.id} id={"order-"+order.id}>
-          <div className="workspace-record-head"><strong><time dateTime={order.scheduledFor}>{new Intl.DateTimeFormat(locale, { timeStyle:"short", timeZone:"Asia/Kolkata" }).format(new Date(order.scheduledFor))} IST</time> · {order.items.join(", ")}</strong><span className={"customer-status customer-status-" + order.status.toLowerCase()}><UiText text={order.status.toLowerCase().replaceAll("_", " ")}/></span></div>
-          <p>{order.customer} · {money(order.total,"INR")}{order.cod&&<> · <UiText text="Pay on delivery (UPI)"/></>}</p>
-          <small>{order.orderNumber}</small>
+          <div className="workspace-record-head"><strong>{order.orderNumber}{order.cod&&<> · <UiText text="Pay on delivery (UPI)"/></>}</strong><span className={"customer-status customer-status-" + order.status.toLowerCase()}><UiText text={order.status.toLowerCase().replaceAll("_", " ")}/></span></div>
+          <p>{order.customer} · {order.items.join(", ")}</p><small>{new Intl.DateTimeFormat(locale, { timeStyle:"short", timeZone:"Asia/Kolkata" }).format(new Date(order.scheduledFor))} IST · {money(order.total,"INR")}</small>
           {order.status === "DELIVERY_ASSIGNED" && <KitchenPickupCode orderId={order.id}/>}
           <OrderCalls role="MOTHER" key={"calls-"+order.id+order.status} orderId={order.id} status={order.status}/>
           <OrderMilestonesPanel status={order.status}/>{["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED","PICKED_UP","OUT_FOR_DELIVERY"].includes(order.status)&&<OrderPhotos key={order.id+order.status} orderId={order.id} writable initiallyOpen={["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED"].includes(order.status)}/>}

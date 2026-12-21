@@ -67,6 +67,7 @@ import "./customer-active-orders.css";
 import "./notification-contrast.css";
 import "./account-menu-glass.css";
 import "./kitchen-order-glass.css";
+import "./partner-work-highlights.css";
 import {HeaderAccountLink} from "@/components/header-account-link";
 
 export const metadata: Metadata = {
