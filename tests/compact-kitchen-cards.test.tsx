@@ -48,6 +48,7 @@ test("menu highlights select actual next dates and preserve differing prices and
 test("responsive grid keeps two mobile columns and avoids expanding a single desktop card; modal scroll stays bounded",()=>{
  const css=readFileSync("app/compact-kitchen-cards.css","utf8");
  assert.match(css,/repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(css,/\.kitchen-compact-collection > \.kitchen-compact-tile:only-child \{[\s\S]*?grid-column:auto;grid-row:auto/);
  assert.match(css,/repeat\(auto-fill,minmax\(212px,1fr\)\)/);
  assert.match(css,/scroll-snap-type:x mandatory/);
  assert.match(css,/\.kitchen-details-scroll \{overflow-y:auto/);
