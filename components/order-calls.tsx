@@ -45,12 +45,12 @@ export function OrderCalls({orderId,status,role="CUSTOMER",practice}:{orderId:st
   },[open,endpoint,status,practice,revision]);
   if (!activeOrder(status)) return !practice && (status === "ORDER_PLACED" || status === "DELIVERED" && role === "CUSTOMER") ? <OrderNotes orderId={orderId} status={status} role={role}/> : null;
   const list: Contact[] | null = practice?.contacts ?? contacts;
-  return <div style={{display:"grid",gap:6,justifyItems:"start",marginBlock:6}}>
+  return <div className="order-call-controls" style={{display:"grid",gap:6,justifyItems:"start",marginBlock:6}}>
     {!practice && <OrderNotes orderId={orderId} status={status} role={role}/>}
-    <button type="button" className="text-link" aria-expanded={open} onClick={()=>{setContacts(null);setOpen(!open);}}>
+    <button type="button" className="text-link order-contact-toggle" aria-expanded={open} onClick={()=>{setContacts(null);setOpen(!open);}}>
       <UiText text="Delivery contacts"/> {open ? "▴" : "▾"}
     </button>
-    {open && <div aria-live="polite" style={{display:"grid",gap:4}}>
+    {open && <div className="order-contact-panel" aria-live="polite" style={{display:"grid",gap:4}}>
       {error && <p role="alert"><UiText text="Could not update contact access. Try again."/></p>}
       {list === null ? "…" : list.map(({label,phone,id,incoming,outgoing}) => <div key={label}>
         {phone && deliveryPhone(phone) === phone ? <a className="text-link" href={practice ? "#call-preview" : "tel:"+phone}

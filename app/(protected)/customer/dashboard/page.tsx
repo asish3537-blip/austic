@@ -1,6 +1,5 @@
-import {OrderGreeting} from "@/components/order-greeting";
+import {CustomerActiveOrder} from "@/components/customer-active-order";
 import {isCashOrder} from "@/lib/cod";
-import { OrderCalls } from "@/components/order-calls";
 import {KitchenSamples} from "@/components/market-highlights";
 import {OfferHero} from "@/components/offer-hero";
 import {currentCampaign,otherOffers} from "@/lib/current-campaign";
@@ -13,7 +12,6 @@ import {isLocalAuthMode} from "@/lib/local-auth-mode";
 import {KitchenDiscovery} from "@/components/kitchen-discovery";
 import {loadCustomerKitchenDiscovery,sampleCustomerKitchens} from "@/lib/customer-kitchens";
 import {OrdersRefresh} from "@/components/orders-refresh";
-import { CustomerOrderTime } from "@/components/customer-order-time";
 import {AppIcon} from "@/components/app-icon";
 import {UiText} from "@/components/ui-language";
 import { indiaMinutes } from "@/lib/service-windows";
@@ -64,19 +62,9 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
    ) : (
      <ul>
        {orders.slice(0, 2).map(order => (
-         <li key={order.id} className="customer-active-order">
-           <div className="customer-active-order-main">
-             <CustomerOrderTime scheduledFor={order.scheduledFor.toISOString()} /><strong>{order.kitchen.name}</strong>
-             <p>{order.items.map(item => item.quantity + " × " + item.mealName).join(", ")}</p>
-             <OrderGreeting status={order.status}/>
-           </div>
-           <div className="customer-active-order-actions">
-             <Link className="customer-active-order-track" href={(order.productRequest ? "/customer/purchases#order-" : "/customer/orders#order-") + order.id}>
-               <UiText text={isCashOrder(order.policySnapshot)?"Track order":order.paymentStatus === "PENDING" ? "Pay & track" : "Track order"} /> <span aria-hidden="true">→</span>
-             </Link>
-           </div>
-           <div className="customer-active-order-notes"><OrderCalls key={order.id+order.status} orderId={order.id} status={order.status}/></div>
-         </li>
+         <CustomerActiveOrder key={order.id} id={order.id} status={order.status} kitchenName={order.kitchen.name}
+           scheduledFor={order.scheduledFor.toISOString()} items={order.items} productOrder={Boolean(order.productRequest)}
+           paymentDue={!isCashOrder(order.policySnapshot) && order.paymentStatus === "PENDING"}/>
        ))}
      </ul>
    )}

@@ -17,5 +17,5 @@ export function SignOutButton() {
       window.location.replace("/sign-in");
     } catch (e) { setError(e instanceof Error ? e.message : "Could not sign out."); setBusy(false); }
   }
-  return <><button className="plain-button" type="button" disabled={busy} onClick={signOut}>{busy ? "Signing out…" : <UiText text="Sign out"/>}</button>{error && <small role="alert">{error}</small>}</>;
+  return <><button className="plain-button sign-out-action" type="button" disabled={busy} onClick={signOut}>{busy ? "Signing out…" : <UiText text="Sign out"/>}</button>{error && <small role="alert">{error}</small>}</>;
 }

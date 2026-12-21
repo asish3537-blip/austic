@@ -1,5 +1,6 @@
 export const orderExperienceCopy: Record<string,[string,string]> = {
  "Hello":["नमस्ते","ନମସ୍କାର"],
+  "Assigned to kitchen": ["रसोई को सौंपा गया", "ରୋଷେଇଘରକୁ ଦିଆଯାଇଛି"],
  "New order":["नया ऑर्डर","ନୂଆ ଅର୍ଡର୍"],
  "Order accepted":["ऑर्डर स्वीकार किया गया","ଅର୍ଡର୍ ଗ୍ରହଣ କରାଗଲା"],
  "Preparing order":["ऑर्डर तैयार हो रहा है","ଅର୍ଡର୍ ପ୍ରସ୍ତୁତ ହେଉଛି"],

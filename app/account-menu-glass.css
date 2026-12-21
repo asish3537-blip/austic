@@ -1,0 +1,65 @@
+/* Header glass must not establish a backdrop/containing block for its fixed
+   mobile popovers. Keep the visible frosted finish on the popup itself. */
+html body .role-app-shell .account-navigation-shell {
+  background:linear-gradient(110deg,#fffcf5f5,#eff8f1f5) !important;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+html body .role-app-shell .account-navigation-shell .customer-app-header {
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+/* 95%-opaque tinted glass keeps the page underneath illegible while
+   retaining the subtle colour and depth of the Paustik backdrop. */
+html body .role-app-shell .account-menu > .account-popover,
+html body .role-app-shell .workspace-menu-panel {
+  background:linear-gradient(145deg,rgba(244,252,246,.95),rgba(255,247,235,.95)) !important;
+  border:1px solid rgba(255,255,255,.95) !important;
+  color:#183f34;
+  box-shadow:0 16px 42px rgba(26,54,43,.23),inset 0 1px 0 rgba(255,255,255,.75);
+  backdrop-filter:blur(32px);
+  -webkit-backdrop-filter:blur(32px);
+}
+html body .role-app-shell .account-menu > .account-popover .account-menu-person {
+  border-color:#507a6030;
+}
+html body .role-app-shell .account-menu > .account-popover .account-menu-person small {
+  color:#52685a;
+}
+html body .role-app-shell .account-menu > .account-popover > .sign-out-action {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:44px;
+  width:100%;
+  padding:9px 14px;
+  border:1px solid #932a3b;
+  border-radius:12px;
+  background:var(--pk-glass-red) !important;
+  color:#fffaf5 !important;
+  box-shadow:0 4px 12px #852b3320,inset 0 1px 0 #ffffff35;
+  font-size:14px;
+  font-weight:700;
+  line-height:1.5;
+}
+html body .role-app-shell .account-menu > .account-popover > .sign-out-action:disabled {opacity:.75;cursor:default;}
+html body .role-app-shell .account-menu > .account-popover > .sign-out-action:focus-visible {
+  outline:3px solid #772936;
+  outline-offset:3px;
+}
+html body .role-app-shell .account-menu > .account-popover > small[role="alert"] {
+  display:block;
+  margin-top:8px;
+  color:#812a37;
+}
+@media(hover:hover) {
+  html body .role-app-shell .account-menu > .account-popover > .sign-out-action:not(:disabled):hover {filter:brightness(1.07);}
+}
+@media(prefers-reduced-transparency:reduce) {
+  html body .role-app-shell .account-menu > .account-popover,
+  html body .role-app-shell .workspace-menu-panel {
+    background:#f7faf2 !important;
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none;
+  }
+}

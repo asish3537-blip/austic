@@ -1,0 +1,157 @@
+/* Separate light inbox and inverse-red popup palettes. Text uses the same
+   tokens as its actual surface, rather than inheriting the workspace's green. */
+html body .notification-center:not(.notification-full) > .notification-panel.updates-panel {
+  --updates-ink:#fffaf5;
+  --updates-muted:#fff0e9;
+  --updates-line:#ffffff4d;
+  --updates-surface:radial-gradient(ellipse at 0% 0%,#ab3038 0%,transparent 65%),linear-gradient(150deg,rgba(156,36,48,.98),rgba(111,25,43,.97));
+  --updates-current:#ffffff12;
+  --updates-selected:#fff4e5;
+  --updates-selected-ink:#812336;
+  color:var(--updates-ink);
+  background:var(--updates-surface) !important;
+  border:1px solid var(--updates-line) !important;
+  box-shadow:0 12px 32px #520f2045,inset 0 1px 0 #ffffff2e;
+  backdrop-filter:blur(24px);
+  -webkit-backdrop-filter:blur(24px);
+  isolation:isolate;
+}
+html body .notification-center.notification-full > .notification-panel.updates-panel {
+  --updates-ink:#651e2d;
+  --updates-muted:#543b35;
+  --updates-line:#71344136;
+  --updates-current:#a42f3610;
+  --updates-selected:var(--pk-glass-red);
+  --updates-selected-ink:#fffaf5;
+  color:var(--updates-ink);
+  background:transparent !important;
+  border:0 !important;
+  padding:0 !important;
+  box-shadow:none !important;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+html[data-theme="dark"] body .notification-center.notification-full > .notification-panel.updates-panel {
+  --updates-ink:#ffdad7;
+  --updates-muted:#f1d9d3;
+  --updates-line:#ffd0ce45;
+  --updates-current:#ffffff14;
+  --updates-selected:#ffded9;
+  --updates-selected-ink:#782638;
+  background:#273930 !important;
+  border-radius:16px;
+  padding:12px !important;
+}
+
+/* Explicit foregrounds in both variants override older role-shell rules
+   that set order titles and descriptions to forest green. */
+html body .notification-center > .notification-panel.updates-panel :is(
+  .notification-panel-head,
+  .notification-panel-head strong,
+  .notification-head-actions button,
+  .notification-open-item,
+  .notification-entry-copy,
+  .notification-entry-copy strong,
+  .notification-filter,
+  .notification-filter-label,
+  .notification-filter-count,
+  .notification-details,
+  .notification-feed-footer,
+  .notification-feed-footer a,
+  .notification-feed-footer button,
+  .notification-empty button
+) {
+  color:var(--updates-ink);
+}
+html body .notification-center > .notification-panel.updates-panel :is(
+  .notification-entry-copy p,
+  .notification-entry-copy time,
+  .notification-entry-copy small,
+  .notification-empty,
+  .notification-message,
+  .notification-feed-note
+) {
+  color:var(--updates-muted);
+  font-size:13px;
+  line-height:1.5;
+}
+html body .notification-center > .notification-panel.updates-panel .notification-entry-copy strong {
+  font-size:15px;
+  line-height:1.4;
+  font-weight:700;
+}
+html body .notification-center > .notification-panel.updates-panel .notification-open-item {
+  padding:10px 7px;
+  gap:8px 12px;
+  grid-template-columns:minmax(0,1fr) minmax(0,auto);
+  align-items:center;
+}
+html body .notification-center > .notification-panel.updates-panel .notification-entry-copy time {
+  font-size:12px;
+  font-variant-numeric:tabular-nums;
+}
+html body .notification-center > .notification-panel.updates-panel .notification-details {
+  max-width:7.5rem;
+  text-align:end;
+  font-size:13px;
+  line-height:1.4;
+  font-weight:700;
+  overflow-wrap:anywhere;
+}
+html body .notification-center > .notification-panel.updates-panel .notification-feed-tabs {
+  flex-wrap:wrap;
+}
+html body .notification-center > .notification-panel.updates-panel .notification-feed-tabs > button.notification-filter,
+html body .notification-center > .notification-panel.updates-panel .notification-head-actions button {
+  min-height:44px;
+  line-height:1.45;
+}
+html body .notification-center > .notification-panel.updates-panel .notification-filter[aria-pressed="true"] {
+  color:var(--updates-selected-ink) !important;
+  background:var(--updates-selected) !important;
+  border-color:var(--updates-line) !important;
+}
+html body .notification-center > .notification-panel.updates-panel .notification-filter[aria-pressed="true"] :is(.notification-filter-label,.notification-filter-count) {
+  color:var(--updates-selected-ink);
+}
+html body .notification-center > .notification-panel.updates-panel > ul > li {
+  color:var(--updates-ink);
+  border-block-start:1px solid var(--updates-line);
+  background:transparent;
+}
+html body .notification-center > .notification-panel.updates-panel > ul > li.is-unread {
+  border-inline-start:3px solid var(--updates-ink);
+}
+html body .notification-center > .notification-panel.updates-panel :is(a,button):focus-visible {
+  outline:2px solid var(--updates-ink);
+  outline-offset:2px;
+}
+html body .notification-center > .notification-panel.updates-panel .notification-head-actions button:disabled {
+  opacity:.65;
+}
+/* In the account settings screen, device controls keep their own pale
+   inner panel and dark text; no inverse-white text on light controls. */
+html body .notification-center > .notification-panel.updates-panel .notification-settings {
+  background:#f6e9dd;
+  color:#651e2d;
+}
+html body .notification-center > .notification-panel.updates-panel .notification-settings :is(strong,p,small,button) {
+  color:#543b35;
+}
+html body .notification-center > .notification-panel.updates-panel .notification-settings button:focus-visible {
+  outline-color:#651e2d;
+}
+@media(max-width:360px) {
+  html body .notification-center > .notification-panel.updates-panel .notification-open-item {
+    grid-template-columns:minmax(0,1fr);
+    gap:4px;
+  }
+  html body .notification-center > .notification-panel.updates-panel .notification-details {text-align:start;max-width:100%;}
+}
+@media(prefers-reduced-transparency:reduce) {
+  html body .notification-center:not(.notification-full) > .notification-panel.updates-panel {
+    --updates-surface:#882639;
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none;
+  }
+}

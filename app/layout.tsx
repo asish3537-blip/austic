@@ -63,6 +63,10 @@ import "./workspace-design.css";
 import "./workspace-system.css";
 import "./customer-highlights.css";
 import "./paustik-shared-glass.css";
+import "./customer-active-orders.css";
+import "./notification-contrast.css";
+import "./account-menu-glass.css";
+import "./kitchen-order-glass.css";
 import {HeaderAccountLink} from "@/components/header-account-link";
 
 export const metadata: Metadata = {
