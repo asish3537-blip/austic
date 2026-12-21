@@ -99,8 +99,9 @@ export function PlaceOrderButton({ menuId, quantity,mealName,serviceDate,onOrder
 
 export { PilotCustomerWallet as CustomerWallet } from "@/components/pilot-customer-wallet";
 
-export function FavoriteKitchenButton({ kitchenId, initiallySaved = false }: { kitchenId: string; initiallySaved?: boolean }) {
+export function FavoriteKitchenButton({ kitchenId, initiallySaved = false, compact = false }: { kitchenId: string; initiallySaved?: boolean; compact?: boolean }) {
   const router = useRouter();
+  const {t}=useUiLanguage();
   const [saved, setSaved] = useState(initiallySaved);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -117,7 +118,7 @@ export function FavoriteKitchenButton({ kitchenId, initiallySaved = false }: { k
     } catch (cause) { setMessage(cause instanceof Error ? cause.message : "Could not update your favourite kitchens."); }
     finally { setBusy(false); }
   }
-  return <div className="favorite-kitchen-action"><button type="button" aria-pressed={saved} onClick={toggle} disabled={busy}><UiText text={busy ? "Saving…" : saved ? "♥ Mother saved" : "♡ Save this mother"}/></button>{message && <small role="status"><UiText text={message}/></small>}</div>;
+  return <div className={"favorite-kitchen-action"+(compact?" favorite-kitchen-compact":"")}><button type="button" aria-pressed={saved} onClick={toggle} disabled={busy} aria-label={compact?t(busy?"Saving…":saved?"♥ Mother saved":"♡ Save this mother"):undefined} title={compact?t(saved?"♥ Mother saved":"♡ Save this mother"):undefined}>{compact?<span aria-hidden="true">{busy?"…":saved?"♥":"♡"}</span>:<UiText text={busy ? "Saving…" : saved ? "♥ Mother saved" : "♡ Save this mother"}/>}</button>{message && <small role="status"><UiText text={message}/></small>}</div>;
 }
 
 export function CancelOrderButton({ orderId, scheduledFor, orderStatus, weekly = false, cutoffOverride, pauseOrderIds }: {
