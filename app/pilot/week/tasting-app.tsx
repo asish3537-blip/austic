@@ -87,11 +87,9 @@ export function TastingApp(){
     let active = true;
     let timer: number | undefined;
     let readyJobs: Set<string> | undefined;
-    setNewJob(null);
-
     async function load(initial = false) {
       const version = mutationVersion.current;
-      if (initial) setBusy(true);
+      if (initial) { setBusy(true); setNewJob(null); }
       try {
         if (mutationPending.current) return;
         const data: State = await api("&role=" + role);
@@ -115,8 +113,9 @@ export function TastingApp(){
       }
     }
 
-    void load(true);
+    const initialTimer=window.setTimeout(()=>void load(true),0);
     return () => {
+      window.clearTimeout(initialTimer);
       active = false;
       window.clearTimeout(timer);
     };

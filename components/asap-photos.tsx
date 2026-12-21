@@ -1,5 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Private images must bypass public optimization caches. */
+import {PhotoStatusBadge} from "@/components/photo-status";
 import {useEffect,useState} from "react";
 import {useUiLanguage} from "@/components/ui-language";
 
@@ -44,8 +45,8 @@ export function PhotoPanel({id,photoKey}:{id:string;photoKey?:string}) {
   return <div className="asap-photos">
     {failed&&<p role="alert">{t("Photos unavailable.")}</p>}
     {photos?.reference&&<figure><figcaption>{t("Sender reference photo")}</figcaption><img alt={t("Sender reference photo")} src={photos.reference}/></figure>}
-    {photos?.pickup?<figure><figcaption>{t("Pickup photo")} · {t(photos.pickupVerified?"Verified by Paustik":"Unverified photo")}</figcaption><img alt={t("Pickup photo")} src={photos.pickup}/></figure>:photos&&<p>{t("Pickup photo not uploaded yet.")}</p>}
-    {photos?.delivered?<figure><figcaption>{t("Drop-off photo")} · {t(photos.deliveredVerified?"Verified by Paustik":"Unverified photo")}</figcaption><img alt={t("Drop-off photo")} src={photos.delivered}/></figure>:photos&&<p>{t("Drop-off photo not uploaded yet.")}</p>}
+    {photos?.pickup?<figure><figcaption>{t("Pickup photo")} <PhotoStatusBadge status={photos.pickupVerified?"verified":"unverified"} qualifier/></figcaption><img alt={t("Pickup photo")} src={photos.pickup}/></figure>:photos&&<p>{t("Pickup photo not uploaded yet.")}</p>}
+    {photos?.delivered?<figure><figcaption>{t("Drop-off photo")} <PhotoStatusBadge status={photos.deliveredVerified?"verified":"unverified"} qualifier/></figcaption><img alt={t("Drop-off photo")} src={photos.delivered}/></figure>:photos&&<p>{t("Drop-off photo not uploaded yet.")}</p>}
     <small>{t("AI visual match only; not proof of delivery or food safety.")}</small>
     {<button className="button button-quiet" type="button" onClick={()=>setRevision(v=>v+1)}>{t("Refresh photos")}</button>}
   </div>;

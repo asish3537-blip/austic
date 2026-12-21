@@ -8,7 +8,7 @@ export const ORDER_MILESTONES: readonly {status:string;label:string;photo?:"PREP
   {status:"DELIVERED",label:"Delivered",photo:"DELIVERY"},
 ] as const;
 export function orderTimeline(status:string,events:{status:string;at:string}[]){
-  const normalize=(s:string)=>s==="DELIVERY_ASSIGNED"?"READY_FOR_PICKUP":s;
+  const normalize=(s:string)=>s==="DELIVERY_ASSIGNED"?"READY_FOR_PICKUP":s==="ASSIGNED_TO_MOTHER"?"CONFIRMED":s;
   const current=ORDER_MILESTONES.findIndex(m=>m.status===normalize(status));
   return ORDER_MILESTONES.map((m,index)=>{
     const event=events.find(e=>normalize(e.status)===m.status && Number.isFinite(Date.parse(e.at)));

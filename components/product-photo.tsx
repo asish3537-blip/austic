@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Product photos use an authenticated no-store endpoint. */
 import {kitchenPreviewPhoto} from "@/lib/kitchen-preview-media";
+import {PhotoStatusBadge} from "@/components/photo-status";
 import {useState} from "react";
 import {UiText} from "@/components/ui-language";
 import {AppIcon} from "@/components/app-icon";
@@ -9,7 +10,7 @@ import {productPhotoUrl} from "@/lib/product-photo-url";
 export function ProductPhoto({product}:{product:{id:string;name:string;updatedAt:string;hasImage?:boolean;photoVerified?:boolean;kitchen?:string}}){
  const [failed,setFailed]=useState(false);
  const illustration=!product.hasImage?kitchenPreviewPhoto(product):null;
- return <div className="market-product-photo">{(product.hasImage||illustration)&&!failed?<><img src={illustration||productPhotoUrl(product.id,product.updatedAt)} alt={product.name} width={640} height={420} loading="lazy" onError={()=>setFailed(true)}/>{illustration?<span className="product-photo-label"><UiText text="Illustrative photo"/></span>:<span className={"product-photo-label"+(product.photoVerified?" photo-verified":"")} title="AI visual match only; not food safety certification."><UiText text={product.photoVerified?"Verified by Paustik":"Unverified photo"}/>{product.photoVerified&&<small className="photo-match-qualifier"><UiText text="Photo match only"/></small>}</span>}</>:<div className="market-photo-empty"><AppIcon name="shop"/><span><UiText text={failed?"Product photo could not load":"Product photo not added yet"}/></span>{failed&&<button type="button" className="plain-button" onClick={()=>setFailed(false)}><UiText text="Retry photo"/></button>}</div>}</div>;
+ return <div className="market-product-photo">{(product.hasImage||illustration)&&!failed?<><img src={illustration||productPhotoUrl(product.id,product.updatedAt)} alt={product.name} width={640} height={420} loading="lazy" onError={()=>setFailed(true)}/>{illustration?<span className="product-photo-label"><UiText text="Illustrative photo"/></span>:<span className="product-photo-label"><PhotoStatusBadge status={product.photoVerified?"verified":"unverified"} qualifier/></span>}</>:<div className="market-photo-empty"><AppIcon name="shop"/><span><UiText text={failed?"Product photo could not load":"Product photo not added yet"}/></span>{failed&&<button type="button" className="plain-button" onClick={()=>setFailed(false)}><UiText text="Retry photo"/></button>}</div>}</div>;
 }
 
 async function resizeProductPhoto(file:File){
