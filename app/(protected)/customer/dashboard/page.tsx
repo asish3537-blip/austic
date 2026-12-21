@@ -34,10 +34,23 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
  const greeting = minutes < 720 ? "Good morning, {name}" : minutes < 1020 ? "Good afternoon, {name}" : "Good evening, {name}";
  const firstName = user.name.trim().split(/\s+/)[0];
  const canDeliver = discovery.kitchens.some(kitchen => kitchen.canDeliver === true);
- return <main className="dashboard-shell customer-dashboard customer-discovery-home customer-ordering-home"><header className="customer-home-greeting"><h1><UiText text={firstName ? greeting : "Your neighbourhood"} values={{name:firstName}}/></h1></header>
-  <KitchenDiscovery homeLayout initialQuery={query} initialDiet={diet} key={JSON.stringify([mode,query,diet])} initialMode={mode} kitchens={params.preview==="practice"?[]:discovery.kitchens} sampleKitchens={params.preview==="practice"?sampleCustomerKitchens():[]} hasDeliveryPin={discovery.hasDeliveryPin} deliveryArea={discovery.deliveryArea} areaOperational={discovery.areaOperational} available={discovery.available}/>
-  {params.preview==="menus"&&<KitchenSamples/>}
-  
+ return <main className="dashboard-shell customer-dashboard customer-discovery-home customer-ordering-home">
+  <OfferHero greeting={firstName?{text:greeting,name:firstName}:{text:"Your neighbourhood",name:""}} kitchen={recommended} newKitchen={newKitchen} order={nextOrder?{id:nextOrder.id,items:nextOrder.items,status:nextOrder.status,kitchenName:nextOrder.kitchen.name,scheduledFor:nextOrder.scheduledFor.toISOString(),href:(nextOrder.productRequest?"/customer/purchases#order-":"/customer/orders#order-")+nextOrder.id,paymentDue:!isCashOrder(nextOrder.policySnapshot)&&nextOrder.paymentStatus==="PENDING"}:null} notice={notice?{title:notice.title,createdAt:notice.createdAt.toISOString()}:null} available={discovery.available} hasPin={discovery.hasDeliveryPin} mode={mode} offer={offer.status==="fulfilled"?offer.value:null} extra={extra.status==="fulfilled"?extra.value:null}/>
+    <section className="storefront-entry customer-service-shortcuts">
+    <Link className="asap-strip" href="/asap"><AsapWordmark/><span><strong>ASAP Delivery</strong><small><UiText text="Send a tiffin to a home or school"/></small></span><b>→</b></Link>
+    <Link className="paustik-earn-strip" href="/account/workspaces"><AppIcon name="pay"/><span><strong><UiText text="Earn with Paustik"/></strong><small><UiText text="Cook at home or deliver nearby"/></small></span><span aria-hidden="true">→</span></Link>
+    <nav className="service-shortcuts" aria-label="Choose how to order">
+      <Link className="service-weekly service-shortcut-link" href="/customer/dashboard?mode=subscription#customer-discover" aria-current={mode === "subscription" ? "page" : undefined}><AppIcon name="menu"/><UiText text="Subscribe to weekly menus"/><span className="service-shortcut-arrow" aria-hidden="true">→</span></Link>
+      <Link className="service-meal" href="/customer/dashboard?mode=once#customer-discover" aria-current={mode === "once" ? "page" : undefined}><AppIcon name="meal"/><UiText text="Order a single meal"/></Link>
+      <Link className="service-market service-shortcut-link" href="/customer/marketplace"><AppIcon name="shop"/><UiText text="Paustik Food Store"/><span className="service-shortcut-arrow" aria-hidden="true">→</span></Link>
+      <Link className="service-help" href="/help#customer-workspace"><AppIcon name="help"/><UiText text="Help & support"/></Link>
+    </nav>
+    <Link className="customer-delivery-location" href="/account/settings#delivery-address">
+      <AppIcon name="route"/>
+      <span><small><UiText text="Delivery location"/></small><strong>{discovery.deliveryArea||<UiText text="Set delivery address"/>}</strong><small><UiText text={canDeliver?"Delivery available":"Check delivery availability"}/></small></span>
+      <span className="customer-location-change"><UiText text={discovery.deliveryArea?"Change":"Set address"}/> ›</span>
+    </Link>
+  </section>
   <section className="customer-recent-orders customer-order-status" id="order-history"><div className="kitchen-section-heading"><div><h2><UiText text="Active orders"/></h2></div><div className="customer-order-toolbar"><Link className="text-link" href="/customer/orders#order-history"><UiText text="My orders"/> <span aria-hidden="true">→</span></Link><OrdersRefresh active={orders.length>0}/></div></div>
    {recent.status === "rejected" ? (
      <p role="status"><UiText text="Orders could not load." /> <Link href="/customer/orders"><UiText text="Open your orders to retry →" /></Link></p>
@@ -52,17 +65,12 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
    ) : <p><UiText text="No active orders"/></p>}
   </section>
 
-    <section className="storefront-entry customer-service-shortcuts">
-    <Link className="asap-strip" href="/asap"><AsapWordmark/><span><strong>ASAP Delivery</strong><small><UiText text="Send a tiffin to a home or school"/></small></span><b>→</b></Link>
-    <Link className="paustik-earn-strip" href="/account/workspaces"><AppIcon name="pay"/><span><strong><UiText text="Earn with Paustik"/></strong><small><UiText text="Cook at home or deliver nearby"/></small></span><span aria-hidden="true">→</span></Link>
-    <nav className="service-shortcuts" aria-label="Choose how to order">
-      <Link className="service-weekly service-shortcut-link" href="/customer/dashboard?mode=subscription#customer-discover" aria-current={mode === "subscription" ? "page" : undefined}><AppIcon name="menu"/><UiText text="Subscribe to weekly menus"/><span className="service-shortcut-arrow" aria-hidden="true">→</span></Link>
-      <Link className="service-meal" href="/customer/dashboard?mode=once#customer-discover" aria-current={mode === "once" ? "page" : undefined}><AppIcon name="meal"/><UiText text="Order a single meal"/></Link>
-      <Link className="service-market service-shortcut-link" href="/customer/marketplace"><AppIcon name="shop"/><UiText text="Paustik Food Store"/><span className="service-shortcut-arrow" aria-hidden="true">→</span></Link>
-      <Link className="service-help" href="/help#customer-workspace"><AppIcon name="help"/><UiText text="Help & support"/></Link>
-    </nav>
-  </section>
-  <OfferHero kitchen={recommended} newKitchen={newKitchen} order={nextOrder?{id:nextOrder.id,items:nextOrder.items,status:nextOrder.status,kitchenName:nextOrder.kitchen.name,scheduledFor:nextOrder.scheduledFor.toISOString(),href:(nextOrder.productRequest?"/customer/purchases#order-":"/customer/orders#order-")+nextOrder.id,paymentDue:!isCashOrder(nextOrder.policySnapshot)&&nextOrder.paymentStatus==="PENDING"}:null} notice={notice?{title:notice.title,createdAt:notice.createdAt.toISOString()}:null} available={discovery.available} hasPin={discovery.hasDeliveryPin} mode={mode} offer={offer.status==="fulfilled"?offer.value:null} extra={extra.status==="fulfilled"?extra.value:null}/>
+  <KitchenDiscovery homeLayout initialQuery={query} initialDiet={diet} key={JSON.stringify([mode,query,diet])} initialMode={mode} kitchens={params.preview==="practice"?[]:discovery.kitchens} sampleKitchens={params.preview==="practice"?sampleCustomerKitchens():[]} hasDeliveryPin={discovery.hasDeliveryPin} deliveryArea={discovery.deliveryArea} areaOperational={discovery.areaOperational} available={discovery.available}/>
+  {params.preview==="menus"&&<KitchenSamples/>}
+  
+
+
+
   <KitchenAreaCheck always available={discovery.available} hasDeliveryPin={discovery.hasDeliveryPin} hasDeliverableKitchen={canDeliver} areaOperational={discovery.areaOperational} deliveryArea={discovery.deliveryArea}/>
  </main>;
 }

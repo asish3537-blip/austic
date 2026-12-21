@@ -35,7 +35,7 @@ export function RazorpayPayment(target: { orderId: string } | { subscriptionId: 
       if (!window.Razorpay) throw new Error("Checkout is unavailable.");
       const checkout = new window.Razorpay({
         key: d.key, amount: d.amount, currency: d.currency, order_id: d.providerOrderId,
-        name: "Paustik Delivery", image: window.location.origin + "/icons/pausstik-app-192.png", description: d.description, theme: { color: "#17553e" },
+        name: "Paustik Kitchens", image: window.location.origin + "/icons/pausstik-app-192.png", description: d.description, theme: { color: "#17553e" },
         handler: async (result: Result) => {
           try {
             const confirmation = await request({ action: "confirm", ...target, ...(weekly ? { providerOrderId:d.providerOrderId } : {}), paymentId: result.razorpay_payment_id, signature: result.razorpay_signature });

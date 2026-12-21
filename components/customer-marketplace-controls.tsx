@@ -146,10 +146,10 @@ export function CancelOrderButton({ orderId, scheduledFor, orderStatus, weekly =
   const eligible = ["ORDER_PLACED", "CONFIRMED"].includes(orderStatus);
   if (!eligible) return null;
   const cutoffAt = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(cutoff));
-  async function cancelDay() {
+  async function cancelDay(refund:"source"|"wallet") {
     setBusy(true); setMessage("");
     try {
-      const response = await fetch("/api/customer/orders/" + encodeURIComponent(orderId) + "/cancel" + (pause ? "?pause=1" : ""), {
+      const response = await fetch("/api/customer/orders/" + encodeURIComponent(orderId) + "/cancel" + "?refund=" + refund + (pause ? "&pause=1" : ""), {
         method: "POST",
         ...(pause ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(pauseOrderIds) } : {}),
       });
@@ -167,10 +167,10 @@ export function CancelOrderButton({ orderId, scheduledFor, orderStatus, weekly =
     <button className="button button-small button-quiet" type="button" onClick={()=>setConfirming(true)} disabled={busy||!openCutoff}>
       <UiText text={busy ? "Updating…" : action}/>
     </button>
-    {confirming && <CancellationForm busy={busy} title={action}
-      description={pause ? "Release the dates still inside the cancellation window. Other deliveries will go ahead. Eligible refunds follow the original payment method, less up to ₹5 per meal."
-        : "Release this delivery? Eligible refunds follow the original payment method, less up to ₹5."}
-      onClose={()=>setConfirming(false)} onConfirm={()=>void cancelDay()}/>}
+    {confirming && <CancellationForm busy={busy} title={action} customerRefund
+      description={pause ? "Release the dates still inside the cancellation window. Other deliveries will go ahead. Choose where eligible refunds go, less up to ₹5 per meal."
+        : "Release this delivery? Choose where the eligible refund goes, less up to ₹5."}
+      onClose={()=>setConfirming(false)} onConfirm={(_reason,_note,refund)=>void cancelDay(refund)}/>}
     {message && <small role="status"><UiText text={message}/></small>}
   </div>;
 }

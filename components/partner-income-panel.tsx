@@ -10,6 +10,13 @@ type Income = Awaited<ReturnType<typeof loadPartnerIncome>>;
 export function PartnerIncomePanel({ role,compact=false }: { role:"MOTHER"|"DELIVERY_AGENT";compact?:boolean }) {
   const [data,setData]=useState<Income|null>(null),[days,setDays]=useState(30),[error,setError]=useState("");
   const [revision,setRevision]=useState(0);
+  const [payoutBusy,setPayoutBusy]=useState(false),[payoutMessage,setPayoutMessage]=useState("");
+  async function requestPayout(){
+    setPayoutBusy(true);setPayoutMessage("");
+    try {const response=await fetch("/api/partner/payouts",{method:"POST"});const result=await response.json();if(!response.ok)throw new Error(result.error||"Unable to request payout.");setPayoutMessage(result.message);setRevision(n=>n+1);}
+    catch(error){setPayoutMessage(error instanceof Error?error.message:"Unable to request payout.");}
+    finally{setPayoutBusy(false);}
+  }
   const [count,setCount]=useState(10),[mealPrice,setMealPrice]=useState(69),[km,setKm]=useState(3);
   useEffect(()=>{let active=true;async function load(){if(document.visibilityState!=="visible")return;try{const r=await fetch("/api/partner/earnings?days="+days,{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Income could not load.");if(active){setData(d);setError("");}}catch(e){if(active)setError(e instanceof Error?e.message:"Income could not load.");}}void load();window.addEventListener("paustik-income-updated",load);return()=>{active=false;window.removeEventListener("paustik-income-updated",load);};},[days,revision]);
   const [cost,setCost]=useState("");
@@ -28,7 +35,11 @@ export function PartnerIncomePanel({ role,compact=false }: { role:"MOTHER"|"DELI
  <p><UiText text="Estimates are not withdrawable. Only approved earnings appear in your available balance."/></p>
  <h3><UiText text="Recent payouts"/></h3>
  {!data.payouts.length?<p><UiText text="No payout records yet."/></p>:<ul>{data.payouts.map(row=><li key={row.id}><span>{new Date(row.at).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"})} · {row.status.toLowerCase().replaceAll("_"," ")}</span><b>{incomeMoney(row.amount)}</b></li>)}</ul>}</>:<p role="status">{error||"Loading income…"}</p>}
- <p><UiText text="In-app withdrawals are not enabled. Ask Paustik about your payout date or a missing payment."/></p>
+ {data&&<div className="partner-payout-request">
+ <button className="button button-small" type="button" disabled={payoutBusy||data.payoutRequestBlocked||data.requestable<=0} onClick={()=>void requestPayout()}>{data.payoutRequestBlocked?"Payout under review":payoutBusy?"Requesting…":"Request payout · "+incomeMoney(data.requestable)}</button>
+ <p><UiText text="Requests are reviewed by Paustik. Bank transfers are not enabled until the payout account is verified."/></p>
+ {payoutMessage&&<p role="status">{payoutMessage}</p>}</div>}
+ 
  <Link href="/help"><UiText text="Get payout help"/> →</Link>
  </details>;
  const word=(en:string,hi:string,or:string)=>language==="hi"?hi:language==="or"?or:en;
