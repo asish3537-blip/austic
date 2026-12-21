@@ -194,3 +194,183 @@ body:has(.paustik-auth-scene)::before {
     box-shadow: 0 0 0 5px #255b49;
   }
 }
+
+/* Focused account flows — each step stays mounted but only the active one is visible. */
+body:has(.auth-wizard-scene) { background:#f5f2e9; }
+body:has(.auth-wizard-scene)::before { display:none; }
+body .simple-auth.auth-wizard-scene {
+  width:100%; max-width:none; min-height:calc(100svh - 72px); margin:0;
+  padding:clamp(18px,4vh,38px) 14px max(32px,env(safe-area-inset-bottom));
+  background:radial-gradient(ellipse at 15% 6%,#b82b3212,transparent 46%),#f5f2e9;
+}
+body .auth-wizard-scene::after { display:none; }
+body .auth-wizard-scene.simple-auth .auth-panel.account-phone {
+  width:min(100%,640px); max-width:640px; border:1px solid #dedbd0; border-top:4px solid #b52c2e;
+  border-radius:24px; padding:clamp(18px,3vw,30px); color:#292c26; background:#fffdf8 !important;
+  box-shadow:0 18px 50px #392b2014; backdrop-filter:none;
+}
+.auth-wizard-scene .auth-panel h2 {font-size:clamp(24px,3vw,30px);line-height:1.16;color:#233d31;margin:0 0 12px;text-align:left;}
+.auth-wizard-scene .auth-panel :is(p,small,.form-note) {font-size:13px;line-height:1.42;margin-block:6px;}
+.auth-wizard-scene .auth-panel .form-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;margin:0;}
+.auth-wizard-scene .auth-panel .field.full {grid-column:1/-1;}
+.auth-wizard-scene .auth-panel .field {display:flex;flex-direction:column;gap:5px;min-width:0;margin:0;}
+.auth-wizard-scene .auth-panel .field label {font-size:13px;font-weight:700;}
+.auth-wizard-scene .auth-panel .field :is(input:not([type=checkbox]):not([type=radio]),select) {width:100%;min-height:44px;border:1px solid #d9d3c7;border-radius:10px;background:#fff;font-size:16px;padding:9px 11px;color:#242c25;}
+.auth-wizard-scene .auth-panel input:focus,.auth-wizard-scene .auth-panel select:focus {outline:2px solid #c34342;outline-offset:1px;}
+.auth-wizard-scene .auth-panel :is(.auth-step-heading,.auth-wizard-step h3) {font-size:17px;font-weight:750;margin:0 0 12px;color:#263a30;line-height:1.25;}
+.auth-wizard-scene .auth-step-heading:focus {outline:none;}
+.auth-wizard-scene [data-wizard-step][hidden] {display:none !important;}
+.auth-wizard-scene .auth-wizard-step {min-width:0;animation:auth-step-enter .18s ease-out;}
+@keyframes auth-step-enter {from {opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.auth-stepper {display:flex;align-items:flex-start;justify-content:space-between;gap:3px;list-style:none;padding:0!important;margin:0 0 20px!important;}
+.auth-stepper li {flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;text-align:center;color:#706b62;}
+.auth-stepper li:not(:last-child)::after {content:"";position:absolute;top:14px;left:calc(50% + 18px);width:calc(100% - 34px);height:2px;background:#e3dfd5;}
+.auth-stepper li.is-complete::after {background:#4c7d60;}
+.auth-step-number {display:grid;place-items:center;width:30px;height:30px;flex:none;border:1px solid #dedbd0;border-radius:50%;background:white;color:#555b52;font-size:12px;font-weight:800;}
+.auth-stepper .is-current .auth-step-number {background:#b52c2e;border-color:#b52c2e;color:white;box-shadow:0 0 0 3px #b52c2e20;}
+.auth-stepper .is-complete .auth-step-number {background:#e7f3e9;color:#23613d;border-color:#bfdac4;}
+.auth-step-label {font-size:11px;font-weight:650;line-height:1.2;overflow-wrap:anywhere;}
+.auth-stepper .is-current .auth-step-label {color:#a92329;}
+.auth-wizard-actions {display:flex;align-items:stretch;justify-content:flex-end;gap:10px;margin-top:18px;}
+body .auth-wizard-scene .auth-panel .auth-wizard-actions .form-submit {width:auto;min-width:132px;max-width:none;flex:1;min-height:45px;margin:0!important;border:1px solid #a3262c;background:linear-gradient(135deg,#c6393d,#a51f2a)!important;color:#fff!important;border-radius:12px;box-shadow:0 5px 12px #a51f2a21;}
+body .auth-wizard-scene .auth-panel .auth-wizard-actions .form-submit:disabled {opacity:.55;cursor:not-allowed;}
+.auth-wizard-back {min-height:45px;border:1px solid #d8d2c5;background:transparent;color:#314536;border-radius:12px;padding:8px 16px;font-weight:700;white-space:nowrap;}
+.auth-wizard-back:disabled {opacity:.55;}
+.auth-wizard-text {border:0;background:none;color:#a52a2c;text-decoration:underline;text-underline-offset:3px;padding:4px 0;font-weight:700;}
+.auth-change-method {font-size:13px;margin-bottom:8px;}
+.auth-wizard-footer,.auth-entry-links {display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px 14px;text-align:center;font-size:13px;margin:15px 0 0;}
+body .auth-wizard-scene .auth-panel :is(.auth-wizard-footer,.auth-entry-links) a {color:#9e242b;text-decoration:underline;text-underline-offset:3px;font-weight:700;}
+.auth-wizard-scene .auth-panel .auth-free-contact {text-align:center;margin:10px 0 0;font-size:12px;}
+.auth-role-mark {display:flex;justify-content:flex-start;margin-bottom:10px;max-width:145px;}
+.auth-role-mark img {max-width:100%;height:auto;}
+.auth-wizard-scene .wizard-alternate {margin-top:8px;}
+.auth-wizard-scene .auth-panel .signup-email-options {margin:10px 0!important;padding:8px 10px!important;}
+.auth-wizard-scene .auth-panel .signup-email-options > label {font-size:12px;line-height:1.3;padding:4px 0!important;}
+.auth-methods {display:grid;gap:8px;margin:14px 0;}
+body .auth-wizard-scene .auth-method {display:grid;grid-template-columns:36px minmax(0,1fr) 20px;gap:10px;align-items:center;text-align:left;min-height:56px;padding:9px 12px;background:white;color:#283d30;border:1px solid #e2ddd2;border-radius:12px;}
+.auth-method:hover,.auth-method:focus-visible {border-color:#b52c2e;outline:2px solid #b52c2e30;}
+.auth-method strong,.auth-method small {display:block;line-height:1.25;}
+.auth-method small {color:#666a60;font-size:12px;}
+.auth-method-icon {display:grid;place-items:center;width:34px;height:34px;border-radius:10px;color:#b52c2e;background:#f9e8e7;}
+.auth-method-icon svg {width:18px;height:18px;}
+.auth-wizard-scene .auth-panel .easy-sign-in {padding:0;border:0;background:none;margin:0;box-shadow:none;}
+.auth-wizard-scene .auth-panel .auth-input-wrap input {padding-left:36px;}
+.auth-wizard-scene .auth-panel .auth-input-wrap.has-password-toggle input {padding-right:62px;}
+@media(max-width:700px) {
+  body .simple-auth.auth-wizard-scene {min-height:calc(100svh - 66px);padding:12px 10px max(22px,env(safe-area-inset-bottom));}
+  body .auth-wizard-scene.simple-auth .auth-panel.account-phone {border-radius:18px;padding:18px 14px;}
+  .auth-wizard-scene .auth-panel .form-grid {gap:9px;}
+  .auth-wizard-scene .auth-stepper {margin-bottom:15px!important;}
+  .auth-wizard-scene .auth-panel h2 {font-size:25px;}
+  .auth-wizard-actions {margin-top:14px;}
+}
+@media(max-width:360px) {
+  .auth-wizard-scene .auth-panel .form-grid {grid-template-columns:1fr;}
+  .auth-step-label {font-size:10px;}
+}
+@media(prefers-reduced-motion:reduce) {.auth-wizard-scene .auth-wizard-step {animation:none;}}
+
+/* Shared public and signed-in kitchen cards. Verified status describes kitchen
+   approval, not the authenticity of an uploaded or illustrative image. */
+.kitchen-card-cover {position:relative;min-width:0;overflow:hidden;border-radius:15px;background:#f1eee5;aspect-ratio:16/10;}
+.kitchen-card-cover .catalog-meal-photo,.kitchen-card-cover .catalog-meal-photo img {width:100%;height:100%;margin:0;border-radius:0;object-fit:cover;aspect-ratio:auto;}
+.kitchen-card-cover .kitchen-card-upload {display:block;width:100%;height:100%;object-fit:cover;}
+.kitchen-card-cover.kitchen-card-logo .kitchen-card-upload {object-fit:contain;padding:14px;}
+.kitchen-card-trust,.kitchen-card-photo-label {position:absolute;display:inline-flex;align-items:center;gap:4px;max-width:calc(100% - 16px);border:1px solid #fff;border-radius:99px;background:#fffffff0;color:#226141;font-size:11px;font-weight:750;padding:5px 9px;line-height:1.15;}
+.kitchen-card-trust {top:8px;right:8px;}
+.kitchen-card-trust.kitchen-card-sample {color:#83520d;background:#fffae9;}
+.kitchen-card-photo-label {bottom:8px;right:8px;color:#50564c;font-size:10px;font-weight:600;}
+.kitchen-profile-card-v2 .kitchen-card-tags {display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 12px;}
+.kitchen-card-tags span {border:1px solid #ecd7d5;background:#fff9f6;color:#a33135;padding:3px 8px;border-radius:999px;font-size:11px;line-height:1.2;}
+body .browse-app .browse-kitchen-card.kitchen-profile-card-v2 {padding:10px!important;border:1px solid #e5dfd4;border-radius:20px;background:#fff;box-shadow:0 5px 20px #4738290a;min-width:0;}
+.kitchen-public-card-copy {padding:14px 7px 0;}
+.kitchen-profile-title {display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
+.kitchen-profile-title h3 {margin:0;line-height:1.25;font-size:19px;overflow-wrap:anywhere;}
+.kitchen-profile-rating {flex:none;background:#fffae8;color:#9a5a16;padding:4px 8px;border-radius:9px;font-size:12px;font-weight:700;}
+.kitchen-profile-location {display:flex;align-items:center;gap:5px;color:#666b62;font-size:13px;margin:7px 0;}
+.kitchen-profile-location svg {width:16px;height:16px;color:#b52c2e;}
+.kitchen-profile-card-v2 .browse-cuisine {margin:6px 0;font-size:13px;color:#66665e;}
+.kitchen-profile-card-v2 .browse-card-meta {border-top:1px solid #e9e3d9;padding-top:10px;}
+.kitchen-profile-card-v2 details>summary {color:#ad292e;font-weight:750;}
+html body .kitchen-result-grid .kitchen-compact-card.kitchen-profile-card-v2 .kitchen-result-main {display:flex;flex-direction:column;align-items:stretch;gap:10px;}
+html body .kitchen-result-grid .kitchen-profile-card-v2 .kitchen-card-cover {width:100%;height:auto;aspect-ratio:16/10;}
+html body .kitchen-result-grid .kitchen-profile-card-v2 .kitchen-card-cover .catalog-meal-photo {width:100%;height:100%;}
+html body .kitchen-result-grid .kitchen-profile-card-v2 .kitchen-card-cover .catalog-meal-photo img {width:100%;height:100%;}
+html body .kitchen-result-grid .kitchen-profile-card-v2 .kitchen-compact-copy {width:100%;min-width:0;}
+html body .kitchen-result-grid .kitchen-profile-card-v2 .kitchen-result-rating {background:#fffae8;color:#9a5a16;}
+@media(min-width:701px) {body .browse-kitchen-grid {grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:550px) {
+  html body .kitchen-result-grid .kitchen-profile-card-v2 .kitchen-card-trust {font-size:10px;padding:4px 6px;top:5px;right:5px;}
+  html body .kitchen-result-grid.kitchen-view-grid:has(.kitchen-profile-card-v2) {grid-template-columns:1fr;}
+}
+
+.approved-testimonials {width:min(1120px,calc(100% - 32px));margin:48px auto;text-align:center;padding:24px 0;}
+.approved-testimonials h2 {font-size:clamp(26px,4vw,36px);margin:0 0 8px;color:#263e31;}
+.approved-testimonials>p {margin:0 0 22px;color:#6a6b61;}
+.approved-testimonial-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;}
+.approved-testimonial-card {min-width:0;text-align:left;display:flex;flex-direction:column;gap:14px;background:#fff;border:1px solid #e2ded4;border-radius:18px;padding:20px;box-shadow:0 5px 18px #342b1910;}
+.testimonial-quote-mark {font:700 42px/1 Georgia,serif;color:#c87b49;}
+.approved-testimonial-card blockquote {margin:0;flex:1;white-space:pre-line;overflow-wrap:anywhere;line-height:1.6;color:#343b32;}
+.testimonial-attribution {display:flex;gap:10px;align-items:center;margin-top:6px;}
+.testimonial-initial {display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:#27674a;color:#fff;}
+.testimonial-attribution strong,.testimonial-attribution small {display:block;}
+.testimonial-attribution small {color:#9b5c16;}
+@media(max-width:720px){.approved-testimonial-grid {grid-template-columns:1fr;}.approved-testimonials {margin:30px auto;}}
+
+/* Customer browse and meal ordering: cards with real dates, prices and stock. */
+html body .paustik-menu-card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:16px;align-items:stretch;margin:14px 0}
+html body .paustik-menu-card{display:flex;flex-direction:column;min-width:0;overflow:hidden;background:#fff!important;color:#292522!important;border:1px solid #e5ded6!important;border-radius:18px;box-shadow:0 3px 10px #3925170a}
+html body .paustik-menu-card-photo{position:relative;overflow:hidden;background:#f1ebe3}
+html body .paustik-menu-card-photo .catalog-meal-photo{width:100%;height:auto;border-radius:0;margin:0}
+html body .paustik-menu-card-photo .catalog-meal-photo img{width:100%;height:170px;object-fit:cover}
+html body .paustik-menu-card-photo .catalog-meal-photo span{font-size:11px}
+html body .paustik-menu-card-body{display:flex;flex:1;flex-direction:column;gap:9px;padding:15px;min-width:0}
+html body .paustik-menu-card-title{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+html body .paustik-menu-card-title h3{margin:0;color:#292522!important;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+html body .paustik-menu-card-title strong{color:#b92230!important;font-size:17px;white-space:nowrap}
+html body .paustik-menu-card-body p,html body .paustik-menu-card-body small{margin:0;color:#665e57!important;font-size:13px;line-height:1.5}
+html body .paustik-menu-tags{display:flex;gap:6px;flex-wrap:wrap}
+html body .paustik-menu-tags span{background:#f2eee7;color:#5c5045!important;border-radius:20px;padding:3px 8px;font-size:11px}
+html body .paustik-menu-card-actions{display:grid;gap:8px;margin-top:auto;padding-top:6px}
+html body .paustik-menu-card-actions .catalog-detail-trigger{color:#8b2930!important;background:transparent!important;border:1px solid #e9d2cf;border-radius:10px}
+html body .paustik-menu-card-actions .paustik-order-action{display:flex;align-items:center;justify-content:center;text-align:center;min-height:45px;width:100%;background:linear-gradient(120deg,#c82135,#ae2630)!important;color:white!important;border:0!important;border-radius:11px;font-weight:700}
+html body .paustik-menu-card-actions .paustik-in-cart-action{background:#e4f6ed!important;color:#126749!important;border:1px solid #a5dbc4!important}
+html body .paustik-menu-card-actions .paustik-order-action:disabled{background:#f2f0ed!important;color:#777!important;cursor:not-allowed}
+html body .paustik-menu-sold-out .paustik-menu-card-photo img{filter:brightness(.55)}
+html body .paustik-menu-unavailable{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:6px 12px;color:white;background:#302b27;border-radius:20px;font-size:12px;white-space:nowrap}
+html body .paustik-menu-kitchen-heading{display:flex;align-items:center;gap:12px;padding:4px 0}
+html body .paustik-menu-kitchen-heading>div{flex:1;min-width:0}
+html body .paustik-menu-kitchen-heading h3{margin:0 0 4px;font-size:17px}
+html body .paustik-menu-kitchen-heading p{font-size:13px;margin:0;color:inherit}
+html body .paustik-menu-kitchen-heading .kitchen-avatar{width:52px;height:52px;flex-shrink:0}
+html body .paustik-menu-approved{display:inline-block;font-size:11px;font-weight:650;background:#e5f5eb;color:#146746;padding:3px 7px;border-radius:20px;vertical-align:middle}
+html body .paustik-kitchen-meal-groups{display:grid;gap:22px}
+html body .paustik-kitchen-meal-group{padding:16px 0;border-bottom:1px solid #a99b8840}
+html body .paustik-cart-summary{display:flex;align-items:center;gap:8px;justify-content:center;padding:10px 16px;border-radius:999px;border:1px solid #b92230;background:#fff;color:#aa2432;font:inherit;font-weight:700;margin:12px 0 12px auto;min-height:44px;cursor:pointer}
+html body .paustik-cart-count{display:inline-grid;min-width:22px;height:22px;padding:0 5px;place-items:center;border-radius:20px;background:#bd2634;color:#fff;font-size:12px;font-weight:700}
+html body .browse-menu-preview-grid{grid-template-columns:1fr;gap:10px}
+html body .browse-menu-preview-grid .paustik-menu-card-photo .catalog-meal-photo img{height:130px}
+@media(max-width:540px){html body .paustik-menu-card-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}html body .paustik-menu-card-body{padding:11px;gap:6px}html body .paustik-menu-card-title{flex-wrap:wrap;gap:4px}html body .paustik-menu-card-photo .catalog-meal-photo img{height:124px}html body .paustik-menu-card-title h3{font-size:14px}html body .paustik-menu-card-actions .paustik-order-action{font-size:12px;padding-inline:5px}html body .paustik-menu-kitchen-heading{flex-wrap:wrap}html body .browse-menu-preview-grid{grid-template-columns:1fr}}
+@media(max-width:359px){html body .paustik-menu-card-grid{grid-template-columns:1fr}}
+html body dialog.paustik-cart-review.meal-order-modal{width:min(94vw,850px);max-width:850px;background:#f6f1e9!important;color:#252321!important}
+html body .paustik-cart-review .meal-order-modal-header{background:#fff!important;color:#252321!important}
+html body .paustik-cart-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}
+html body .paustik-cart-layout :is(.paustik-cart-item,.paustik-cart-order-summary){padding:16px;background:#fff!important;color:#302a26!important;border:1px solid #e6ded5;border-radius:16px;min-width:0}
+html body .paustik-cart-item{display:grid;grid-template-columns:80px minmax(0,1fr);gap:12px;align-items:start}
+html body .paustik-cart-item .catalog-meal-photo img{width:80px;height:80px;object-fit:cover}
+html body .paustik-cart-item .catalog-meal-photo span{position:static;display:block;white-space:normal;text-align:center;font-size:10px;padding:2px 3px}
+html body .paustik-cart-description{display:grid;gap:8px;min-width:0}
+html body .paustik-cart-description p{font-size:12px;color:#74675c!important}
+html body .paustik-cart-description>strong{overflow-wrap:anywhere;color:#302a26!important}
+html body .paustik-cart-line-total{grid-column:2;text-align:right;color:#b92230!important}
+html body .paustik-quantity-controls{display:flex;align-items:center;gap:10px}
+html body .paustik-quantity-controls button{display:grid;place-items:center;width:36px;height:36px;border:1px solid #d9d1c7;border-radius:9px;color:#3e3430;background:#fff;font:inherit;cursor:pointer}
+html body .paustik-quantity-controls button:disabled{color:#999;cursor:not-allowed}
+html body .paustik-cart-order-summary{display:grid;gap:12px}
+html body .paustik-cart-order-summary h3{margin:0;font-size:18px;color:#302a26!important}
+html body .paustik-cart-order-summary dl{display:grid;gap:10px;margin:0}
+html body .paustik-cart-order-summary dl div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px}
+html body .paustik-cart-order-summary dl dd{margin:0;text-align:right}
+html body .paustik-cart-order-summary dl div:last-child{border-top:1px solid #ded6cb;padding-top:12px;font-weight:700;color:#a92430}
+html body .paustik-cart-order-summary .customer-order-action>.button:not(.button-quiet){background:linear-gradient(120deg,#c82135,#ae2630)!important;color:#fff!important;border:0!important;width:100%}
+@media(max-width:620px){html body .paustik-cart-layout{grid-template-columns:1fr}}

@@ -5,11 +5,12 @@ import Script from "next/script";
 import Link from "next/link";
 import { afterSignIn } from "@/lib/kitchen-handoff";
 import {useUiLanguage} from "@/components/ui-language";
+import {WizardProgress} from "./auth-wizard";
 
 type GoogleIdentity = { initialize(options: { client_id: string; nonce: string; callback: (result: { credential: string }) => void }): void; renderButton(node: HTMLElement, options: Record<string, unknown>): void };
 declare global { interface Window { google?: { accounts: { id: GoogleIdentity } } } }
 
-export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError, registration = false, scoofoo = false, asap = false, emailFirst = false, rider = false, signup }: { rider?:boolean; signup?: {email:string;emailSent:boolean;message:string}; googleEnabled: boolean; emailEnabled: boolean; kitchen?: string; initialError?: string; registration?: boolean; scoofoo?: boolean; asap?: boolean; emailFirst?: boolean }) {
+export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError, registration = false, scoofoo = false, asap = false, emailFirst = false, rider = false, signup, guided = false }: { rider?:boolean; signup?: {email:string;emailSent:boolean;message:string}; googleEnabled: boolean; emailEnabled: boolean; kitchen?: string; initialError?: string; registration?: boolean; scoofoo?: boolean; asap?: boolean; emailFirst?: boolean; guided?: boolean }) {
   const {t,language}=useUiLanguage();
   const googleButton = useRef<HTMLDivElement>(null);
   const codeInput=useRef<HTMLInputElement>(null);
@@ -82,7 +83,7 @@ export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError,
   }
   const googleOption = googleEnabled && <div className="easy-sign-in-google"><Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" onReady={() => setReady(true)} onError={() => setError("Google could not load. Use email instead.")} /><div className="easy-google-button" ref={googleButton} aria-label={t("Continue with Google")} /><p className="sign-in-method-note">{t("Google can create your customer account or reopen your existing account.")}</p></div>;
   return <section className="easy-sign-in" aria-label={t("Quick sign-in")} aria-busy={busy}>
-    <h2>{t(signup ? "Verify your email" : registration ? "Get started with Google" : "Sign in with ease")}</h2>{!signup && <p>{t("Choose the sign-in method that suits you.")}</p>}
+    <h2>{t(signup ? "Verify your email" : registration ? "Get started with Google" : "Sign in with ease")}</h2>{guided && emailEnabled && <WizardProgress steps={["Email", "Verify"]} current={sent ? 1 : 0}/>}{!guided && !signup && <p>{t("Choose the sign-in method that suits you.")}</p>}
     {!emailFirst && googleOption}
     {!emailFirst && googleEnabled && emailEnabled && <div className="sign-in-separator">{t("or continue with email")}</div>}
     {error && <p className="form-alert" role="alert">{t(error)}</p>}
@@ -90,18 +91,18 @@ export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError,
     {error === "Use your existing email sign-in for this account." && <p className="form-footer"><Link href="/admin-sign-in">{t("Administrator? Use admin sign-in")}</Link></p>}
     {emailEnabled && <form onSubmit={submit}>
       <p id="quick-email-help" className="sign-in-method-note">{t(signup ? "Check your inbox and spam folder. Keep this screen open." : "Use an email code to verify your account and sign in.")}</p>
-      <div className="field"><label htmlFor="quick-email">{t("Email address")}</label><input id="quick-email" readOnly={Boolean(signup)} type="email" autoComplete="email" aria-describedby="quick-email-help" required maxLength={254} disabled={busy} value={email} onChange={event => { setEmail(event.target.value); setSent(false); setCode(""); setMessage("");setError("");setResendAt(0); }} /></div>
+      {(!guided || !sent) && <div className="field"><label htmlFor="quick-email">{t("Email address")}</label><input id="quick-email" readOnly={Boolean(signup)} type="email" autoComplete="email" aria-describedby="quick-email-help" required maxLength={254} disabled={busy} value={email} onChange={event => { setEmail(event.target.value); setSent(false); setCode(""); setMessage("");setError("");setResendAt(0); }} /></div>}{guided && sent && <p className="form-note">{email}</p>}
       {sent && <div className="field"><label htmlFor="quick-code">{t("Six-digit email code")}</label><input ref={codeInput} id="quick-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={busy} value={code} onChange={event => {
         const value = event.target.value.replace(/\D/g, "").slice(0, 6);
         setCode(value);
         if (value.length === 6) void verifyCode(value);
       }} /><small>{t("Enter the code here. Never share it in chat.")}</small></div>}
       {message && <p className="form-success" role="status">{t(message)}</p>}
-      <button className="button form-submit" disabled={busy}>{t(busy ? "Please wait…" : sent ? "Sign in with code" : "Email me a code")}</button>
+      <div className={guided ? "auth-wizard-actions" : undefined}>{guided && sent && !signup && <button type="button" className="auth-wizard-back" disabled={busy} onClick={() => {setSent(false);setCode("");setMessage("");setError("");setResendAt(0);}}>← {t("Back")}</button>}<button className="button form-submit" disabled={busy}>{t(busy ? "Please wait…" : sent ? "Sign in with code" : "Email me a code")}</button></div>
       {sent && <button type="button" className="sign-in-resend" disabled={busy||remaining>0} onClick={() => { if (Date.now() < resendAt) return; void requestCode(); }}>{remaining>0?t("Send again in {seconds}s",{seconds:remaining}):t("Send a new code")}</button>}
     </form>}
     {emailFirst && googleOption}
     {signup && <p className="form-footer"><Link href={scoofoo?"/scoofoo/app":asap ? "/sign-in?asap=1" : "/sign-in"}>Use another sign-in method</Link></p>}
-    {!rider && !registration && <p className="form-footer">{t("New here?")} <Link href={scoofoo?"/sign-up?school=1":asap ? "/sign-up?asap=1" : "/sign-up"}>{t("Create an account with email")}</Link></p>}
+    {!guided && !rider && !registration && <p className="form-footer">{t("New here?")} <Link href={scoofoo?"/sign-up?school=1":asap ? "/sign-up?asap=1" : "/sign-up"}>{t("Create an account with email")}</Link></p>}
   </section>;
 }

@@ -1,0 +1,53 @@
+import { uiTranslations } from "./ui-translations";
+
+// Concise, role-specific onboarding and public trust/partner copy.
+Object.assign(uiTranslations, {
+  "Personal": ["व्यक्तिगत", "ବ୍ୟକ୍ତିଗତ"],
+  "Kitchen": ["रसोई", "ରୋଷେଇଘର"],
+  "Schedule": ["समय", "ସମୟ"],
+  "Address": ["पता", "ଠିକଣା"],
+  "Verify": ["सत्यापित करें", "ଯାଞ୍ଚ"],
+  "Vehicle": ["वाहन", "ଯାନ"],
+  "Personal information": ["व्यक्तिगत जानकारी", "ବ୍ୟକ୍ତିଗତ ସୂଚନା"],
+  "Kitchen and cuisine": ["रसोई और व्यंजन", "ରୋଷେଇଘର ଓ ଖାଦ୍ୟ"],
+  "Your lunch schedule": ["दोपहर के भोजन का समय", "ମଧ୍ୟାହ୍ନ ଭୋଜନ ସମୟ"],
+  "Delivery vehicle": ["डिलीवरी वाहन", "ଡେଲିଭରି ଯାନ"],
+  "Kitchen address": ["रसोई का पता", "ରୋଷେଇଘର ଠିକଣା"],
+  "Your service address": ["आपके सेवा क्षेत्र का पता", "ଆପଣଙ୍କ ସେବା ଅଞ୍ଚଳର ଠିକଣା"],
+  "Secure your account": ["अपना खाता सुरक्षित करें", "ଆପଣଙ୍କ ଖାତା ସୁରକ୍ଷିତ କରନ୍ତୁ"],
+  "Submit application": ["आवेदन जमा करें", "ଆବେଦନ ଦାଖଲ କରନ୍ତୁ"],
+  "Please complete the required details.": ["कृपया आवश्यक विवरण भरें।", "ଦୟାକରି ଆବଶ୍ୟକ ବିବରଣୀ ପୂରଣ କରନ୍ତୁ।"],
+  "Enter your email": ["अपना ईमेल दर्ज करें", "ଆପଣଙ୍କ ଇମେଲ୍ ଦିଅନ୍ତୁ"],
+  "Enter your mobile number": ["अपना मोबाइल नंबर दर्ज करें", "ଆପଣଙ୍କ ମୋବାଇଲ୍ ନମ୍ବର ଦିଅନ୍ତୁ"],
+  "Enter your verification code": ["सत्यापन कोड दर्ज करें", "ଯାଞ୍ଚ କୋଡ୍ ଦିଅନ୍ତୁ"],
+  "Change sign-in method": ["साइन-इन का तरीका बदलें", "ସାଇନ୍ ଇନ୍ ପଦ୍ଧତି ବଦଳାନ୍ତୁ"],
+  "Mobile verification code": ["मोबाइल सत्यापन कोड", "ମୋବାଇଲ୍ ଯାଞ୍ଚ କୋଡ୍"],
+  "Email verification code": ["ईमेल सत्यापन कोड", "ଇମେଲ୍ ଯାଞ୍ଚ କୋଡ୍"],
+  "Email and password": ["ईमेल और पासवर्ड", "ଇମେଲ୍ ଓ ପାସୱାର୍ଡ"],
+  "Approved kitchen": ["स्वीकृत रसोई", "ଅନୁମୋଦିତ ରୋଷେଇଘର"],
+  "Kitchen profile photo": ["रसोई प्रोफ़ाइल फ़ोटो", "ରୋଷେଇଘର ପ୍ରୋଫାଇଲ୍ ଫଟୋ"],
+  "Kitchen logo": ["रसोई का लोगो", "ରୋଷେଇଘର ଲୋଗୋ"],
+  "New kitchen": ["नई रसोई", "ନୂଆ ରୋଷେଇଘର"],
+  "Families trust Paustik": ["परिवारों का पौष्टिक पर भरोसा", "ପରିବାରଙ୍କ ପୌଷ୍ଟିକ ଉପରେ ଭରସା"],
+  "Approved feedback from customers who received their meals.": ["भोजन प्राप्त करने वाले ग्राहकों की स्वीकृत प्रतिक्रिया।", "ଭୋଜନ ପାଇଥିବା ଗ୍ରାହକଙ୍କ ଅନୁମୋଦିତ ମତାମତ।"],
+  "Verified customer": ["सत्यापित ग्राहक", "ଯାଞ୍ଚ ହୋଇଥିବା ଗ୍ରାହକ"],
+  "Make your cooking count": ["अपने खाना बनाने के हुनर को आगे बढ़ाएँ", "ଆପଣଙ୍କ ରୋଷେଇ କଳାକୁ ଆଗକୁ ନିଅନ୍ତୁ"],
+  "Ready to earn from your home kitchen?": ["अपनी घर की रसोई से कमाई शुरू करने के लिए तैयार हैं?", "ଘର ରୋଷେଇଘରରୁ ରୋଜଗାର ପାଇଁ ପ୍ରସ୍ତୁତ କି?"],
+  "Start your application": ["अपना आवेदन शुरू करें", "ଆପଣଙ୍କ ଆବେଦନ ଆରମ୍ଭ କରନ୍ତୁ"],
+  "Apply to join": ["जुड़ने के लिए आवेदन करें", "ଯୋଗଦେବାକୁ ଆବେଦନ କରନ୍ତୁ"],
+  "Apply as a delivery partner": ["डिलीवरी पार्टनर के लिए आवेदन करें", "ଡେଲିଭରି ସହଯୋଗୀ ପାଇଁ ଆବେଦନ କରନ୍ତୁ"],
+  "Turn your passion for cooking into an income opportunity. Set your menu, choose your capacity and serve nearby families.": ["खाना बनाने के अपने हुनर को कमाई के अवसर में बदलें। अपना मेनू और क्षमता चुनें, और आसपास के परिवारों को भोजन दें।", "ରୋଷେଇ ପ୍ରତି ଆପଣଙ୍କ ଆଗ୍ରହକୁ ରୋଜଗାର ସୁଯୋଗରେ ପରିଣତ କରନ୍ତୁ। ନିଜ ମେନୁ ଓ କ୍ଷମତା ବାଛି ନିକଟସ୍ଥ ପରିବାରକୁ ଭୋଜନ ଦିଅନ୍ତୁ।"],
+  "Earn by delivering home-style meals and tiffins in your neighbourhood. Go online when you are available.": ["अपने इलाके में घर का खाना और टिफिन पहुँचाकर कमाएँ। उपलब्ध होने पर ऑनलाइन हों।", "ନିଜ ଅଞ୍ଚଳରେ ଘରୋଇ ଭୋଜନ ଓ ଟିଫିନ୍ ଡେଲିଭରି କରି ରୋଜଗାର କରନ୍ତୁ। ସମୟ ଥିଲେ ଅନଲାଇନ୍ ହୁଅନ୍ତୁ।"],
+  "Build a home-food business at your own pace. Choose your menu and capacity, cook for nearby families, and track your earnings.": ["अपनी गति से घर के खाने का व्यवसाय बनाएँ। मेनू और क्षमता चुनें, आसपास के परिवारों के लिए खाना बनाएँ और कमाई देखें।", "ନିଜ ସୁବିଧାରେ ଘରୋଇ ଖାଦ୍ୟ ବ୍ୟବସାୟ ଗଢ଼ନ୍ତୁ। ମେନୁ ଓ କ୍ଷମତା ବାଛନ୍ତୁ, ନିକଟସ୍ଥ ପରିବାର ପାଇଁ ରୋଷେଇ କରନ୍ତୁ ଓ ରୋଜଗାର ଦେଖନ୍ତୁ।"],
+  "Share the food you love to cook, set your own menu, and grow a neighbourhood business with Paustik. Apply to get started; partner approval is required.": ["अपना पसंदीदा खाना बनाएँ, अपना मेनू तय करें और पौष्टिक के साथ स्थानीय व्यवसाय बढ़ाएँ। शुरुआत के लिए आवेदन करें; पार्टनर की मंज़ूरी ज़रूरी है।", "ପସନ୍ଦର ଖାଦ୍ୟ ରାନ୍ଧନ୍ତୁ, ନିଜ ମେନୁ ବାଛନ୍ତୁ ଓ ପୌଷ୍ଟିକ ସହ ସ୍ଥାନୀୟ ବ୍ୟବସାୟ ବଢ଼ାନ୍ତୁ। ଆରମ୍ଭ ପାଇଁ ଆବେଦନ କରନ୍ତୁ; ସହଯୋଗୀ ଅନୁମୋଦନ ଆବଶ୍ୟକ।"],
+});
+Object.assign(uiTranslations, {
+  "+ Add to order": ["+ ऑर्डर में जोड़ें", "+ ଅର୍ଡରରେ ଯୋଡ଼ନ୍ତୁ"],
+  "✓ In cart": ["✓ कार्ट में", "✓ କାର୍ଟରେ"],
+});
+Object.assign(uiTranslations, {
+  "Decrease servings": ["सर्विंग कम करें", "ପରିବେଷଣ କମାନ୍ତୁ"],
+  "Increase servings": ["सर्विंग बढ़ाएँ", "ପରିବେଷଣ ବଢ଼ାନ୍ତୁ"],
+  "Calculated at checkout": ["चेकआउट पर गणना होगी", "ଚେକଆଉଟ୍ ସମୟରେ ହିସାବ ହେବ"],
+  "Food total": ["भोजन का कुल मूल्य", "ଖାଦ୍ୟର ସମୁଦାୟ ମୂଲ୍ୟ"],
+});

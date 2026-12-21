@@ -111,8 +111,8 @@ async function publishedKitchens(city: string | null | undefined, customerPin?: 
 }
 export async function loadKitchenDirectory(city: string) {
   const rows = await publishedKitchens(city);
-  return rows.map(({ id, name, locality, city, cuisine, meals }) => ({
-    id, name, locality, city, cuisine,
+  return rows.map(({ id, name, locality, city, cuisine, meals, rating, profileImage, imageKind }) => ({
+    id, name, locality, city, cuisine, rating, profileImage, imageKind,
     meals: meals.map(({ name, menuId, oneTimeOnly, description, category, tier, servings, components, ingredients, allergens, price, serviceDate, deliveryTime }) => ({ name, menuId, oneTimeOnly, description, category, tier, servings, ingredients, allergens, components:components.length?components:description?[description]:[], price, serviceDate, deliveryTime })),
   }));
 }

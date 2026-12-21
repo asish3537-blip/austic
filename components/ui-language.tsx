@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useContext, useEffect, useId, useSyncExternalStore } from "react";
 import { translated, type UiLanguage } from "@/lib/ui-translations";
+import "@/lib/auth-wizard-copy";
 import {serviceLabel} from "@/lib/service-labels";
 const key = "paustik-ui-language";
 const LanguageContext = createContext<UiLanguage>("en");

@@ -9,10 +9,10 @@ export function PartnerHero({role}:{role:"mother"|"delivery"}) {
   return <header className={kitchen?"partner-hero eh-container mother-film":"partner-hero eh-container"}>
     {kitchen&&<HeroFoodVideo/>}
     <div>
-      <h1><UiText text={kitchen?"Paustik Kitchen":"Ride with ASAP Delivery"}/></h1>
-      <p><UiText text={kitchen?"Share your menu, set portions and preparation times, then prepare orders for your neighbourhood.":"Go online when available, accept local pickups and deliver home-style food to nearby customers."}/></p>
+      <h1><UiText text={kitchen?"Make your cooking count":"Ride with ASAP Delivery"}/></h1>
+      <p><UiText text={kitchen?"Build a home-food business at your own pace. Choose your menu and capacity, cook for nearby families, and track your earnings.":"Earn through local meal and tiffin deliveries. Go online when available, accept jobs and track your earnings."}/></p>
       <div className="partner-actions">
-        <GuestOnly><Link className="button" href={kitchen?"/join/mother":"/join/delivery"}><UiText text={kitchen?"Join Paustik Kitchen":"Join as a delivery partner"}/> →</Link></GuestOnly>
+        <GuestOnly><Link className="button" href={kitchen?"/join/mother":"/join/delivery"}><UiText text={kitchen?"Start your application":"Join as a delivery partner"}/> →</Link></GuestOnly>
         <Link href={kitchen?"/mother/dashboard":"/delivery/dashboard"}><UiText text={kitchen?"Open your kitchen":"Open delivery workspace"}/></Link>
       </div>
 

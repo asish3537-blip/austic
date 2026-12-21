@@ -15,4 +15,4 @@ export default async function JoinPage(){
    <p className="partner-entry-links"><Link href={roleHome(user)}><UiText text="Back to your workspace"/></Link></p>
   </AuthPanel>
  );
- return <AuthPanel eyebrow="" title="Join Paustik Kitchen" description="" foodVideo><p><UiText text="Partner accounts require Paustik approval."/></p><p><Link href="/mother-guide"><UiText text="Start your Mother Kitchen"/> →</Link></p><LocalEmailNotice/><SignUpForm initialRole="MOTHER"/><p className="partner-entry-links"><Link href="/sign-in"><UiText text="Sign in"/></Link><Link href="/sign-up"><UiText text="Create a Customer account"/></Link></p></AuthPanel>;}
+ return <AuthPanel eyebrow="" title="Join Paustik Kitchen" description="" guided showBrowse={false}><LocalEmailNotice/><SignUpForm initialRole="MOTHER"/><div className="auth-entry-links"><Link href="/mother-guide"><UiText text="Explore Paustik Kitchen"/></Link><Link href="/sign-up"><UiText text="Create a Customer account"/></Link></div></AuthPanel>;}

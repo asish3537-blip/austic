@@ -3,14 +3,14 @@ import Link from "next/link";
 import {UiText} from "@/components/ui-language";
 import { HeroFoodVideo } from "@/components/hero-food-video";
 
-export function AuthPanel({ children, title, foodVideo = false, showBrowse = true }: { eyebrow: string; title: string; description: string; children: React.ReactNode; foodVideo?: boolean; showBrowse?: boolean }) {
+export function AuthPanel({ children, title, foodVideo = false, showBrowse = true, guided = false }: { eyebrow: string; title: string; description: string; children: React.ReactNode; foodVideo?: boolean; showBrowse?: boolean; guided?: boolean }) {
   return (
-    <main className={foodVideo ? "simple-auth paustik-auth-scene" : "simple-auth"}>
-      {foodVideo && <HeroFoodVideo />}
+    <main className={guided ? "simple-auth paustik-auth-scene auth-wizard-scene" : foodVideo ? "simple-auth paustik-auth-scene" : "simple-auth"}>
+      {foodVideo && !guided && <HeroFoodVideo />}
       <h1 className="visually-hidden"><UiText text={title}/></h1>
       <section className="auth-panel account-phone">
-        {foodVideo && <div className="account-phone-indicator" aria-hidden="true" />}
-        {!foodVideo && <div className="account-phone-cover" aria-hidden="true" />}
+        {foodVideo && !guided && <div className="account-phone-indicator" aria-hidden="true" />}
+        {!foodVideo && !guided && <div className="account-phone-cover" aria-hidden="true" />}
         {showBrowse && <div className="auth-back-row"><Link href="/browse" className="browse-sign-in-back"><span aria-hidden="true">←</span><UiText text="Browse kitchens first"/></Link></div>}
         {children}
         <SupportLinks showWhatsApp={false} />
