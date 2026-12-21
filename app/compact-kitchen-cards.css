@@ -41,8 +41,13 @@ html body .role-customer .kitchen-discovery .kitchen-compact-collection.kitchen-
   margin:0;padding:2px 1px 8px;
 }
 html body .role-customer .kitchen-discovery .kitchen-view-slide .kitchen-compact-tile {scroll-snap-align:start;scroll-snap-stop:always;}
+/* Override the legacy mobile rule that expands an only-child card across the grid. */
+html body .role-customer .kitchen-discovery .kitchen-compact-collection > .kitchen-compact-tile:only-child {
+  grid-column:auto;grid-row:auto;width:100%;max-width:100%;
+}
 html body .role-customer .kitchen-discovery .kitchen-compact-collection .kitchen-compact-tile {
   min-width:0;position:relative;display:flex;flex-direction:column;
+  grid-column:auto;grid-row:auto;width:100%;
   padding:0!important;overflow:hidden;border-radius:14px;
   border:1px solid #91ae994f;box-shadow:0 3px 12px #19483410;
 }
