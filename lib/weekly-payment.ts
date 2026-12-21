@@ -1,44 +1,68 @@
+import { expireWeeklyMeal } from "@/lib/weekly-meal-deadlines";
+import { weeklyPaymentExpired } from "@/lib/weekly-meal-schedule";
+import { queueFullWeeklyRefund } from "@/lib/order-source-refund";
 import { randomUUID } from "node:crypto";
 import { isCashOrder } from "@/lib/cod";
 import { lockWallet } from "@/lib/marketplace-rules";
 import { prisma } from "@/lib/prisma";
 import { razorpayConfig, razorpayRequest } from "@/lib/razorpay";
-import { razorpayOrderReference, readRazorpayOrderReference } from "@/lib/razorpay-order-reference";
+import { razorpayMode, razorpayOrderReference, readRazorpayOrderReference } from "@/lib/razorpay-order-reference";
 
-export function weeklyCheckoutAvailable() {
-  return process.env.PAUSTIK_WEEKLY_CHECKOUT_TEST_ENABLED === "1"
-    && process.env.VERCEL_ENV !== "production"
-    && razorpayConfig()?.id.startsWith("rzp_test_") === true
-    && Boolean(process.env.RAZORPAY_WEBHOOK_SECRET?.trim());
+export function weeklyCheckoutMode() {
+  const config = razorpayConfig();
+  return config && process.env.RAZORPAY_WEBHOOK_SECRET?.trim() ? razorpayMode(config.id) : null;
 }
 
+export function weeklyCheckoutAvailable(email?: string) {
+  const mode = weeklyCheckoutMode();
+  if (mode === "live") return process.env.PAUSTIK_WEEKLY_CHECKOUT_ENABLED === "1" && process.env.VERCEL_ENV === "production"
+    && Boolean(process.env.RAZORPAY_WEEKLY_WEBHOOK_SECRET?.trim());
+  return mode === "test" && process.env.PAUSTIK_WEEKLY_CHECKOUT_TEST_ENABLED === "1"
+    && process.env.VERCEL_ENV !== "production" && (!email || email.endsWith("@paustik.invalid"));
+}
+
+const MANUAL_CAPTURE_EXPIRY_MINUTES = 12;
 const closed = (status:string) => ["CANCELLED","FAILED","DELIVERED"].includes(status);
 const paise = (payments:{amount:{mul(n:number):{toFixed(n:number):string}}}[]) =>
   payments.reduce((sum,payment)=>sum+Number(payment.amount.mul(100).toFixed(0)),0);
 
 export async function createWeeklyCheckout(subscriptionId:string,customerId:string) {
-  if(!weeklyCheckoutAvailable())throw new Error("Test checkout unavailable.");
+  if(!weeklyCheckoutAvailable())throw new Error("Weekly checkout unavailable.");
   const config=razorpayConfig()!;
+  const mode=razorpayMode(config.id);
+  const description=mode==="test"?"Weekly meal plan · Test":"Weekly meal plan";
   return prisma.$transaction(async tx=>{
     await lockWallet(tx,customerId);
     const subscription=await tx.subscription.findFirst({
-      where:{id:subscriptionId,customerId,status:"ACTIVE",customer:{email:{endsWith:"@paustik.invalid"}}},
-      include:{weeklyPayment:{include:{payments:{include:{order:true}}}},orders:{include:{payments:true}}},
+      where:{id:subscriptionId,customerId,status:"ACTIVE",...(mode==="test"?{customer:{email:{endsWith:"@paustik.invalid"}}}:{})},
+      include:{weeklyPayments:{where:{supersededAt:null},include:{payments:{include:{order:true}}}},orders:{include:{payments:true}}},
     });
     if(!subscription)throw new Error("This subscription is unavailable.");
-    if(subscription.weeklyPayment){
-      const group=subscription.weeklyPayment;
-      const providerOrderId=readRazorpayOrderReference(group.providerOrderRef,"test");
-      if(!providerOrderId||group.capturedAt||group.payments.some(row=>row.status!=="PENDING"||closed(row.order.status)))throw new Error("Review your subscription payments first.");
-      return {key:config.id,providerOrderId,amount:group.amountPaise,currency:"INR",description:"Weekly meal plan · Test"};
+    const prior = subscription.weeklyPayments[0];
+    const now = new Date();
+    if(prior){
+      const providerOrderId=readRazorpayOrderReference(prior.providerOrderRef,mode);
+      if(!providerOrderId||prior.capturedAt)throw new Error("Review your subscription payments first.");
+      const timedOut = prior.manualCapture && now.getTime() - prior.createdAt.getTime() >= MANUAL_CAPTURE_EXPIRY_MINUTES * 60_000;
+      const changed = timedOut || prior.payments.some(row=>row.status!=="PENDING"||closed(row.order.status)||weeklyPaymentExpired(row.order.weeklyPaymentDueAt, now));
+      if (!changed) return {key:config.id,providerOrderId,amount:prior.amountPaise,currency:"INR",description};
+      // An authorization already selected for capture may still be processing.
+      // Keep it as the only possible charge until its outcome has been verified.
+      if (!prior.manualCapture) throw new Error("WEEKLY_PAYMENT_IN_PROGRESS");
+      if (prior.capturePaymentId) {
+        const payment = await razorpayRequest("payments/"+encodeURIComponent(prior.capturePaymentId));
+        const safelyClosed = payment.id===prior.capturePaymentId && payment.order_id===providerOrderId
+          && payment.captured===false && ["failed","refunded"].includes(payment.status);
+        if (!safelyClosed) throw new Error("WEEKLY_PAYMENT_IN_PROGRESS");
+      }
     }
-    const orders=subscription.orders.filter(order=>!closed(order.status)&&order.paymentStatus==="PENDING");
-    if(orders.length<2||orders.length>7)throw new Error("This plan has no combined payable balance.");
+    const orders=subscription.orders.filter(order=>!closed(order.status)&&order.scheduledFor>now&&!weeklyPaymentExpired(order.weeklyPaymentDueAt,now)&&order.paymentStatus==="PENDING");
+    if(orders.length<(prior?1:2)||orders.length>7)throw new Error("This plan has no combined payable balance.");
     const allocations=orders.map(order=>{
       const pending=order.payments.filter(payment=>payment.status==="PENDING");
       const payment=pending[0];
-      if(pending.length!==1||!order.orderNumber.startsWith("TEST-LIFE-")||isCashOrder(order.policySnapshot)||order.currency!=="INR"||payment.currency!=="INR"
-        ||payment.weeklyPaymentId||payment.providerPaymentId||payment.idempotencyKey||payment.amount.lte(0)||!payment.amount.eq(order.totalAmount)){
+      if(pending.length!==1||(mode==="test")!==order.orderNumber.startsWith("TEST-LIFE-")||isCashOrder(order.policySnapshot)||order.currency!=="INR"||payment.currency!=="INR"
+        ||(payment.weeklyPaymentId && payment.weeklyPaymentId!==prior?.id)||payment.providerPaymentId||payment.idempotencyKey||payment.amount.lte(0)||!payment.amount.eq(order.totalAmount)){
         throw new Error("An order needs individual payment review.");
       }
       return payment;
@@ -46,27 +70,65 @@ export async function createWeeklyCheckout(subscriptionId:string,customerId:stri
     const amount=paise(allocations);
     if(!Number.isSafeInteger(amount)||amount>2_147_483_647)throw new Error("The combined amount is outside the supported range.");
     const id=randomUUID();
-    const remote=await razorpayRequest("orders",{amount,currency:"INR",receipt:id,partial_payment:false});
-    if(!/^order_[A-Za-z0-9]+$/.test(remote.id)||remote.amount!==amount||remote.currency!=="INR")throw new Error("The gateway response did not match the plan.");
-    await tx.weeklyPayment.create({data:{id,subscriptionId,amountPaise:amount,providerOrderRef:razorpayOrderReference("test",remote.id)}});
-    const updated=await tx.payment.updateMany({
-      where:{id:{in:allocations.map(row=>row.id)},status:"PENDING",weeklyPaymentId:null,providerPaymentId:null,idempotencyKey:null},
-      data:{weeklyPaymentId:id,provider:"razorpay"},
+    const remote=await razorpayRequest("orders",{
+      amount,currency:"INR",receipt:id,partial_payment:false,
+      payment:{capture:"manual",capture_options:{manual_expiry_period:MANUAL_CAPTURE_EXPIRY_MINUTES,refund_speed:"normal"}},
     });
-    if(updated.count!==allocations.length)throw new Error("The plan balance changed during checkout.");
-    return {key:config.id,providerOrderId:remote.id as string,amount,currency:"INR",description:"Weekly meal plan · Test"};
+    if(!/^order_[A-Za-z0-9]+$/.test(remote.id)||remote.amount!==amount||remote.currency!=="INR")throw new Error("The gateway response did not match the plan.");
+    if(prior){
+      await tx.weeklyPayment.update({where:{id:prior.id},data:{supersededAt:now}});
+      await tx.payment.updateMany({where:{weeklyPaymentId:prior.id,status:"PENDING"},data:{status:"FAILED"}});
+    }
+    await tx.weeklyPayment.create({data:{id,subscriptionId,amountPaise:amount,providerOrderRef:razorpayOrderReference(mode,remote.id),manualCapture:true}});
+    for (const row of allocations) {
+      if (row.weeklyPaymentId) {
+        await tx.payment.create({data:{orderId:row.orderId,amount:row.amount,currency:row.currency,provider:"razorpay",weeklyPaymentId:id}});
+      } else {
+        const updated=await tx.payment.updateMany({
+          where:{id:row.id,status:"PENDING",weeklyPaymentId:null,providerPaymentId:null,idempotencyKey:null},
+          data:{weeklyPaymentId:id,provider:"razorpay"},
+        });
+        if(updated.count!==1)throw new Error("The plan balance changed during checkout.");
+      }
+    }
+    return {key:config.id,providerOrderId:remote.id as string,amount,currency:"INR",description};
   },{timeout:20000});
 }
 
 export async function recordWeeklyReceipt(providerOrderId:string,paymentId:string,database=prisma) {
-  if(!weeklyCheckoutAvailable())return null;
+  const mode=weeklyCheckoutMode();
+  if(!mode || (mode==="test" && process.env.VERCEL_ENV==="production"))return null;
   const matched=await database.weeklyPayment.findUnique({
-    where:{providerOrderRef:razorpayOrderReference("test",providerOrderId)},
+    where:{providerOrderRef:razorpayOrderReference(mode,providerOrderId)},
     include:{subscription:{select:{customerId:true}}},
   });
   if(!matched)return null;
-  const remote=await razorpayRequest("payments/"+encodeURIComponent(paymentId));
-  if(remote.id!==paymentId||remote.order_id!==providerOrderId||remote.currency!=="INR"||remote.amount!==matched.amountPaise)throw new Error("The captured amount does not match the plan.");
+  const path = "payments/" + encodeURIComponent(paymentId);
+  const matches = (value: { id:string; order_id:string; currency:string; amount:number }) =>
+    value.id===paymentId && value.order_id===providerOrderId && value.currency==="INR" && value.amount===matched.amountPaise;
+  let remote=await razorpayRequest(path);
+  if(!matches(remote))throw new Error("The captured amount does not match the plan.");
+  if (remote.status==="authorized" && matched.manualCapture) {
+    const claimed = await database.$transaction(async tx=>{
+      await lockWallet(tx,matched.subscription.customerId);
+      const group=await tx.weeklyPayment.findUniqueOrThrow({where:{id:matched.id},include:{payments:{include:{order:true}}}});
+      if(group.supersededAt || group.capturedAt) return false;
+      if(group.capturePaymentId) return group.capturePaymentId===paymentId;
+      if(group.payments.some(row=>row.status!=="PENDING" || row.order.paymentStatus!=="PENDING"
+        || closed(row.order.status) || weeklyPaymentExpired(row.order.weeklyPaymentDueAt))) return false;
+      await tx.weeklyPayment.update({where:{id:group.id},data:{capturePaymentId:paymentId}});
+      return true;
+    });
+    if (!claimed) return {paid:false,checkoutChanged:true};
+    try {
+      remote = await razorpayRequest(path+"/capture",{amount:matched.amountPaise,currency:"INR"});
+    } catch {
+      // A timeout can occur after Razorpay accepts capture. Verify the same
+      // payment before continuing, and never open a replacement on uncertainty.
+      remote = await razorpayRequest(path);
+    }
+    if(!matches(remote))throw new Error("The captured amount does not match the plan.");
+  }
   if(remote.status!=="captured"||remote.captured!==true)return {paid:false};
   return database.$transaction(async tx=>{
     await lockWallet(tx,matched.subscription.customerId);
@@ -75,20 +137,22 @@ export async function recordWeeklyReceipt(providerOrderId:string,paymentId:strin
       if(group.providerPaymentId!==paymentId)throw new Error("A different receipt already settled this plan.");
       return {paid:true};
     }
-    if(group.payments.length<2||paise(group.payments)!==group.amountPaise||group.payments.some(row=>
-      row.status!=="PENDING"||row.order.paymentStatus!=="PENDING"||row.order.customerId!==matched.subscription.customerId
+    if(group.payments.length<(group.manualCapture?1:2)||paise(group.payments)!==group.amountPaise||group.payments.some(row=>
+      (!group.supersededAt && (row.status!=="PENDING"||row.order.paymentStatus!=="PENDING"))||row.order.customerId!==matched.subscription.customerId
       ||row.order.subscriptionId!==group.subscriptionId||row.currency!=="INR"||isCashOrder(row.order.policySnapshot)))throw new Error("Subscription allocations need payment review.");
     const capturedAt=new Date();
     await tx.weeklyPayment.update({where:{id:group.id},data:{capturedAt,providerPaymentId:paymentId}});
-    let refundReviewRequired=false;
+    let refundPending=false;
     for(const row of group.payments){
-      const orderClosed=closed(row.order.status);
-      refundReviewRequired ||= orderClosed;
+      const expired = !group.supersededAt && row.order.weeklyPaymentDueAt ? await expireWeeklyMeal(tx, row.orderId, capturedAt) : false;
+      const orderClosed=Boolean(group.supersededAt)||expired||closed(row.order.status);
+      refundPending ||= orderClosed;
       await tx.payment.update({where:{id:row.id},data:{capturedAt,status:"CAPTURED"}});
-      await tx.order.update({where:{id:row.orderId},data:{paymentStatus:"CAPTURED"}});
-      await tx.paymentLedgerEntry.create({data:{paymentId:row.id,orderId:row.orderId,category:"CUSTOMER_CHARGE",amount:row.amount,currency:"INR",reference:"razorpay-weekly:"+paymentId,metadata:{weeklyPaymentId:group.id,providerOrderId,paymentMode:"test",refundReviewRequired:orderClosed}}});
-      await tx.orderEvent.create({data:{orderId:row.orderId,status:row.order.status,detail:"Razorpay Test weekly payment allocated to this meal."}});
+      if(!group.supersededAt)await tx.order.update({where:{id:row.orderId},data:{paymentStatus:"CAPTURED"}});
+      await tx.paymentLedgerEntry.create({data:{paymentId:row.id,orderId:row.orderId,category:"CUSTOMER_CHARGE",amount:row.amount,currency:"INR",reference:"razorpay-weekly:"+paymentId,metadata:{weeklyPaymentId:group.id,providerOrderId,paymentMode:mode,refundPending:orderClosed}}});
+      if(orderClosed)await queueFullWeeklyRefund(tx,{...row,weeklyPayment:{...group,providerPaymentId:paymentId}});
+      await tx.orderEvent.create({data:{orderId:row.orderId,status:expired?"CANCELLED":row.order.status,detail:orderClosed?"Weekly payment arrived after closure. A refund to the original payment method was queued.":"Razorpay weekly payment allocated to this meal."}});
     }
-    return {paid:true,refundReviewRequired};
+    return {paid:true,refundPending};
   });
 }

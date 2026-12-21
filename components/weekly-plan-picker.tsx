@@ -4,7 +4,7 @@ import { CatalogMealFacts } from "@/components/catalog-meal";
 import { CheckoutReview, useCheckoutQuote } from "@/components/checkout-review";
 import {useAddressDeliveryAvailability} from "./saved-delivery-address";
 import { useOfferWords } from "@/components/coupon-shelf";
-import { UiText, useUiLanguage } from "@/components/ui-language";
+import { UiDate, UiText, useUiLanguage } from "@/components/ui-language";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -77,7 +77,7 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
     <aside className="kitchen-plan-summary" aria-labelledby="plan-summary-title">
       <span className="eyebrow"><UiText text={"Your weekly table"}/></span><h3 id="plan-summary-title"><UiText text="2. Review your subscription"/></h3><p>{kitchenName}</p>
       <div className="kitchen-plan-progress" role="status"><strong>{chosen.length}{" "}<UiText text={"of 7 days selected"}/></strong><span><UiText text={chosen.length < 3 ? "Choose {count} more to reach the 3-day minimum" : "{count} per day · ready to reserve"} values={{count: chosen.length < 3 ? 3 - chosen.length : quantity}}/></span></div>
-      {chosen.length ? <ul className="kitchen-plan-chosen">{chosen.map((menu) => <li key={menu.menuId}><span><strong>{kitchenMenuDate(menu.serviceDate,locale)}</strong><small>{quantity} × {t(menu.name)}</small></span><b>{kitchenMoney(menu.price * quantity)}</b></li>)}</ul> : <p className="kitchen-plan-placeholder"><UiText text={"Your chosen meals and total will appear here."}/></p>}
+      {chosen.length ? <ul className="kitchen-plan-chosen">{chosen.map((menu, index) => <li key={menu.menuId}><span><strong>{kitchenMenuDate(menu.serviceDate,locale)}</strong><small>{quantity} × {t(menu.name)}</small>{review.quote?.paymentDeadlines?.[index] && <small><UiText text="Pay before"/> <UiDate value={review.quote.paymentDeadlines[index]}/></small>}</span><b>{kitchenMoney(menu.price * quantity)}</b></li>)}</ul> : <p className="kitchen-plan-placeholder"><UiText text={"Your chosen meals and total will appear here."}/></p>}
       {preview ? <dl className="kitchen-plan-totals"><div><dt><UiText text={"Meals ·"}/>{" "}{chosen.length * quantity}{" "}<UiText text={"servings"}/></dt><dd>{kitchenMoney(totals.meals)}</dd></div><div><dt><UiText text={"Delivery ·"}/>{" "}{chosen.length} × ₹30</dt><dd>{kitchenMoney(totals.delivery)}</dd></div><div className="kitchen-plan-total"><dt><UiText text="Total before wallet credit"/></dt><dd>{kitchenMoney(totals.total)}</dd></div></dl> : enoughDays ? <CheckoutReview review={review} foodSubtotal={totals.meals}/> : <>
         {!!chosen.length && <dl className="kitchen-plan-totals"><div><dt><UiText text="Food subtotal"/></dt><dd>{kitchenMoney(totals.meals)}</dd></div></dl>}
         <p><UiText text="Select three different days to see the delivery quote and apply a coupon."/></p>
@@ -86,7 +86,7 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
       {!preview&&<p className="kitchen-plan-notice" role="status">{t(delivery?.message??"Checking delivery partners…")}</p>}{!preview && !canReserve && !review.addressId && <p className="kitchen-plan-notice"><UiText text={"Set your delivery pin above to confirm delivery before reserving."}/></p>}
       {!preview && !enoughDays && <p className="kitchen-plan-notice" id="reservation-minimum"><UiText text="A subscription requires at least three different days; multiple servings on one day still count as one day."/>{availableDays.length >= 3 && <button type="button" className="button button-light" disabled={busy} onClick={() => selectFirstDays(3)}><UiText text="Select first 3 available days"/></button>}</p>}
       <button className="button" type="button" aria-describedby={!enoughDays ? "reservation-minimum" : undefined} disabled={busy || !enoughDays || preview || (!canReserve && !review.addressId) || !delivery?.available || review.savingEmails || !review.quote} onClick={createPlan}><UiText text={preview ? "Sample subscription" : busy ? "Reserving your meals…" : !enoughDays ? "Choose at least 3 days" : "Reserve selected meal days"}/>{!busy && !preview && review.quote && <> · {words("Total","कुल","ମୋଟ")} {kitchenMoney(review.quote.total)}</>}</button>
-      <small className="kitchen-plan-terms"><UiText text={"One week only. No automatic renewal. Cancel a day 5+ hours before delivery; eligible paid value less ₹5 returns to your wallet."}/></small>
+      <small className="kitchen-plan-terms"><UiText text={"Pay or cancel each weekly meal at least four hours before cooking. Unpaid reservations expire at the deadline. Eligible refunds return to the original payment methods, less the ₹5 cancellation fee."}/></small>
       {message && <div className={"kitchen-plan-message " + (error ? "is-error" : "")} role={error ? "alert" : "status"}><p><UiText text={message}/></p>{!error && <Link href="/customer/orders#order-history"><UiText text={"View my orders and plans →"}/></Link>}</div>}
     </aside>
   </div>;

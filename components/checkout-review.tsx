@@ -8,7 +8,7 @@ import type {CheckoutOffer} from "@/lib/checkout-offers";
 import {SavedDeliveryAddressPicker} from "./saved-delivery-address";
 
 export type CheckoutSelection = { menuIds?: string[]; quantity: number; productRequestId?: string };
-export type CheckoutQuote = { availableCoins?:number; coinsUsed?:number; cod?:boolean; skipWallet?:boolean; totals?:number[]; walletReview?:boolean; charges?:{platform:number;gstAdded:number;demand:number}|null; offers?:CheckoutOffer[]; quoteId: string; addressId?:string; deliveryAddress?:string; expiresAt: string; subtotal: number; deliveryFee: number; discount: number; total: number; walletApplied: number; amountDue: number; couponCode: string; distanceKm: number; feeRule?: {included?:boolean;firstDeliveryFree?: boolean}; selectionKey: string };
+export type CheckoutQuote = { paymentDeadlines?: string[]; availableCoins?:number; coinsUsed?:number; cod?:boolean; skipWallet?:boolean; totals?:number[]; walletReview?:boolean; charges?:{platform:number;gstAdded:number;demand:number}|null; offers?:CheckoutOffer[]; quoteId: string; addressId?:string; deliveryAddress?:string; expiresAt: string; subtotal: number; deliveryFee: number; discount: number; total: number; walletApplied: number; amountDue: number; couponCode: string; distanceKm: number; feeRule?: {included?:boolean;firstDeliveryFree?: boolean}; selectionKey: string };
 
 export function useCheckoutQuote(selection: CheckoutSelection | null, weekly = false) {
   const [savingEmails,setSavingEmails] = useState(false);
@@ -83,7 +83,7 @@ export function CheckoutReview({ review, foodSubtotal }: { review: ReturnType<ty
     {!review.product && <SavedDeliveryAddressPicker value={review.addressId} onChange={review.setAddressId}/>}
     {q?.deliveryAddress && <p className="checkout-quoted-address">{review.weekly ? null : <><UiText text="Deliver to"/> · </>}{q.deliveryAddress}</p>}
     <div role="group" aria-label={words("Payment method","भुगतान का तरीका","ଦେୟ ପଦ୍ଧତି")} style={{display:"flex",gap:8,flexWrap:"wrap",marginBlock:12}}>
-      {[false,true].map(cash=><button key={String(cash)} type="button" aria-pressed={review.cod===cash}
+      {(review.weekly ? [false] : [false,true]).map(cash=><button key={String(cash)} type="button" aria-pressed={review.cod===cash}
         className={review.cod===cash?"button":"button button-light"} style={{flex:"1 1 135px",minHeight:44}}
         onClick={()=>review.setCod(cash)}>{cash?<UiText text="Pay on delivery (UPI)"/>:review.weekly?words("Online payment","ऑनलाइन भुगतान","ଅନଲାଇନ୍ ଦେୟ"):words("Wallet / online","वॉलेट / ऑनलाइन","ୱାଲେଟ୍ / ଅନଲାଇନ୍")}</button>)}
     </div>
@@ -112,7 +112,7 @@ export function CheckoutReview({ review, foodSubtotal }: { review: ReturnType<ty
           {(review.code||review.error) && <button type="button" className="plain-button" onClick={review.clear}><UiText text="Remove" /></button>}
         </div>
     </details>
-    {q && review.weekly && !q.cod && q.amountDue > 0 && <p className="checkout-handoff">{words("Any balance due is payable from Orders for each delivery.", "बकाया राशि हर डिलीवरी के लिए ऑर्डर से चुकाएँ।", "ବାକି ରାଶି ପ୍ରତି ଡେଲିଭରି ପାଇଁ ଅର୍ଡରରୁ ଦିଅନ୍ତୁ।")}</p>}
+    {q && review.weekly && !q.cod && q.amountDue > 0 && <p className="checkout-handoff">{words("Pay from Orders by the listed deadline to keep each meal reservation.", "हर भोजन का आरक्षण बनाए रखने के लिए दिखाई गई समय-सीमा से पहले ऑर्डर से भुगतान करें।", "ପ୍ରତ୍ୟେକ ଭୋଜନର ବୁକିଂ ରଖିବାକୁ ଦର୍ଶାଯାଇଥିବା ସମୟ ପୂର୍ବରୁ ଅର୍ଡରରୁ ଦେୟ ଦିଅନ୍ତୁ।")}</p>}
     {q && review.weekly && !q.cod && q.amountDue === 0 && <p role="status">{words("Your wallet covers the full plan. No payment is due at delivery.", "आपका वॉलेट पूरी योजना का भुगतान करेगा। डिलीवरी पर कोई भुगतान देय नहीं है।", "ଆପଣଙ୍କ ୱାଲେଟ୍ ପୂରା ପ୍ଲାନ୍‌ର ଦେୟ ଦେବ। ଡେଲିଭରି ବେଳେ କୌଣସି ଦେୟ ନାହିଁ।")}</p>}
     {q&&!review.weekly&&!q.cod&&!q.walletReview&&q.amountDue>0&&!q.selectionKey.includes('"productRequestId"')&&<p className="checkout-handoff">{words("After placing your order, select Pay securely in Orders to open Razorpay for the remaining amount.","ऑर्डर देने के बाद Razorpay के लिए ऑर्डर में सुरक्षित भुगतान चुनें।","ଅର୍ଡର ପରେ ଅବଶିଷ୍ଟ ରାଶି ପାଇଁ ଅର୍ଡରରୁ ସୁରକ୍ଷିତ ପେମେଣ୍ଟ ବାଛନ୍ତୁ।")}</p>}
     {!review.weekly && bill}

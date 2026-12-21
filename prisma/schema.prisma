@@ -429,6 +429,7 @@ model Address {
 }
 
 model Kitchen {
+  weeklyCookingLeadMinutes Int @default(60) @map("weekly_cooking_lead_minutes")
   id                      String             @id @default(uuid()) @db.Uuid
   motherId                String             @unique @map("mother_id") @db.Uuid
   name                    String
@@ -528,6 +529,7 @@ model Meal {
 }
 
 model Menu {
+  releasedSingleServings Int @default(0) @map("released_single_servings")
   id           String    @id @default(uuid()) @db.Uuid
   cycleId      String    @map("cycle_id") @db.Uuid
   kitchenId    String    @map("kitchen_id") @db.Uuid
@@ -589,7 +591,7 @@ model Subscription {
   orders                   Order[]
   cancellationRequests     CancellationRequest[]
   walletEntries            WalletLedgerEntry[]
-  weeklyPayment            WeeklyPayment?
+  weeklyPayments           WeeklyPayment[]
 
   @@index([customerId, status])
   @@index([status, nextRenewalAt])
@@ -598,6 +600,7 @@ model Subscription {
 }
 
 model Order {
+  weeklyPaymentDueAt DateTime? @map("weekly_payment_due_at") @db.Timestamptz(6)
   discountAmount Decimal @default(0) @map("discount_amount") @db.Decimal(12,2)
   bulkDeliveryRequest BulkDeliveryRequest?
   productRequest ProductRequest?
@@ -643,6 +646,7 @@ model Order {
   @@index([motherId, scheduledFor])
   @@index([kitchenId, scheduledFor])
   @@index([status, scheduledFor])
+  @@index([paymentStatus, weeklyPaymentDueAt])
   @@map("orders")
   @@schema("paustik_marketplace")
 }
@@ -678,6 +682,7 @@ model Payment {
   updatedAt         DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
   order             Order                @relation(fields: [orderId], references: [id], onDelete: Restrict)
   ledgerEntries     PaymentLedgerEntry[]
+  sourceRefund      OrderSourceRefund?
   weeklyPaymentId   String?              @map("weekly_payment_id") @db.Uuid
   weeklyPayment     WeeklyPayment?       @relation(fields: [weeklyPaymentId], references: [id], onDelete: Restrict)
 
@@ -687,9 +692,28 @@ model Payment {
   @@schema("paustik_marketplace")
 }
 
+model OrderSourceRefund {
+  paymentId         String    @id @map("payment_id") @db.Uuid
+  providerOrderRef  String    @map("provider_order_ref")
+  providerPaymentId String    @map("provider_payment_id")
+  capturedPaise     Int       @map("captured_paise")
+  amountPaise       Int       @map("amount_paise")
+  providerRefundId  String?   @unique @map("provider_refund_id")
+  status            String    @default("PENDING")
+  nextCheckAt       DateTime  @default(now()) @map("next_check_at") @db.Timestamptz(6)
+  payment           Payment   @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([status, nextCheckAt])
+  @@map("order_source_refunds")
+  @@schema("paustik_marketplace")
+}
+
 model WeeklyPayment {
+  manualCapture     Boolean      @default(false) @map("manual_capture")
+  capturePaymentId  String?      @map("capture_payment_id")
+  supersededAt      DateTime?    @map("superseded_at") @db.Timestamptz(6)
   id                String       @id @default(uuid()) @db.Uuid
-  subscriptionId    String       @unique @map("subscription_id") @db.Uuid
+  subscriptionId    String       @map("subscription_id") @db.Uuid
   providerOrderRef  String       @unique @map("provider_order_ref")
   providerPaymentId String?      @unique @map("provider_payment_id")
   amountPaise       Int          @map("amount_paise")
@@ -698,6 +722,7 @@ model WeeklyPayment {
   subscription      Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
   payments          Payment[]
 
+  @@index([subscriptionId])
   @@map("weekly_payments")
   @@schema("paustik_marketplace")
 }

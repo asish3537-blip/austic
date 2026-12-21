@@ -1,3 +1,4 @@
+import { MAX_COOKING_LEAD_MINUTES } from "@/lib/weekly-meal-schedule";
 import {menuPrice} from "@/lib/menu-price";
 import {isCashOrder} from "@/lib/cod";
 import {indiaDate,slotAllowed} from "@/lib/service-windows";
@@ -64,7 +65,7 @@ export async function GET() {
       prisma.kitchenEvidence.findFirst({where:{kitchenId:mother.kitchen.id,kind:"FSSAI"},orderBy:{createdAt:"desc"},select:{reviewStatus:true}}),
     ]);
     return NextResponse.json({
-      kitchen: { id:mother.kitchen.id, name: mother.kitchen.name, approved: mother.kitchen.verificationStatus === "APPROVED", acceptingOrders: mother.kitchen.isAcceptingOrders, hasLocation: mother.kitchen.latitude !== null && mother.kitchen.longitude !== null, marketplaceRadiusKm: 25, hasFssai:Boolean(mother.fssaiNumber), fssaiReview:fssaiEvidence?.reviewStatus??null },
+      kitchen: { id:mother.kitchen.id, name: mother.kitchen.name, approved: mother.kitchen.verificationStatus === "APPROVED", acceptingOrders: mother.kitchen.isAcceptingOrders, hasLocation: mother.kitchen.latitude !== null && mother.kitchen.longitude !== null, marketplaceRadiusKm: 25, weeklyCookingLeadMinutes: mother.kitchen.weeklyCookingLeadMinutes, hasFssai:Boolean(mother.fssaiNumber), fssaiReview:fssaiEvidence?.reviewStatus??null },
       menus: menus.map((menu) => ({
         id: menu.id, mealId: menu.mealId, name: menu.meal.name, description: menu.meal.description,
         ingredients:menu.meal.ingredients,allergens:menu.meal.allergens,category: menu.meal.category, deliveryIncluded:menu.meal.kitchenNet!=null, price: Number(menu.meal.kitchenNet??menu.meal.price), serviceDate: menu.serviceDate.toISOString().slice(0, 10),
@@ -72,7 +73,7 @@ export async function GET() {
         servings: menu.stockCount, isAvailable: menu.isAvailable, isPublished: menu.cycle.status === "PUBLISHED",
       })),
       orders: orders.map((order) => ({
-        cod:isCashOrder(order.policySnapshot),id: order.id, orderNumber: order.orderNumber, status: order.status, customer: order.customer.name,
+        cod:isCashOrder(order.policySnapshot), paymentStatus:order.paymentStatus, weeklyPaymentDueAt:order.weeklyPaymentDueAt?.toISOString() ?? null,id: order.id, orderNumber: order.orderNumber, status: order.status, customer: order.customer.name,
         quantity: order.items.reduce((sum,item)=>sum+item.quantity,0), items: order.items.map((item) => item.quantity + " × " + item.mealName), total: Number(order.totalAmount),
         scheduledFor: order.scheduledFor.toISOString(), deliveryStatus: order.delivery?.status ?? null,
       })),
@@ -150,6 +151,28 @@ export async function POST(request: Request) {
     return NextResponse.json({ created: true, menuId: menu.id, published: publish, message: publish ? "Meal added to your live menu." : "Meal saved as a draft. Kitchen approval and a pickup pin are needed before customers can order." }, { status: 201 });
   } catch (error) {
     console.error("Paustik mother menu save failed.", error instanceof Error ? error.name : "unknown error");
+    return serviceUnavailable();
+  }
+}
+
+export async function PATCH(request: Request) {
+  const blocked = rejectCrossOrigin(request);
+  if (blocked) return blocked;
+  const user = await getCurrentUser();
+  if (!user || user.role !== "MOTHER" || user.status !== "ACTIVE") {
+    return NextResponse.json({ error: "An active kitchen account is required." }, { status: 403 });
+  }
+  const parsed = z.object({ weeklyCookingLeadMinutes: z.number().int().min(0).max(MAX_COOKING_LEAD_MINUTES) })
+    .safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Choose a cooking lead time between 0 and 360 minutes." }, { status: 400 });
+  try {
+    const result = await prisma.kitchen.updateMany({
+      where: { mother: { userId: user.id } },
+      data: { weeklyCookingLeadMinutes: parsed.data.weeklyCookingLeadMinutes },
+    });
+    if (!result.count) return NextResponse.json({ error: "Kitchen not found." }, { status: 404 });
+    return NextResponse.json({ weeklyCookingLeadMinutes: parsed.data.weeklyCookingLeadMinutes });
+  } catch {
     return serviceUnavailable();
   }
 }
