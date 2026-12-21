@@ -43,7 +43,8 @@ export function SavedDeliveryAddressPicker({value,onChange,name}:{value?:string;
     window.addEventListener("focus",load);
     return () => {controller.abort();window.removeEventListener("focus",load);};
   },[revision]);
-  const defaultAddress = addresses.find(address => address.isDefault);
+  const defaultAddress = addresses.find(address => address.isDefault)??addresses[0];
+  const selectedAddress=value?addresses.find(address=>address.id===value):defaultAddress;
   const addressName = (address: SavedDeliveryAddress) => [address.label, address.addressLine1, address.locality, address.city].filter(Boolean).join(" · ");
   return <div className="checkout-address-picker">
     {addressStatus==="loading"&&!addresses.length&&<p role="status"><UiText text="Loading saved addresses…"/></p>}
@@ -53,6 +54,7 @@ export function SavedDeliveryAddressPicker({value,onChange,name}:{value?:string;
       <option value="">{defaultAddress ? `${addressName(defaultAddress)} · ${t("Default delivery address")}` : t("Default delivery address")}</option>
       {addresses.filter(address => address.id !== defaultAddress?.id || address.id === value).map(address => <option key={address.id} value={address.id}>{addressName(address)}</option>)}
     </select></label>}
+    {selectedAddress&&!selectedAddress.pinned&&<p className="checkout-delivery-note" role="status"><UiText text="Your saved address needs a map pin before placing an order."/></p>}
     <a className="text-link" href="/account/settings#delivery-address"><UiText text="Manage saved addresses"/> →</a>
   </div>;
 }

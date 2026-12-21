@@ -33,7 +33,7 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
  const minutes = indiaMinutes();
  const greeting = minutes < 720 ? "Good morning, {name}" : minutes < 1020 ? "Good afternoon, {name}" : "Good evening, {name}";
  const firstName = user.name.trim().split(/\s+/)[0];
- const canDeliver = discovery.kitchens.some(kitchen => kitchen.canDeliver === true);
+ const canDeliver = discovery.hasDeliveryPin && discovery.kitchens.some(kitchen => kitchen.canDeliver === true);
  return <main className="dashboard-shell customer-dashboard customer-discovery-home customer-ordering-home">
   <OfferHero greeting={firstName?{text:greeting,name:firstName}:{text:"Your neighbourhood",name:""}} kitchen={recommended} newKitchen={newKitchen} order={nextOrder?{id:nextOrder.id,items:nextOrder.items,status:nextOrder.status,kitchenName:nextOrder.kitchen.name,scheduledFor:nextOrder.scheduledFor.toISOString(),href:(nextOrder.productRequest?"/customer/purchases#order-":"/customer/orders#order-")+nextOrder.id,paymentDue:!isCashOrder(nextOrder.policySnapshot)&&nextOrder.paymentStatus==="PENDING"}:null} notice={notice?{title:notice.title,createdAt:notice.createdAt.toISOString()}:null} available={discovery.available} hasPin={discovery.hasDeliveryPin} mode={mode} offer={offer.status==="fulfilled"?offer.value:null} extra={extra.status==="fulfilled"?extra.value:null}/>
     <section className="storefront-entry customer-service-shortcuts">

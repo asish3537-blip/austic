@@ -93,4 +93,8 @@ export const usabilityTranslations:Record<string,[string,string]>={
  "Change delivery address or time":["डिलीवरी का पता या समय बदलें", "ଡେଲିଭରି ଠିକଣା ବା ସମୟ ବଦଳାନ୍ତୁ"],
  "Save your delivery pin before checkout.":["चेकआउट से पहले डिलीवरी पिन सहेजें।", "ଚେକଆଉଟ ପୂର୍ବରୁ ଡେଲିଭରି ପିନ୍ ସେଭ୍ କରନ୍ତୁ।"],
  "Choose an available kitchen with a pickup pin.":["पिकअप पिन वाली उपलब्ध रसोई चुनें।", "ପିକଅପ୍ ପିନ୍ ଥିବା ଉପଲବ୍ଧ ରୋଷେଇଘର ବାଛନ୍ତୁ।"],
+ "Check delivery at checkout":["चेकआउट पर डिलीवरी जाँचें","ଚେକଆଉଟ୍‌ରେ ଡେଲିଭରି ଯାଞ୍ଚ କରନ୍ତୁ"],
+ "Add meals to your cart and confirm delivery at checkout.":["भोजन कार्ट में डालें और चेकआउट पर डिलीवरी की पुष्टि करें।","ଭୋଜନ କାର୍ଟରେ ରଖନ୍ତୁ ଏବଂ ଚେକଆଉଟ୍‌ରେ ଡେଲିଭରି ନିଶ୍ଚିତ କରନ୍ତୁ।"],
+ "Your saved address needs a map pin before placing an order.":["ऑर्डर देने से पहले अपने सहेजे गए पते का मैप पिन सेट करें।","ଅର୍ଡର ଦେବା ପୂର୍ବରୁ ସେଭ୍ ହୋଇଥିବା ଠିକଣାର ମ୍ୟାପ୍ ପିନ୍ ସେଟ୍ କରନ୍ତୁ।"],
+ "+ Add to cart":["+ कार्ट में डालें","+ କାର୍ଟରେ ଯୋଡ଼ନ୍ତୁ"],
 };
