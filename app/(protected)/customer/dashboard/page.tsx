@@ -21,7 +21,7 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
  const user=await requireRole("CUSTOMER"),params=await searchParams;
  const mode=params.mode==="once"?"once":params.mode==="subscription"||!params.q?"subscription":"all";
  if(!isLocalAuthMode())await expireOverdueOrders(user.id);
- const [discovered,recent,offer,extra]=await Promise.allSettled([loadCustomerKitchenDiscovery(user.id),isLocalAuthMode()?Promise.resolve([]):prisma.order.findMany({where:{customerId:user.id,status:{notIn:["DELIVERED","CANCELLED","FAILED"]}},orderBy:{orderedAt:"desc"},take:10,select:{productRequest:{select:{id:true}},id:true,orderNumber:true,status:true,policySnapshot:true,paymentStatus:true,scheduledFor:true,kitchen:{select:{name:true}},items:{select:{mealName:true,quantity:true}}}}),isLocalAuthMode()?null:currentCampaign(user.id),isLocalAuthMode()?[]:otherOffers()]);
+ const [discovered,recent,offer,extra]=await Promise.allSettled([loadCustomerKitchenDiscovery(user.id),isLocalAuthMode()?Promise.resolve([]):prisma.order.findMany({where:{customerId:user.id,status:{notIn:["DELIVERED","CANCELLED","FAILED"]}},orderBy:[{scheduledFor:"asc"},{id:"asc"}],take:2,select:{productRequest:{select:{id:true}},id:true,orderNumber:true,status:true,policySnapshot:true,paymentStatus:true,scheduledFor:true,kitchen:{select:{name:true}},items:{select:{mealName:true,quantity:true}}}}),isLocalAuthMode()?null:currentCampaign(user.id),isLocalAuthMode()?[]:otherOffers()]);
  const diet = params.diet === "vegetarian" || params.diet === "non-vegetarian" ? params.diet : "all";
  const query=typeof params.q==="string"?params.q.slice(0,100):"";
  const discovery=discovered.status==="fulfilled"?discovered.value:{kitchens:[],hasDeliveryPin:false,deliveryArea:"",deliveryCity:"",cityHasKitchens:null,areaOperational:null,postalCode:"",available:false};
@@ -63,12 +63,11 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
        {orders.slice(0, 2).map(order => (
          <li key={order.id} className="customer-active-order">
            <div className="customer-active-order-main">
-             <OrderGreeting status={order.status}/><strong>{order.kitchen.name}</strong>
+             <CustomerOrderTime scheduledFor={order.scheduledFor.toISOString()} /><strong>{order.kitchen.name}</strong>
              <p>{order.items.map(item => item.quantity + " × " + item.mealName).join(", ")}</p>
-             <CustomerOrderTime scheduledFor={order.scheduledFor.toISOString()} />
+             <OrderGreeting status={order.status}/>
            </div>
            <div className="customer-active-order-actions">
-             <span className="customer-status"><UiText text={order.status.toLowerCase().replaceAll("_", " ")} /></span>
              <Link className="customer-active-order-track" href={(order.productRequest ? "/customer/purchases#order-" : "/customer/orders#order-") + order.id}>
                <UiText text={isCashOrder(order.policySnapshot)?"Track order":order.paymentStatus === "PENDING" ? "Pay & track" : "Track order"} /> <span aria-hidden="true">→</span>
              </Link>

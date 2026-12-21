@@ -277,8 +277,9 @@ export function MotherWorkspace() {
         {deliveryDays.length ? <div className="kitchen-order-days">{deliveryDays.map(([date,orders]) => <details className="kitchen-order-day" name="kitchen-order-day" key={date}>
           <summary><span className="kitchen-order-day-title"><UiDate value={orders[0].scheduledFor} dateOnly/></span><span className="customer-count"><UiText text={orders.length===1?"1 order":"{count} orders"} values={{count:orders.length}}/></span><span className="kitchen-order-chevron" aria-hidden="true">›</span></summary>
           <div className="workspace-record-list">{orders.map(order => <article key={order.id} id={"order-"+order.id}>
-          <div className="workspace-record-head"><strong>{order.orderNumber}{order.cod&&<> · <UiText text="Pay on delivery (UPI)"/></>}</strong><span className={"customer-status customer-status-" + order.status.toLowerCase()}><UiText text={order.status.toLowerCase().replaceAll("_", " ")}/></span></div>
-          <p>{order.customer} · {order.items.join(", ")}</p><small>{new Intl.DateTimeFormat(locale, { timeStyle:"short", timeZone:"Asia/Kolkata" }).format(new Date(order.scheduledFor))} IST · {money(order.total,"INR")}</small>
+          <div className="workspace-record-head"><strong><time dateTime={order.scheduledFor}>{new Intl.DateTimeFormat(locale, { timeStyle:"short", timeZone:"Asia/Kolkata" }).format(new Date(order.scheduledFor))} IST</time> · {order.items.join(", ")}</strong><span className={"customer-status customer-status-" + order.status.toLowerCase()}><UiText text={order.status.toLowerCase().replaceAll("_", " ")}/></span></div>
+          <p>{order.customer} · {money(order.total,"INR")}{order.cod&&<> · <UiText text="Pay on delivery (UPI)"/></>}</p>
+          <small>{order.orderNumber}</small>
           {order.status === "DELIVERY_ASSIGNED" && <KitchenPickupCode orderId={order.id}/>}
           <OrderCalls role="MOTHER" key={"calls-"+order.id+order.status} orderId={order.id} status={order.status}/>
           {["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED","PICKED_UP","OUT_FOR_DELIVERY"].includes(order.status)&&<OrderPhotos key={order.id+order.status} orderId={order.id} writable initiallyOpen={["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED"].includes(order.status)}/>}

@@ -569,7 +569,7 @@ html body .customer-order-status .customer-active-order-notes {
   align-items:start;
   min-width:0;
 }
-html body .customer-order-status .customer-active-order-notes > div {justify-items:stretch !important;}
+html body .customer-order-status .customer-active-order-notes > div {justify-items:start !important;}
 html body .customer-order-status .customer-active-order-notes .order-notes {
   max-width:none;
   width:100%;
@@ -989,3 +989,25 @@ html body .settled-work.settled-work-compact {
 html[data-theme="dark"] body .settled-work-compact small { color: #bbd0c2; }
 .mother-simple-menu-form > h3 { margin: 2px 0 0; font-size: 1rem; font-weight: 700; }
 .mother-menu-result,.kitchen-plan-next { margin: 4px 0; font-size: .93rem; }
+
+@media (min-width: 640px) {
+  html body .customer-order-status > ul > li.customer-active-order {
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: center;
+  }
+  .customer-active-order-notes { grid-column: 1 / -1; }
+}
+.kitchen-order-day .workspace-record-head { flex-wrap: wrap; gap: .4rem .75rem; }
+.kitchen-order-day .workspace-record-head strong { min-width: 0; overflow-wrap: anywhere; }
+.kitchen-order-day .workspace-record-list > article > p { margin-block: .2rem; }
+.customer-active-order-notes button.text-link,
+.kitchen-order-day button.text-link {
+  width: fit-content;
+  max-width: 100%;
+  min-height: 44px;
+  padding-inline: .75rem;
+  border: 1px solid currentColor;
+  border-radius: .75rem;
+  background: transparent;
+  color: inherit;
+}

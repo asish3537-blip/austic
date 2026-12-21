@@ -73,50 +73,70 @@ html body .role-app-shell>.glass-dock>a {
 html body .role-app-shell>.glass-dock>a[aria-current="page"] { color: var(--paustik-control-accent); }
 html body .role-app-shell>.glass-dock .app-nav-label { overflow-wrap: anywhere; }
 html body .market-workspace:has(>.glass-dock) { padding-block-end: 0; }
-.workspace-utilities {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 8px;
-  width: min(100% - 28px, 48rem);
-  margin: 12px auto max(16px, env(safe-area-inset-bottom));
+body {
+  --paustik-edge: max(8px, env(safe-area-inset-bottom));
+  --paustik-rail-bottom: var(--paustik-edge);
 }
-html body .workspace-utilities .go-to-top,
-html body .workspace-utilities .pausstik-assistant {
-  position: static;
-  display: inline-flex;
-  visibility: visible;
-  transform: none;
-  inset: auto;
+body:has([data-workspace-dock]) {
+  --paustik-rail-bottom: calc(var(--paustik-edge) + var(--paustik-dock-height, 64px) + 8px);
 }
-html body .workspace-utilities .go-to-top,
-html body .workspace-utilities .pausstik-assistant-launcher {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
+html body nav[data-workspace-dock],
+html body .role-app-shell > nav[data-workspace-dock] {
+  position: fixed;
+  z-index: 75;
+  inset: auto max(8px, env(safe-area-inset-right)) var(--paustik-edge) max(8px, env(safe-area-inset-left));
+  display: grid;
   width: auto;
-  min-height: var(--paustik-control-touch);
+  max-width: 48rem;
+  margin: 0 auto;
+  transform: none;
+}
+html body .workspace-utilities {
+  position: fixed;
+  z-index: 76;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: var(--paustik-rail-bottom);
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  pointer-events: none;
+}
+.workspace-utilities > * { pointer-events: auto; }
+body:has(.workspace-utilities)::after {
+  content: "";
+  display: block;
+  height: calc(var(--paustik-rail-bottom) + 110px);
+}
+html body .workspace-utilities :is(.go-to-top,.pausstik-assistant) {
+  position: static;
+  inset: auto;
+  margin: 0;
+  transform: none;
+}
+html body .workspace-utilities .go-to-top {
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+  background: color-mix(in srgb, var(--paustik-control-surface) 84%, transparent);
   color: var(--paustik-control-ink);
-  background: var(--paustik-control-surface);
-  border: 1px solid var(--paustik-control-border);
-  border-radius: var(--paustik-control-radius);
-  box-shadow: none;
-  padding: 6px 10px;
+  backdrop-filter: blur(10px);
+  border-radius: 50%;
   text-decoration: none;
 }
-html body .workspace-utilities .pausstik-assistant .paustik-help-portrait { width: 25px; height: 25px; }
-html body .workspace-utilities .pausstik-assistant:has(.pausstik-chat-panel) { display: grid; width: 100%; gap: 8px; }
+html body .workspace-utilities .pausstik-assistant-launcher .paustik-help-portrait {
+  width: 44px; height: 44px; border-radius: 50%; object-fit: cover;
+}
+html body .workspace-utilities:has(.pausstik-chat-panel) .go-to-top { display: none; }
 html body .workspace-utilities .pausstik-chat-panel {
   position: static;
-  inset: auto;
-  width: 100%;
-  max-width: 100%;
-  height: min(34rem, 70dvh);
+  width: min(24rem, calc(100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  max-height: calc(100dvh - var(--paustik-rail-bottom) - 24px);
   margin: 0;
 }
-html body .workspace-utilities .pausstik-chat-panel .paustik-help-portrait { width: 38px; height: 38px; }
-html body .workspace-utilities .pausstik-assistant-launcher { justify-self: end; }
+html body .workspace-utilities:has(.pausstik-chat-panel) .pausstik-assistant-launcher { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-utilities .go-to-top, [data-workspace-dock] a { transition: background-color 150ms ease; }
+}
 html body :is(.workspace-utilities,.workspace-menu-panel,.glass-dock) :is(a,button):focus-visible {
   outline: 2px solid var(--paustik-control-accent);
   outline-offset: 2px;
