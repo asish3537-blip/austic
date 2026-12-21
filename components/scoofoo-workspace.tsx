@@ -16,14 +16,15 @@ export function ScoofooWorkspace({role,desk=false}:{role:string;desk?:boolean}){
  const label=(s:string)=>t(s.toLowerCase().replaceAll("_"," "));
  const at=(s:string)=>new Date(s).toLocaleString(language==="or"?"or-IN":language==="hi"?"hi-IN":"en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"});
  const [data,setData]=useState<Data|null>(null),[error,setError]=useState(""),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
+ const [checkedAt,setCheckedAt]=useState(0);
  const [schoolId,setSchoolId]=useState(""),[dates,setDates]=useState<string[]>([]),[nextDate,setNextDate]=useState("");
  const [deskDay,setDeskDay]=useState("");
  const [adminSchoolId,setAdminSchoolId]=useState(""),[codes,setCodes]=useState<Record<string,string>>({}),[filter,setFilter]=useState("all");
  const admin=role==="ADMIN",courier=role==="DELIVERY_AGENT";
  const bell=useDeliveryChime("school",courier&&!desk);
- const pending=courier&&!desk&&!busy&&!error?data?.bookings.find(b=>b.courierId&&!b.courierAcceptedAt&&b.serviceDate===data.today&&["CONFIRMED","READY"].includes(b.status)&&Date.parse(b.pickupDeadline)>Date.now()):undefined;
+ const pending=courier&&!desk&&!busy&&!error?data?.bookings.find(b=>b.courierId&&!b.courierAcceptedAt&&b.serviceDate===data.today&&Date.parse(b.pickupDeadline)>checkedAt&&["CONFIRMED","READY"].includes(b.status)):undefined;
  useOfferRing(bell,pending?.id,pending?.pickupDeadline);
- const load=useCallback(async()=>{try{const r=await fetch("/api/scoofoo"+(desk?"?view=desk"+(deskDay?"&day="+encodeURIComponent(deskDay):""):""),{cache:"no-store"});const j=await r.json();if(!r.ok)throw Error(j.error);setData(j);setError("");setSchoolId(current=>current||j.schools[0]?.id||"");setAdminSchoolId(current=>current||j.schools[0]?.id||"");setNextDate(current=>current||j.today);}catch(e){setError(e instanceof Error?e.message:"ScooFoo is unavailable.");}},[desk,deskDay]);
+ const load=useCallback(async()=>{try{const r=await fetch("/api/scoofoo"+(desk?"?view=desk"+(deskDay?"&day="+encodeURIComponent(deskDay):""):""),{cache:"no-store"});const j=await r.json();if(!r.ok)throw Error(j.error);setData(j);setCheckedAt(Date.now());setError("");setSchoolId(current=>current||j.schools[0]?.id||"");setAdminSchoolId(current=>current||j.schools[0]?.id||"");setNextDate(current=>current||j.today);}catch(e){setError(e instanceof Error?e.message:"ScooFoo is unavailable.");}},[desk,deskDay]);
  useEffect(()=>{const start=setTimeout(()=>void load(),0);return()=>clearTimeout(start);},[load]);
  async function save(body:Record<string,unknown>){setBusy(true);setMessage("");setError("");try{const r=await fetch("/api/scoofoo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw Error(j.error||"Could not update ScooFoo.");setMessage(body.action==="book"?"School pickup request saved. Operations will confirm the school and route. No payment taken.":"ScooFoo updated.");await load();return true;}catch(e){setError(e instanceof Error?e.message:"Could not save.");return false;}finally{setBusy(false);}}
  const selected=data?.schools.find(s=>s.id===schoolId),editing=data?.schools.find(s=>s.id===adminSchoolId);

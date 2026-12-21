@@ -14,6 +14,8 @@ import {indiaDate,slotAllowed} from "@/lib/service-windows";
 import {AppIcon} from "@/components/app-icon";
 import {SavedMealScheduler} from "@/components/saved-meal-scheduler";
 import {MotherLicenceReminder} from "@/components/mother-dashboard-welcome";
+import {OrderMilestonesPanel} from "@/components/order-milestones";
+import {WorkspaceState} from "@/components/workspace-state";
 import {OrderPhotos} from "@/components/order-photos";
 
 import {menuPrice} from "@/lib/menu-price";
@@ -230,8 +232,8 @@ export function MotherWorkspace() {
   const visibleMenus=workspace?.menus.filter(item=>allDates||item.serviceDate===menuDate)??[];
   function editMeal(item:MenuItem){setPriceDraft(null);setEditing(item);window.setTimeout(()=>{document.getElementById("weekly-menu")?.scrollIntoView({block:"start"});document.querySelector<HTMLInputElement>(".mother-menu-editor input[name=name]")?.focus({preventScroll:true});},0);}
   function addMeal(special:boolean,date=localToday){setNewDate(date);setPriceDraft(null);setEditing(null);setNewSpecial(special);setNewMealVersion(v=>v+1);window.setTimeout(()=>{document.getElementById("weekly-menu")?.scrollIntoView({block:"start"});document.querySelector<HTMLInputElement>(".mother-menu-editor input[name=name]")?.focus({preventScroll:true});},0);}
-  if (loading) return <div className="dashboard-banner"><UiText text="Loading your kitchen workspace…"/></div>;
-  if (!workspace) return <div className="dashboard-banner admin-warning">{problem || "Your kitchen workspace could not load."} <ManualRefreshButton refresh={refresh}/></div>;
+  if (loading) return <WorkspaceState kind="loading" title="Loading your kitchen workspace…"/>;
+  if (!workspace) return <WorkspaceState kind="error" title="Your kitchen workspace could not load." description={problem} onRetry={refresh}/>;
 
   const todayMeals=workspace.menus.filter(m=>m.serviceDate===localToday);
   const tomorrow=new Date(Date.parse(localToday)+86400000).toISOString().slice(0,10);
@@ -281,7 +283,7 @@ export function MotherWorkspace() {
           <p>{order.customer} · {order.items.join(", ")}</p><small>{new Intl.DateTimeFormat(locale, { timeStyle:"short", timeZone:"Asia/Kolkata" }).format(new Date(order.scheduledFor))} IST · {money(order.total,"INR")}</small>
           {order.status === "DELIVERY_ASSIGNED" && <KitchenPickupCode orderId={order.id}/>}
           <OrderCalls role="MOTHER" key={"calls-"+order.id+order.status} orderId={order.id} status={order.status}/>
-          {["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED","PICKED_UP","OUT_FOR_DELIVERY"].includes(order.status)&&<OrderPhotos key={order.id+order.status} orderId={order.id} writable initiallyOpen={["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED"].includes(order.status)}/>}
+          <OrderMilestonesPanel status={order.status}/>{["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED","PICKED_UP","OUT_FOR_DELIVERY"].includes(order.status)&&<OrderPhotos key={order.id+order.status} orderId={order.id} writable initiallyOpen={["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED"].includes(order.status)}/>}
           <div className="workspace-record-actions">
             {order.status === "ORDER_PLACED" && <><SlideAction label="Accept order" onConfirm={()=>void updateOrder(order,"CONFIRMED")} disabled={busyId===order.id}/><SlideAction label="Decline" reverse onConfirm={()=>setCancelOrder(order)} disabled={busyId===order.id}/></>}
             {order.status === "CONFIRMED" && <>{!order.cod && order.paymentStatus!=="CAPTURED" ? <span><UiText text="Awaiting payment before cooking"/></span> : <SlideAction label="Start cooking" onConfirm={() => void updateOrder(order, "PREPARING")} disabled={busyId === order.id}/>}<SlideAction label="Cancel" reverse onConfirm={()=>setCancelOrder(order)} disabled={busyId === order.id}/></>}

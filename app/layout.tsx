@@ -60,6 +60,7 @@ import "./asap-service.css";
 import "./community-join.css";
 import "./notification-glass.css";
 import "./workspace-design.css";
+import "./workspace-system.css";
 import {HeaderAccountLink} from "@/components/header-account-link";
 
 export const metadata: Metadata = {

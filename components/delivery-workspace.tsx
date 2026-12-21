@@ -1,4 +1,6 @@
 "use client";
+import {OrderMilestonesPanel} from "@/components/order-milestones";
+import {WorkspaceState} from "@/components/workspace-state";
 import {OrderPhotos} from "@/components/order-photos";
 import { ManualRefreshButton } from "@/components/manual-refresh-button";
 import {SlideAction} from "./slide-action";
@@ -303,7 +305,7 @@ export function DeliveryWorkspace() {
     }
   }
 
-  if (loading) return <div className="dashboard-banner"><UiText text="Loading delivery board…"/></div>;
+  if (loading) return <WorkspaceState kind="loading" title="Loading delivery board…"/>;
   return <div className="delivery-workspace"><ManualRefreshButton label="Refresh jobs" refresh={async()=>{seen.current.clear();await refresh();}}/>{message && <p className="workspace-message" role="status"><UiText text={message}/></p>}
     <section className="courier-status-bar"><div><span className="courier-online-dot" data-online={jobs.area?.online?"true":"false"}/><strong><UiText text={areaBusy?"Updating…":jobs.area?.online?"Online":"Offline"}/></strong><small>{(jobs.area?.hasPin || jobs.area?.pin)?<>{jobs.area.city} · <UiText text="Pickup search · {count} km" values={{count:jobs.area.radiusKm}}/></>:copy("Save a pickup area in Settings.","सेटिंग्स में पिकअप क्षेत्र सहेजें।","ସେଟିଂସ୍‌ରେ ପିକ୍‌ଅପ୍ ଅଞ୍ଚଳ ସେଭ୍ କରନ୍ତୁ।")}</small></div><div className="courier-status-actions">{jobs.area?.online?<button type="button" className="button button-small" disabled={areaBusy} onClick={()=>void availability(false)}><UiText text="Go offline"/></button>:(jobs.area?.hasPin || jobs.area?.pin)?<button type="button" className="button button-small" disabled={areaBusy} onClick={()=>void availability(true)}>{copy("Go online","ऑनलाइन जाएँ","ଅନ୍‌ଲାଇନ୍ ହୁଅନ୍ତୁ")}</button>:null}<Link href="/account/settings#delivery-preferences"><UiText text="Settings"/> →</Link></div>{areaMessage&&<p role="status"><UiText text={areaMessage}/></p>}</section>
     <DeliveryChimeControl chime={chime}/>
@@ -329,7 +331,7 @@ export function DeliveryWorkspace() {
             <DeliveryPaymentQr orderId={job.orderId} paid={job.paymentStatus==="CAPTURED"} due={job.cashPaise??0} ready={job.deliveryStatus==="OUT_FOR_DELIVERY"} refresh={refresh}/>
             <div className="workspace-record-head"><strong>{job.orderNumber}</strong><span className="customer-status customer-status-active"><UiText text={job.deliveryStatus.toLowerCase().replaceAll("_", " ")}/></span></div>
             {job.deliveryStatus !== "ASSIGNED" && <OrderCalls role="DELIVERY_AGENT" key={"calls-"+job.orderId+job.deliveryStatus} orderId={job.orderId} status={job.orderStatus}/>} <p>{job.items.join(", ")}</p><strong className="courier-job-pay">{incomeMoney(job.estimatedPay)} <UiText text="accepted estimate"/></strong>{job.extraLimit!==undefined&&<ExtraPay id={job.deliveryId} max={job.extraLimit} state={job.extraState} refresh={async()=>{await refresh()}}/>}<small><UiText text="Pickup:"/>{job.pickup} <UiText text="· Drop-off:"/>{job.dropoff}</small>
-            {["GOING_TO_PICKUP","OUT_FOR_DELIVERY"].includes(job.deliveryStatus)&&<OrderPhotos key={job.orderId+job.deliveryStatus} orderId={job.orderId} writable initiallyOpen courier/>}
+            <OrderMilestonesPanel status={job.orderStatus}/>{["GOING_TO_PICKUP","OUT_FOR_DELIVERY"].includes(job.deliveryStatus)&&<OrderPhotos key={job.orderId+job.deliveryStatus} orderId={job.orderId} writable initiallyOpen courier/>}
             <div className="delivery-pin-status"><span><UiText text={job.pickupPinned ? "Pickup geofence ready" : "Pickup pin missing"}/></span><span><UiText text={job.dropoffPinned ? "Drop-off geofence ready" : "Drop-off pin missing"}/></span></div>
             <div className="delivery-location-actions">
               {job.deliveryStatus==="ASSIGNED"&&(job.orderStatus==="READY_FOR_PICKUP"?<SlideAction label="Accept delivery" disabled={Boolean(busyId)||jobs.area?.pickupsOpen===false||!jobs.area?.online} onConfirm={()=>void claim(job)}/>:<p>{copy("Accept now and collect when the kitchen is ready.","अभी स्वीकार करें और तैयार होने पर लें।","ଏବେ ଗ୍ରହଣ କରନ୍ତୁ ଓ ପ୍ରସ୍ତୁତ ହେଲେ ନିଅନ୍ତୁ।")}</p>)}{job.deliveryStatus==="ASSIGNED"&&<SlideAction label="Decline" reverse disabled={Boolean(busyId)} onConfirm={()=>void decline(job)}/>}{job.deliveryStatus === "ACCEPTED" && <button type="button" className="button button-quiet" onClick={() => advance(job)} disabled={busyId === job.deliveryId}><UiText text={busyId === job.deliveryId ? "Saving…" : "Head to pickup"}/></button>}

@@ -1,3 +1,4 @@
+import {WorkspaceState} from "@/components/workspace-state";
 import { canSkipMealDay, mealDayCutoff } from "@/lib/meal-day-cancellation";
 import { processWeeklyMealDeadlines } from "@/lib/weekly-meal-deadlines";
 import {snapshotFee} from "@/lib/settlement";
@@ -102,12 +103,12 @@ export default async function CustomerOrderHistory({ searchParams,productsOnly=f
       {payablePlans.map(plan=><div id={"weekly-payment-"+plan.id} key={plan.id}><strong>{plan.name} · {money(plan.amount,"INR")}</strong><RazorpayPayment subscriptionId={plan.id} test={weeklyTest}/></div>)}
     </article>}
     <article className="customer-panel" id="order-history"><div className="customer-panel-heading"><h2><UiText text="Active orders"/></h2><span className="customer-count">{activeOrders.length}</span><OrdersRefresh active={activeOrders.length>0}/></div>
-      {!activityAvailable?<p role="status"><UiText text="Orders could not load."/></p>:activeOrders.length?renderOrders(activeOrders):<div className="compact-order-empty"><strong><UiText text="No active orders"/></strong><p><UiText text="Your new orders will appear here. Previous orders are in history below."/></p><Link className="text-link" href={productsOnly?"/customer/marketplace":"/customer/dashboard"}><UiText text={productsOnly?"Browse products":"Explore kitchens"}/> →</Link></div>}
+      {!activityAvailable?<WorkspaceState kind="error" title="Orders could not load." description="Try again to load your saved orders."/>:activeOrders.length?renderOrders(activeOrders):<div className="compact-order-empty"><strong><UiText text="No active orders"/></strong><p><UiText text="Your new orders will appear here. Previous orders are in history below."/></p><Link className="text-link" href={productsOnly?"/customer/marketplace":"/customer/dashboard"}><UiText text={productsOnly?"Browse products":"Explore kitchens"}/> →</Link></div>}
     </article>
     <details className="customer-order-archive" id="past-orders" open={page>1||params.history==="1"}><summary><UiText text="Order history"/> · {orderCount}</summary><p><UiText text="Completed and cancelled orders"/></p>{renderOrders(orders)}
     {orderCount>20&&<nav className="console-pagination" aria-label="Order history pages">{page>1&&<Link href={"?history=1&page="+(page-1)+"#past-orders"}><UiText text="← Newer orders"/></Link>}<span><UiText text="Page"/> {page} / {Math.ceil(orderCount/20)}</span>{page*20<orderCount&&<Link href={"?history=1&page="+(page+1)+"#past-orders"}><UiText text="Older orders →"/></Link>}</nav>}</details>
     {!productsOnly&&<details className="customer-order-archive" id="meal-plans" open={params.plans==="1" || undefined}><summary><UiText text="Your plans"/> · {subscriptions.length}</summary><article className="customer-panel">
-        {!activityAvailable ? <p className="customer-empty"><UiText text="We couldn’t load your meal plans right now. Refresh this page in a moment."/></p> : subscriptions.length ? <ul className="customer-record-list customer-plan-list">
+        {!activityAvailable ? <WorkspaceState kind="error" title="We couldn’t load your meal plans right now."/> : subscriptions.length ? <ul className="customer-record-list customer-plan-list">
           {subscriptions.map(subscription => {
             const planned = eligiblePlans.get(subscription.id) ?? [];
             const pauseDays = subscription.status === "ACTIVE" && subscription.manual ? planned : [];

@@ -2,9 +2,9 @@ import { prisma } from "@/lib/prisma";
 import { emailConfig } from "@/lib/email";
 import { offersEmailConsent, orderEmailConsent, welcomeEmailKind } from "@/lib/customer-email-kinds";
 
-export async function CustomerJourneyOverview() {
+export async function CustomerJourneyOverview({now}:{now:Date}) {
   const eligible = { role: "CUSTOMER", status: "ACTIVE", emailVerifiedAt: { not: null }, email: { not: { endsWith: "@paustik.invalid" } } } as const;
-  const period = new Date(Date.now() - 30 * 86400_000);
+  const period = new Date(now.getTime() - 30 * 86400_000);
   const [welcome, orderOptIns, offerOptIns, firstOrderAudience, orders] = await Promise.all([
     prisma.notification.count({ where: { kind: welcomeEmailKind, emailSentAt: { gte: period } } }),
     prisma.user.count({ where: { ...eligible, notifications: { some: { kind: orderEmailConsent } } } }),
