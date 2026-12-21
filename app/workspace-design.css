@@ -124,3 +124,104 @@ html body :is(.workspace-utilities,.workspace-menu-panel,.glass-dock) :is(a,butt
 html body .order-update-tracking { padding-block: 8px; }
 html body .order-update-tracking .order-progress { color: var(--paustik-control-ink); background: var(--paustik-control-surface); border-radius: var(--paustik-control-radius); }
 .kitchen-incoming-sound { margin: 8px var(--paustik-workspace-gutter); }
+
+/* Customer discovery uses the same surfaces and touch targets as the workspace. */
+html body .role-customer .neighbourhood-heading {
+  gap: 12px;
+  align-items: center;
+}
+html body .role-customer .neighbourhood-address {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  gap: 10px;
+  align-items: center;
+  width: min(100%, 28rem);
+  padding: 10px 12px;
+  background: var(--paustik-control-surface);
+  border: 1px solid var(--paustik-control-border);
+  border-radius: var(--paustik-control-radius);
+  color: var(--paustik-control-ink);
+  box-sizing: border-box;
+}
+html body .role-customer .neighbourhood-address > div {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+html body .role-customer .neighbourhood-address small { color: var(--paustik-control-muted); }
+html body .role-customer .neighbourhood-address .address-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  font-size: .8rem;
+  text-align: end;
+}
+html body .role-customer .neighbourhood-address:hover { background: var(--paustik-control-selected); }
+html body .kitchen-result-grid .kitchen-compact-card {
+  padding: 0;
+  border: 1px solid var(--paustik-control-border);
+  border-radius: 16px;
+  background: var(--paustik-control-surface);
+}
+html body .kitchen-result-grid .kitchen-compact-card .kitchen-result-main {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 10px;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  color: var(--paustik-control-ink);
+}
+html body .kitchen-result-grid .kitchen-compact-card .catalog-meal-photo {
+  width: 100%;
+  height: clamp(90px,17vw,132px);
+  min-height: 0;
+}
+html body .kitchen-result-grid .kitchen-compact-card .catalog-meal-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.kitchen-card-identity {
+  display: grid;
+  grid-template-columns: 36px minmax(0,1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.kitchen-card-identity :is(h3,p) { margin: 0; overflow-wrap: anywhere; }
+.kitchen-card-identity h3 { font-size: 1rem; line-height: 1.3; }
+.kitchen-card-identity p { font-size: .8125rem; color: var(--paustik-control-muted); }
+.kitchen-card-identity .kitchen-avatar { width: 36px; height: 36px; border-radius: 8px; font-size: .875rem; }
+html body .kitchen-result-grid .kitchen-compact-card .kitchen-compact-cuisine { display: block; margin-top: 6px; }
+html body .kitchen-result-grid .kitchen-compact-card .kitchen-result-bottom {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 7px;
+}
+html body .kitchen-result-grid .kitchen-compact-card .kitchen-result-save { padding: 0 12px 10px; }
+html body .kitchen-result-grid .kitchen-compact-card .kitchen-result-save button { min-height: 44px; }
+html body .kitchen-result-grid.kitchen-view-list .kitchen-compact-card .kitchen-result-main {
+  grid-template-columns: minmax(100px, 25%) minmax(0,1fr);
+}
+@media (max-width: 580px) {
+  html body .role-customer .neighbourhood-heading { display: grid; }
+  html body .role-customer .neighbourhood-address { width: 100%; }
+  html body .kitchen-discovery .kitchen-result-grid { grid-template-columns: minmax(0,1fr); }
+  html body .kitchen-result-grid.kitchen-view-list .kitchen-compact-card .kitchen-result-main {
+    grid-template-columns: minmax(0,1fr);
+  }
+}
+html body .role-customer .customer-order-status .customer-order-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+html body .role-customer .customer-order-toolbar .text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+}

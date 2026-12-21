@@ -5,8 +5,8 @@ import {UiText,UiDate,useUiLanguage} from "@/components/ui-language";
 import {orderPhotoLabels,type OrderPhotoStage} from "@/lib/order-photo-policy";
 import {orderTimeline} from "@/lib/order-timeline";
 type Photo={stage:string;createdAt:string;url:string;verified?:boolean};
-export function OrderProgressPanel(props:Parameters<typeof OrderProgress>[0]){
- const [open,setOpen]=useState(false);
+export function OrderProgressPanel({initiallyOpen=false,...props}:Parameters<typeof OrderProgress>[0]&{initiallyOpen?:boolean}){
+ const [open,setOpen]=useState(initiallyOpen);
  return <details open={open} onToggle={event=>setOpen(event.currentTarget.open)}><summary><UiText text="Order progress"/></summary>{open&&<OrderProgress {...props}/>}</details>;
 }
 export function OrderProgress({orderId,status,events,pilot=false}:{orderId:string;status:string;events:{status:string;at:string}[];pilot?:boolean}){

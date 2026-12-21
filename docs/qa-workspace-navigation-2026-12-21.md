@@ -28,3 +28,27 @@
 | Full design and performance audit | The changed workspace surfaces were checked. Whole-site copy, visual parity across every workflow and production speed have not been certified. |
 
 Weekly checkout was left in Razorpay Test Mode. A physical Android fresh install and practice checks for rider alerts, acceptance, and navigation remain release gates. Release remains on hold pending these device checks.
+## Approval checklist
+
+| # | Requirement | Evidence or remaining check |
+| --- | --- | --- |
+| 1 | Screenshot overlaps | The floating controls were removed or moved into page flow. Local customer viewport checks passed on the original candidate. |
+| 2 | Floating Orders across all three roles | Removed. All three practice dashboards rendered without the floating Orders markup. |
+| 3 | Orders in the bell | Active, recent and unread views are available. Practice counts, pagination and tracking destinations passed. |
+| 4 | History, reorder, plan management, help and rider actions | Existing destinations and job controls remain. Renew and Skip/Pause passed against practice data. Physical rider acceptance is pending. |
+| 5 | Customer button navigation | Home, Meals, Plans, Help and Website follow the supplied reference. My orders, Paustik Pay and Food shop remain in the menu. |
+| 6 | Shared visual language | Common workspace surfaces, control sizing, icon layout and themes are in place. A whole-site and native screen-by-screen audit remains open. |
+| 7 | Back-to-top and profile controls | The arrow and support launcher are in flow. The profile stays in the header. |
+| 8 | Android layout | Browser checks included narrow and tablet widths and safe-area styling. Physical keyboard, foldable and Android layout checks remain open. |
+| 9 | Tracking detail | Bell links open protected details with scheduled delivery time, payment status, actual order stages, available photos and role-appropriate information. Live road ETA and live recipient pin handoff were not verified. |
+| 10 | Real-time rider alerts and ringtone | Existing paths retained. Reminder and rider logic passed automated checks. Popup, ringtone and Accept still need a practice run on a phone. |
+| 11 | 20 km | The standalone home-tiffin booking rule passes at 20,000 metres and rejects distances above it. Rider pickup search retains its own setting. No production change. |
+| 12 | Performance | Removed a recurring page refresh, reduced closed-bell query work, disabled private link prefetch and deferred evidence photos. Production timings and a whole-site image/cache audit remain open. |
+| 13 | Languages and devices | English, Hindi and Odia in light and dark passed the original Chromium bell checks. Signed Android APK validation remains open. |
+| 14 | Preserve development and data | No schema migration, live order, wallet, backup, payout or payment setting was changed. Checkout QA used practice data. |
+| 15 | SCOFOO | Visible school-food brand and store web manifest use SCOFOO. Existing route URLs are preserved. |
+| 16 | Regression and fresh install | The baseline full run passed 320 tests. This follow-up uses targeted checks for changed UI and related rules. Fresh install remains blocked because ADB detects no device. |
+| 17 | Coordination | Original brief sent to the existing PC development thread. Follow-up uses the same dedicated local review branch. |
+
+The final approval adds compact copy and progressive disclosure. The customer location is now one control with the saved area and availability. Kitchen cards put the avatar and name together, retain price, diet, rating and the illustrative photo label, and clearly mark browse-only kitchens. Tracking opens to its existing timeline from the notification detail. The copy changes apply to the touched screens. Whole-site copy and native Android parity remain unverified. Razorpay weekly checkout remains in Test Mode for practice. PhonePe submission remains gated on the physical practice test.
+Follow-up QA passed 37 targeted tests, changed-file lint, TypeScript and the website preview build. Practice browser checks confirmed the delivery-location control and compact full-width kitchen cards at 360 px, the five customer navigation labels, scoped notification links, and role navigation markup. These checks used only synthetic records.

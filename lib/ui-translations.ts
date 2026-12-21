@@ -1822,6 +1822,13 @@ export function translated(text:string,language:UiLanguage){
 }
 
 Object.assign(uiTranslations,{
+  "Delivery availability unavailable":["डिलीवरी की उपलब्धता जाँची नहीं जा सकी","ଡେଲିଭରି ଉପଲବ୍ଧତା ଯାଞ୍ଚ ହୋଇପାରିଲା ନାହିଁ"],
+  "Check delivery availability":["डिलीवरी की उपलब्धता देखें","ଡେଲିଭରି ଉପଲବ୍ଧତା ଦେଖନ୍ତୁ"],
+  "Delivery coming soon":["डिलीवरी जल्द शुरू होगी","ଡେଲିଭରି ଶୀଘ୍ର ଆରମ୍ଭ ହେବ"],
+  "My orders":["मेरे ऑर्डर","ମୋ ଅର୍ଡର"],
+  "Track delivery":["डिलीवरी ट्रैक करें","ଡେଲିଭରି ଟ୍ରାକ୍ କରନ୍ତୁ"],
+  "Plans":["प्लान","ଯୋଜନା"],
+  "Set address":["पता सेट करें","ଠିକଣା ସେଟ୍ କରନ୍ତୁ"],
   "SCOFOO · School pickups":["SCOFOO · स्कूल पिकअप","SCOFOO · ସ୍କୁଲ୍ ପିକ୍‌ଅପ୍"],
   "Refresh jobs":["काम ताज़ा करें","କାମ ରିଫ୍ରେଶ୍ କରନ୍ତୁ"],
   "Online":["ऑनलाइन","ଅନ୍‌ଲାଇନ୍"],

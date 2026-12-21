@@ -51,7 +51,7 @@ export function WorkspaceControls({ role }: { role: AppRole }) {
         <nav aria-label={t("App menu")}>
           {role==="CUSTOMER"&&<button type="button" className="drawer-deliveries" onClick={()=>{menu.current?.close();window.dispatchEvent(new Event("paustik-open-active-orders"));}}><AppIcon name="jobs"/><UiText text="Deliveries"/></button>}
           {appNavigation[role].slice(0,-1).map((item, index) => <Link key={item.href} href={item.href} aria-current={active === index ? "page" : undefined} onClick={() => menu.current?.close()}>
-            <AppIcon name={item.icon}/><UiText text={item.label}/>
+            <AppIcon name={item.icon}/><UiText text={role==="CUSTOMER"&&item.label==="Orders"?"My orders":item.label}/>
           </Link>)}
           {role!=="ADMIN"&&<Link href={role==="DELIVERY_AGENT"?"/delivery/dashboard#school-deliveries":"/asap"} onClick={()=>menu.current?.close()}><AppIcon name={role==="DELIVERY_AGENT"?"school":"jobs"}/><UiText text={role==="DELIVERY_AGENT"?"SCOFOO · School pickups":"ASAP Delivery"}/></Link>}
           {role!=="DELIVERY_AGENT"&&<Link href="/help" onClick={()=>menu.current?.close()}><AppIcon name="help"/><UiText text="Help & support"/></Link>}

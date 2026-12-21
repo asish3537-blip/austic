@@ -35,14 +35,17 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
  const canDeliver = discovery.kitchens.some(kitchen => kitchen.canDeliver === true);
  return <main className="dashboard-shell customer-dashboard customer-discovery-home customer-ordering-home"><OfferHero kitchen={featured?{id:featured.id,name:featured.name,fresh:!!recentKitchen}:null} offer={offer.status==="fulfilled"?offer.value:null} extra={extra.status==="fulfilled"?extra.value:null}/>{params.preview==="menus"&&<KitchenSamples/>}<header className="storefront-entry">
     <div className="neighbourhood-heading">
-      <div className="neighbourhood-greeting"><h1><UiText text={firstName ? greeting : "Your neighbourhood"} values={{name:firstName}}/></h1><p><UiText text="Explore nearby kitchens and healthy homemade food."/></p></div>
-      <Link className="neighbourhood-address" href="/account/settings#delivery-address"><AppIcon name="route"/><span><strong><UiText text={discovery.deliveryArea || "Set delivery address"}/></strong><small><UiText text="Check if Paustik operates in your area"/></small></span></Link>
+      <div className="neighbourhood-greeting"><h1><UiText text={firstName ? greeting : "Your neighbourhood"} values={{name:firstName}}/></h1></div>
+      <Link className="neighbourhood-address" href="/account/settings#delivery-address">
+        <AppIcon name="route"/>
+        <div>
+          <small><UiText text="Delivery location"/></small>
+          <strong><UiText text={discovery.deliveryArea || "Set delivery address"}/></strong>
+          <small><UiText text={!discovery.available ? "Delivery availability unavailable" : !discovery.hasDeliveryPin ? "Check delivery availability" : canDeliver ? "Delivery available" : discovery.areaOperational === false ? "Delivery coming soon" : "No nearby meal menus available right now"}/></small>
+        </div>
+        <span className="address-change"><UiText text={discovery.deliveryArea?"Change":"Set address"}/> <span aria-hidden="true">›</span></span>
+      </Link>
     </div>
-    {discovery.available && discovery.hasDeliveryPin && !canDeliver && <div className="neighbourhood-availability" role="status">
-      <strong><UiText text={discovery.areaOperational === false ? "Paustik is not operational at this delivery postcode or location yet." : "Your area is covered, but no nearby kitchen menus are available right now."}/></strong>
-      {discovery.areaOperational === false && <p><UiText text="Choose another postcode or delivery location in Settings."/></p>}
-      <Link className="button button-small button-quiet" href="/account/settings#delivery-address"><UiText text="Update delivery location"/> →</Link>
-    </div>}
     <Link className="asap-strip" href="/asap"><AsapWordmark/><span><strong>ASAP Delivery</strong><small><UiText text="Send a tiffin to a home or school"/></small></span><b>→</b></Link>
     <nav className="service-shortcuts" aria-label="Choose how to order">
       <Link className="service-weekly service-shortcut-link" href="/customer/dashboard?mode=subscription#customer-discover" aria-current={mode === "subscription" ? "page" : undefined}><AppIcon name="menu"/><UiText text="Subscribe to weekly menus"/><span className="service-shortcut-arrow" aria-hidden="true">→</span></Link>
@@ -52,7 +55,7 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
     </nav>
   </header>
   {(orders.length>0||recent.status==="rejected")&&<>
-  <section className="customer-recent-orders customer-order-status" id="order-history"><div className="kitchen-section-heading"><div><h2><UiText text="Active orders"/></h2></div><Link className="text-link" href="/customer/orders"><UiText text="All orders & history"/> →</Link><OrdersRefresh active={orders.some(o=>!["DELIVERED","CANCELLED","FAILED"].includes(o.status))}/></div>
+  <section className="customer-recent-orders customer-order-status" id="order-history"><div className="kitchen-section-heading"><div><h2><UiText text="Active orders"/></h2></div><div className="customer-order-toolbar"><Link className="text-link" href="/customer/orders"><UiText text="My orders"/> <span aria-hidden="true">→</span></Link><OrdersRefresh active={orders.length>0}/></div></div>
    {recent.status === "rejected" ? (
      <p role="status"><UiText text="Orders could not load." /> <Link href="/customer/orders"><UiText text="Open your orders to retry →" /></Link></p>
    ) : (

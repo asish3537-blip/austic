@@ -23,6 +23,6 @@ export default async function OrderUpdate({params}:{params:Promise<{orderId:stri
  const total=new Intl.NumberFormat("en-IN",{style:"currency",currency:order.currency.trim()}).format(Number(order.totalAmount));
  const showPayment=user.role==="CUSTOMER"&&!order.subscriptionId&&!isCashOrder(order.policySnapshot)&&order.paymentStatus==="PENDING"&&!isFinalOrder(order.status);
  const events=order.events.toReversed().map(event=>({status:event.status,at:event.createdAt.toISOString()}));
- const tracking=user.role==="CUSTOMER"?<><OrderTracking orderId={order.id} orderNumber={order.orderNumber}/><OrderActions orderNumber={order.orderNumber} kitchenId={order.kitchen.id} mealName={order.items[0]?.mealName??""} productsOnly={Boolean(order.productRequest)}/></>:<OrderProgressPanel orderId={order.id} status={order.status} events={events}/>;
+ const tracking=user.role==="CUSTOMER"?<><OrderTracking initiallyOpen orderId={order.id} orderNumber={order.orderNumber}/><OrderActions orderNumber={order.orderNumber} kitchenId={order.kitchen.id} mealName={order.items[0]?.mealName??""} productsOnly={Boolean(order.productRequest)}/></>:<OrderProgressPanel initiallyOpen orderId={order.id} status={order.status} events={events}/>;
  return <OrderUpdateCard order={{orderNumber:order.orderNumber,status:order.status,paymentStatus:order.paymentStatus,scheduledFor:order.scheduledFor.toISOString(),kitchenName:order.kitchen.name,total,items:order.items}} href={href} tracking={tracking} paymentAction={showPayment?<RazorpayPayment orderId={order.id}/>:undefined}/>;
 }
