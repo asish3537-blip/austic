@@ -10,7 +10,7 @@ test("all eight feature controls belong to the dual-screen preview",()=>{
  assert(start>0);
  const device=html.slice(start);
  assert.equal((device.match(/aria-controls="duo-preview-content"/g)||[]).length,8);
- for(const label of ["Meal Plans","Order a Meal","Mother Kitchens","Homemade Foods","Orders &amp; tracking","ASAP Delivery","Start a Mother Kitchen","ScooFoo"])assert(device.includes(label),label);
+ for(const label of ["Meal Plans","Order a Meal","Mother Kitchens","Paustik Food Store","Orders &amp; tracking","ASAP Delivery","Start a Mother Kitchen","ScooFoo"])assert(device.includes(label),label);
  assert(!device.includes("app-install-qr"));
  assert(!html.includes('class="feature-side"'));
  assert(device.includes('href="/browse"'));

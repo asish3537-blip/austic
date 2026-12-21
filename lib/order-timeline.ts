@@ -1,11 +1,11 @@
-export const ORDER_MILESTONES: readonly {status:string;label:string;photo?:"PREPARED"|"HANDOVER"}[] = [
+export const ORDER_MILESTONES: readonly {status:string;label:string;photo?:"PREPARED"|"HANDOVER"|"DELIVERY"}[] = [
   {status:"ORDER_PLACED",label:"Order placed"},
   {status:"CONFIRMED",label:"Kitchen confirmed"},
   {status:"PREPARING",label:"Preparing your meal",photo:"PREPARED"},
   {status:"READY_FOR_PICKUP",label:"Packed · ready for courier",photo:"HANDOVER"},
   {status:"PICKED_UP",label:"Picked up by courier"},
   {status:"OUT_FOR_DELIVERY",label:"On the way"},
-  {status:"DELIVERED",label:"Delivered"},
+  {status:"DELIVERED",label:"Delivered",photo:"DELIVERY"},
 ] as const;
 export function orderTimeline(status:string,events:{status:string;at:string}[]){
   const normalize=(s:string)=>s==="DELIVERY_ASSIGNED"?"READY_FOR_PICKUP":s;

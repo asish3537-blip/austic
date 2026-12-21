@@ -5,9 +5,18 @@ for(const key of ["Meal subscriptions","Meal subscription","Explore subscription
  labels[key]=["Meal Plans","भोजन प्लान","ଭୋଜନ ପ୍ଲାନ୍"];
 for(const key of ["One-time meals","One-time meal","Order a Meal","Explore one-time meals"])
  labels[key]=["Order a Meal","एक बार भोजन मँगाएँ","ଥରେ ଭୋଜନ ମଗାନ୍ତୁ"];
-for(const key of ["Homemade products","Homemade Foods"])
- labels[key]=["Homemade Foods","घर के बने खाद्य पदार्थ","ଘର ତିଆରି ଖାଦ୍ୟ"];
+for(const key of ["Paustik Food Store","Homemade products","Homemade Products","Homemade Foods","Homemade foods"])
+ labels[key]=["Paustik Food Store","पौष्टिक फूड स्टोर","ପୌଷ୍ଟିକ ଫୁଡ୍ ଷ୍ଟୋର୍"];
 Object.assign(labels,{
+ "Verified by Paustik":["Verified by Paustik","पौष्टिक द्वारा सत्यापित","ପୌଷ୍ଟିକ ଦ୍ୱାରା ଯାଞ୍ଚିତ"],
+ "Unverified photo":["Unverified photo","असत्यापित फ़ोटो","ଅଯାଞ୍ଚିତ ଫଟୋ"],
+ "Photo match only":["Photo match only","केवल फ़ोटो मिलान","କେବଳ ଫଟୋ ମେଳ"],
+ "Customer delivery photo":["Customer delivery photo","ग्राहक डिलीवरी फ़ोटो","ଗ୍ରାହକ ଡେଲିଭରି ଫଟୋ"],
+ "Sender reference photo":["Sender reference photo","प्रेषक की संदर्भ फ़ोटो","ପ୍ରେରକଙ୍କ ସନ୍ଦର୍ଭ ଫଟୋ"],
+ "Pickup photo not uploaded yet.":["Pickup photo not uploaded yet.","पिकअप फ़ोटो अभी अपलोड नहीं हुई।","ପିକଅପ୍ ଫଟୋ ଏଯାଏଁ ଅପଲୋଡ୍ ହୋଇନାହିଁ।"],
+ "Drop-off photo not uploaded yet.":["Drop-off photo not uploaded yet.","ड्रॉप-ऑफ़ फ़ोटो अभी अपलोड नहीं हुई।","ଡ୍ରପ୍‌ଅଫ୍ ଫଟୋ ଏଯାଏଁ ଅପଲୋଡ୍ ହୋଇନାହିଁ।"],
+ "Take a new pickup photo.":["Take a new pickup photo.","नई पिकअप फ़ोटो लें।","ଏକ ନୂଆ ପିକଅପ୍ ଫଟୋ ନିଅନ୍ତୁ।"],
+
  "Explore practice kitchens":["Explore practice kitchens","अभ्यास किचन देखें","ଅଭ୍ୟାସ ରୋଷେଇଘର ଦେଖନ୍ତୁ"],
  "See all practice kitchens":["See all practice kitchens","सभी अभ्यास किचन देखें","ସବୁ ଅଭ୍ୟାସ ରୋଷେଇଘର ଦେଖନ୍ତୁ"],
  "Meal description":["Meal description", "भोजन का विवरण", "ଭୋଜନ ବିବରଣୀ"],
@@ -129,4 +138,4 @@ Object.assign(labels,{
  "Made by mothers. Shared with care. Supporting local kitchens, one meal at a time.":["Made by mothers. Shared with care. Supporting local kitchens, one meal at a time.","माताओं का बना खाना, प्यार के साथ। हर भोजन से स्थानीय किचन का साथ।","ମା’ଙ୍କ ହାତର ରୋଷେଇ, ଯତ୍ନରେ ପରିବେଷିତ। ପ୍ରତି ଭୋଜନରେ ସ୍ଥାନୀୟ ରୋଷେଇଘରକୁ ସହଯୋଗ।"],
  "Support":["Support","सहायता","ସହାୟତା"]
 });
-export function serviceLabel(text:string,language:UiLanguage){if(language!=="en"&&Object.hasOwn(journeyCopy,text))return journeyCopy[text][language==="hi"?0:1];return labels[text]?.[language==="hi"?1:language==="or"?2:0];}
+export function serviceLabel(text:string,language:UiLanguage){if(labels[text]?.[0]==="Paustik Food Store")return labels[text][language==="hi"?1:language==="or"?2:0];if(language!=="en"&&Object.hasOwn(journeyCopy,text))return journeyCopy[text][language==="hi"?0:1];return labels[text]?.[language==="hi"?1:language==="or"?2:0];}

@@ -17,7 +17,7 @@ const topics:{id:string;title:Copy;steps:Copy[];href:string}[]=[
  {id:"customer-workspace",title:["Meals & subscriptions","भोजन और सदस्यता","ଭୋଜନ ଓ ସବ୍‌ସ୍କ୍ରିପ୍ସନ୍"],href:"/customer/dashboard",steps:[
  ["Save your delivery address. Choose a published one-time meal or 3–7-day subscription.","डिलीवरी पता सेव करें। उपलब्ध एक बार का भोजन या 3–7 दिन की सदस्यता चुनें।","ଡେଲିଭରି ଠିକଣା ସେଭ୍ କରନ୍ତୁ। ଉପଲବ୍ଧ ଗୋଟିଏ ଥରର ଭୋଜନ କିମ୍ବା ୩–୭ ଦିନର ସବ୍‌ସ୍କ୍ରିପ୍ସନ୍ ବାଛନ୍ତୁ।"],
  ["Review food, delivery, discounts and payment at checkout. New bookings require an eligible online courier.","चेकआउट पर भोजन, डिलीवरी, छूट और भुगतान देखें। नई बुकिंग के लिए उपलब्ध डिलीवरी पार्टनर चाहिए।","ଚେକ୍‌ଆଉଟ୍‌ରେ ଭୋଜନ, ଡେଲିଭରି, ରିହାତି ଓ ଦେୟ ଦେଖନ୍ତୁ। ନୂଆ ବୁକିଂ ପାଇଁ ଉପଯୁକ୍ତ ଅନଲାଇନ୍ କୁରିଅର ଆବଶ୍ୟକ।"]]},
- {id:"marketplace-roadmap",title:["Homemade products","घर के बने उत्पाद","ଘରୋଇ ଉତ୍ପାଦ"],href:"/customer/marketplace",steps:[
+ {id:"marketplace-roadmap",title:["Paustik Food Store","पौष्टिक फूड स्टोर","ପୌଷ୍ଟିକ ଫୁଡ୍ ଷ୍ଟୋର୍"],href:"/customer/marketplace",steps:[
  ["Choose quantity and read ingredients, allergens and storage details.","मात्रा चुनें और सामग्री, एलर्जी तथा भंडारण की जानकारी पढ़ें।","ପରିମାଣ ବାଛନ୍ତୁ ଓ ସାମଗ୍ରୀ, ଆଲର୍ଜି ତଥା ସଂରକ୍ଷଣ ବିବରଣୀ ପଢ଼ନ୍ତୁ।"],
  ["Choose quantity, review the estimated delivery and total, then place your order. No time agreement is needed. Contact support if timing changes.","मात्रा चुनें, अनुमानित डिलीवरी और कुल राशि देखें, फिर ऑर्डर करें। समय पर बातचीत की ज़रूरत नहीं। बदलाव हो तो सहायता से संपर्क करें।","ପରିମାଣ ବାଛନ୍ତୁ, ଆନୁମାନିକ ଡେଲିଭରି ଓ ମୋଟ ରାଶି ଦେଖି ଅର୍ଡର କରନ୍ତୁ। ସମୟ ଚୁକ୍ତି ଆବଶ୍ୟକ ନୁହେଁ। ବଦଳ ଥିଲେ ସହାୟତା ସହ ଯୋଗାଯୋଗ କରନ୍ତୁ।"]]},
  {id:"delivery-tracking",title:["Tracking & handover codes","ट्रैकिंग और हैंडओवर कोड","ଟ୍ରାକିଂ ଓ ହସ୍ତାନ୍ତର କୋଡ୍"],href:"/app",steps:[

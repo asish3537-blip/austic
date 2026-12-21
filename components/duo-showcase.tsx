@@ -11,7 +11,7 @@ const features: ReadonlyArray<{icon: Parameters<typeof AppIcon>[0]["name"] | "di
  {icon:"menu",title:"Meal subscriptions",href:"/customer/dashboard?mode=subscription",poster:"/assets/home-meal-plans-v2.webp",video:"meal-plans",body:"Choose your Mother Kitchen and plan 3–7 meal days."},
  {icon:"meal",title:"One-time meals",href:"/customer/dashboard?mode=once",poster:"/assets/home-one-day-v2.webp",video:"order-a-meal",body:"Choose a freshly prepared meal for one day. No subscription needed."},
  {icon:"people",title:"Mother Kitchens",href:"/browse",action:"Browse meals",poster:"/assets/home-find-meal-v2.webp",body:"Choose your kitchen."},
- {icon:"shop",title:"Homemade products",href:"/customer/marketplace",poster:"/assets/home-homemade-v2.webp",video:"homemade-foods",body:"Discover sattu, sweets and pickles from nearby Mother Kitchens."},
+ {icon:"shop",title:"Paustik Food Store",href:"/customer/marketplace",poster:"/assets/home-homemade-v2.webp",video:"homemade-foods",body:"Discover sattu, sweets and pickles from nearby Mother Kitchens."},
  {icon:"orders",title:"Orders & tracking",href:"/customer/orders",action:"Track meal orders",poster:"/assets/paustik-kitchen-poster-v2.webp",video:"orders-and-tracking",body:"Follow meal pickup and drop-off in Paustik."},
  {icon:"school",title:"ScooFoo",href:"/scoofoo",action:"Explore ScooFoo",poster:"/assets/scoofoo-school-poster-v2.webp",body:"Pack at home. Follow pickup and school reception handover."},
  {icon:"direction",title:"ASAP Delivery",href:"/asap",action:"Send a tiffin",poster:"/assets/paustik-local-delivery-poster-v1.png",body:"ASAP riders deliver Paustik meals, ScooFoo school tiffins and home-to-home tiffins."},

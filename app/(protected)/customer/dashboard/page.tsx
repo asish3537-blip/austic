@@ -47,7 +47,7 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
     <nav className="service-shortcuts" aria-label="Choose how to order">
       <Link className="service-weekly service-shortcut-link" href="/customer/dashboard?mode=subscription#customer-discover" aria-current={mode === "subscription" ? "page" : undefined}><AppIcon name="menu"/><UiText text="Subscribe to weekly menus"/><span className="service-shortcut-arrow" aria-hidden="true">→</span></Link>
       <Link className="service-meal" href="/customer/dashboard?mode=once#customer-discover" aria-current={mode === "once" ? "page" : undefined}><AppIcon name="meal"/><UiText text="Order a single meal"/></Link>
-      <Link className="service-market service-shortcut-link" href="/customer/marketplace"><AppIcon name="shop"/><UiText text="Homemade foods"/><span className="service-shortcut-arrow" aria-hidden="true">→</span></Link>
+      <Link className="service-market service-shortcut-link" href="/customer/marketplace"><AppIcon name="shop"/><UiText text="Paustik Food Store"/><span className="service-shortcut-arrow" aria-hidden="true">→</span></Link>
       <Link className="service-help" href="/help#customer-workspace"><AppIcon name="help"/><UiText text="Help & support"/></Link>
     </nav>
   </header>

@@ -26,7 +26,7 @@ export function SharePhotos({id,photoKey}:{id:string;photoKey:string}) {
 
 export function PhotoPanel({id,photoKey}:{id:string;photoKey?:string}) {
   const {t}=useUiLanguage();
-  const [photos,setPhotos]=useState<{reference:string|null;delivered:string|null}>();
+  const [photos,setPhotos]=useState<{reference:string|null;pickup:string|null;pickupVerified:boolean;delivered:string|null;deliveredVerified:boolean}>();
   const [failed,setFailed]=useState(false);
   const [revision,setRevision]=useState(0);
   useEffect(()=>{
@@ -43,9 +43,11 @@ export function PhotoPanel({id,photoKey}:{id:string;photoKey?:string}) {
   },[id,photoKey,revision]);
   return <div className="asap-photos">
     {failed&&<p role="alert">{t("Photos unavailable.")}</p>}
-    {photos?.reference&&<figure><figcaption>{t("Pickup photo")}</figcaption><img alt={t("Pickup photo")} src={photos.reference}/></figure>}
-    {photos?.delivered&&<figure><figcaption>{t("Drop-off photo")}</figcaption><img alt={t("Drop-off photo")} src={photos.delivered}/></figure>}
-    {(failed||photoKey)&&<button className="button button-quiet" type="button" onClick={()=>setRevision(v=>v+1)}>{t("Refresh photos")}</button>}
+    {photos?.reference&&<figure><figcaption>{t("Sender reference photo")}</figcaption><img alt={t("Sender reference photo")} src={photos.reference}/></figure>}
+    {photos?.pickup?<figure><figcaption>{t("Pickup photo")} · {t(photos.pickupVerified?"Verified by Paustik":"Unverified photo")}</figcaption><img alt={t("Pickup photo")} src={photos.pickup}/></figure>:photos&&<p>{t("Pickup photo not uploaded yet.")}</p>}
+    {photos?.delivered?<figure><figcaption>{t("Drop-off photo")} · {t(photos.deliveredVerified?"Verified by Paustik":"Unverified photo")}</figcaption><img alt={t("Drop-off photo")} src={photos.delivered}/></figure>:photos&&<p>{t("Drop-off photo not uploaded yet.")}</p>}
+    <small>{t("AI visual match only; not proof of delivery or food safety.")}</small>
+    {<button className="button button-quiet" type="button" onClick={()=>setRevision(v=>v+1)}>{t("Refresh photos")}</button>}
   </div>;
 }
 

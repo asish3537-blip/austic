@@ -1,3 +1,5 @@
+import {after} from "next/server";
+import {verifyFoodPhoto} from "@/lib/food-photo-verification";
 import {ASAP_INTERNAL_FEE_PAISE,externalDeliveryProviders} from "@/lib/asap-pricing";
 import {notifyOffer} from "@/lib/asap-notify";
 import {refundAsapServiceFee} from "@/lib/asap-service-payment";
@@ -31,7 +33,7 @@ import {normalizeKitchenImage} from "@/lib/kitchen-branding";
 import {photoKey} from "@/lib/asap-evidence";
 
 function checkedPhoto(value?:string) {
-  if(!value)throw new AsapError("Add a delivery photo.",400);
+  if(!value)throw new AsapError("Add a delivery photo in the latest app or at paustik.in.",400);
   try {return normalizeKitchenImage(value,{maxLength:280000,maxDimension:640,maxChunk:210000});}
   catch {throw new AsapError("Choose a valid JPG, PNG or WebP with the photo picker.",400);}
 }
@@ -332,13 +334,14 @@ export async function POST(request: Request) {
         await tx.asapShipment.update({where:{id:row.id},data:{failedAttempts,lockedUntil:failedAttempts >= 5 ? new Date(Date.now()+900_000) : null}});
         return {error:"Incorrect handover code.",status:failedAttempts >= 5 ? 429 : 400};
       }
-      if(action==="deliver"){
-        const delivered=checkedPhoto(input.photo);
-        const prior=await tx.asapEvidence.findUnique({where:{shipmentId:row.id}, select:{reference:true}});
-        if(prior?.reference===delivered)throw new AsapError("Take a new delivery photo.",400);
-        // Older shipments may have been created before reference photos were required.
-        await tx.asapEvidence.upsert({where:{shipmentId:row.id},create:{shipmentId:row.id,delivered},update:{delivered}});
-      }
+      // Both handovers require a new image, not reuse of the sender or pickup photo.
+      const image=checkedPhoto(input.photo);
+      const prior=await tx.asapEvidence.findUnique({where:{shipmentId:row.id},select:{reference:true,pickup:true}});
+      if(prior?.reference===image||prior?.pickup===image)throw new AsapError("Take a new delivery photo.",400);
+      const stage=action==="pickup"?"pickup":"delivered";
+      const evidence=stage==="pickup"?{pickup:image,pickupVerified:false}:{delivered:image,deliveredVerified:false};
+      await tx.asapEvidence.upsert({where:{shipmentId:row.id},create:{shipmentId:row.id,...evidence},update:evidence});
+      const reference=stage==="pickup"?prior?.reference:prior?.pickup??prior?.reference;
       await tx.asapShipment.update({where:{id:row.id},data:{
         status:action === "pickup" ? "PICKED_UP" : "DELIVERED",failedAttempts:0,lockedUntil:null,
         ...(recordCashReceipt && {cashReceivedAt:new Date()})
@@ -348,10 +351,14 @@ export async function POST(request: Request) {
         await settleAsap(tx,row);
       }
       if (action === "deliver") await tx.deliveryAgentProfile.update({where:{id:agent.id},data:{completedDeliveries:{increment:1}}});
-      return {changed:true};
+      return {changed:true,photoCheck:row.category==="FOOD"&&reference?{id:row.id,stage,image,reference}:undefined};
     });
     if (result.error) return reply({error:result.error},result.status);
     if (result.notify) scheduleEntityPush([result.notify]);
+    if(result.photoCheck){const {id,stage,image,reference}=result.photoCheck;after(async()=>{
+      if(await verifyFoodPhoto(image,{kind:"tiffin",reference})!=="VERIFIED")return;
+      await prisma.asapEvidence.updateMany({where:{shipmentId:id,[stage]:image},data:stage==="pickup"?{pickupVerified:true}:{deliveredVerified:true}}).catch(()=>{});
+    });}
     return reply({changed:true});
   } catch (error) {
     if(error instanceof CheckoutError)return reply({error:error.message},409);

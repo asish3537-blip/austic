@@ -5,7 +5,7 @@ import {useOfferWords} from "./coupon-shelf";
 
 export function MarketSlides({children}:{children:ReactNode}){
  const w=useOfferWords(),track=useRef<HTMLDivElement>(null),[slide,setSlide]=useState(0);
- const titles=[w("Offers","ऑफ़र","ଅଫର୍"),w("Meal plans","भोजन योजना","ଭୋଜନ ଯୋଜନା"),w("Homemade foods","घरेलू उत्पाद","ଘର ତିଆରି ଖାଦ୍ୟ")];
+ const titles=[w("Offers","ऑफ़र","ଅଫର୍"),w("Meal plans","भोजन योजना","ଭୋଜନ ଯୋଜନା"),w("Paustik Food Store","पौष्टिक फूड स्टोर","ପୌଷ୍ଟିକ ଫୁଡ୍ ଷ୍ଟୋର୍")];
  return <div className="pk-slider">
  <div className="pk-track" ref={track} onScroll={e=>{
  const el=e.currentTarget;

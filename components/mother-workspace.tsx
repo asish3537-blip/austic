@@ -264,7 +264,7 @@ export function MotherWorkspace() {
       <div className="kitchen-links service-shortcuts">
         <button className="service-meal" type="button" onClick={()=>addMeal(false)}><AppIcon name="meal"/><UiText text="Add a meal"/></button>
         <button className="service-weekly" type="button" onClick={()=>addMeal(true)}><AppIcon name="menu"/><UiText text="One-day special"/></button>
-        <Link className="service-market" href="/mother/marketplace?add=product#product-editor"><AppIcon name="shop"/><UiText text="Homemade foods"/></Link>
+        <Link className="service-market" href="/mother/marketplace?add=product#product-editor"><AppIcon name="shop"/><UiText text="Paustik Food Store"/></Link>
         <Link className="service-help" href="/help"><AppIcon name="help"/><UiText text="Help & support"/></Link>
       </div>
     </section>
@@ -278,7 +278,7 @@ export function MotherWorkspace() {
           <p>{order.customer} · {order.items.join(", ")}</p><small>{new Intl.DateTimeFormat(locale, { timeStyle:"short", timeZone:"Asia/Kolkata" }).format(new Date(order.scheduledFor))} IST · {money(order.total,"INR")}</small>
           {order.status === "DELIVERY_ASSIGNED" && <KitchenPickupCode orderId={order.id}/>}
           <OrderCalls role="MOTHER" key={"calls-"+order.id+order.status} orderId={order.id} status={order.status}/>
-          {["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED","PICKED_UP","OUT_FOR_DELIVERY"].includes(order.status)&&<OrderPhotos key={order.id+order.status} orderId={order.id} writable initiallyOpen={order.status==="PREPARING"}/>}
+          {["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED","PICKED_UP","OUT_FOR_DELIVERY"].includes(order.status)&&<OrderPhotos key={order.id+order.status} orderId={order.id} writable initiallyOpen={["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED"].includes(order.status)}/>}
           <div className="workspace-record-actions">
             {order.status === "ORDER_PLACED" && <><SlideAction label="Accept order" onConfirm={()=>void updateOrder(order,"CONFIRMED")} disabled={busyId===order.id}/><SlideAction label="Decline" reverse onConfirm={()=>setCancelOrder(order)} disabled={busyId===order.id}/></>}
             {order.status === "CONFIRMED" && <>{!order.cod && order.paymentStatus!=="CAPTURED" ? <span><UiText text="Awaiting payment before cooking"/></span> : <SlideAction label="Start cooking" onConfirm={() => void updateOrder(order, "PREPARING")} disabled={busyId === order.id}/>}<SlideAction label="Cancel" reverse onConfirm={()=>setCancelOrder(order)} disabled={busyId === order.id}/></>}

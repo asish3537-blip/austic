@@ -32,7 +32,7 @@ export function MotherDashboardWelcome({kitchenName,onAddMeal}:{kitchenName:stri
         title: "Plan your menu", body: "Set the date, portions and price for your next meal.", action: () => onAddMeal(false) },
       { label: "One-day special", icon: "menu", image: "/assets/home-regional.avif",
         title: "Something special, whenever you can.", body: "List a one-day special on the days you choose to cook.", action: () => onAddMeal(true) },
-      { label: "Homemade products", icon: "shop", image: "/assets/paustik-homemade-poster-v2.webp",
+      { label: "Paustik Food Store", icon: "shop", image: "/assets/paustik-homemade-poster-v2.webp",
         title: "Made at home. Shared nearby.", body: "Turn your sattu, sweets and pickles into a homemade food shop.", href: "/mother/marketplace?add=product#product-editor" },
       { label: "Incoming orders", icon: "orders", image: "/assets/odia-thali.webp",
         title: "Prepare your orders", body: "Confirm orders and mark packed meals ready for pickup.", href: "#incoming-orders" },

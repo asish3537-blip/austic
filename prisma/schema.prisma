@@ -1297,6 +1297,8 @@ model EarningsEstimatePolicy {
 }
 
 model FoodProduct {
+  photoVerificationHash String? @map("photo_verification_hash")
+  photoVerified Boolean @default(false) @map("photo_verified")
   category String @default("OTHER")
   id String @id @default(uuid()) @db.Uuid
   mealId String @unique @map("meal_id") @db.Uuid
@@ -1385,6 +1387,9 @@ model AsapEvidence {
   shipmentId String @id @map("shipment_id") @db.Uuid
   reference  String?
   delivered  String?
+  pickup String?
+  pickupVerified Boolean @default(false) @map("pickup_verified")
+  deliveredVerified Boolean @default(false) @map("delivered_verified")
   shipment   AsapShipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
 
   @@map("asap_evidence")

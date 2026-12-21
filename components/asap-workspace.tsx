@@ -195,7 +195,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
           ...(row.status === "PICKED_UP" && row.cashAtDropoff && form.get("cash-received") === "on" ? {cashReceived:true} : {})
         },form.get("photo"));
       }}>
-        {row.status==="PICKED_UP"&&<label>{t("Take a new delivery photo.")}<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" capture="environment" required/><small>{t("Show the sealed delivery only. Avoid faces and address labels.")}</small></label>}
+        {<label>{t(row.status==="ACCEPTED"?"Take a new pickup photo.":"Take a new delivery photo.")}<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" capture="environment" required/><small>{t("Show only the sealed delivery. Avoid faces, addresses and personal labels. Food/tiffin photos are automatically checked by AI.")}</small></label>}
         <label>{t(row.status==="ACCEPTED"?"Pickup code":"Receiving code")}<input name="otp" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required/></label>
         {row.status === "PICKED_UP" && row.cashAtDropoff && row.discountPaise<row.payoutRupees*100 && <label>
           <input type="checkbox" name="cash-received" required/>
@@ -245,7 +245,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
           <section className="tiffin-step">
           <h3><span>2</span>{small?t("Small product"):t("Your sealed tiffin")}</h3>
           <label>{small?words("Contents","सामग्री","ସାମଗ୍ରୀ"):t("Tiffin contents")}<input name="description" placeholder={small?"":"Rice, dal and vegetables"} maxLength={140} minLength={3} required/></label>
-          <label>{small?words("Package photo","पैकेट का फोटो","ପ୍ୟାକେଟ୍ ଫଟୋ"):t("Tiffin photo")}<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required/></label>
+          <label>{small?words("Package photo","पैकेट का फोटो","ପ୍ୟାକେଟ୍ ଫଟୋ"):t("Tiffin photo")}<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required/><small>{t("Show only the package, without faces, addresses or personal labels. Food/tiffin photos may be checked by AI against the handover photos.")}</small></label>
           {!small&&<small>{t("Photograph just the sealed tiffin. Leave out faces and address labels.")}</small>}
           <label style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
             <span>{t("Weight (kg)")} · {t("Up to 5 kg")}</span>

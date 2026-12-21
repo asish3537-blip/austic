@@ -23,7 +23,7 @@ export async function POST(request:Request){
   if(!row || row.status==="CANCELLED")return unavailable();
   const assigned=row.courier?.userId===user?.id && row.courier?.verificationStatus==="APPROVED";
   if(key ? !acceptsPhotoKey(row,key) : row.senderId!==user?.id && !assigned)return unavailable();
-  const photos=await prisma.asapEvidence.findUnique({where:{shipmentId:id},select:{reference:true,delivered:true}});
+  const photos=await prisma.asapEvidence.findUnique({where:{shipmentId:id},select:{reference:true,pickup:true,pickupVerified:true,delivered:true,deliveredVerified:true}});
   if(!photos)return unavailable();
-  return Response.json({reference:photos.reference,delivered:row.status==="DELIVERED"?photos.delivered:null},{headers});
+  return Response.json({reference:photos.reference,pickup:photos.pickup,pickupVerified:photos.pickupVerified,deliveredVerified:row.status==="DELIVERED"&&photos.deliveredVerified,delivered:row.status==="DELIVERED"?photos.delivered:null},{headers});
 }

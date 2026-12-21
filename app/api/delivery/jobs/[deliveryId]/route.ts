@@ -1,3 +1,4 @@
+import {requiredOrderPhoto,orderPhotoWhere} from "@/lib/order-photo-policy";
 import { closeFinishedMealPlans } from "@/lib/meal-plan-lifecycle";
 import {snapshotFee} from "@/lib/settlement";
 import {kitchenShare} from "@/lib/menu-price";
@@ -48,6 +49,13 @@ export async function PATCH(request: Request, context: { params: Promise<{ deliv
       }
       let detail = "Courier updated the delivery step.";
       const handover = x.status === "PICKED_UP" || x.status === "DELIVERED";
+      const photoStage=requiredOrderPhoto(x.status);
+      if(photoStage){
+        // Same lock as photo upload: a photo cannot be replaced during completion.
+        await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"order-photo:"+delivery.orderId},0))`;
+        const photo=await tx.kitchenEvidence.findFirst({where:{...orderPhotoWhere(delivery.order,photoStage),...(photoStage==="DELIVERY"?{uploadedBy:user.id}:{})},select:{id:true}});
+        if(!photo)return {error:photoStage==="HANDOVER"?"Ask the Mother Kitchen to upload the courier handover photo before pickup.":"Upload the customer delivery photo before confirming delivery in the latest app or at paustik.in.",code:409};
+      }
       if (handover && x.method === "OTP") {
         if (delivery.handoverLockedUntil && delivery.handoverLockedUntil > now) return { error: "Too many incorrect codes. Try again after 15 minutes or contact operations.", code: 429 };
         const codeId = x.status === "PICKED_UP" ? delivery.id + ":pickup" : delivery.id;

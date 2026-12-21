@@ -127,7 +127,7 @@ html body .mother-menu-editor .mother-menu-steps {
 
 @media(max-width:700px){.site-header .brand:has(.scoofoo-wordmark){flex-shrink:0;overflow:visible;min-width:94px;width:auto}.site-header .brand .scoofoo-wordmark{gap:5px;min-width:0}.site-header .brand .scoofoo-symbol{width:26px;height:30px}.site-header .brand .scoofoo-wordmark-copy strong{font-size:20px;letter-spacing:-.04em}.site-header .brand .scoofoo-wordmark-copy small{font-size:8px}.sf-video-hero .hero-video-toggle{bottom:9px;right:9px}}
 
-/* Homemade Foods keeps pack and preparation information distinct from meal plans. */
+/* Paustik Food Store keeps pack and preparation information distinct from meal plans. */
 .homemade-food-details{border-top:1px solid #dfe5d7;padding-top:8px;margin-top:14px}
 .homemade-food-details summary{min-height:44px;align-content:center;font-weight:600;color:#245a43;cursor:pointer}
 .catalog-stock{display:inline-flex;padding:4px 8px;border-radius:7px;background:#edf3e8;color:#245a43}
@@ -156,3 +156,7 @@ html body .mother-menu-editor .mother-menu-steps {
 .wordmark-preview-art img{width:62px;height:62px;object-fit:contain}
 .wordmark-preview-art strong{font-size:clamp(32px,5vw,48px);font-weight:700;letter-spacing:-.045em;color:#bc2832;white-space:nowrap}
 .wordmark-preview-art strong span{color:#245a43}
+
+.photo-verified{color:#15643f!important;font-weight:700}.product-photo-label.photo-verified{background:#e7f6e8;border:1px solid #a7d8b5;color:#195a37}.order-photo-panel .button-quiet{margin-top:10px}.order-photo-slots article small{display:block}
+
+.photo-match-qualifier{display:block;font-weight:400;font-size:10px}
