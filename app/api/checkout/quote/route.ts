@@ -1,3 +1,4 @@
+import {customerDeliveryAddress} from "@/lib/saved-address-pin";
 import { approximateDistanceKm } from "@/lib/location-privacy";
 import { weeklyMealSchedule, weeklyPaymentExpired } from "@/lib/weekly-meal-schedule";
 import { mealDeliveryInstant } from "@/lib/marketplace-rules";
@@ -26,17 +27,18 @@ export async function POST(request: Request) {
     const x = parsed.data;
     const weekly = (x.menuIds?.length ?? 0) >= 3;
     if (weekly && x.cod) return NextResponse.json({error:"Weekly plans must be paid before cooking."},{status:409});
-    const address = await prisma.address.findFirst({ where: { userId: user.id, id:x.addressId }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }] });
+    const address = x.productRequestId ? null : await customerDeliveryAddress(user.id,x.addressId,true);
     const menus = x.menuIds ? await prisma.menu.findMany({ where: { id: { in: x.menuIds } }, include: { meal: true, kitchen: true }, orderBy: { serviceDate: "asc" } }) : [];
     const product = x.productRequestId ? await prisma.productRequest.findFirst({ where: { id: x.productRequestId, customerId: user.id }, include: { address: true, product: { include: { meal: { include: { kitchen: true } } } } } }) : null;
     if (x.menuIds?.length===1&&menus.length===1&&!menus[0].meal.oneTimeOnly&&menus[0].releasedSingleServings<x.quantity) throw new CheckoutError("This meal is available through a weekly subscription. Choose a reserved single meal for a one-time order.");
     if (x.productRequestId && (!product || product.status !== "CUSTOMER_CONFIRM" || product.expiresAt <= new Date())) throw new CheckoutError("This product checkout has expired or is not ready. Choose the product again.");
-    const destination = product?.address ?? address;
+    const destination = product ? await customerDeliveryAddress(user.id,product.addressId,true) : address;
     const kitchen = product?.product.meal.kitchen ?? menus[0]?.kitchen;
     if (destination && !deliveryPhone(destination.phone)) {
       return NextResponse.json({ error: "Add a valid delivery phone number before checkout.", code: "DELIVERY_ADDRESS_UNAVAILABLE" }, { status: 409 });
     }
-    if (!destination || destination.latitude === null || destination.longitude === null) return NextResponse.json({error:"Save your delivery pin before checkout.",code:"DELIVERY_ADDRESS_UNAVAILABLE"},{status:409});
+    if (!destination) return NextResponse.json({error:"Add your delivery address first.",code:"DELIVERY_ADDRESS_UNAVAILABLE"},{status:409});
+    if (destination.latitude === null || destination.longitude === null) return NextResponse.json({error:"Your saved address needs a one-time delivery location confirmation.",code:"DELIVERY_ADDRESS_UNAVAILABLE"},{status:409});
     if (!kitchen || kitchen.latitude === null || kitchen.longitude === null) throw new CheckoutError("Choose an available kitchen with a pickup pin.");
     if (x.menuIds && (menus.length !== x.menuIds.length || menus.some(menu => menu.kitchenId !== kitchen.id))) throw new CheckoutError("Choose available menus from one kitchen.");
     const distanceKm = distanceMeters({ latitude: Number(destination.latitude), longitude: Number(destination.longitude) }, { latitude: Number(kitchen.latitude), longitude: Number(kitchen.longitude) }) / 1000;

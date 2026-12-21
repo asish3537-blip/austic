@@ -1,3 +1,4 @@
+import {customerDeliveryAddress} from "@/lib/saved-address-pin";
 import {sameWorkspaceIdentity} from "@/lib/role-workspace-policy";
 import {splitFood} from "@/lib/settlement";
 import {mealSnapshot} from "@/lib/menu-price";
@@ -36,7 +37,7 @@ export async function POST(request: Request) {
     const replay = await prisma.$transaction(tx => previousCheckout(tx, user.id, parsed.data.quoteId, parsed.data));
     if (replay) return NextResponse.json(replay, { status: 201 });
     const [address, menu] = await Promise.all([
-      prisma.address.findFirst({ where: { userId: user.id, id:parsed.data.addressId }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }] }),
+      customerDeliveryAddress(user.id,parsed.data.addressId,true),
       prisma.menu.findUnique({
         where: { id: parsed.data.menuId },
         include: { meal: true, cycle: true, kitchen: { include: { mother: { include: { user: true } } } } },
@@ -56,7 +57,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "This kitchen is still setting its pickup pin. Try another nearby kitchen." }, { status: 409 });
     }
     if (address.latitude === null || address.longitude === null) {
-      return NextResponse.json({ error: "Set your delivery pin before checkout so the courier can use the delivery geofence." }, { status: 409 });
+      return NextResponse.json({ error: "Your saved address needs a one-time delivery location confirmation." }, { status: 409 });
     }
     const kitchenCity = menu.kitchen.city.trim().toLocaleLowerCase("en-IN");
     if (address.city.trim() && address.city.trim().toLocaleLowerCase("en-IN") !== kitchenCity) {

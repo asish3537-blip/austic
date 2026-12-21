@@ -16,7 +16,7 @@ const inputs = [
   { key: "city", label: "City", autoComplete: "address-level2" },
   { key: "pinCode", label: "Postal PIN code", autoComplete: "postal-code" },
 ] as const;
-const empty = { label:"Home", recipientName: "", phone: "", addressLine1: "", locality: "", city: "", pinCode: "", latitude: null as number | null, longitude: null as number | null };
+const empty = { label:"Home", recipientName: "", phone: "", addressLine1: "", addressLine2: null as string|null, locality: "", city: "", pinCode: "", latitude: null as number | null, longitude: null as number | null };
 
 export function CustomerAddressSettings() {
   const [address, setAddress] = useState(empty);
@@ -97,7 +97,10 @@ export function CustomerAddressSettings() {
       const result = await fetch("/api/customer/address/location", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(address) });
       const data = await result.json();
       if (!result.ok) throw new Error(data.error || "Could not save the address.");
-      setAddresses(await loadSavedDeliveryAddresses());
+      const [rows,details] = await Promise.all([loadSavedDeliveryAddresses(),fetch(addressesEndpoint+"?details=1",{cache:"no-store"}).then(result=>result.json())]);
+      setAddresses(rows);
+      if(details.details)setAddress(details.details);
+      setFreshPin(false);
       setSaved(true);
       setMessage("Delivery address saved.");
     } catch (error) {
@@ -151,6 +154,7 @@ export function CustomerAddressSettings() {
           setSaved(false);
           setAddress(current => ({
             ...current, [field.key]: value,
+            ...(field.key === "addressLine1" ? {addressLine2:null} : {}),
             ...(!freshPin && field.key !== "recipientName" && field.key !== "phone" && field.key !== "label" ? { latitude: null, longitude: null } : {}),
           }));
         }} autoComplete={field.autoComplete} required inputMode={field.key === "pinCode" ? "numeric" : field.key === "phone" ? "tel" : "text"} pattern={field.key === "pinCode" ? "[1-9][0-9]{5}" : undefined} maxLength={field.key === "pinCode" ? 6 : undefined}/>
