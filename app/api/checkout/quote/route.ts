@@ -30,14 +30,15 @@ export async function POST(request: Request) {
     const menus = x.menuIds ? await prisma.menu.findMany({ where: { id: { in: x.menuIds } }, include: { meal: true, kitchen: true }, orderBy: { serviceDate: "asc" } }) : [];
     const product = x.productRequestId ? await prisma.productRequest.findFirst({ where: { id: x.productRequestId, customerId: user.id }, include: { address: true, product: { include: { meal: { include: { kitchen: true } } } } } }) : null;
     if (x.menuIds?.length===1&&menus.length===1&&!menus[0].meal.oneTimeOnly&&menus[0].releasedSingleServings<x.quantity) throw new CheckoutError("This meal is available through a weekly subscription. Choose a reserved single meal for a one-time order.");
+    if (x.productRequestId && (!product || product.status !== "CUSTOMER_CONFIRM" || product.expiresAt <= new Date())) throw new CheckoutError("This product checkout has expired or is not ready. Choose the product again.");
     const destination = product?.address ?? address;
     const kitchen = product?.product.meal.kitchen ?? menus[0]?.kitchen;
     if (destination && !deliveryPhone(destination.phone)) {
       return NextResponse.json({ error: "Add a valid delivery phone number before checkout.", code: "DELIVERY_ADDRESS_UNAVAILABLE" }, { status: 409 });
     }
-    if (!destination || !kitchen || destination.latitude === null || destination.longitude === null || kitchen.latitude === null || kitchen.longitude === null) throw new CheckoutError("Save a delivery pin and choose an available kitchen first.");
+    if (!destination || destination.latitude === null || destination.longitude === null) return NextResponse.json({error:"Save your delivery pin before checkout.",code:"DELIVERY_ADDRESS_UNAVAILABLE"},{status:409});
+    if (!kitchen || kitchen.latitude === null || kitchen.longitude === null) throw new CheckoutError("Choose an available kitchen with a pickup pin.");
     if (x.menuIds && (menus.length !== x.menuIds.length || menus.some(menu => menu.kitchenId !== kitchen.id))) throw new CheckoutError("Choose available menus from one kitchen.");
-    if (x.productRequestId && (!product || product.status !== "CUSTOMER_CONFIRM" || product.expiresAt <= new Date())) throw new CheckoutError("This product checkout has expired or is not ready. Choose the product again.");
     const distanceKm = distanceMeters({ latitude: Number(destination.latitude), longitude: Number(destination.longitude) }, { latitude: Number(kitchen.latitude), longitude: Number(kitchen.longitude) }) / 1000;
     const sameCity = !destination.city.trim() || destination.city.trim().toLowerCase() === kitchen.city.trim().toLowerCase();
     if (!sameCity || distanceKm * 1000 > CUSTOMER_DELIVERY_RADIUS_METERS) {
@@ -54,7 +55,7 @@ export async function POST(request: Request) {
       const walletApplied = Math.min(funds.available, pricing.total);
       const quote = await tx.checkoutQuote.create({ data: { customerId: user.id, inputHash: inputHash(input), payload: {...pricing,walletApplied}, expiresAt: new Date(Date.now() + 15 * 60_000) } });
       const offers=await availableCheckoutOffers(tx,user.id,pricing.subtotal,pricing.deliveryFee);
-      return { ...pricing, paymentDeadlines: paymentDeadlines.map(date => date.toISOString()), addressId:destination.id, skipWallet:x.skipWallet, deliveryAddress:`${destination.label} · ${destination.recipientName} · ${destination.addressLine1}, ${destination.locality}, ${destination.city} ${destination.pinCode}`, availableCoins:pricing.coinsUsed??(await coinAccount(tx,user.id)).total, cod:Boolean(x.cod), walletReview: funds.review, charges:separateCharges(pricing), offers, quoteId: quote.id, expiresAt: quote.expiresAt, walletApplied, amountDue: Math.round((pricing.total - walletApplied) * 100) / 100 };
+      return { ...pricing, ...(product?{scheduledFor:product.scheduledFor.toISOString()}:{}), paymentDeadlines: paymentDeadlines.map(date => date.toISOString()), addressId:destination.id, skipWallet:x.skipWallet, deliveryAddress:`${destination.label} · ${destination.recipientName} · ${destination.addressLine1}, ${destination.locality}, ${destination.city} ${destination.pinCode}`, availableCoins:pricing.coinsUsed??(await coinAccount(tx,user.id)).total, cod:Boolean(x.cod), walletReview: funds.review, charges:separateCharges(pricing), offers, quoteId: quote.id, expiresAt: quote.expiresAt, walletApplied, amountDue: Math.round((pricing.total - walletApplied) * 100) / 100 };
     });
     return NextResponse.json({ ...result, distanceKm: approximateDistanceKm(result.distanceKm) }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {

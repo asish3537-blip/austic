@@ -1,4 +1,3 @@
-import { androidDownload, androidVersion, webVersion } from "@/lib/android-download";
 import {cookies} from "next/headers";
 import Image from "next/image";
 import Link from "next/link";
@@ -11,6 +10,7 @@ import {AsapWordmark} from "@/components/asap-delivery-brand";
 import {HeroFoodVideo} from "@/components/hero-food-video";
 import {CommunityJoin} from "@/components/community-join";
 import {ApprovedTestimonials} from "@/components/approved-testimonials";
+import {AppIcon} from "@/components/app-icon";
 import {MealShortcuts} from "@/components/meal-shortcuts";
 
 import {UiText,MealSearchInput} from "@/components/ui-language";
@@ -29,6 +29,7 @@ export async function EditorialHome(){
        <nav>
          <Link href={user?roleHome(user):"/sign-up"}><UiText text={user?"My account":"Create your account"}/> →</Link>
          <Link href={user?"/browse":"/sign-in"}><UiText text={user?"Browse meals":"Sign in"}/> →</Link>
+         <Link className="hero-earn-button" href="#earn-with-paustik"><AppIcon name="pay"/><UiText text="Earn with Paustik"/> <span aria-hidden="true">→</span></Link>
        </nav>
 
      </div>
@@ -41,6 +42,13 @@ export async function EditorialHome(){
        <button type="submit"><UiText text="Search"/></button>
      </form>
      <MealShortcuts customer={customer}/>
+     <section id="earn-with-paustik" className="website-earn-section" aria-labelledby="website-earn-title">
+       <div className="website-earn-heading"><AppIcon name="pay"/><div><h2 id="website-earn-title"><UiText text="Earn with Paustik"/></h2><p><UiText text="Cook at home or deliver nearby"/></p></div></div>
+       <div className="website-earn-actions">
+         <Link href={user?.role==="ADMIN"?"/mother-guide":"/join/mother"}><AppIcon name="meal"/><span><UiText text="Start a kitchen"/></span><b aria-hidden="true">→</b></Link>
+         <Link href={user?.role==="ADMIN"?"/delivery-guide":"/join/delivery"}><AppIcon name="jobs"/><span><UiText text="Deliver with ASAP"/></span><b aria-hidden="true">→</b></Link>
+       </div>
+     </section>
      <Link id="asap-delivery" className="asap-strip" href={user?.role==="DELIVERY_AGENT"?"/delivery/dashboard":"/asap"}><AsapWordmark/><span><strong><UiText text="ASAP Delivery"/></strong><small><UiText text="Home to home · ScooFoo school tiffins"/></small></span><b>→</b></Link>
      <TastingInvite signedIn={!!user}/>
    </div>
@@ -57,8 +65,8 @@ export async function EditorialHome(){
        <Image src="/assets/paustik-green-k-wordmark.png" alt="Paustik" width={150} height={70}/>
        <h3><UiText text="Scan to get the app."/></h3>
        <Image className="pocket-qr" src="/assets/app-install-qr.png" width={180} height={180} alt="paustik.in/install" unoptimized/>
-       <p><UiText text="Android installer"/> {androidVersion} · <UiText text="Web release"/> {webVersion} · <UiText text="Separate installation"/></p>
-       <a className="button" href={androidDownload} download><UiText text="Download Android app"/> ↓</a>
+       <p>Android installer 2.0.5 · Web release 2.1.1</p>
+       <a className="button" href="/downloads/Paustik-2.0.5-Android.apk" download><UiText text="Download Android app"/> ↓</a>
        <Link href="/install"><UiText text="Install Paustik app"/> →</Link></div>
      </div>
    </section>}

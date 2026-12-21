@@ -35,7 +35,13 @@ test("customer Orders navigation lands directly on the real My orders active sec
  assert.equal(appNavigation.CUSTOMER[1].href,"/customer/orders#order-history");
  assert.equal(activeNavigationIndex("CUSTOMER","/customer/orders","#order-history"),1);
  const layout=readFileSync("app/(protected)/layout.tsx","utf8");
- assert.match(layout,/className="customer-orders-shortcut" href="\/customer\/orders#order-history"/);
+ assert.doesNotMatch(layout,/customer-orders-shortcut/);
+ const shared=readFileSync("components/account-navigation.tsx","utf8");
+ assert.match(shared,/<CustomerCartProvider[^>]*>\{content\}<CustomerOrdersShortcut\/>/);
+ const shortcut=readFileSync("components/customer-orders-shortcut.tsx","utf8");
+ assert.match(shortcut,/ordersUrl="\/customer\/orders#order-history"/);
+ assert.match(shortcut,/target\.focus/);
+ assert.match(shortcut,/target\.scrollIntoView/);
  const workspace=readFileSync("components/workspace-controls.tsx","utf8");
  assert.doesNotMatch(workspace,/paustik-open-active-orders/);
  const menu=readFileSync("components/account-menu.tsx","utf8");

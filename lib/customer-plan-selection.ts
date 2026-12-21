@@ -28,3 +28,17 @@ export function planTotals(menus: PlanMenu[], quantity: number) {
   const delivery = DELIVERY_FEE_INR * menus.length;
   return { meals, delivery, total: meals + delivery };
 }
+
+// Next cannot advance until all selected dates have stock and exactly one
+// eligible meal per day. The server still validates the final quote and stock.
+export function weeklyPlanSelectionState(menus:PlanMenu[],dates:string[],selected:string[],quantity:number) {
+  const chosenDates=new Set(dates);
+  const groups=groupPlanMenus(menus);
+  const available=groups.filter(([,options])=>options.some(menu=>menu.servings>=quantity));
+  const days=groups.filter(([date])=>chosenDates.has(date));
+  const chosen=selectedPlanMenus(menus.filter(menu=>chosenDates.has(menu.serviceDate)),selected,quantity);
+  const readyDates=chosenDates.size>=3&&chosenDates.size<=7&&days.length===chosenDates.size&&days.every(([,options])=>options.some(menu=>menu.servings>=quantity));
+  const chosenDaySet=new Set(chosen.map(menu=>menu.serviceDate));
+  const remaining=days.filter(([date])=>!chosenDaySet.has(date)).map(([date])=>date);
+  return {available,days,chosen,remaining,readyDates,readyReview:readyDates&&remaining.length===0&&chosen.length===days.length};
+}

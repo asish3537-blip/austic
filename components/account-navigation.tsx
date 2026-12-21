@@ -1,6 +1,7 @@
 "use client";
 
 import {CustomerCartButton,CustomerCartProvider} from "@/components/customer-cart-provider";
+import {CustomerOrdersShortcut} from "@/components/customer-orders-shortcut";
 import {AppBottomNavigation} from "@/components/app-bottom-navigation";
 import { usePathname,useSelectedLayoutSegments } from "next/navigation";
 import type { AppRole } from "@/lib/app-navigation";
@@ -34,7 +35,7 @@ export function SignedInWebsite({ name, role, userId, children }: Account & { us
   // Protected routes already provide their own workspace or admin console.
   const path=usePathname();
   const [group] = useSelectedLayoutSegments();
-  const wrap=(content:React.ReactNode)=>role==="CUSTOMER"?<CustomerCartProvider key={userId} userId={userId}>{content}</CustomerCartProvider>:content;
+  const wrap=(content:React.ReactNode)=>role==="CUSTOMER"?<CustomerCartProvider key={userId} userId={userId}>{content}<CustomerOrdersShortcut/></CustomerCartProvider>:content;
   if (group === "(protected)") return wrap(children);
 
   return wrap(

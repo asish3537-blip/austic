@@ -34,16 +34,21 @@ export async function loadSavedDeliveryAddresses(signal?:AbortSignal):Promise<Sa
 export function SavedDeliveryAddressPicker({value,onChange,name}:{value?:string;onChange?:(id:string)=>void;name?:string}) {
   const { t } = useUiLanguage();
   const [addresses,setAddresses] = useState<SavedDeliveryAddress[]>([]);
+  const [addressStatus,setAddressStatus] = useState<"loading"|"ready"|"error">("loading");
+  const [revision,retry] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    const load = () => { void loadSavedDeliveryAddresses(controller.signal).then(setAddresses).catch(() => {}); };
+    const load = () => { void loadSavedDeliveryAddresses(controller.signal).then(rows=>{if(!controller.signal.aborted){setAddresses(rows);setAddressStatus("ready");}}).catch(() => {if(!controller.signal.aborted)setAddressStatus("error");}); };
     load();
     window.addEventListener("focus",load);
     return () => {controller.abort();window.removeEventListener("focus",load);};
-  },[]);
+  },[revision]);
   const defaultAddress = addresses.find(address => address.isDefault);
   const addressName = (address: SavedDeliveryAddress) => [address.label, address.addressLine1, address.locality, address.city].filter(Boolean).join(" · ");
   return <div className="checkout-address-picker">
+    {addressStatus==="loading"&&!addresses.length&&<p role="status"><UiText text="Loading saved addresses…"/></p>}
+    {addressStatus==="error"&&<p role="alert"><UiText text="Saved addresses could not load."/> <button type="button" className="button button-quiet" onClick={()=>retry(n=>n+1)}><UiText text="Retry"/></button></p>}
+    {addressStatus==="ready"&&!addresses.length&&<p role="status"><UiText text="Add your delivery address first."/></p>}
     {!!addresses.length && <label><UiText text="Deliver to"/> <select name={name} value={value} onChange={event=>onChange?.(event.target.value)}>
       <option value="">{defaultAddress ? `${addressName(defaultAddress)} · ${t("Default delivery address")}` : t("Default delivery address")}</option>
       {addresses.filter(address => address.id !== defaultAddress?.id || address.id === value).map(address => <option key={address.id} value={address.id}>{addressName(address)}</option>)}
