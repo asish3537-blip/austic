@@ -5,8 +5,8 @@ export const dynamic = "force-static";
 export function GET() {
   const manifest: MetadataRoute.Manifest = {
     id: "/scoofoo",
-    name: "ScooFoo by Paustik",
-    short_name: "ScooFoo",
+    name: "SCOFOO by Paustik",
+    short_name: "SCOFOO",
     start_url: "/scoofoo/app",
     scope: "/scoofoo",
     display: "standalone",

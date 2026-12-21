@@ -27,7 +27,7 @@ import { distanceMeters } from "@/lib/marketplace-rules";
 import { indiaSchoolDate } from "@/lib/scoofoo-rules";
 import { scheduleEntityPush } from "@/lib/web-push";
 import {
-  ASAP_CARRYING_STATES, ASAP_INITIAL_RUPEES, ASAP_MAX_RUPEES,
+  ASAP_CARRYING_STATES, ASAP_INITIAL_RUPEES, ASAP_MAX_RUPEES, ASAP_MAX_KM,
   ASAP_OFFER_MS, asapDistanceAllowed, asapParcelFits, validTiffinWeight, asapVehicleAllowed
 } from "@/lib/asap-rules";
 
@@ -236,7 +236,7 @@ export async function POST(request: Request) {
         if (address?.latitude == null || address.longitude == null) throw new AsapError("Choose a saved pickup address with a map pin.",400);
         const start = {latitude:Number(address.latitude),longitude:Number(address.longitude)};
         const meters = distanceMeters(start,dropoffPin);
-        if (!asapDistanceAllowed(meters)) throw new AsapError("Choose a different drop-off within 15 km straight-line distance.",400);
+        if (!asapDistanceAllowed(meters)) throw new AsapError(`Choose a different drop-off within ${ASAP_MAX_KM} km straight-line distance.`,400);
         if(input.coupon && input.coupon!=="PAUSTIK:WALLET")throw new AsapError("Promotional discounts are unavailable for new ASAP deliveries. Use funded Paustik Pay credit.");
         const kind=input.coupon==="PAUSTIK:WALLET"?"wallet":null;
         if(kind&&user.role!=="CUSTOMER")throw new AsapError("Customer account required.",403);

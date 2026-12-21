@@ -13,7 +13,7 @@ export default async function PracticeAsapPage() {
   return <main className="dashboard-shell">
     <section className="dashboard-card">
       <h1>Practice ASAP parcel</h1>
-      <p>This booking is a simulation. It can go beyond the usual 15 km range. No rider is notified and no payment is taken.</p>
+      <p>This booking is a simulation. Practice distances can exceed the live booking limit. No rider is notified and no payment is taken.</p>
       {user?.status === "ACTIVE" ? <PracticeAsapBooking /> :
         <Link className="button" href="/sign-in?asap=1">Sign in to try a practice parcel</Link>}
     </section>

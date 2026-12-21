@@ -19,5 +19,5 @@ export function HeaderBrand({compact=false,rider=false,mother=false}:{mother?:bo
  }
  if(rider||path==="/asap"||path==="/join/delivery"||path==="/delivery-guide")return <ScrollToTopLink className="asap-top" href={rider?"/delivery/dashboard":"/asap"} ariaLabel="ASAP Delivery · Back to top"><AsapWordmark/><span>Delivery</span></ScrollToTopLink>;
  if(mother||path==="/join/mother"||path==="/mother-guide")return <ScrollToTopLink className="mother-wordmark" href={mother?"/mother/dashboard":"/mother-guide"} ariaLabel="Paustik Kitchens · Back to top"><KitchenLogo/></ScrollToTopLink>;
- return <ScrollToTopLink className={compact?"app-brand-link":"brand"} href={school?"/scoofoo":"/"} ariaLabel={school?"ScooFoo · Back to top":"Paustik home"}>{school?<ScoofooWordmark/>:<BrandWordmark className={compact?"":"brand-wordmark"} width={compact?160:640} height={compact?78:310} priority/>}</ScrollToTopLink>;
+ return <ScrollToTopLink className={compact?"app-brand-link":"brand"} href={school?"/scoofoo":"/"} ariaLabel={school?"SCOFOO · Back to top":"Paustik home"}>{school?<ScoofooWordmark/>:<BrandWordmark className={compact?"":"brand-wordmark"} width={compact?160:640} height={compact?78:310} priority/>}</ScrollToTopLink>;
 }

@@ -1,4 +1,6 @@
 "use client";
+import { NotificationActiveWork } from "@/components/notification-active-work";
+import type { ActiveWork } from "@/lib/active-work";
 import {NotificationFeedTabs} from "@/components/notification-feed-tabs";
 import {useOrderGreeting} from "./order-greeting";
 import {UiText,UiDate,useUiLanguage} from "@/components/ui-language";
@@ -37,13 +39,14 @@ function applicationKey(value: string) {
   return Uint8Array.from(bytes, char => char.charCodeAt(0));
 }
 type Item = { id: string; title: string; body: string; createdAt: string; readAt: string | null;entityId?:string|null;kind?:string;href?:string;action?:string;kitchenName?:string };
-export function NotificationCenter({ full = false, settings = false, iconOnly = false, initialView = "latest", onNavigate }: { full?: boolean; settings?: boolean; iconOnly?:boolean; initialView?:"new"|"latest"; onNavigate?:()=>void }) {
+export function NotificationCenter({ full = false, settings = false, iconOnly = false, initialView = "latest", onNavigate }: { full?: boolean; settings?: boolean; iconOnly?:boolean; initialView?:"new"|"latest"|"active"; onNavigate?:()=>void }) {
   const {t}=useUiLanguage();const panelId=useId();const root=useRef<HTMLDivElement>(null);const trigger=useRef<HTMLButtonElement>(null);
   const feedVersion=useRef(0),reading=useRef(new Set<string>());
   const [nextCursor,setNextCursor]=useState<string|null>(null);
   const olderInFlight=useRef(false);
+  const [activeWork,setActiveWork]=useState<ActiveWork[]|null>(null);
   const [loadingOlder,setLoadingOlder]=useState(false);
-  const [view,setView]=useState<"new"|"latest">(initialView);
+  const [view,setView]=useState<"new"|"latest"|"active">(initialView);
   const [ordersHref,setOrdersHref]=useState("/app");
   const [items, setItems] = useState<Item[]>([]), [unread, setUnread] = useState(0), [open, setOpen] = useState(full);
   useNearbyDeliveryBell(items);
@@ -65,9 +68,26 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
       if (!active || document.visibilityState !== "visible" || inFlight) return;
       inFlight=true;
       const version=++feedVersion.current;
-      try { const r = await fetch("/api/notifications?view="+view, { cache: "no-store" }); if (!r.ok) throw new Error("Inbox unavailable."); if (r.ok) { const d = await r.json(); if (active&&version===feedVersion.current) { setItems(d.items); setUnread(d.unread);setFeedFailed(false); setNextCursor(d.nextCursor ?? null);setOrdersHref(d.ordersHref||"/app"); } } } catch { if (active&&version===feedVersion.current) setFeedFailed(true); } finally { inFlight=false; if (active) setLoading(false); }
+      try { const r = await fetch("/api/notifications?"+new URLSearchParams({view,...(!open?{summary:"1"}:view==="active"?{active:"1"}:{})}), { cache: "no-store" }); if (!r.ok) throw new Error("Inbox unavailable."); if (r.ok) { const d = await r.json(); if (active&&version===feedVersion.current) { setItems(d.items); setUnread(d.unread);setFeedFailed(false); setNextCursor(d.nextCursor ?? null);if(d.activeWork!==undefined)setActiveWork(d.activeWork);setOrdersHref(d.ordersHref||"/app"); } } } catch { if (active&&version===feedVersion.current) setFeedFailed(true); } finally { inFlight=false; if (active) setLoading(false); }
     };
     void load();
+    const receivePush = (event: MessageEvent) => {
+      if (event.data?.type === "paustik-delivery-nearby" || event.data?.type === "paustik-notifications-changed") void load();
+    };
+    const worker = navigator.serviceWorker;
+    worker?.addEventListener("message", receivePush);
+    document.addEventListener("visibilitychange",load);
+    window.addEventListener("paustik-notifications-changed",load);
+    return () => {
+      active=false;
+      document.removeEventListener("visibilitychange",load);
+      window.removeEventListener("paustik-notifications-changed",load);
+      worker?.removeEventListener("message",receivePush);
+    };
+  }, [open,view]);
+  useEffect(() => {
+    if (!iconOnly && !settings) return;
+    let active = true;
     let checkingPush = false;
     const checkPush = async () => {
       if (checkingPush) return;
@@ -114,12 +134,8 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
     };
     void checkPush();
     window.addEventListener(pushPreferenceEvent, checkPush);
-    const receivePush = (event: MessageEvent) => { if (event.data?.type === "paustik-delivery-nearby") void load(); };
-    const worker = navigator.serviceWorker;
-    worker?.addEventListener("message", receivePush);
-    window.addEventListener("paustik-notifications-changed",load);
-    return () => { active = false; window.removeEventListener("paustik-notifications-changed",load); window.removeEventListener(pushPreferenceEvent, checkPush); worker?.removeEventListener("message", receivePush); };
-  }, [iconOnly,open,view]);
+    return () => { active=false; window.removeEventListener(pushPreferenceEvent,checkPush); };
+  }, [iconOnly,settings]);
   async function loadOlder() {
     if (!nextCursor || olderInFlight.current) return;
     olderInFlight.current=true;
@@ -140,7 +156,7 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
       setLoadingOlder(false);
     }
   }
-  function changeView(next:"new"|"latest") {
+  function changeView(next:"new"|"latest"|"active") {
     if(next===view)return;
     feedVersion.current++;
     setItems([]);
@@ -149,6 +165,12 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
     setLoading(true);
     setView(next);
   }
+  useEffect(()=>{
+    if(!iconOnly)return;
+    const openActive=()=>{setView("active");setOpen(true);};
+    window.addEventListener("paustik-open-active-orders",openActive);
+    return()=>window.removeEventListener("paustik-open-active-orders",openActive);
+  },[iconOnly]);
   async function manage(action: "enable" | "disable" | "test") {
     setBusy(true); setMessage("");
     try {
@@ -208,8 +230,16 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
       </div>
       {settings&&<div className="notification-settings"><strong><UiText text={enabled ? "Device push is on" : "Stay updated"}/></strong><p><UiText text={"Order, kitchen, payment and delivery updates. Lock-screen messages hide account details."}/></p><button type="button" disabled={busy || (!enabled && !configured)} onClick={() => void manage(enabled ? "disable" : "enable")}><UiText text={busy ? "Updating…" : enabled ? "Turn off device push" : "Enable device push"}/></button>{enabled && <button type="button" disabled={busy} onClick={() => void manage("test")}><UiText text={"Send test notification"}/></button>}{!configured && <small><UiText text={"Push activation is pending. In-app updates are available now."}/></small>}{!supported && <small><UiText text={"Use a browser with Web Push support. On iPhone/iPad, open the installed Home Screen app."}/></small>}</div>}
       {message && <p className="notification-message" role="status"><UiText text={message}/></p>}
-      <NotificationFeedTabs compact={!full} view={view} newCount={unread} onViewChange={changeView}/>
-      <ul>{shown.map(item => <li key={item.id} className={item.readAt ? "is-read" : "is-unread"}><Link className="notification-open-item" href={destination(item)} onClick={event=>{
+      <NotificationFeedTabs showActive={iconOnly||full} compact={!full} view={view} newCount={unread} onViewChange={changeView}/>
+      {view==="active" ? (loading ? <p className="notification-empty" role="status"><UiText text="Checking deliveries…"/></p>
+        : activeWork!==null ? <NotificationActiveWork orders={activeWork} href={ordersHref} onOpen={(event,order)=>{
+          if((order.action==="VIEW_OFFER"||order.action==="VIEW_SCHEDULE")&&window.location.pathname==="/delivery/dashboard"){
+            event.preventDefault();window.dispatchEvent(new CustomEvent("paustik-open-delivery-offer",{detail:order.id}));
+          }
+          if(!full)setOpen(false);
+        }}/> : !feedFailed && <div className="notification-empty" role="status"><UiText text="Updates could not load."/> <button type="button" className="plain-button"
+          onClick={()=>window.dispatchEvent(new Event("paustik-notifications-changed"))}><UiText text="Retry"/></button></div>
+      ) : <ul>{shown.map(item => <li key={item.id} className={item.readAt ? "is-read" : "is-unread"}><Link className="notification-open-item" prefetch={false} href={destination(item)} onClick={event=>{
     if(!item.readAt)void markRead(item.id);
     if(item.action==="VIEW_DELIVERY"&&window.location.pathname==="/delivery/dashboard"){
       event.preventDefault();const id=new URL(destination(item),window.location.origin).searchParams.get("delivery");window.dispatchEvent(new CustomEvent("paustik-open-assigned-delivery",{detail:id}));
@@ -218,12 +248,12 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
       window.dispatchEvent(new CustomEvent("paustik-open-delivery-offer",{detail:item.entityId}));
     }
     if(!full)setOpen(false);
-  }}><span className="notification-entry-copy"><NoticeText item={item} customer={ordersHref.startsWith("/customer/")}/><time dateTime={item.createdAt}><UiDate value={item.createdAt}/> <UiText text="IST"/></time></span><span className="notification-details"><UiText text="See details"/> <span aria-hidden="true">›</span></span></Link></li>)}</ul>
+  }}><span className="notification-entry-copy"><NoticeText item={item} customer={ordersHref.startsWith("/customer/")}/><time dateTime={item.createdAt}><UiDate value={item.createdAt}/> <UiText text="IST"/></time></span><span className="notification-details"><UiText text="See details"/> <span aria-hidden="true">›</span></span></Link></li>)}</ul>}
       {feedFailed&&<div className="notification-empty" role="status"><UiText text="Updates could not load."/> <button className="plain-button" type="button" onClick={()=>window.dispatchEvent(new Event("paustik-notifications-changed"))}><UiText text="Retry"/></button></div>}
-      {!shown.length&&!feedFailed&&<p className="notification-empty"><UiText text={loading?"Loading your updates…":view==="new"?"You’re all caught up.":"No updates yet."}/></p>}
-      {full ? nextCursor&&<footer className="notification-feed-footer">
+      {view!=="active"&&!shown.length&&!feedFailed&&<p className="notification-empty"><UiText text={loading?"Loading your updates…":view==="new"?"You’re all caught up.":"No updates yet."}/></p>}
+      {full ? view!=="active"&&nextCursor&&<footer className="notification-feed-footer">
         <button type="button" className="plain-button" onClick={()=>void loadOlder()} disabled={loadingOlder}><UiText text={loadingOlder?"Loading your updates…":"Show older updates"}/></button>
-      </footer> : <footer className="notification-feed-footer"><Link href={view==="new"?"/notifications?view=new":"/notifications"}><UiText text="Explore notifications"/> →</Link></footer>}
+      </footer> : <footer className="notification-feed-footer"><Link href={view==="latest"?"/notifications":"/notifications?view="+view}><UiText text="Explore notifications"/> →</Link></footer>}
     </section>}
   </div>;
 }

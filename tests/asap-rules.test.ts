@@ -18,8 +18,8 @@ test("ASAP admits motorcycle and scooter profiles for the small-package pilot", 
 });
 
 test("only practice parcels can exceed the live delivery range", () => {
-  assert.equal(asapDistanceAllowed(15000), true);
-  assert.equal(asapDistanceAllowed(15000.01), false);
+  assert.equal(asapDistanceAllowed(20000), true);
+  assert.equal(asapDistanceAllowed(20000.01), false);
   assert.equal(asapDistanceAllowed(19500, "practice"), true);
   assert.equal(asapDistanceAllowed(19, "practice"), false);
   assert.equal(asapDistanceAllowed(Infinity, "practice"), false);

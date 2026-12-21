@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from "next";
 export const metadata: Metadata = {
   manifest: "/scoofoo/manifest.webmanifest",
   icons: { icon: "/icons/scoofoo-192.png", apple: "/icons/scoofoo-192.png" },
-  appleWebApp: { capable: true, title: "ScooFoo" },
+  appleWebApp: { capable: true, title: "SCOFOO" },
 };
 export const viewport: Viewport = { themeColor: "#193d50", viewportFit: "cover" };
 

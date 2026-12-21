@@ -45,21 +45,22 @@ test("uniform slider retains accessible confirmation and shows three decorative 
  }
 });
 
-import {OrderStrip} from "../components/order-strip";
+import {NotificationActiveWork} from "../components/notification-active-work";
 
-test("floating orders show only two rows and link to the remaining orders", () => {
-  const rows = [1, 2, 3].map(number => ({
-    id: String(number),
-    orderNumber: "PS-FIXTURE-00" + number,
-    title: "Sample meal",
-    status: "Order accepted",
-    time: "2026-12-24T07:00:00.000Z",
-    action: null,
-  }));
-  const html = renderToStaticMarkup(<OrderStrip floating rows={rows} olderOrdersHref="/customer/orders?history=1#order-history"/>);
-  assert.match(html, /PS-FIXTURE-001/);
-  assert.match(html, /PS-FIXTURE-002/);
-  assert.doesNotMatch(html, /PS-FIXTURE-003/);
-  assert.match(html, /href="\/customer\/orders\?history=1#order-history"/);
-  assert.match(html, /Explore older orders/);
+test("the bell exposes a distinct active orders tab", () => {
+  const html = renderToStaticMarkup(<NotificationFeedTabs view="active" newCount={3} showActive onViewChange={() => {}}/>);
+  assert.match(html, /aria-pressed="true"><span class="notification-filter-label">Active orders/);
+  assert.equal((html.match(/aria-pressed="true"/g) ?? []).length, 1);
+});
+
+test("active orders show status, payment, time and the tracking destination", () => {
+  const html = renderToStaticMarkup(<NotificationActiveWork href="/customer/orders" orders={[{
+    id:"sample",title:"Sample kitchen",detail:"1 × Sample meal",status:"OUT_FOR_DELIVERY",
+    paymentStatus:"CAPTURED",scheduledFor:"2026-12-24T07:00:00.000Z",href:"/order-updates/sample",
+  }]}/>);
+  for(const copy of ["Sample kitchen","Sample meal","out for delivery","captured","Scheduled","See details"]) {
+    assert.ok(html.includes(copy),copy);
+  }
+  assert.match(html,/href="\/order-updates\/sample"/);
+  assert.match(html,/href="\/customer\/orders"/);
 });

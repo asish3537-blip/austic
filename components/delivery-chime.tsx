@@ -157,7 +157,7 @@ export function DeliveryChimeControl({ chime }: { chime: ReturnType<typeof useDe
     <small role="status">
       {chime.enabled && chime.unavailable ? <UiText text="Sound could not start. Check your browser audio settings."/>
         : chime.enabled && chime.lastPlayed ? <><UiText text="Last chime:"/> {new Date(chime.lastPlayed).toLocaleTimeString()}</>
-        : chime.enabled && chime.ready ? <UiText text="Sound enabled for new jobs in this tab."/>
+        : chime.enabled && chime.ready ? <UiText text="Alerts on"/>
         : chime.enabled ? <UiText text="Sound is on. Interact with the page once to allow the browser to play it."/>
         : <UiText text="Enable sound to hear new jobs in this tab."/>}
     </small>

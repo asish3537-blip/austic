@@ -1,3 +1,4 @@
+import { loadActiveWork } from "@/lib/active-work";
 import { postcodeWatchKind } from "@/lib/postcode-availability";
 import {sendPendingOrderEmails} from "@/lib/order-email";
 import { after, NextResponse } from "next/server";
@@ -24,13 +25,14 @@ export async function GET(request: Request) {
     return NextResponse.json({ orders }, { headers: { "Cache-Control": "private, no-store" } });
   }
   const params = new URL(request.url).searchParams;
+  const summary = params.get("summary")==="1";
   const inbox = { userId:user.id, kind:{notIn:hiddenKinds} };
   const cursorId = params.get("before");
   const cursor = cursorId && uuidPattern.test(cursorId) ? await prisma.notification.findFirst({
     where:{...inbox,id:cursorId},select:{id:true},
   }) : null;
   if (cursorId && !cursor) return NextResponse.json({error:"Update page expired. Refresh to try again."},{status:400});
-  const [page, unread] = await Promise.all([
+  const [page, unread, activeWork] = await Promise.all([
     prisma.notification.findMany({
       where:{...inbox,...(params.get("view")==="new"?{readAt:null}:{})},
       ...(cursor?{cursor:{id:cursor.id},skip:1}:{}),
@@ -38,14 +40,15 @@ export async function GET(request: Request) {
       select:{id:true,title:true,body:true,kind:true,entityId:true,createdAt:true,readAt:true},
     }),
     prisma.notification.count({where:{...inbox,readAt:null}}),
+    params.get("active")==="1"&&!cursor&&!summary ? loadActiveWork(user).catch(()=>null) : undefined,
   ]);
   const items=page.slice(0,inboxPageSize);
   const nextCursor=page.length>inboxPageSize ? items.at(-1)?.id : null;
   if (!cursor) after(async () => {await Promise.allSettled([sendPendingPush([user.id]),sendPendingOrderEmails([user.id])]);});
   const ordersHref=user.role==="MOTHER"?"/mother/dashboard#incoming-orders":user.role==="DELIVERY_AGENT"?"/delivery/dashboard#delivery-route":user.role==="ADMIN"?"/admin/orders":"/customer/orders";
-  const destinations=await notificationDestinations(user,items);
+  const destinations=summary?new Map():await notificationDestinations(user,items);
   const linkedItems=items.map(item=>({...item,...(item.kind==="AREA_AVAILABLE"?{href:"/customer/dashboard#customer-discover"}:{}),...(item.entityId&&["ORDER","PAYMENT","DELIVERY","SYSTEM"].includes(item.kind)&&!/\bASAP\b|scoofoo|\bSF-/i.test(item.title+" "+item.body)?destinations.get(item.entityId)??notificationTarget(user.role):{})}));
-  return NextResponse.json({ items:linkedItems, unread,ordersHref,nextCursor }, { headers: { "Cache-Control": "private, no-store" } });
+  return NextResponse.json({ items:linkedItems, unread,ordersHref,nextCursor,activeWork }, { headers: { "Cache-Control": "private, no-store" } });
 }
 export async function POST(request: Request) {
   const blocked = rejectCrossOrigin(request); if (blocked) return blocked;

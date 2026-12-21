@@ -3,7 +3,7 @@ import { ScoofooWordmark } from "@/components/scoofoo-wordmark";
 import { PwaInstallButton } from "@/components/pwa-runtime";
 import { UiText } from "@/components/ui-language";
 
-export const metadata = { title: "Install ScooFoo" };
+export const metadata = { title: "Install SCOFOO" };
 
 export default function InstallScoofooPage() {
   return <main className="entry-card scoofoo-install-page">

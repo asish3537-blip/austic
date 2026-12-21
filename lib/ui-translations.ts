@@ -57,6 +57,16 @@ export const uiTranslations: Record<string, [string, string]> = {
 "Reserve meal days":["भोजन के दिन आरक्षित करें","ଭୋଜନ ଦିନ ବୁକ୍ କରନ୍ତୁ"],
 "Meal saved as a draft.":["भोजन का ड्राफ़्ट सहेजा गया।","ଭୋଜନ ଡ୍ରାଫ୍ଟ ସେଭ୍ ହୋଇଛି।"],
 "No delivered orders in this period.":["इस अवधि में कोई ऑर्डर डिलीवर नहीं हुआ।","ଏହି ସମୟରେ କୌଣସି ଅର୍ଡର ଡେଲିଭରି ହୋଇନାହିଁ।"],
+"View workspace orders":["अपने ऑर्डर देखें","ନିଜ ଅର୍ଡର ଦେଖନ୍ତୁ"],
+"Pickup search · {count} km":["पिकअप खोज · {count} किमी","ପିକଅପ୍ ଖୋଜ · {count} କିମି"],
+"Choose a drop-off within {count} km of pickup, measured in a straight line.":["पिकअप से सीधी दूरी में {count} किमी के अंदर का पता चुनें।","ପିକଅପ୍ ଠାରୁ ସିଧା ଦୂରତାରେ {count} କିମି ମଧ୍ୟରେ ଠିକଣା ବାଛନ୍ତୁ।"],
+"SCOFOO school tiffins":["SCOFOO स्कूल टिफ़िन","SCOFOO ସ୍କୁଲ ଟିଫିନ୍"],
+"School tiffins":["स्कूल टिफ़िन","ସ୍କୁଲ ଟିଫିନ୍"],
+"Paustik jobs":["पौष्टिक के काम","ପୌଷ୍ଟିକ କାମ"],
+"Home tiffins":["घर के टिफ़िन","ଘର ଟିଫିନ୍"],
+"Delivery area & GPS":["डिलीवरी क्षेत्र और GPS","ଡେଲିଭରି ଅଞ୍ଚଳ ଓ GPS"],
+"Rider workspace":["राइडर कार्यक्षेत्र","ରାଇଡର କାର୍ଯ୍ୟକ୍ଷେତ୍ର"],
+"Pickup and drop-off limit · {count} km":["पिकअप और डिलीवरी की सीमा · {count} किमी","ପିକଅପ୍ ଓ ଡେଲିଭରି ସୀମା · {count} କିମି"],
 "Live delivery map":["लाइव डिलीवरी का नक्शा","ଲାଇଭ୍ ଡେଲିଭରି ମାନଚିତ୍ର"],
 "Map unavailable. Order updates are still available.":["नक्शा उपलब्ध नहीं है। ऑर्डर के अपडेट अभी भी देख सकते हैं।","ମାନଚିତ୍ର ଉପଲବ୍ଧ ନାହିଁ। ଅର୍ଡରର ଅପଡେଟ୍ ଦେଖିପାରିବେ।"],
 "Fit map":["दोनों स्थान दिखाएँ","ଦୁଇଟି ସ୍ଥାନ ଦେଖାନ୍ତୁ"],
@@ -1793,7 +1803,7 @@ Object.assign(uiTranslations, {"Home":["होम","ହୋମ୍"]});
 Object.assign(uiTranslations,{"Explore ScooFoo":["ScooFoo देखें","ScooFoo ଦେଖନ୍ତୁ"]});
 Object.assign(uiTranslations,{"School tiffins":["स्कूल टिफिन","ସ୍କୁଲ୍ ଟିଫିନ୍"],"School reception":["स्कूल रिसेप्शन","ସ୍କୁଲ୍ ରିସେପସନ୍"],"Paustik meals":["पौष्टिक भोजन","ପୌଷ୍ଟିକ ଭୋଜନ"],"Open ScooFoo":["ScooFoo खोलें","ScooFoo ଖୋଲନ୍ତୁ"],"© 2026 Paustik. All rights reserved. ScooFoo is a service by Paustik.":["© 2026 Paustik. सर्वाधिकार सुरक्षित। ScooFoo, Paustik की एक सेवा है।","© ୨୦୨୬ ପୌଷ୍ଟିକ। ସମସ୍ତ ଅଧିକାର ସଂରକ୍ଷିତ। ScooFoo ପୌଷ୍ଟିକର ଏକ ସେବା।"],"Availability and delivery slots depend on service-area coverage. School tiffins require confirmed school reception.":["उपलब्धता और डिलीवरी स्लॉट सेवा क्षेत्र पर निर्भर हैं। स्कूल टिफिन के लिए स्कूल रिसेप्शन की पुष्टि ज़रूरी है।","ଉପଲବ୍ଧତା ଓ ଡେଲିଭରି ସମୟ ସେବା ଅଞ୍ଚଳ ଉପରେ ନିର୍ଭର କରେ। ସ୍କୁଲ୍ ଟିଫିନ୍ ପାଇଁ ସ୍କୁଲ୍ ରିସେପସନ୍‌ର ପୁଷ୍ଟି ଦରକାର।"]});
 Object.assign(uiTranslations, schoolTranslations);
-export function translated(text:string,language:UiLanguage){
+function translatedCopy(text:string,language:UiLanguage){
  if(language==="en")return text;
  const normalized=text.trim().replace(/\s+/g," "),index=language==="hi"?0:1;
  const direct=uiTranslations[text]??lower[normalized.replaceAll("_"," ").toLowerCase()];
@@ -1806,6 +1816,19 @@ export function translated(text:string,language:UiLanguage){
  return text;
 }
 
+export function translated(text:string,language:UiLanguage){
+ const matchingText = uiTranslations[text] ? text : text.replace(/\bSCOFOO\b/g,"ScooFoo");
+ return translatedCopy(matchingText,language).replace(/\bscoofoo\b/gi,"SCOFOO");
+}
+
+Object.assign(uiTranslations,{
+  "SCOFOO · School pickups":["SCOFOO · स्कूल पिकअप","SCOFOO · ସ୍କୁଲ୍ ପିକ୍‌ଅପ୍"],
+  "Refresh jobs":["काम ताज़ा करें","କାମ ରିଫ୍ରେଶ୍ କରନ୍ତୁ"],
+  "Online":["ऑनलाइन","ଅନ୍‌ଲାଇନ୍"],
+  "Offline":["ऑफ़लाइन","ଅଫ୍‌ଲାଇନ୍"],
+  "Alerts on":["अलर्ट चालू हैं","ସୂଚନା ଚାଲୁ ଅଛି"],
+  "Email preferences":["ईमेल प्राथमिकताएँ","ଇମେଲ୍ ପସନ୍ଦ"],
+});
 Object.assign(uiTranslations,{"Download app":["ऐप डाउनलोड करें","ଆପ୍ ଡାଉନଲୋଡ୍ କରନ୍ତୁ"]});
 
 Object.assign(uiTranslations,{

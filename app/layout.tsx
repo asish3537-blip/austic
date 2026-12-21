@@ -59,6 +59,7 @@ import "./premium-glass.css";
 import "./asap-service.css";
 import "./community-join.css";
 import "./notification-glass.css";
+import "./workspace-design.css";
 import {HeaderAccountLink} from "@/components/header-account-link";
 
 export const metadata: Metadata = {
@@ -94,7 +95,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         {process.env.PAUSTIK_LOCAL_PILOT==="true"&&<aside className="local-pilot-banner">LOCAL TEST ENVIRONMENT · Sample accounts and test wallet only · No real payments or physical deliveries</aside>}
         <PwaRuntime />
         <GrowthTracker />
-        <GoToTop />
+        <span id="paustik-page-top" tabIndex={-1}/>
         {!store && user?.role === "CUSTOMER" && user.status === "ACTIVE" && <AppDownloadPrompt />}
         {user ? (
           <SignedInWebsite name={user.name} role={user.role}>{children}</SignedInWebsite>
@@ -120,7 +121,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             {children}
           </>
         )}
-        <SearchVoice/><PausstikAssistant />
+        <SearchVoice/>
+        <div className="workspace-utilities"><GoToTop/><PausstikAssistant/></div>
         </SessionView>
         </LanguageProvider>
       </body>

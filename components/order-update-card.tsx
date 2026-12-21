@@ -21,7 +21,7 @@ function statusText(status:string){
   return status.toLowerCase().replaceAll("_"," ");
 }
 
-export function OrderUpdateCard({order,href,paymentAction}:{order:UpdateOrder;href:string;paymentAction?:ReactNode}){
+export function OrderUpdateCard({order,href,paymentAction,tracking}:{order:UpdateOrder;href:string;paymentAction?:ReactNode;tracking?:ReactNode}){
   return <main className="order-update-shell">
     <section className="order-update-card" aria-labelledby="order-update-title">
       <header className="order-update-header">
@@ -41,7 +41,7 @@ export function OrderUpdateCard({order,href,paymentAction}:{order:UpdateOrder;hr
         </div>
         <div>
           <dt><UiText text="Scheduled delivery"/></dt>
-          <dd><time dateTime={order.scheduledFor}><UiDate value={order.scheduledFor}/></time></dd>
+          <dd><time dateTime={order.scheduledFor}><UiDate value={order.scheduledFor}/> <UiText text="IST"/></time></dd>
         </div>
       </dl>
       <div className="order-update-summary">
@@ -59,6 +59,7 @@ export function OrderUpdateCard({order,href,paymentAction}:{order:UpdateOrder;hr
           </span></dd></div>
         </dl>
       </div>
+      {tracking&&<section className="order-update-tracking">{tracking}</section>}
       {paymentAction&&<div className="order-update-payment-action">{paymentAction}</div>}
       <div className="order-update-actions">
         <Link className="order-update-view" href={href}><UiText text="View order"/> <span aria-hidden="true">→</span></Link>

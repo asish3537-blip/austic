@@ -72,12 +72,11 @@ self.addEventListener("push", event => {
   event.waitUntil((async () => {
     let ready = false, upcoming = false, planned = false;
     const nearby = payload.event === "delivery-nearby";
-    if (nearby) {
-      try {
-        const windows = await self.clients.matchAll({ type: "window" });
-        for (const client of windows) client.postMessage({ type: "paustik-delivery-nearby" });
-      } catch { /* The notification still appears without a foreground page. */ }
-    }
+    try {
+      const windows = await self.clients.matchAll({ type: "window" });
+      const type = nearby ? "paustik-delivery-nearby" : "paustik-notifications-changed";
+      for (const client of windows) client.postMessage({ type });
+    } catch { /* The system notification remains available. */ }
     if (payload.event === "pickup-ready" || payload.event === "upcoming-offer") {
       // Check the current signed-in rider and the live offer list before ringing.
       try {

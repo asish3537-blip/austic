@@ -69,7 +69,7 @@ export const asapDeliveryCopy: Record<string, [string, string]> = {
   "New food or small-item delivery": ["नई डिलीवरी", "ନୂଆ ଡେଲିଭରି"],
   "The package is sealed and contains no hazardous, fragile or restricted items.": ["पार्सल बंद है। इसमें खतरनाक, नाज़ुक या प्रतिबंधित सामान नहीं है।", "ପାର୍ସଲ୍ ବନ୍ଦ ଅଛି। ଏଥିରେ ବିପଜ୍ଜନକ, ଭଙ୍ଗୁର ବା ନିଷିଦ୍ଧ ସାମଗ୍ରୀ ନାହିଁ।"],
   "I agree to pay the rider {amount} in cash at pickup.": ["मैं पिकअप पर राइडर को {amount} नकद देने पर सहमत हूँ।", "ପିକଅପ୍ ବେଳେ ରାଇଡର୍‌ଙ୍କୁ ନଗଦ {amount} ଦେବାକୁ ମୁଁ ରାଜି।"],
-  "One sealed package up to 30 × 25 × 20 cm and 5 kg. Drop-off must be within 15 km straight line.": ["एक बंद पार्सल, अधिकतम 30 × 25 × 20 सेमी और 5 किलो। सीधी दूरी 15 किमी तक।", "ଗୋଟିଏ ବନ୍ଦ ପାର୍ସଲ୍, ସର୍ବାଧିକ ୩୦ × ୨୫ × ୨୦ ସେମି ଓ ୫ କିଲୋ। ସିଧା ଦୂରତା ୧୫ କିମି ଯାଏ।"],
+  "One sealed package up to 30 × 25 × 20 cm and 5 kg. Drop-off must be within 20 km straight line.": ["एक बंद पार्सल, अधिकतम 30 × 25 × 20 सेमी और 5 किलो। सीधी दूरी 20 किमी तक।", "ଗୋଟିଏ ବନ୍ଦ ପାର୍ସଲ୍, ସର୍ବାଧିକ ୩୦ × ୨୫ × ୨୦ ସେମି ଓ ୫ କିଲୋ। ସିଧା ଦୂରତା ୨୦ କିମି ଯାଏ।"],
   "Use current location": ["मौजूदा स्थान चुनें", "ବର୍ତ୍ତମାନ ସ୍ଥାନ ବାଛନ୍ତୁ"],
   "Google Maps pin link (optional)": ["Google Maps पिन लिंक (वैकल्पिक)", "Google Maps ପିନ୍ ଲିଙ୍କ୍ (ଇଚ୍ଛାଧୀନ)"],
   "Enter the address, share your current location at the drop-off, or paste a Google Maps pin.": ["पता दर्ज करें, डिलीवरी का स्थान साझा करें या Google Maps पिन दें।", "ଠିକଣା ଦିଅନ୍ତୁ, ଡେଲିଭରି ସ୍ଥାନ ପଠାନ୍ତୁ ବା Google Maps ପିନ୍ ଦିଅନ୍ତୁ।"],

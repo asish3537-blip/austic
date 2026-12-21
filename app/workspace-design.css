@@ -1,0 +1,126 @@
+/* Shared workspace controls. Navigation and utilities sit in the document flow. */
+:root {
+  --paustik-control-ink: #164539;
+  --paustik-control-muted: #476457;
+  --paustik-control-border: #b7cec2;
+  --paustik-control-surface: #fffdf4;
+  --paustik-control-selected: #e6f1e9;
+  --paustik-control-accent: #96312e;
+  --paustik-control-radius: 12px;
+  --paustik-control-touch: 44px;
+  --paustik-workspace-gutter: clamp(10px, 3vw, 24px);
+}
+html[data-theme="dark"] {
+  --paustik-control-ink: #eef6ef;
+  --paustik-control-muted: #bed3c5;
+  --paustik-control-border: #4b6b60;
+  --paustik-control-surface: #172b25;
+  --paustik-control-selected: #2b443a;
+  --paustik-control-accent: #ffb4aa;
+}
+html body .role-app-shell .account-navigation-shell {
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+html body .role-app-shell :is(.account-popover,.workspace-menu-panel,.notification-panel.updates-panel) {
+  max-width: calc(100vw - max(12px, env(safe-area-inset-left)) - max(12px, env(safe-area-inset-right)));
+  max-height: calc(100dvh - 88px - env(safe-area-inset-bottom));
+  overscroll-behavior: contain;
+}
+html body .role-app-shell .notification-full .notification-panel.updates-panel { max-height: none; }
+html body .role-app-shell :is(.workspace-menu-panel nav a,.workspace-menu-panel nav button,.asap-choices>a,.storefront-entry .service-shortcut-link) {
+  border: 1px solid var(--paustik-control-border);
+  border-radius: var(--paustik-control-radius);
+  min-height: var(--paustik-control-touch);
+  color: var(--paustik-control-ink);
+  background: var(--paustik-control-surface);
+  overflow-wrap: anywhere;
+}
+html body .role-app-shell :is(.workspace-menu-panel nav a,.glass-dock>a)[aria-current="page"] {
+  background: var(--paustik-control-selected);
+  color: var(--paustik-control-accent);
+}
+html body .role-app-shell>.glass-dock,
+html body .market-workspace>.glass-dock {
+  position: static;
+  inset: auto;
+  display: grid;
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  gap: 4px;
+  width: min(100% - 28px, 48rem);
+  max-width: 100%;
+  margin: 16px auto max(12px,env(safe-area-inset-bottom));
+  border: 1px solid var(--paustik-control-border);
+  background: var(--paustik-control-surface);
+  border-radius: var(--paustik-control-radius);
+  box-shadow: none;
+  padding: 4px;
+  transform: none;
+}
+html body .role-app-shell>.glass-dock>a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 50px;
+  padding-inline: 2px;
+  color: var(--paustik-control-ink);
+  border-radius: 8px;
+  text-align: center;
+  text-decoration: none;
+}
+html body .role-app-shell>.glass-dock>a[aria-current="page"] { color: var(--paustik-control-accent); }
+html body .role-app-shell>.glass-dock .app-nav-label { overflow-wrap: anywhere; }
+html body .market-workspace:has(>.glass-dock) { padding-block-end: 0; }
+.workspace-utilities {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: min(100% - 28px, 48rem);
+  margin: 12px auto max(16px, env(safe-area-inset-bottom));
+}
+html body .workspace-utilities .go-to-top,
+html body .workspace-utilities .pausstik-assistant {
+  position: static;
+  display: inline-flex;
+  visibility: visible;
+  transform: none;
+  inset: auto;
+}
+html body .workspace-utilities .go-to-top,
+html body .workspace-utilities .pausstik-assistant-launcher {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  width: auto;
+  min-height: var(--paustik-control-touch);
+  color: var(--paustik-control-ink);
+  background: var(--paustik-control-surface);
+  border: 1px solid var(--paustik-control-border);
+  border-radius: var(--paustik-control-radius);
+  box-shadow: none;
+  padding: 6px 10px;
+  text-decoration: none;
+}
+html body .workspace-utilities .pausstik-assistant .paustik-help-portrait { width: 25px; height: 25px; }
+html body .workspace-utilities .pausstik-assistant:has(.pausstik-chat-panel) { display: grid; width: 100%; gap: 8px; }
+html body .workspace-utilities .pausstik-chat-panel {
+  position: static;
+  inset: auto;
+  width: 100%;
+  max-width: 100%;
+  height: min(34rem, 70dvh);
+  margin: 0;
+}
+html body .workspace-utilities .pausstik-chat-panel .paustik-help-portrait { width: 38px; height: 38px; }
+html body .workspace-utilities .pausstik-assistant-launcher { justify-self: end; }
+html body :is(.workspace-utilities,.workspace-menu-panel,.glass-dock) :is(a,button):focus-visible {
+  outline: 2px solid var(--paustik-control-accent);
+  outline-offset: 2px;
+}
+html body .order-update-tracking { padding-block: 8px; }
+html body .order-update-tracking .order-progress { color: var(--paustik-control-ink); background: var(--paustik-control-surface); border-radius: var(--paustik-control-radius); }
+.kitchen-incoming-sound { margin: 8px var(--paustik-workspace-gutter); }
