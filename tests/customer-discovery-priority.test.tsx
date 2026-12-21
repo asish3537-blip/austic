@@ -15,12 +15,23 @@ const kitchen:CustomerKitchen={
 };
 const renderDiscovery=(node:ReactNode)=>renderToStaticMarkup(<AppRouterContext.Provider value={{} as AppRouterInstance}>{node}</AppRouterContext.Provider>);
 const discoveryProps={kitchens:[kitchen],sampleKitchens:[],deliveryArea:"",available:true};
-test("customer landing places kitchen discovery immediately after the hero and before address/services/orders",()=>{
+test("customer landing presents greeting, quick discovery, active orders, services, then final area check",()=>{
  const page=readFileSync("app/(protected)/customer/dashboard/page.tsx","utf8");
- const hero=page.indexOf("<OfferHero "),discovery=page.indexOf("<KitchenDiscovery "),address=page.indexOf('<header className="storefront-entry">'),orders=page.indexOf('<section className="customer-recent-orders');
- assert.ok(hero>0&&hero<discovery&&discovery<address&&address<orders);
+ const greeting=page.indexOf('className="customer-home-greeting"'),discovery=page.indexOf("<KitchenDiscovery homeLayout"),orders=page.indexOf('<section className="customer-recent-orders'),services=page.indexOf('className="storefront-entry customer-service-shortcuts"'),area=page.indexOf("<KitchenAreaCheck always");
+ assert.ok(greeting>0&&greeting<discovery&&discovery<orders&&orders<services&&services<area);
+ assert.doesNotMatch(page,/email-preferences/);
  assert.match(page,/const mode=params.mode==="once"\?"once":params.mode==="subscription"\?"subscription":"all"/);
  assert.equal(page.match(/<KitchenDiscovery /g)?.length,1);
+});
+test("home quick browse renders actual nearby cards first, then opens full browse and leaves postcode panel to the page footer",()=>{
+ const html=renderDiscovery(<KitchenDiscovery {...discoveryProps} hasDeliveryPin homeLayout/>);
+ assert.match(html,/Kitchens near you/);
+ assert.ok(html.indexOf("Published Kitchen")<html.indexOf("customer-browse-kitchens"));
+ assert.doesNotMatch(html,/class="pk-area"|class="kitchen-search"/);
+ const browseOnly=renderDiscovery(<KitchenDiscovery {...discoveryProps} hasDeliveryPin={false} homeLayout/>);
+ assert.match(browseOnly,/Browse only/);
+ const search=renderDiscovery(<KitchenDiscovery {...discoveryProps} hasDeliveryPin homeLayout initialQuery="Dal"/>);
+ assert.match(search,/class="kitchen-search"/);
 });
 test("all real kitchen cards precede postcode checks; no delivery pin means browse only",()=>{
  const html=renderDiscovery(<KitchenDiscovery {...discoveryProps} hasDeliveryPin={false}/>);

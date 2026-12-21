@@ -21,7 +21,7 @@ test("recommendation prioritizes real available favourite, then recent local kit
  assert.equal(selectCustomerHighlightKitchens([recent],"all","once").recommended?.id,recent.id);
 });
 test("priority uses active orders, address settings, eligible offer and unread account updates",()=>{
- const order={id:"order",orderNumber:"P-1",status:"PREPARING",kitchenName:"Kitchen",scheduledFor:"2026-12-24T06:30:00Z",href:"/customer/orders#order-order",paymentDue:false};
+ const order={id:"order",items:[{mealName:"Chicken biryani combo",quantity:1}],status:"PREPARING",kitchenName:"Kitchen",scheduledFor:"2026-12-24T06:30:00Z",href:"/customer/orders#order-order",paymentDue:false};
  const offer={id:"",headline:"Free first delivery",text:"Eligible first delivery"};
  const notice={title:"New neighbourhood available",createdAt:"2026-12-20T06:30:00Z"};
  assert.deepEqual(highlightPriority({order,hasPin:true,offer,notice,newKitchen:null}),{first:"order",latest:"notice"});
@@ -30,7 +30,8 @@ test("priority uses active orders, address settings, eligible offer and unread a
  const {recommended,newKitchen}=selectCustomerHighlightKitchens([favorite,recent],"all","once");
  const html=renderToStaticMarkup(<OfferHero order={order} offer={offer} extra={[]} kitchen={recommended} newKitchen={newKitchen} notice={notice} hasPin available mode="once"/>);
  assert.equal(html.match(/aria-roledescription="slide"/g)?.length,3);
- assert.match(html,/P-1/);
+ assert.match(html,/Chicken biryani combo/);
+ assert.doesNotMatch(html,/P-1/);
  assert.match(html,/My saved kitchen/);
  assert.match(html,/New neighbourhood available/);
  assert.match(html,/\/customer\/orders#order-order/);

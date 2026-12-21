@@ -21,6 +21,6 @@ export function NotificationActiveWork({orders, href, onOpen}:{orders:ActiveWork
         </Link>
       </li>)}
     </ul> : <p className="notification-empty"><UiText text="No active orders"/></p>}
-    <footer className="notification-feed-footer"><Link href={href}><UiText text="View workspace orders"/> →</Link></footer>
+    <footer className="notification-feed-footer"><Link href={href==="/customer/orders"?"/customer/orders#order-history":href}><UiText text="View workspace orders"/> →</Link></footer>
   </>;
 }

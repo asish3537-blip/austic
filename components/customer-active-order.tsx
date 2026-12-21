@@ -32,8 +32,8 @@ export function CustomerActiveOrder({id, status, kitchenName, scheduledFor, item
       <div className="customer-active-order-main">
         <div className="customer-active-order-heading">
           <div className="customer-active-order-kitchen">
-            <strong>{kitchenName}</strong>
-            <p>{items.map(item => item.quantity + " × " + item.mealName).join(", ")}</p>
+            <strong>{items.map(item => item.quantity + " × " + item.mealName).join(", ") || kitchenName}</strong>
+            <p>{kitchenName}</p>
           </div>
           <span className="customer-active-order-badge"><UiText text={statusLabels[status] ?? "Status"}/></span>
         </div>

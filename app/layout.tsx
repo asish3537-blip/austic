@@ -70,6 +70,7 @@ import "./kitchen-order-glass.css";
 import "./partner-work-highlights.css";
 import "./customer-discovery-priority.css";
 import "./compact-kitchen-cards.css";
+import "./customer-home-responsive.css";
 import {HeaderAccountLink} from "@/components/header-account-link";
 
 export const metadata: Metadata = {

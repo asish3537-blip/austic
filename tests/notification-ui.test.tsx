@@ -22,6 +22,7 @@ test("order update retains the distinct order and payment states, details and ta
  assert.match(html,/href="\/customer\/orders#order-demo"/);
  assert.match(html,/datetime="2026-12-24T07:00:00.000Z"/i);
  assert.match(html,/aria-labelledby="order-update-title"/);
+ assert.match(html,/<h1 id="order-update-title">Chicken meal combo<\/h1>/);
  const delivered=renderToStaticMarkup(<OrderUpdateCard order={{...example,status:"DELIVERED",paymentStatus:"CAPTURED"}} href="/customer/orders?history=1"/>);
  assert.equal((delivered.match(/data-tone="success"/g)||[]).length,2);
  assert.ok(!delivered.includes("Pay securely"));
@@ -62,5 +63,5 @@ test("active orders show status, payment, time and the tracking destination", ()
     assert.ok(html.includes(copy),copy);
   }
   assert.match(html,/href="\/order-updates\/sample"/);
-  assert.match(html,/href="\/customer\/orders"/);
+  assert.match(html,/href="\/customer\/orders#order-history"/);
 });
