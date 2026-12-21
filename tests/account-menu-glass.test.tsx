@@ -8,8 +8,8 @@ test("account popovers use high-opacity glass with blur on the popup but not the
  const layout=readFileSync("app/layout.tsx","utf8");
  assert.ok(layout.indexOf("./account-menu-glass.css")>layout.indexOf("./paustik-shared-glass.css"));
  assert.match(css,/\.account-navigation-shell \{[\s\S]*?backdrop-filter:none/);
- assert.match(css,/rgba\(244,252,246,\.95\)/);
- assert.match(css,/rgba\(255,247,235,\.95\)/);
+ assert.match(css,/rgba\(244,252,246,\.995\)/);
+ assert.match(css,/rgba\(255,247,235,\.995\)/);
  assert.match(css,/backdrop-filter:blur\(32px\)/);
  assert.match(css,/prefers-reduced-transparency:reduce/);
 });

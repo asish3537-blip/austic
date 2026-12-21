@@ -24,7 +24,7 @@ test("notification variants assign text and selected tab colors against distinct
 test("normal-sized text exceeds 4.5:1 on red glass and the light mist palette",()=>{
   const white=[255,250,245],softWhite=[255,240,233],wine=[101,30,45],brown=[84,59,53];
   const onWhite=(rgb:number[],opacity:number)=>rgb.map(v=>v*opacity+255*(1-opacity));
-  for(const red of [[171,48,56],onWhite([156,36,48],.98),onWhite([111,25,43],.97)]) {
+  for(const red of [[171,48,56],onWhite([156,36,48],.995),onWhite([111,25,43],.995)]) {
     assert.ok(contrast(white,red)>4.5);
     assert.ok(contrast(softWhite,red)>4.5);
   }

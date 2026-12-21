@@ -116,68 +116,85 @@ html body .role-mother .kitchen-order-day :is(.order-note-summary,.order-contact
   min-height:44px;
 }
 
-/* In the red order update/receipt, the progress section is itself
-   dark glass. Keep photo badges semantic and the evidence note legible. */
-html body .order-update-card .order-update-tracking .milestones-panel {
-  background:linear-gradient(145deg,rgba(125,35,46,.97),rgba(97,25,43,.96)) !important;
-  color:#fffaf5;
-  border:1px solid #ffffff45 !important;
+/* In the red order update/receipt, use a warm rose glass inner surface
+   with dark text. This remains readable even when a browser falls back to a
+   light card background. The outer receipt stays red; photo badges retain
+   their own semantic colours. */
+html body .order-update-shell .order-update-card .order-update-tracking :is(.milestones-panel,.order-tracking,.order-next-actions) {
+  background:linear-gradient(145deg,#f5e2d7,#edcfc1) !important;
+  color:#472e29 !important;
+  border:1px solid #d8a996 !important;
   border-radius:16px;
   box-shadow:none;
   padding:10px 12px;
   min-width:0;
 }
-html body .order-update-card .order-update-tracking .milestones-panel > summary,
-html body .order-update-card .order-update-tracking .milestones-panel > summary::after {
-  color:#fffaf5;
+html body .order-update-shell .order-update-card .order-update-tracking .order-tracking .milestones-panel {
+  background:transparent !important;
+  border:0 !important;
+  border-top:1px solid #a969554d !important;
+  border-radius:0;
+  padding:6px 0;
 }
-html body .order-update-card .order-update-tracking .milestones-panel .order-progress {
+html body .order-update-shell .order-update-card .order-update-tracking :is(
+  .milestones-panel > summary,.milestones-panel > summary::after,
+  .order-tracking > summary,.tracking-stage,.tracking-instruction,
+  .order-tracking > div > p,.order-tracking > div > small,
+  .order-next-actions p,.order-next-actions summary,.order-next-actions details a
+) {
+  color:#651e2d !important;
+}
+html body .order-update-shell .order-update-card .order-update-tracking .order-progress {
   background:transparent !important;
   border:0;
-  color:#fffaf5;
+  color:#472e29 !important;
   padding:0;
 }
-html body .order-update-card .order-update-tracking .order-progress :is(.milestone-copy strong,.milestone-copy small,time,.timeline-photo-note,.timeline-photo > small,.timeline-photo > span:not(.photo-status-badge),p) {
-  color:#fff5ed;
+html body .order-update-shell .order-update-card .order-update-tracking .order-progress :is(
+  .milestone-copy strong,.milestone-copy small,time,.timeline-photo-note,
+  .timeline-photo > small,.timeline-photo > span:not(.photo-status-badge),p
+) {
+  color:#472e29 !important;
 }
-html body .order-update-card .order-update-tracking .order-progress .milestone-copy small,
-html body .order-update-card .order-update-tracking .order-progress .timeline-photo-note {
+html body .order-update-shell .order-update-card .order-update-tracking .order-progress .milestone-copy small,
+html body .order-update-shell .order-update-card .order-update-tracking .order-progress .timeline-photo-note {
   font-size:13px;
   line-height:1.5;
 }
-html body .order-update-card .order-update-tracking .order-progress .paustik-milestones li {
-  border-inline-start-color:#ffffff4d;
+html body .order-update-shell .order-update-card .order-update-tracking .order-progress .paustik-milestones li {
+  border-inline-start-color:#a969556e;
 }
-html body .order-update-card .order-update-tracking .order-progress .paustik-milestones li::before {
-  background:#b58a94;
-  box-shadow:0 0 0 3px #742b3a;
+html body .order-update-shell .order-update-card .order-update-tracking .order-progress .paustik-milestones li::before {
+  background:#c7a69d;
+  box-shadow:0 0 0 3px #f5e2d7;
 }
-html body .order-update-card .order-update-tracking .order-progress .paustik-milestones li:is([data-state=passed],[data-state=recorded])::before {
-  background:#a7edc1;
+html body .order-update-shell .order-update-card .order-update-tracking .order-progress .paustik-milestones li:is([data-state=passed],[data-state=recorded])::before {
+  background:#357d54;
 }
-html body .order-update-card .order-update-tracking .order-progress .paustik-milestones li[data-state=current]::before {
-  background:#fff0bf;
-  box-shadow:0 0 0 4px #e3a68b65;
+html body .order-update-shell .order-update-card .order-update-tracking .order-progress .paustik-milestones li[data-state=current]::before {
+  background:#a42f42;
+  box-shadow:0 0 0 4px #b52c2e30;
 }
-html body .order-update-card .order-update-tracking .order-progress .paustik-milestones li[data-state=current] .milestone-copy strong {
-  color:#fff0bf;
+html body .order-update-shell .order-update-card .order-update-tracking .order-progress .paustik-milestones li[data-state=current] .milestone-copy strong {
+  color:#842638 !important;
 }
-html body .order-update-card .order-update-tracking .order-progress .timeline-photo {
-  background:#ffffff12;
-  border:1px solid #ffffff37;
+html body .order-update-shell .order-update-card .order-update-tracking .order-progress .timeline-photo {
+  background:#e5eddbb8;
+  border:1px solid #78a08045;
   border-radius:12px;
-  color:#fffaf5;
+  color:#472e29;
 }
-html body .order-update-card .order-update-tracking .order-progress > button.button {
+html body .order-update-shell .order-update-card .order-update-tracking .order-progress > button.button,
+html body .order-update-shell .order-update-card .order-update-tracking .order-tracking > button.button {
   min-height:44px;
-  background:linear-gradient(145deg,#fff8e9,#f3d7cc);
-  color:#732539;
-  border:1px solid #fff6e8;
+  background:var(--pk-glass-red) !important;
+  color:#fffaf5 !important;
+  border:1px solid #9a3642;
   border-radius:12px;
   margin-block:6px;
 }
 @media(prefers-reduced-transparency:reduce) {
   html body .role-mother .kitchen-order-day {background:#eed7c9 !important;backdrop-filter:none;-webkit-backdrop-filter:none;}
   html body .role-mother .kitchen-order-day[open] {background:#f5dfce !important;}
-  html body .order-update-card .order-update-tracking .milestones-panel {background:#792a3b !important;}
+  html body .order-update-shell .order-update-card .order-update-tracking :is(.milestones-panel,.order-tracking,.order-next-actions) {background:#f5e2d7 !important;}
 }
