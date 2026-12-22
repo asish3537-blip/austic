@@ -1,5 +1,6 @@
 "use client";
 import {PartnerWorkHighlights} from "./partner-work-highlights";
+import {usePartnerOrdersAnchor} from "@/components/customer-orders-shortcut";
 import {riderWorkHighlights} from "@/lib/partner-work-highlights";
 import {OrderMilestonesPanel} from "@/components/order-milestones";
 import {WorkspaceState} from "@/components/workspace-state";
@@ -46,6 +47,7 @@ export function DeliveryWorkspace() {
   const time=(date:string)=>new Date(date).toLocaleString(language==="or"?"or-IN":language==="hi"?"hi-IN":"en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"})+" IST";
   const [jobs, setJobs] = useState<Jobs>({ available: [], assigned: [], upcoming:[] });
   const [loading, setLoading] = useState(true);
+  usePartnerOrdersAnchor("DELIVERY_AGENT",!loading);
   const [message, setMessage] = useState("");
   const [busyId, setBusyId] = useState("");
   const [watchingId, setWatchingId] = useState("");
@@ -324,7 +326,7 @@ export function DeliveryWorkspace() {
     </section>}
     {reminders.map(j=><p key={j.deliveryId} role="status" className="workspace-message">🔔 {copy("Delivery reminder","डिलीवरी अनुस्मारक","ଡେଲିଭରି ସ୍ମାରକ")} · {j.dropoff} · {time(j.scheduledFor)}</p>)}
     <label className="delivery-gps-preference"><input type="checkbox" checked={autoResume} onChange={event => toggleAutoResume(event.target.checked)}/><UiText text="Resume previously allowed GPS sharing for active deliveries"/></label>
-    <PartnerIncomePanel role="DELIVERY_AGENT" compact/><section className="delivery-jobs-grid" id="delivery-jobs">
+    <PartnerIncomePanel role="DELIVERY_AGENT" compact/><section className="delivery-jobs-grid" id="delivery-jobs" tabIndex={-1} aria-label={copy("Delivery orders","डिलीवरी ऑर्डर","ଡେଲିଭରି ଅର୍ଡର")}>
       <article className="dashboard-card">
         <div className="workspace-section-heading"><div><span className="eyebrow"><UiText text="Your route"/></span><h2 id="delivery-route"><UiText text="Assigned deliveries"/></h2></div><span className="customer-count">{jobs.assigned.length}</span></div>
         {jobs.assigned.length ? <div className="workspace-record-list">{jobs.assigned.map((job) => {

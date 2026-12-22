@@ -4,6 +4,7 @@ import {usePathname,useSearchParams} from "next/navigation";
 import {Suspense,useEffect,useRef,useState,useSyncExternalStore} from "react";
 import {appNavigation,activeNavigationIndex,customerBottomNavigation,customerBottomNavigationIndex,type AppRole} from "@/lib/app-navigation";
 import {AppIcon} from "@/components/app-icon";
+import {WorkspaceOrdersShortcut} from "@/components/customer-orders-shortcut";
 
 import {UiText} from "@/components/ui-language";
 const subscribe=(fn:()=>void)=>{window.addEventListener("hashchange",fn);window.addEventListener("popstate",fn);return()=>{window.removeEventListener("hashchange",fn);window.removeEventListener("popstate",fn);};};
@@ -31,10 +32,7 @@ function CustomerBottomNavigation(){
 export function AppBottomNavigation({role}:{role:AppRole}){
  if (role === "ADMIN") return <RoleBottomNavigation role={role}/>;
  return <>
-   <button type="button" className="workspace-orders-tab"
-     onClick={() => window.dispatchEvent(new Event("paustik-open-active-orders"))}>
-     <AppIcon name="orders"/><UiText text="Orders"/>
-   </button>
+   {role !== "CUSTOMER" && <WorkspaceOrdersShortcut role={role}/>}
    {role === "CUSTOMER" ? <Suspense><CustomerBottomNavigation/></Suspense> : <RoleBottomNavigation role={role}/>}
  </>;
 }

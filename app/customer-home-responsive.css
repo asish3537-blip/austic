@@ -101,7 +101,9 @@ html body:has(.glass-dock) .customer-orders-shortcut {bottom:calc(90px + env(saf
 html body:has(.cart-dock) .customer-orders-shortcut {bottom:calc(182px + env(safe-area-inset-bottom,0px));}
 html body:has(.checkout-sticky) .customer-orders-shortcut {bottom:calc(156px + env(safe-area-inset-bottom,0px));}
 html body:has(dialog[open]) .customer-orders-shortcut,
-html body:has(.account-popover) .customer-orders-shortcut {visibility:hidden;}
+html body:has(.account-popover) .customer-orders-shortcut,
+html body:has(.notification-header .updates-panel,.pausstik-chat-panel) .customer-orders-shortcut {visibility:hidden;}
+html body .role-app-shell :is(#incoming-orders,#delivery-jobs) {scroll-margin-top:90px;}
 /* Avoid covering the end of a page when using the global shortcut. */
 html body:has(.customer-orders-shortcut) .role-app-shell {padding-bottom:max(76px,env(safe-area-inset-bottom,0px));}
 html body:has(.customer-orders-shortcut):has(.glass-dock) .role-app-shell {padding-bottom:calc(118px + env(safe-area-inset-bottom,0px));}
