@@ -80,7 +80,7 @@ export function CheckoutReview({ review, foodSubtotal, compact=false }: { review
     {(review.weekly || compact) && (bill || (foodSubtotal !== undefined && <dl className="kitchen-plan-totals">
       <div><dt><UiText text="Food subtotal"/></dt><dd>{incomeMoney(foodSubtotal)}</dd></div>
     </dl>))}
-    {!review.product && <SavedDeliveryAddressPicker value={review.addressId} onChange={review.setAddressId}/>}
+    {!review.product && <SavedDeliveryAddressPicker value={review.addressId} onChange={review.setAddressId} showAddressSummary={compact}/>}
     {q?.deliveryAddress && <p className="checkout-quoted-address">{review.weekly ? null : <><UiText text="Deliver to"/> · </>}{q.deliveryAddress}</p>}
     <div role="group" aria-label={words("Payment method","भुगतान का तरीका","ଦେୟ ପଦ୍ଧତି")} style={{display:"flex",gap:8,flexWrap:"wrap",marginBlock:12}}>
       {(review.weekly ? [false] : [false,true]).map(cash=><button key={String(cash)} type="button" aria-pressed={review.cod===cash}

@@ -61,7 +61,7 @@ function CheckoutLine({line,onComplete}:{line:CartLine;onComplete:(data:{url:str
    <Link className="text-link" href="/customer/cart">{t("Edit cart")} →</Link>
   </section><section className="paustik-checkout-details">
    <h2>{t("Delivery and payment")}</h2>
-   {line.kind==="product"&&!requestId?<><SavedDeliveryAddressPicker value={productAddress} onChange={setProductAddress}/><p className="checkout-step-message">{t("Review the delivery time and full bill before placing your order. No payment is taken at this step.")}</p><button type="button" className="button paustik-order-action" onClick={()=>void beginProduct()} disabled={busy}>{t(busy?"Preparing checkout…":"Review delivery and total")} →</button></>:<>
+   {line.kind==="product"&&!requestId?<><SavedDeliveryAddressPicker value={productAddress} onChange={setProductAddress} showAddressSummary/><p className="checkout-step-message">{t("Review the delivery time and full bill before placing your order. No payment is taken at this step.")}</p><button type="button" className="button paustik-order-action" onClick={()=>void beginProduct()} disabled={busy}>{t(busy?"Preparing checkout…":"Review delivery and total")} →</button></>:<>
     {review.quote?.scheduledFor&&<p className="checkout-scheduled"><strong>{t("Scheduled delivery")}</strong> · <UiDate value={review.quote.scheduledFor}/> IST</p>}
     <fieldset className="checkout-confirm-fields" disabled={busy}><CheckoutReview review={review} compact foodSubtotal={line.price*line.quantity}/></fieldset>
     {line.kind==="meal"&&<p role="status">{t(delivery?.message??"Checking delivery partners…")}{delivery&&!delivery.available&&<button type="button" className="plain-button" onClick={()=>setRetry(n=>n+1)}>{t("Retry")}</button>}</p>}

@@ -31,7 +31,7 @@ export async function loadSavedDeliveryAddresses(signal?:AbortSignal):Promise<Sa
   return (await response.json()).addresses;
 }
 
-export function SavedDeliveryAddressPicker({value,onChange,name}:{value?:string;onChange?:(id:string)=>void;name?:string}) {
+export function SavedDeliveryAddressPicker({value,onChange,name,showAddressSummary=false}:{value?:string;onChange?:(id:string)=>void;name?:string;showAddressSummary?:boolean}) {
   const { t } = useUiLanguage();
   const [addresses,setAddresses] = useState<SavedDeliveryAddress[]>([]);
   const [addressStatus,setAddressStatus] = useState<"loading"|"ready"|"error">("loading");
@@ -54,6 +54,7 @@ export function SavedDeliveryAddressPicker({value,onChange,name}:{value?:string;
       <option value="">{defaultAddress ? `${addressName(defaultAddress)} · ${t("Default delivery address")}` : t("Default delivery address")}</option>
       {addresses.filter(address => address.id !== defaultAddress?.id || address.id === value).map(address => <option key={address.id} value={address.id}>{addressName(address)}</option>)}
     </select></label>}
+    {showAddressSummary&&selectedAddress&&<small className="checkout-address-summary">{addressName(selectedAddress)}</small>}
     {selectedAddress&&!selectedAddress.pinned&&<p className="checkout-delivery-note" role="status"><UiText text="Your saved address needs a map pin before placing an order."/></p>}
     <a className="text-link" href="/account/settings#delivery-address"><UiText text="Manage saved addresses"/> →</a>
   </div>;
