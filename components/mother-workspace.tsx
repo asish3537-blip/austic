@@ -1,5 +1,6 @@
 "use client";
 import {PartnerWorkHighlights} from "./partner-work-highlights";
+import {usePartnerOrdersAnchor} from "@/components/customer-orders-shortcut";
 import {kitchenWorkHighlights} from "@/lib/partner-work-highlights";
 import {SlideAction} from "./slide-action";
 import {CancellationForm} from "./cancellation-form";
@@ -43,6 +44,7 @@ export function MotherWorkspace() {
   const router=useRouter();
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [loading, setLoading] = useState(true);
+  usePartnerOrdersAnchor("MOTHER",!loading&&!!workspace);
   const [problem, setProblem] = useState("");
   const [message, setMessage] = useState("");
   const {language:menuLang,locale}=useUiLanguage();
@@ -285,7 +287,7 @@ export function MotherWorkspace() {
     </section>
     
       <article className="dashboard-card mother-orders-panel">
-        <div className="workspace-section-heading"><h2 id="incoming-orders"><UiText text={orderCount===1?"You have 1 incoming order":orderCount?"You have {count} incoming orders":"Incoming orders"} values={{count:orderCount}}/></h2></div>
+        <div className="workspace-section-heading"><h2 id="incoming-orders" tabIndex={-1}><UiText text={orderCount===1?"You have 1 incoming order":orderCount?"You have {count} incoming orders":"Incoming orders"} values={{count:orderCount}}/></h2></div>
         {deliveryDays.length ? <div className="kitchen-order-days">{deliveryDays.map(([date,orders]) => <details className="kitchen-order-day" name="kitchen-order-day" key={date}>
           <summary><span className="kitchen-order-day-title"><UiDate value={orders[0].scheduledFor} dateOnly/></span><span className="customer-count"><UiText text={orders.length===1?"1 order":"{count} orders"} values={{count:orders.length}}/></span><span className="kitchen-order-chevron" aria-hidden="true">›</span></summary>
           <div className="workspace-record-list">{orders.map(order => <article key={order.id} id={"order-"+order.id}>
