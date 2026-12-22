@@ -6,7 +6,8 @@ export function canUploadOrderPhoto(stage:OrderPhotoStage,status:string,paid:boo
  if(stage==="DELIVERY")return role==="DELIVERY_AGENT"&&status==="OUT_FOR_DELIVERY"&&deliveryStatus==="OUT_FOR_DELIVERY";
  return role==="MOTHER"&&(stage==="PREPARED"?["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED"]:["READY_FOR_PICKUP","DELIVERY_ASSIGNED"]).includes(status);
 }
-export function requiredOrderPhoto(nextStatus:string):OrderPhotoStage|null{return nextStatus==="PICKED_UP"?"HANDOVER":nextStatus==="DELIVERED"?"DELIVERY":null;}
+// Retained for compatibility: handover photos are optional evidence, never transition gates.
+export function requiredOrderPhoto(_nextStatus:string):OrderPhotoStage|null{return null;}
 export function orderPhotoCaption(orderNumber:string,stage:OrderPhotoStage){return "Order "+orderNumber+" · "+(stage==="PREPARED"?"Prepared meal":stage==="HANDOVER"?"Courier handover":"Customer delivery");}
 export function orderPhotoWhere(order:{kitchenId:string;orderNumber:string},stage:OrderPhotoStage){return {kitchenId:order.kitchenId,kind:"ORDER_"+stage,caption:orderPhotoCaption(order.orderNumber,stage)};}
 export function publicPilotSnapshot(value:unknown):Record<string,unknown>{if(!value||typeof value!=="object"||Array.isArray(value))return{};const snapshot={...value as Record<string,unknown>};delete snapshot.photoEvidence;return snapshot;}

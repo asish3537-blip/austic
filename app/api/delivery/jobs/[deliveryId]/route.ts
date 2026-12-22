@@ -1,4 +1,3 @@
-import {requiredOrderPhoto,orderPhotoWhere} from "@/lib/order-photo-policy";
 import { closeFinishedMealPlans } from "@/lib/meal-plan-lifecycle";
 import {snapshotFee} from "@/lib/settlement";
 import {kitchenShare} from "@/lib/menu-price";
@@ -12,11 +11,11 @@ import { indiaMinutes } from "@/lib/service-windows";
 import { distanceMeters, lockWallet } from "@/lib/marketplace-rules";
 import { loadDispatchPolicy } from "@/lib/dispatch-policy";
 import { lockCourier } from "@/lib/delivery-batches";
-import { matchesHandoverCode } from "@/lib/delivery-handover";
+import { matchesHandoverCode, normalizeHandoverCode } from "@/lib/delivery-handover";
 import { scheduleEntityPush } from "@/lib/web-push";
 
 export const runtime = "nodejs";
-const schema = z.object({ cashPaise:z.number().int().positive().optional(), status: z.enum(["GOING_TO_PICKUP", "PICKED_UP", "OUT_FOR_DELIVERY", "DELIVERED"]), method: z.enum(["OTP", "GPS"]).default("GPS"), otp: z.string().regex(/^\d{6}$/).optional() });
+const schema = z.object({ cashPaise:z.number().int().positive().optional(), status: z.enum(["GOING_TO_PICKUP", "PICKED_UP", "OUT_FOR_DELIVERY", "DELIVERED"]), method: z.enum(["OTP", "GPS"]).default("GPS"), otp: z.string().max(32).transform(normalizeHandoverCode).pipe(z.string().regex(/^\d{6}$/)).optional() });
 const nextStatus: Record<string, string> = { ACCEPTED: "GOING_TO_PICKUP", GOING_TO_PICKUP: "PICKED_UP", PICKED_UP: "OUT_FOR_DELIVERY", OUT_FOR_DELIVERY: "DELIVERED" };
 
 export async function PATCH(request: Request, context: { params: Promise<{ deliveryId: string }> }) {
@@ -49,20 +48,13 @@ export async function PATCH(request: Request, context: { params: Promise<{ deliv
       }
       let detail = "Courier updated the delivery step.";
       const handover = x.status === "PICKED_UP" || x.status === "DELIVERED";
-      const photoStage=requiredOrderPhoto(x.status);
-      if(photoStage){
-        // Same lock as photo upload: a photo cannot be replaced during completion.
-        await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"order-photo:"+delivery.orderId},0))`;
-        const photo=await tx.kitchenEvidence.findFirst({where:{...orderPhotoWhere(delivery.order,photoStage),...(photoStage==="DELIVERY"?{uploadedBy:user.id}:{})},select:{id:true}});
-        if(!photo)return {error:photoStage==="HANDOVER"?"Ask the Mother Kitchen to upload the courier handover photo before pickup.":"Upload the customer delivery photo before confirming delivery in the latest app or at paustik.in.",code:409};
-      }
       if (handover && x.method === "OTP") {
         if (delivery.handoverLockedUntil && delivery.handoverLockedUntil > now) return { error: "Too many incorrect codes. Try again after 15 minutes or contact operations.", code: 429 };
         const codeId = x.status === "PICKED_UP" ? delivery.id + ":pickup" : delivery.id;
         if (!x.otp || !matchesHandoverCode(codeId, delivery.handoverNonce ?? "legacy", x.otp)) {
           const attempts = delivery.handoverLockedUntil ? 1 : delivery.handoverAttempts + 1;
           await tx.delivery.update({ where: { id: delivery.id }, data: { handoverAttempts: attempts, handoverLockedUntil: attempts >= 5 ? new Date(now.getTime() + 15 * 60_000) : null } });
-          return { error: attempts >= 5 ? "Code entry is locked for 15 minutes. Contact operations if needed." : "That code does not match this order.", code: attempts >= 5 ? 429 : 400 };
+          return { error: attempts >= 5 ? "Code entry is locked for 15 minutes. Contact operations if needed." : "That code does not match this order and handover step. Ask the kitchen for the current pickup code or customer for the delivery code.", code: attempts >= 5 ? 429 : 400 };
         }
         detail = x.status === "PICKED_UP" ? "Kitchen pickup confirmed with its one-time code." : "Customer handover verified with its one-time code.";
       }

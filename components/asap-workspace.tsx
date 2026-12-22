@@ -7,7 +7,7 @@ import {ASAP_INTERNAL_FEE_PAISE,ASAP_MIN_CONTRIBUTION_PAISE} from "@/lib/asap-pr
 import {AsapServicePayment} from "./asap-service-payment";
 import {businessFee} from "@/lib/asap-business";
 
-import {useDeliveryChime,useOfferRing} from "@/components/delivery-chime";
+import {useDeliveryChime,useOfferRing,useIncomingRefresh} from "@/components/delivery-chime";
 
 import {PhotoDisclosure,SharePhotos} from "@/components/asap-photos";
 import {resizePhoto} from "@/components/order-photos";
@@ -103,17 +103,26 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
     const first = setTimeout(() => void refresh(),0);
     return () => clearTimeout(first);
   }, [refresh]);
+  useIncomingRefresh(refresh,rider);
   const [offerId, offerVersion, offerDeadline] = [data.available?.[0]?.id, data.available?.[0]?.version, data.available?.[0]?.offerEndsAt];
-  useOfferRing(sound, rider && !busy && !error && offerId ? offerId+":"+offerVersion : undefined, offerDeadline,"asap");
+  useOfferRing(sound, rider && !busy && offerId ? offerId+":"+offerVersion : undefined, offerDeadline,"asap");
 
   async function save(body: Record<string,unknown>, image?:FormDataEntryValue|null) {
     setBusy(true);setError("");
     try {
-      if(image instanceof File)body.photo=await resizePhoto(image);
+      let photoWarning="";
+      const handover=body.action==="pickup"||body.action==="deliver";
+      if(image instanceof File&&image.size>0){
+        try{body.photo=await resizePhoto(image);}catch(cause){
+          if(!handover)throw cause;
+          photoWarning="Optional photo could not be opened. Continuing with the handover code.";
+        }
+      }
       const response=await fetch("/api/asap",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
       const result=await response.json();
       if (!response.ok) throw new Error(result.error);
       await refresh();
+      if(result.photoWarning||photoWarning)setError(result.photoWarning||photoWarning);
       return true;
     } catch(cause) {
       setError(cause instanceof Error ? cause.message : "Could not update ASAP delivery.");
@@ -193,10 +202,11 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
         event.preventDefault();const form=new FormData(event.currentTarget);const otp=form.get("otp");
         void save({action:row.status==="ACCEPTED"?"pickup":"deliver",id:row.id,version:row.version,otp,
           ...(row.status === "PICKED_UP" && row.cashAtDropoff && form.get("cash-received") === "on" ? {cashReceived:true} : {})
-        },form.get("photo"));
+        },(form.get("photo-camera") instanceof File && (form.get("photo-camera") as File).size>0)?form.get("photo-camera"):form.get("photo"));
       }}>
-        {<label>{t(row.status==="ACCEPTED"?"Take a new pickup photo.":"Take a new delivery photo.")}<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" capture="environment" required/><small>{t("Show only the sealed delivery. Avoid faces, addresses and personal labels. Food/tiffin photos are automatically checked by AI.")}</small></label>}
-        <label>{t(row.status==="ACCEPTED"?"Pickup code":"Receiving code")}<input name="otp" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required/></label>
+        {<label>{t(row.status==="ACCEPTED"?"Pickup photo (optional)":"Delivery photo (optional)")}<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"/><small>{t("Show only the sealed delivery. Avoid faces, addresses and personal labels. Food/tiffin photos are automatically checked by AI. You can continue without a photo.")}</small></label>}
+        <label>{t("Or take a photo (optional)")}<input type="file" name="photo-camera" accept="image/jpeg,image/png,image/webp" capture="environment"/></label>
+        <label>{t(row.status==="ACCEPTED"?"Pickup code":"Receiving code")}<input name="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={12} required/></label>
         {row.status === "PICKED_UP" && row.cashAtDropoff && row.discountPaise<row.payoutRupees*100 && <label>
           <input type="checkbox" name="cash-received" required/>
           <span>{t("Cash received at drop-off")}: {incomeMoney(routeCash(row.payoutRupees,row.discountPaise))}</span>

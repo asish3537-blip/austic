@@ -17,11 +17,10 @@ export function OrderProgress({orderId,status,events,pilot=false}:{orderId:strin
   void fetch("/api/order-photos?orderId="+encodeURIComponent(orderId)+(pilot?"&pilot=1":""),{cache:"no-store",signal:controller.signal}).then(async response=>{if(!response.ok)throw Error();return response.json();}).then(data=>{if(!controller.signal.aborted){setPhotos(data.photos);setError(false);}}).catch(()=>{if(!controller.signal.aborted)setError(true);});
   return()=>controller.abort();
  },[orderId,revision,events,pilot]);
- return <section aria-label={t("Order progress")} className="order-progress"><OrderMilestoneList status={status} events={events} renderPhoto={(photoStage,state)=>{
+ return <section aria-label={t("Order progress")} className="order-progress"><OrderMilestoneList status={status} events={events} renderPhoto={(photoStage)=>{
   const photo=photos?.find(p=>p.stage===photoStage);
-  const required=photoStage!=="PREPARED"&&["current","passed","recorded"].includes(state)&&!pilot;
   return <div className="timeline-photo">{photoStage==="HANDOVER"&&<small><UiText text="Packed parcel at courier handover"/></small>}<span><UiText text={orderPhotoLabels[photoStage as OrderPhotoStage]}/></span>
-    {photo?<><a href={photo.url} target="_blank" rel="noopener noreferrer"><img key={revision+photo.url} src={photo.url} alt={t(orderPhotoLabels[photoStage as OrderPhotoStage])} width={320} height={220} loading="lazy" decoding="async" onError={()=>setError(true)}/></a><PhotoStatusBadge status={photo.verified?"verified":"unverified"} qualifier/><small><UiText text="Uploaded"/> <UiDate value={photo.createdAt}/> <UiText text="IST"/></small></>:error?<PhotoStatusBadge status="unavailable"/>:photos?<PhotoStatusBadge status={required?"required":"pending"}/>:<p><UiText text="Loading photos…"/></p>}
+    {photo?<><a href={photo.url} target="_blank" rel="noopener noreferrer"><img key={revision+photo.url} src={photo.url} alt={t(orderPhotoLabels[photoStage as OrderPhotoStage])} width={320} height={220} loading="lazy" decoding="async" onError={()=>setError(true)}/></a><PhotoStatusBadge status={photo.verified?"verified":"unverified"} qualifier/><small><UiText text="Uploaded"/> <UiDate value={photo.createdAt}/> <UiText text="IST"/></small></>:error?<PhotoStatusBadge status="unavailable"/>:photos?<PhotoStatusBadge status="pending"/>:<p><UiText text="Loading photos…"/></p>}
   </div>;
  }} />{error&&<p role="status"><UiText text="Photos could not load. Retry below."/></p>}<button type="button" className="button button-small" onClick={()=>setRevision(n=>n+1)}><UiText text="Refresh photos"/></button><p className="timeline-photo-note"><UiText text="Photo verification is an AI visual match, not food safety certification or proof of delivery."/></p></section>;
 }

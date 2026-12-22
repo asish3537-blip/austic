@@ -5,6 +5,27 @@ import { UiText } from "@/components/ui-language";
 import {muteCurrentAlertEvent,enableCurrentAlertEvent,newOfferAlertEvent} from "@/lib/notification-sound";
 
 let nextRingAt = 0;
+
+// Push is the fast path; foreground-only polling recovers missed pushes and
+// preserves the continuous order bell on Android and web.
+export function useIncomingRefresh(refresh:()=>void|Promise<void>,active=true){
+  useEffect(()=>{
+    if(!active)return;
+    let running=false;
+    const check=async()=>{
+      if(document.hidden||running)return;
+      running=true;try{await refresh();}finally{running=false;}
+    };
+    const push=(event:MessageEvent)=>{
+      if(["paustik-delivery-nearby","paustik-notifications-changed"].includes(event.data?.type))void check();
+    };
+    const timer=window.setInterval(()=>void check(),20000);
+    navigator.serviceWorker?.addEventListener("message",push);
+    window.addEventListener("paustik-notifications-changed",check);
+    document.addEventListener("visibilitychange",check);
+    return()=>{window.clearInterval(timer);navigator.serviceWorker?.removeEventListener("message",push);window.removeEventListener("paustik-notifications-changed",check);document.removeEventListener("visibilitychange",check);};
+  },[refresh,active]);
+}
 export const incomingDeliveryLabels = {
   meal: "Incoming Paustik delivery",
   kitchen: "Incoming Paustik kitchen order",
@@ -91,8 +112,11 @@ export function useDeliveryChime(scope = "meal", active = true) {
   const prepare = useCallback(async () => {
     if (!active || !enabledRef.current) return;
     try {
-      const context = audio.current ?? new AudioContext();
+      const AudioCtor=window.AudioContext||(window as Window & {webkitAudioContext?:typeof AudioContext}).webkitAudioContext;
+      if(!AudioCtor)throw new Error("Audio is unavailable");
+      const context = audio.current ?? new AudioCtor();
       audio.current = context;
+      context.onstatechange=()=>{if(audio.current===context)setReady(context.state==="running");};
       if (context.state !== "running") await context.resume();
       if (audio.current !== context) return;
       setReady(context.state === "running");
@@ -110,13 +134,29 @@ export function useDeliveryChime(scope = "meal", active = true) {
       if (event.isTrusted && audio.current?.state !== "running") void prepare();
     };
     window.addEventListener("click", unlock);
+    window.addEventListener("touchend", unlock);
     window.addEventListener("keydown", unlock);
     return () => {
       window.clearTimeout(sync);
       window.removeEventListener("click", unlock);
+      window.removeEventListener("touchend", unlock);
       window.removeEventListener("keydown", unlock);
     };
   }, [active, preferenceKey, prepare]);
+
+  const rearm=useCallback(()=>{
+    if(enabledRef.current)return;
+    enabledRef.current=true;setEnabled(true);
+    try{localStorage.removeItem(preferenceKey);}catch{}
+    void prepare();
+  },[preferenceKey,prepare]);
+
+  useEffect(()=>{
+    if(!active)return;
+    const enable=()=>{rearm();void prepare();};
+    window.addEventListener(enableCurrentAlertEvent,enable);
+    return()=>window.removeEventListener(enableCurrentAlertEvent,enable);
+  },[active,rearm,prepare]);
 
   async function toggle() {
     const next = !enabledRef.current;
@@ -126,21 +166,25 @@ export function useDeliveryChime(scope = "meal", active = true) {
     if (next) {
       await prepare();
     } else {
-      const context = audio.current;
-      audio.current = null;
-      if (context) void context.close().catch(() => {});
-      setReady(false);
+      silence();
+      window.dispatchEvent(new Event(muteCurrentAlertEvent));
     }
   }
 
   async function preview(kind?:keyof typeof incomingDeliveryLabels){await prepare();announce(kind??(scope==="asap"?"asap":scope==="kitchen"?"kitchen":scope==="school"?"school":scope==="meal"?"meal":undefined));}
-  return { enabled, ready, unavailable, lastPlayed, toggle, play, announce, silence, preview };
+  return { enabled, ready, unavailable, lastPlayed, toggle, play, announce, silence, preview, rearm };
 }
 
 export function useOfferRing(chime:ReturnType<typeof useDeliveryChime>, key:string|undefined, deadline?:string,kind?:keyof typeof incomingDeliveryLabels) {
-  const {enabled,ready,play,announce,silence}=chime;
+  const {enabled,ready,play,announce,silence,rearm}=chime;
+  const latestKey=useRef<string|undefined>(undefined);
+  useEffect(()=>{
+    if(key&&key!==latestKey.current){latestKey.current=key;rearm();}
+  },[key,rearm]);
   const announcedKey=useRef<string|undefined>(undefined);
   const mutedKey=useRef<string|undefined>(undefined);
+  const previouslyEnabled=useRef(enabled);
+  useEffect(()=>{if(enabled&&!previouslyEnabled.current)mutedKey.current=undefined;previouslyEnabled.current=enabled;},[enabled]);
   useEffect(()=>{
     if(!key||!enabled||!ready)return;
     const end=deadline?Date.parse(deadline):Infinity;

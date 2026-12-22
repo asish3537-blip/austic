@@ -20,7 +20,7 @@ import { prisma } from "@/lib/prisma";
 import { rejectCrossOrigin, serviceUnavailable } from "@/lib/http";
 import { lockCourier } from "@/lib/delivery-batches";
 import { courierCovers } from "@/lib/courier-area";
-import { deliveryHandoverCode, matchesHandoverCode, newHandoverNonce } from "@/lib/delivery-handover";
+import { deliveryHandoverCode, matchesHandoverCode, newHandoverNonce, normalizeHandoverCode } from "@/lib/delivery-handover";
 import { ACTIVE_DELIVERY_STATES } from "@/lib/dispatch-rules";
 import { resolveGooglePin } from "@/lib/resolve-google-pin";
 import { googleDirectionsUrl, validMapPoint } from "@/lib/google-maps";
@@ -61,10 +61,10 @@ const create = z.object({
 const change = z.object({ feePaise:z.number().int().optional(),
   action: z.enum(["accept", "decline", "pickup", "deliver", "cancel", "reoffer"]),
   id: z.uuid(), version: z.number().int().positive(),
-  photo: z.string().max(280000).optional(),
+  photo: z.unknown().optional(),
   extra: z.number().int().min(0).max(250).optional(),
   cashReceived: z.literal(true).optional(),
-  otp: z.string().regex(/^\d{6}$/).optional()
+  otp: z.string().max(32).transform(normalizeHandoverCode).pipe(z.string().regex(/^\d{6}$/)).optional()
 });
 class AsapError extends Error {
   constructor(message: string, public status = 409) { super(message); }
@@ -202,7 +202,7 @@ export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user || user.status !== "ACTIVE") return reply({error:"Sign in with an active Paustik account."}, 401);
   const parsed = z.discriminatedUnion("action", [create, change,z.object({action:z.literal("availability"),slot:z.enum(["businessAfternoon","businessEvening"]),enabled:z.boolean()})]).safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return reply({error:"Check the request details and try again."},400);
+  if (!parsed.success) return reply({error:"Check the request details and enter the current six-digit pickup or receiving code."},400);
   const input = parsed.data;
   try {
     if(input.action==="availability"){
@@ -327,16 +327,11 @@ export async function POST(request: Request) {
       if (!matchesHandoverCode(handoverId(row.id,action),row.handoverNonce,input.otp ?? "")) {
         const failedAttempts = row.lockedUntil ? 1 : row.failedAttempts + 1;
         await tx.asapShipment.update({where:{id:row.id},data:{failedAttempts,lockedUntil:failedAttempts >= 5 ? new Date(Date.now()+900_000) : null}});
-        return {error:"Incorrect handover code.",status:failedAttempts >= 5 ? 429 : 400};
+        return {error:"Incorrect code for this shipment and handover step. Ask the sender for the current pickup or receiving code, then try again.",status:failedAttempts >= 5 ? 429 : 400};
       }
-      // Both handovers require a new image, not reuse of the sender or pickup photo.
-      const image=checkedPhoto(input.photo);
-      const prior=await tx.asapEvidence.findUnique({where:{shipmentId:row.id},select:{reference:true,pickup:true}});
-      if(prior?.reference===image||prior?.pickup===image)throw new AsapError("Take a new delivery photo.",400);
+      // OTP and assignment are the handover gates. Optional photo storage is
+      // performed after commit so capture, invalid images or storage failures cannot roll back delivery.
       const stage=action==="pickup"?"pickup":"delivered";
-      const evidence=stage==="pickup"?{pickup:image,pickupVerified:false}:{delivered:image,deliveredVerified:false};
-      await tx.asapEvidence.upsert({where:{shipmentId:row.id},create:{shipmentId:row.id,...evidence},update:evidence});
-      const reference=stage==="pickup"?prior?.reference:prior?.pickup??prior?.reference;
       await tx.asapShipment.update({where:{id:row.id},data:{
         status:action === "pickup" ? "PICKED_UP" : "DELIVERED",failedAttempts:0,lockedUntil:null,
         ...(recordCashReceipt && {cashReceivedAt:new Date()})
@@ -346,15 +341,27 @@ export async function POST(request: Request) {
         await settleAsap(tx,row);
       }
       if (action === "deliver") await tx.deliveryAgentProfile.update({where:{id:agent.id},data:{completedDeliveries:{increment:1}}});
-      return {changed:true,photoCheck:row.category==="FOOD"&&reference?{id:row.id,stage,image,reference}:undefined};
+      return {changed:true,photoUpload:{id:row.id,stage,category:row.category} as const};
     });
     if (result.error) return reply({error:result.error},result.status);
     if (result.notify) scheduleEntityPush([result.notify]);
-    if(result.photoCheck){const {id,stage,image,reference}=result.photoCheck;after(async()=>{
-      if(await verifyFoodPhoto(image,{kind:"tiffin",reference})!=="VERIFIED")return;
-      await prisma.asapEvidence.updateMany({where:{shipmentId:id,[stage]:image},data:stage==="pickup"?{pickupVerified:true}:{deliveredVerified:true}}).catch(()=>{});
-    });}
-    return reply({changed:true});
+    let photoWarning:string|undefined;
+    if(result.photoUpload && input.photo != null && input.photo !== ""){
+      const {id,stage,category}=result.photoUpload;
+      try {
+        const image=checkedPhoto(typeof input.photo==="string"&&input.photo.length<=280000?input.photo:undefined);
+        const prior=await prisma.asapEvidence.findUnique({where:{shipmentId:id},select:{reference:true,pickup:true}});
+        if(prior?.reference===image||prior?.pickup===image)throw new Error("Choose a new photo.");
+        const evidence=stage==="pickup"?{pickup:image,pickupVerified:false}:{delivered:image,deliveredVerified:false};
+        await prisma.asapEvidence.upsert({where:{shipmentId:id},create:{shipmentId:id,...evidence},update:evidence});
+        const reference=stage==="pickup"?prior?.reference:prior?.pickup??prior?.reference;
+        if(category==="FOOD"&&reference)after(async()=>{
+          if(await verifyFoodPhoto(image,{kind:"tiffin",reference})!=="VERIFIED")return;
+          await prisma.asapEvidence.updateMany({where:{shipmentId:id,[stage]:image},data:stage==="pickup"?{pickupVerified:true}:{deliveredVerified:true}}).catch(()=>{});
+        });
+      }catch{photoWarning="Handover confirmed. Optional photo could not be saved; no further action is required.";}
+    }
+    return reply({changed:true,...(photoWarning?{photoWarning}:{})});
   } catch (error) {
     if(error instanceof CheckoutError)return reply({error:error.message},409);
     if (error instanceof AsapError) return reply({error:error.message},error.status);
