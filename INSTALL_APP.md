@@ -1,6 +1,6 @@
 # Install Pausstik from the website
 
-The `/install` page lets customers install the existing Pausstik web app on a supported device. It adds a home-screen icon and opens in an app window. The website also distributes the Android 2.0.5 web-shell installer at `/downloads/Paustik-2.0.5-Android.apk`. Web release 2.1.1 is delivered online to the installed shell; it is not a new signed APK. An iOS package and app-store listing are not included.
+The `/install` page lets customers install the existing Pausstik web app on a supported device. It adds a home-screen icon and opens in an app window. The website distributes the existing signed Android 2.1.3 (build 27) native website variant at `/downloads/Paustik-2.1.3-Android.apk` (package `in.paustik.mobile.website`). The older 2.0.5 web shell has a different package identity (`in.paustik.mobile.web`) and remains an older installer. The website/PWA and older web shell load the current live web release; the native APK is a separate build and may require a new signed package for native UI changes. An iOS package and app-store listing are not included.
 
 ## For users
 

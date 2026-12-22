@@ -1,5 +1,5 @@
 "use client";
-import { NotificationActiveWork } from "@/components/notification-active-work";
+import { NotificationActiveWork, WorkspaceOrdersLink } from "@/components/notification-active-work";
 import type { ActiveWork } from "@/lib/active-work";
 import {NotificationFeedTabs} from "@/components/notification-feed-tabs";
 import {useOrderGreeting} from "./order-greeting";
@@ -7,7 +7,8 @@ import {UiText,UiDate,useUiLanguage} from "@/components/ui-language";
 
 import Link from "next/link";
 import {recentNotificationOrders} from "@/lib/notification-feed";
-import {useNearbyDeliveryBell} from "@/components/nearby-delivery-bell";
+import "@/lib/notification-sound-copy";
+import {useNotificationSound} from "@/components/nearby-delivery-bell";
 import {AppIcon} from "@/components/app-icon";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 const subscribeSupport = () => () => {};
@@ -39,7 +40,7 @@ function applicationKey(value: string) {
   return Uint8Array.from(bytes, char => char.charCodeAt(0));
 }
 type Item = { id: string; title: string; body: string; createdAt: string; readAt: string | null;entityId?:string|null;kind?:string;href?:string;action?:string;kitchenName?:string };
-export function NotificationCenter({ full = false, settings = false, iconOnly = false, initialView = "latest", onNavigate }: { full?: boolean; settings?: boolean; iconOnly?:boolean; initialView?:"new"|"latest"|"active"; onNavigate?:()=>void }) {
+export function NotificationCenter({ full = false, settings = false, iconOnly = false, initialView = "latest", ordersOnly = false, fallbackOrdersHref = "/app", onNavigate }: { full?: boolean; settings?: boolean; iconOnly?:boolean; initialView?:"new"|"latest"|"active"; ordersOnly?:boolean; fallbackOrdersHref?:string; onNavigate?:()=>void }) {
   const {t}=useUiLanguage();const panelId=useId();const root=useRef<HTMLDivElement>(null);const trigger=useRef<HTMLButtonElement>(null);
   const feedVersion=useRef(0),reading=useRef(new Set<string>());
   const [nextCursor,setNextCursor]=useState<string|null>(null);
@@ -47,9 +48,10 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
   const [activeWork,setActiveWork]=useState<ActiveWork[]|null>(null);
   const [loadingOlder,setLoadingOlder]=useState(false);
   const [view,setView]=useState<"new"|"latest"|"active">(initialView);
-  const [ordersHref,setOrdersHref]=useState("/app");
+  const [ordersHref,setOrdersHref]=useState(fallbackOrdersHref);
   const [items, setItems] = useState<Item[]>([]), [unread, setUnread] = useState(0), [open, setOpen] = useState(full);
-  useNearbyDeliveryBell(items);
+  const sound=useNotificationSound();
+  const observeSound=sound.observe;
   const [configured, setConfigured] = useState(false), [publicKey, setPublicKey] = useState("");
   const supported = useSyncExternalStore(subscribeSupport, pushSupported, () => false);
   const [loading, setLoading] = useState(true), [feedFailed, setFeedFailed] = useState(false);
@@ -62,13 +64,14 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
     return()=>{document.removeEventListener("pointerdown",outside);document.removeEventListener("focusin",outside);document.removeEventListener("keydown",escape);};
   },[full,open]);
   useEffect(() => {
+    if(ordersOnly&&!open)return;
     let active = true;
     let inFlight=false;
     const load = async () => {
       if (!active || document.visibilityState !== "visible" || inFlight) return;
       inFlight=true;
       const version=++feedVersion.current;
-      try { const r = await fetch("/api/notifications?"+new URLSearchParams({view,...(!open?{summary:"1"}:view==="active"?{active:"1"}:{})}), { cache: "no-store" }); if (!r.ok) throw new Error("Inbox unavailable."); if (r.ok) { const d = await r.json(); if (active&&version===feedVersion.current) { setItems(d.items); setUnread(d.unread);setFeedFailed(false); setNextCursor(d.nextCursor ?? null);if(d.activeWork!==undefined)setActiveWork(d.activeWork);setOrdersHref(d.ordersHref||"/app"); } } } catch { if (active&&version===feedVersion.current) setFeedFailed(true); } finally { inFlight=false; if (active) setLoading(false); }
+      try { const r = await fetch("/api/notifications?"+new URLSearchParams({view,...(!open?{summary:"1"}:view==="active"?{active:"1"}:{})}), { cache: "no-store" }); if (!r.ok) throw new Error("Inbox unavailable."); if (r.ok) { const d = await r.json(); if (active&&version===feedVersion.current) { if(!ordersOnly)observeSound(d.items); setItems(d.items); setUnread(d.unread);setFeedFailed(false); setNextCursor(d.nextCursor ?? null);if(d.activeWork!==undefined)setActiveWork(d.activeWork);setOrdersHref(d.ordersHref||fallbackOrdersHref); } } } catch { if (active&&version===feedVersion.current) setFeedFailed(true); } finally { inFlight=false; if (active) setLoading(false); }
     };
     void load();
     const receivePush = (event: MessageEvent) => {
@@ -84,7 +87,7 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
       window.removeEventListener("paustik-notifications-changed",load);
       worker?.removeEventListener("message",receivePush);
     };
-  }, [open,view]);
+  }, [open,view,ordersOnly,observeSound,fallbackOrdersHref]);
   useEffect(() => {
     if (!iconOnly && !settings) return;
     let active = true;
@@ -211,22 +214,27 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
   const shown=full||view==="new"?feed:recentNotificationOrders(feed);
   const canMarkAll=unread>0||items.some(item=>!item.readAt);
   if(onNavigate)return <Link href="/account/settings#notifications" onClick={onNavigate}><AppIcon name="bell"/><UiText text="Notifications"/>{unread>0&&<b> · {unread}</b>}</Link>;
-  return <div ref={root} className={"notification-center " + (full ? "notification-full" : iconOnly?"notification-header":"")}>
-    {!full && <button ref={trigger} type="button" className={iconOnly?"app-notification-link":"notification-bell"} aria-label={t("Notifications")+(unread?` · ${unread}`:"")} aria-controls={panelId} aria-expanded={open} onClick={() => setOpen(current=>!current)}><AppIcon name="bell"/>{!iconOnly&&<UiText text="Notifications"/>}{unread > 0 && <b className={iconOnly?"app-notification-badge":undefined}>{unread > 99 ? "99+" : unread}</b>}</button>}
-    {open && <section id={panelId} className="notification-panel updates-panel" aria-label={t("Notifications")} onClick={e=>{if(!full&&e.target instanceof Element&&e.target.closest("a"))setOpen(false);}}>
+  return <div ref={root} className={"notification-center " + (full ? "notification-full" : ordersOnly?"notification-orders-shortcut":iconOnly?"notification-header":"")}>
+    {!full && <button ref={trigger} type="button" className={ordersOnly?"customer-orders-shortcut":iconOnly?"app-notification-link":"notification-bell"} aria-label={ordersOnly?t("Open active orders"):t("Notifications")+(unread?` · ${unread}`:"")} aria-controls={panelId} aria-expanded={open} onClick={() => {if(ordersOnly&&!open){setLoading(true);setFeedFailed(false);}setOpen(current=>!current);}}><AppIcon name={ordersOnly?"orders":"bell"}/>{ordersOnly?<span><UiText text="Orders"/></span>:!iconOnly&&<UiText text="Notifications"/>}{!ordersOnly&&unread > 0 && <b className={iconOnly?"app-notification-badge":undefined}>{unread > 99 ? "99+" : unread}</b>}</button>}
+    {open && <section id={panelId} className="notification-panel updates-panel" aria-label={t(ordersOnly?"Active orders":"Notifications")} onClick={e=>{if(!full&&e.target instanceof Element&&e.target.closest("a"))setOpen(false);}}>
       <div className="notification-panel-head">
-        <strong>{unread>0 ? <UiText text="{count} unread" values={{count:unread}}/> : <UiText text="Your updates"/>}</strong>
+        <strong>{ordersOnly?<UiText text="Active orders"/>:unread>0 ? <UiText text="{count} unread" values={{count:unread}}/> : <UiText text="Your updates"/>}</strong>
         <div className="notification-head-actions">
           <button type="button" className="notification-mark-all" onClick={()=>window.dispatchEvent(new Event("paustik-notifications-changed"))}><UiText text="Refresh"/></button>
-          <button type="button" className="notification-mark-all" disabled={!canMarkAll} onClick={()=>void markRead()}><UiText text="Mark all as read"/></button>
-          {!full&&<button type="button" className="notification-close notification-dismiss" aria-label={t("Close notifications")} onClick={()=>{setOpen(false);trigger.current?.focus();}}>×</button>}
+          {!ordersOnly&&<button type="button" className="notification-mark-all" disabled={!canMarkAll} onClick={()=>void markRead()}><UiText text="Mark all as read"/></button>}
+          {!full&&<button type="button" className="notification-close notification-dismiss" aria-label={t(ordersOnly?"Close":"Close notifications")} onClick={()=>{setOpen(false);trigger.current?.focus();}}>×</button>}
         </div>
+      </div>
+      <div className="notification-sound-controls">
+        <button type="button" aria-pressed={sound.status==="on"} onClick={()=>void sound.toggle()}><AppIcon name="bell"/><UiText text={sound.status==="on"?"Mute delivery sound":"Enable sound"}/></button>
+        {sound.status==="muted"&&<small role="status"><UiText text="Muted until the next new order or delivery update."/></small>}
+        {sound.status==="unavailable"&&<small role="status"><UiText text="Sound could not start. Check your browser audio settings."/></small>}
       </div>
       {settings&&<div className="notification-settings"><strong><UiText text={enabled ? "Device push is on" : "Stay updated"}/></strong><p><UiText text={"Order, kitchen, payment and delivery updates. Lock-screen messages hide account details."}/></p><button type="button" disabled={busy || (!enabled && !configured)} onClick={() => void manage(enabled ? "disable" : "enable")}><UiText text={busy ? "Updating…" : enabled ? "Turn off device push" : "Enable device push"}/></button>{enabled && <button type="button" disabled={busy} onClick={() => void manage("test")}><UiText text={"Send test notification"}/></button>}{!configured && <small><UiText text={"Push activation is pending. In-app updates are available now."}/></small>}{!supported && <small><UiText text={"Use a browser with Web Push support. On iPhone/iPad, open the installed Home Screen app."}/></small>}</div>}
       {message && <p className="notification-message" role="status"><UiText text={message}/></p>}
-      <NotificationFeedTabs showActive={iconOnly||full} compact={!full} view={view} newCount={unread} onViewChange={changeView}/>
+      {!ordersOnly&&<NotificationFeedTabs showActive={iconOnly||full} compact={!full} view={view} newCount={unread} onViewChange={changeView}/>}
       {view==="active" ? (loading ? <p className="notification-empty" role="status"><UiText text="Checking deliveries…"/></p>
-        : activeWork!==null ? <NotificationActiveWork orders={activeWork} href={ordersHref} onOpen={(event,order)=>{
+        : activeWork!==null ? <NotificationActiveWork orders={activeWork} href={ordersHref} showFooter={!ordersOnly} onOpen={(event,order)=>{
           if((order.action==="VIEW_OFFER"||order.action==="VIEW_SCHEDULE")&&window.location.pathname==="/delivery/dashboard"){
             event.preventDefault();window.dispatchEvent(new CustomEvent("paustik-open-delivery-offer",{detail:order.id}));
           }
@@ -245,7 +253,7 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
   }}><span className="notification-entry-copy"><NoticeText item={item} customer={ordersHref.startsWith("/customer/")}/><time dateTime={item.createdAt}><UiDate value={item.createdAt}/> <UiText text="IST"/></time></span><span className="notification-details"><UiText text="See details"/> <span aria-hidden="true">›</span></span></Link></li>)}</ul>}
       {feedFailed&&<div className="notification-empty" role="status"><UiText text="Updates could not load."/> <button className="plain-button" type="button" onClick={()=>window.dispatchEvent(new Event("paustik-notifications-changed"))}><UiText text="Retry"/></button></div>}
       {view!=="active"&&!shown.length&&!feedFailed&&<p className="notification-empty"><UiText text={loading?"Loading your updates…":view==="new"?"You’re all caught up.":"No updates yet."}/></p>}
-      {full ? view!=="active"&&nextCursor&&<footer className="notification-feed-footer">
+      {ordersOnly?<footer className="notification-feed-footer"><WorkspaceOrdersLink href={fallbackOrdersHref}/></footer>:full ? view!=="active"&&nextCursor&&<footer className="notification-feed-footer">
         <button type="button" className="plain-button" onClick={()=>void loadOlder()} disabled={loadingOlder}><UiText text={loadingOlder?"Loading your updates…":"Show older updates"}/></button>
       </footer> : <footer className="notification-feed-footer"><Link href={view==="latest"?"/notifications":"/notifications?view="+view}><UiText text="Explore notifications"/> →</Link></footer>}
     </section>}

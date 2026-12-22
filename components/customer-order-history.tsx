@@ -1,5 +1,5 @@
 import { CustomerOrderDateGroup } from "@/components/customer-order-date-group";
-import { groupCustomerOrdersByDate } from "@/lib/customer-order-dates";
+import { groupCustomerOrdersByDate,summarizeCustomerOrderMeals } from "@/lib/customer-order-dates";
 import {WorkspaceState} from "@/components/workspace-state";
 import { canSkipMealDay, mealDayCutoff } from "@/lib/meal-day-cancellation";
 import { processWeeklyMealDeadlines } from "@/lib/weekly-meal-deadlines";
@@ -104,7 +104,7 @@ export default async function CustomerOrderHistory({ searchParams,productsOnly=f
           </li>)}
 </ul>;
   const renderDatedOrders=(list:CustomerActivity[0],history=false)=><div className="customer-dated-orders">
-    {groupCustomerOrdersByDate(list,history?"desc":"asc").map(([day,records],i)=><CustomerOrderDateGroup key={day} date={day} count={records.length} initialOpen={i===0}>
+    {groupCustomerOrdersByDate(list,history?"desc":"asc").map(([day,records],i)=><CustomerOrderDateGroup key={day} date={day} count={records.length} mealSummary={summarizeCustomerOrderMeals(records)} initialOpen={history&&i===0}>
       {renderOrders(records,!history&&i===0)}
     </CustomerOrderDateGroup>)}
   </div>;
@@ -128,7 +128,7 @@ export default async function CustomerOrderHistory({ searchParams,productsOnly=f
               ? "/customer/kitchens/"+encodeURIComponent(subscription.kitchenId)+"?mode=subscription&renew="+encodeURIComponent(subscription.id)+"#kitchen-subscription"
               : null;
             return <li key={subscription.id}>
-            <div className="customer-record-main"><strong>{subscription.mealPlan.name}</strong><span>{title(subscription.mealPlan.cadence)} · {subscription.mealPlan.mealCount} <UiText text="meals"/></span><small><UiText text="Started"/>{date(subscription.startsAt)}{subscription.endsAt&&<> · <UiText text="Ends"/> {date(subscription.endsAt)}</>}{subscription.nextRenewalAt&&<> · <UiText text="Next renewal"/> {date(subscription.nextRenewalAt)}</>}</small></div>
+            <div className="customer-record-main"><strong>{subscription.mealPlan.name}</strong><span>{title(subscription.mealPlan.cadence)} · {subscription.mealPlan.mealCount} <UiText text="meals"/></span><small><UiText text="Started"/> {date(subscription.startsAt)}{subscription.endsAt&&<> · <UiText text="Ends"/> {date(subscription.endsAt)}</>}{subscription.nextRenewalAt&&<> · <UiText text="Next renewal"/> {date(subscription.nextRenewalAt)}</>}</small></div>
             <div className="customer-record-meta"><b>{money(Number(subscription.mealPlan.price), subscription.mealPlan.currency)}</b><span className={`customer-status customer-status-${subscription.status.toLowerCase()}`}>{title(subscription.status)}</span></div>
             {(first||renewUrl)&&<div className="plan-inline-actions">
               {renewUrl && <Link className="button button-small button-quiet" href={renewUrl}><UiText text="Renew plan"/> →</Link>}

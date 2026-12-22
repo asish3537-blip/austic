@@ -18,14 +18,10 @@ export function AccountNavigation({ name, role }: Account) {
   return (
     <div className="account-navigation-shell">
       <header className="customer-app-header compact-app-row">
-        <WorkspaceControls role={role} />
-        <div className="app-header-tools">
-
-
-          {role==="CUSTOMER"&&<CustomerCartButton/>}
-          <AppNotificationLink />
-          <AccountMenu name={name} role={role} />
-        </div>
+        <WorkspaceControls role={role}
+          beforeMenu={<>{role==="CUSTOMER"&&<CustomerCartButton/>}<AppNotificationLink /></>}
+          afterMenu={<AccountMenu name={name} role={role} />}
+        />
       </header>
     </div>
   );
