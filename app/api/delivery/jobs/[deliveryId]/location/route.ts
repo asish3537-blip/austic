@@ -14,6 +14,7 @@ const fixSchema = z.object({
   longitude: z.number().min(-180).max(180),
   accuracyMeters: z.number().positive().max(50),
   sharingConsent: z.literal(true),
+  shareAudience: z.enum(["MOTHER", "CUSTOMER"]).optional(),
 });
 
 export async function POST(request: Request, context: { params: Promise<{ deliveryId: string }> }) {
@@ -39,12 +40,13 @@ export async function POST(request: Request, context: { params: Promise<{ delive
       if (elapsedSeconds > 0 && distance / elapsedSeconds > 55) return NextResponse.json({ error: "That GPS update moved too far to verify. Try again after your location settles." }, { status: 400 });
     }
     const result = await prisma.$transaction(async tx => {
-      const saved = await tx.delivery.updateMany({ where: { id: delivery.id, agentId: agent.id, locationUpdatedAt: delivery.locationUpdatedAt, status: { notIn: ["DELIVERED", "CANCELLED", "FAILED"] } }, data: {
+      const saved = await tx.delivery.updateMany({ where: { id: delivery.id, agentId: agent.id, locationUpdatedAt: delivery.locationUpdatedAt, status: delivery.status }, data: {
         currentLatitude: parsed.data.latitude,
         currentLongitude: parsed.data.longitude,
         currentAccuracyMeters: parsed.data.accuracyMeters,
         locationUpdatedAt: now,
         locationConsentAt: delivery.locationUpdatedAt ? undefined : now,
+        liveLocationAudience: (delivery.status === "GOING_TO_PICKUP" && parsed.data.shareAudience === "MOTHER") || (delivery.status === "OUT_FOR_DELIVERY" && parsed.data.shareAudience === "CUSTOMER") ? parsed.data.shareAudience : null,
       } });
       if (!saved.count || delivery.status !== "OUT_FOR_DELIVERY") return { saved: saved.count, customerId: null };
       const active = await tx.delivery.findFirst({ where: { id: delivery.id, status: "OUT_FOR_DELIVERY", order: { status: "OUT_FOR_DELIVERY", orderNumber: { not: { startsWith: "TEST-LIFE-" } }, customer: { status: "ACTIVE" } } }, select: { order: { select: {
@@ -81,7 +83,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ deli
     if (!agent) return NextResponse.json({ error: "Delivery partner profile not found." }, { status: 404 });
     const result = await prisma.delivery.updateMany({
       where: { id: deliveryId, agentId: agent.id, status: { notIn: ["DELIVERED", "FAILED", "CANCELLED"] } },
-      data: { currentLatitude: null, currentLongitude: null, currentAccuracyMeters: null, locationUpdatedAt: null, locationConsentAt: null },
+      data: { currentLatitude: null, currentLongitude: null, currentAccuracyMeters: null, locationUpdatedAt: null, locationConsentAt: null, liveLocationAudience: null },
     });
     if (!result.count) return NextResponse.json({ error: "This delivery is closed or not assigned to your account." }, { status: 404 });
     return NextResponse.json({ stopped: true });

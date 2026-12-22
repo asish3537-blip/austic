@@ -51,6 +51,7 @@ export function DeliveryWorkspace() {
   const [message, setMessage] = useState("");
   const [busyId, setBusyId] = useState("");
   const [watchingId, setWatchingId] = useState("");
+  const [shareAudience,setShareAudience] = useState<"MOTHER"|"CUSTOMER"|null>(null);
   const [gpsState, setGpsState] = useState("");
   const [autoResume, setAutoResume] = useState(true);
   const autoAttempted = useRef(new Set<string>());
@@ -228,9 +229,10 @@ export function DeliveryWorkspace() {
     if (watchId.current !== null && navigator.geolocation) navigator.geolocation.clearWatch(watchId.current);
     watchId.current = null;
     setWatchingId("");
+    setShareAudience(null);
   }, []);
 
-  const startLocation = useCallback((job: DeliveryJob) => {
+  const startLocation = useCallback((job: DeliveryJob, audience?: "MOTHER"|"CUSTOMER") => {
     if (!navigator.geolocation) {
       setGpsState("This device cannot provide GPS location.");
       return;
@@ -239,6 +241,7 @@ export function DeliveryWorkspace() {
     lastSentAt.current = 0;
     setGpsState("Waiting for a precise GPS fix…");
     setWatchingId(job.deliveryId);
+    setShareAudience(audience??null);
     watchId.current = navigator.geolocation.watchPosition(async (position) => {
       if (Date.now() - lastSentAt.current < 8000) return;
       lastSentAt.current = Date.now();
@@ -246,7 +249,7 @@ export function DeliveryWorkspace() {
         const responses = await Promise.all(assignedJobs.current.filter(current => current.deliveryId === job.deliveryId || current.isSharingLocation).map(async current => {
         const response = await fetch("/api/delivery/jobs/" + current.deliveryId + "/location", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ latitude: position.coords.latitude, longitude: position.coords.longitude, accuracyMeters: position.coords.accuracy, sharingConsent: true }),
+          body: JSON.stringify({ latitude: position.coords.latitude, longitude: position.coords.longitude, accuracyMeters: position.coords.accuracy, sharingConsent: true, ...(audience && current.deliveryId === job.deliveryId ? { shareAudience: audience } : {}) }),
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "GPS update was not accepted.");
@@ -331,6 +334,7 @@ export function DeliveryWorkspace() {
         <div className="workspace-section-heading"><div><span className="eyebrow"><UiText text="Your route"/></span><h2 id="delivery-route"><UiText text="Assigned deliveries"/></h2></div><span className="customer-count">{jobs.assigned.length}</span></div>
         {jobs.assigned.length ? <div className="workspace-record-list">{jobs.assigned.map((job) => {
           const next = nextAction[job.deliveryStatus];
+          const audience = job.deliveryStatus==="GOING_TO_PICKUP"?"MOTHER":job.deliveryStatus==="OUT_FOR_DELIVERY"?"CUSTOMER":null;
           return <article id={"job-"+job.deliveryId} key={job.deliveryId}>
             <strong>{copy("Agreed delivery time","तय डिलीवरी समय","ସହମତ ଡେଲିଭରି ସମୟ")} · {time(job.scheduledFor)}</strong>
             <DeliveryPaymentQr orderId={job.orderId} paid={job.paymentStatus==="CAPTURED"} due={job.cashPaise??0} ready={job.deliveryStatus==="OUT_FOR_DELIVERY"} refresh={refresh}/>
@@ -341,13 +345,14 @@ export function DeliveryWorkspace() {
             <div className="delivery-location-actions">
               {job.deliveryStatus==="ASSIGNED"&&(job.orderStatus==="READY_FOR_PICKUP"?<SlideAction label="Accept delivery" disabled={Boolean(busyId)||jobs.area?.pickupsOpen===false||!jobs.area?.online} onConfirm={()=>void claim(job)}/>:<p>{copy("Accept now and collect when the kitchen is ready.","अभी स्वीकार करें और तैयार होने पर लें।","ଏବେ ଗ୍ରହଣ କରନ୍ତୁ ଓ ପ୍ରସ୍ତୁତ ହେଲେ ନିଅନ୍ତୁ।")}</p>)}{job.deliveryStatus==="ASSIGNED"&&<SlideAction label="Decline" reverse disabled={Boolean(busyId)} onConfirm={()=>void decline(job)}/>}{job.deliveryStatus === "ACCEPTED" && <button type="button" className="button button-quiet" onClick={() => advance(job)} disabled={busyId === job.deliveryId}><UiText text={busyId === job.deliveryId ? "Saving…" : "Head to pickup"}/></button>}
             {next && ["GOING_TO_PICKUP","OUT_FOR_DELIVERY"].includes(job.deliveryStatus) ? <div className="courier-handover"><label><UiText text={job.deliveryStatus==="GOING_TO_PICKUP"?"Kitchen pickup code":"Customer delivery code"}/><input aria-label={job.orderNumber+" handover code"} inputMode="numeric" maxLength={6} value={handoverCodes[job.deliveryId]||""} onChange={e=>setHandoverCodes(current=>({...current,[job.deliveryId]:e.target.value.replace(/\D/g,"")}))}/></label><button type="button" className="button" disabled={busyId===job.deliveryId||!/^\d{6}$/.test(handoverCodes[job.deliveryId]||"")} onClick={()=>void advance(job,"OTP")}><UiText text="Verify code &"/> <UiText text={job.deliveryStatus==="GOING_TO_PICKUP"?"collect":"complete"}/></button>{(job.deliveryStatus==="GOING_TO_PICKUP"||jobs.dispatch?.allowGpsHandover)&&<button type="button" className="button button-quiet" disabled={busyId===job.deliveryId} onClick={()=>void advance(job,"GPS")}><UiText text="Confirm using nearby GPS"/></button>}</div> : next && job.deliveryStatus !== "ACCEPTED" && <button type="button" className="button button-small" onClick={() => advance(job)} disabled={busyId === job.deliveryId}><UiText text={busyId === job.deliveryId ? "Saving…" : next.label}/></button>}
-            {job.pickupNavigation && <a className="button button-quiet" href={`https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", destination: job.pickupNavigation, dir_action: "navigate" })}`} target="_blank" rel="noopener noreferrer"><UiText text="Google Maps · Kitchen ↗"/></a>}
-              {job.dropoffNavigation && <a className="button button-quiet" href={`https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", destination: job.dropoffNavigation, dir_action: "navigate" })}`} target="_blank" rel="noopener noreferrer"><UiText text="Google Maps · Customer ↗"/></a>}
+            {job.pickupNavigation && <a className="button button-quiet" href={`https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", destination: job.pickupNavigation, dir_action: "navigate", travelmode:"driving" })}`} target="_blank" rel="noopener noreferrer"><UiText text="Start pickup navigation"/></a>}
+              {job.dropoffNavigation && <a className="button button-quiet" href={`https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", destination: job.dropoffNavigation, dir_action: "navigate", travelmode:"driving" })}`} target="_blank" rel="noopener noreferrer"><UiText text="Start delivery navigation"/></a>}
             </div>
             <small><UiText text="Opening a route shares its destination with Google Maps. Confirm the address before travelling. Navigation does not mark pickup or delivery complete. Keep Paustik open for location updates; background tracking may pause."/></small>
             {job.deliveryStatus !== "DELIVERED" && <div className="delivery-location-actions">
               {watchingId === job.deliveryId ? <button type="button" className="button button-quiet" onClick={() => stopLocation(job)}><UiText text="Stop sharing"/></button> : <button type="button" className="button button-quiet" onClick={() => startLocation(job)}><UiText text={job.isSharingLocation ? "Resume location sharing" : "Start location sharing"}/></button>}
               {job.isSharingLocation && watchingId !== job.deliveryId && <button type="button" className="delivery-revoke-button" onClick={() => stopLocation(job)}><UiText text="Revoke location sharing"/></button>}
+              {audience && <div className="delivery-route-consent"><p><UiText text={audience==="MOTHER"?"Share your live position with this kitchen during pickup only.":"Share your live position with this customer during delivery only."}/></p><small><UiText text="The recipient can see the route and open directions in Google Maps. Sharing stops at handover, when you revoke access, or when GPS becomes stale. Keep Paustik open."/></small><button className="button button-small" type="button" disabled={watchingId===job.deliveryId&&shareAudience===audience} onClick={()=>startLocation(job,audience)}><UiText text={watchingId===job.deliveryId&&shareAudience===audience?"Live route sharing active":"Share live route"}/></button></div>}
               {watchingId === job.deliveryId && <small>{gpsState || "Waiting for GPS…"}</small>}
             </div>}
 

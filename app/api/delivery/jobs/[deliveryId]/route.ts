@@ -77,7 +77,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ deliv
       }
       if (x.status==="DELIVERED" && delivery.order.paymentStatus!=="CAPTURED") return {error:"Payment must be verified by Paustik before handover. Ask the customer to pay online.",code:409};
       if(x.cashPaise)return {error:"Cash collection is no longer supported. Use verified online payment.",code:409};
-      await tx.delivery.update({ where: { id: delivery.id }, data: { status: x.status,
+      await tx.delivery.update({ where: { id: delivery.id }, data: { status: x.status, liveLocationAudience: null,
         ...(handover ? { handoverAttempts: 0, handoverLockedUntil: null } : {}),
         ...(x.status === "PICKED_UP" ? { pickupAt: now } : {}),
         ...(x.status === "DELIVERED" ? { deliveredAt: now, handoverMethod: x.method, handoverNonce: null, currentLatitude: null, currentLongitude: null, currentAccuracyMeters: null, locationUpdatedAt: null, locationConsentAt: null } : {}),

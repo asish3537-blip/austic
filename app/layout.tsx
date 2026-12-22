@@ -1,3 +1,4 @@
+import "leaflet/dist/leaflet.css";
 import {cookies} from "next/headers";
 import {SearchVoice} from "@/components/search-voice";
 import { getCurrentUser } from "@/lib/auth";
