@@ -1,4 +1,20 @@
 export const usabilityTranslations:Record<string,[string,string]>={
+ "Payout destination":["भुगतान प्राप्त करने का माध्यम", "ପେଆଉଟ୍ ଗ୍ରହଣ ପାଇଁ ମାଧ୍ୟମ"],
+ "Weekly payout breakdown":["साप्ताहिक भुगतान विवरण", "ସାପ୍ତାହିକ ପେଆଉଟ୍ ବିବରଣୀ"],
+ "Completed before":["इस तारीख से पहले पूरे हुए", "ଏହି ତାରିଖ ପୂର୍ବରୁ ସମ୍ପୂର୍ଣ୍ଣ"],
+ "Recorded partner fees":["दर्ज पार्टनर शुल्क", "ରେକର୍ଡ ହୋଇଥିବା ପାର୍ଟନର ଶୁଳ୍କ"],
+ "Net eligible payout":["योग्य शुद्ध भुगतान", "ଯୋଗ୍ୟ ନିଟ୍ ପେଆଉଟ୍"],
+ "Account holder name":["खाताधारक का नाम", "ଖାତାଧାରୀଙ୍କ ନାମ"],
+ "Account number":["खाता संख्या", "ଖାତା ନମ୍ବର"],
+ "Confirm account number":["खाता संख्या की पुष्टि करें", "ଖାତା ନମ୍ବର ନିଶ୍ଚିତ କରନ୍ତୁ"],
+ "Bank and UPI setup is not enabled yet.":["बैंक और UPI सेटअप अभी चालू नहीं है।", "ବ୍ୟାଙ୍କ ଓ UPI ସେଟଅପ୍ ଏଯାଏଁ ସକ୍ରିୟ ନାହିଁ।"],
+ "Wallet payments return to your wallet. UPI, bank and card payments return to the original payment method.":["वॉलेट से भुगतान वापस वॉलेट में आएगा। UPI, बैंक और कार्ड से भुगतान मूल भुगतान माध्यम में लौटेगा।", "ୱାଲେଟ୍ ଦେୟ ୱାଲେଟ୍‌କୁ ଫେରିବ। UPI, ବ୍ୟାଙ୍କ ଓ କାର୍ଡ ଦେୟ ମୂଳ ଦେୟ ମାଧ୍ୟମକୁ ଫେରିବ।"],
+ "Provider refunds may take several working days.":["मूल माध्यम में रिफंड में कुछ कार्य दिवस लग सकते हैं।", "ମୂଳ ମାଧ୍ୟମକୁ ଫେରସ୍ତ ପାଇଁ କିଛି କାର୍ଯ୍ୟଦିବସ ଲାଗିପାରେ।"],
+ "Eligible refunds return to the original payment method, less the ₹5 cancellation fee.":["योग्य रिफंड ₹5 रद्दीकरण शुल्क घटाकर मूल भुगतान माध्यम में लौटेगा।", "₹୫ ବାତିଲ୍ ଶୁଳ୍କ କାଟି ଯୋଗ୍ୟ ଫେରସ୍ତ ମୂଳ ଦେୟ ମାଧ୍ୟମକୁ ଫେରିବ।"],
+ "Add or update bank / UPI":["बैंक / UPI जोड़ें या बदलें", "ବ୍ୟାଙ୍କ / UPI ଯୋଡ଼ନ୍ତୁ ବା ବଦଳାନ୍ତୁ"],
+ "Register destination":["भुगतान माध्यम पंजीकृत करें", "ପେଆଉଟ୍ ମାଧ୍ୟମ ପଞ୍ଜୀକୃତ କରନ୍ତୁ"],
+
+
  "Check Test refund":["टेस्ट रिफंड जाँचें","ଟେଷ୍ଟ ଫେରସ୍ତ ଯାଞ୍ଚ କରନ୍ତୁ"],
  "Test refund completed":["टेस्ट रिफंड पूरा हुआ","ଟେଷ୍ଟ ଫେରସ୍ତ ସମ୍ପୂର୍ଣ୍ଣ"],
  "Test refund pending":["टेस्ट रिफंड लंबित है","ଟେଷ୍ଟ ଫେରସ୍ତ ବକେୟା"],

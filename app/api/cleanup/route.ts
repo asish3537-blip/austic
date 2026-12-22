@@ -1,3 +1,4 @@
+import { reconcilePendingPartnerPayouts } from "@/lib/partner-payout-transfer";
 import { publishPostcodeAlerts } from "@/lib/postcode-availability";
 import { closeFinishedMealPlans } from "@/lib/meal-plan-lifecycle";
 import { processWeeklyMealDeadlines } from "@/lib/weekly-meal-deadlines";
@@ -34,6 +35,7 @@ export async function GET(request: Request) {
     return null;
   });
   const refunds = await reconcilePendingOrderRefunds().catch(() => null);
+  await reconcilePendingPartnerPayouts().catch(() => console.error("Paustik payout status check will retry."));
   if (!refunds || refunds.some(result => result.status === "rejected")) console.error("Paustik refund reconciliation will retry.");
   if (new URL(request.url).searchParams.get("handler") === "sattu-alerts") {
     const outcomes = await Promise.allSettled([sendSonaliAvailabilityAlerts(), sendPendingOrderEmails(), publishPostcodeAlerts()]);

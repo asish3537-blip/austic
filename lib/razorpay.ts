@@ -39,15 +39,15 @@ export async function recordRazorpayReceipt(providerOrderId: string, paymentId: 
     const deadlineExpired = current.order.weeklyPaymentDueAt ? await expireWeeklyMeal(tx, row.orderId, new Date()) : false;
     await tx.payment.update({ where: { id: row.id }, data: { provider: "razorpay", providerPaymentId: paymentId, status: "CAPTURED", capturedAt: new Date() } });
     const closed = deadlineExpired || ["CANCELLED", "FAILED"].includes(current.order.status);
-    const sourceRefundQueued = closed && Boolean(current.order.weeklyPaymentDueAt);
+    const sourceRefundQueued = closed;
     if (sourceRefundQueued) {
       const amountPaise = Number(row.amount.mul(100).toFixed(0));
       await tx.orderSourceRefund.create({data:{paymentId:row.id,providerOrderRef:razorpayOrderReference(mode,providerOrderId),providerPaymentId:paymentId,capturedPaise:amountPaise,amountPaise}});
     }
     await tx.order.update({ where: { id: row.orderId }, data: { paymentStatus: "CAPTURED" } });
     await tx.paymentLedgerEntry.create({ data: { paymentId: row.id, orderId: row.orderId, category: "CUSTOMER_CHARGE", amount: row.amount, currency: "INR", reference: "razorpay:" + paymentId, metadata: { providerOrderId, paymentMode:mode, refundReviewRequired: closed && !sourceRefundQueued, sourceRefundQueued } } });
-    await tx.orderEvent.create({ data: { orderId: row.orderId, status: deadlineExpired ? "CANCELLED" : current.order.status, detail: sourceRefundQueued ? "Late weekly payment received. A refund to the original payment method was queued." : closed ? "Razorpay receipt confirmed after order closure. Operations must review a refund." : "Razorpay confirmed the captured payment." } });
-    await tx.notification.create({ data: { userId: current.order.customerId, kind: "PAYMENT", entityId: row.orderId, title: sourceRefundQueued ? "Late payment refund queued" : closed ? "Payment needs review" : "Payment received", body: sourceRefundQueued ? "Your meal was cancelled at the deadline. The Razorpay payment will go back to the original payment method." : closed ? "Payment arrived after this order closed. Contact Paustik for a refund review." : "Payment received for " + current.order.orderNumber + "." } });
+    await tx.orderEvent.create({ data: { orderId: row.orderId, status: deadlineExpired ? "CANCELLED" : current.order.status, detail: sourceRefundQueued ? "Late payment received. A refund to the original payment method was queued." : closed ? "Razorpay receipt confirmed after order closure. Operations must review a refund." : "Razorpay confirmed the captured payment." } });
+    await tx.notification.create({ data: { userId: current.order.customerId, kind: "PAYMENT", entityId: row.orderId, title: sourceRefundQueued ? "Late payment refund queued" : closed ? "Payment needs review" : "Payment received", body: sourceRefundQueued ? "Your meal was cancelled. The Razorpay payment will go back to the original payment method." : closed ? "Payment arrived after this order closed. Contact Paustik for a refund review." : "Payment received for " + current.order.orderNumber + "." } });
     return { paid: true, refundReviewRequired: closed && !sourceRefundQueued, refundPending: sourceRefundQueued };
   });
   scheduleEntityPush([row.orderId]);

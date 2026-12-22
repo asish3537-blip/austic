@@ -168,8 +168,8 @@ export function CancelOrderButton({ orderId, scheduledFor, orderStatus, weekly =
       <UiText text={busy ? "Updating…" : action}/>
     </button>
     {confirming && <CancellationForm busy={busy} title={action} customerRefund
-      description={pause ? "Release the dates still inside the cancellation window. Other deliveries will go ahead. Choose where eligible refunds go, less up to ₹5 per meal."
-        : "Release this delivery? Choose where the eligible refund goes, less up to ₹5."}
+      description={pause ? "Release the dates still inside the cancellation window. Other deliveries will go ahead. Eligible refunds return to the original payment method, less up to ₹5 per meal."
+        : "Release this delivery? The eligible refund returns to the original payment method, less up to ₹5."}
       onClose={()=>setConfirming(false)} onConfirm={(_reason,_note,refund)=>void cancelDay(refund)}/>}
     {message && <small role="status"><UiText text={message}/></small>}
   </div>;

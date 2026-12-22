@@ -1,0 +1,41 @@
+"use client";
+import {useEffect,useState} from "react";
+import {UiText} from "@/components/ui-language";
+type Destination={id:string;kind:"BANK"|"UPI";label:string};
+export function PayoutDestinations({selected,onSelect}:{selected:string;onSelect:(id:string)=>void}){
+ const [data,setData]=useState<{destinations:Destination[];setupEnabled:boolean;transfersEnabled:boolean}|null>(null);
+ const [kind,setKind]=useState<"BANK"|"UPI">("BANK"),[editing,setEditing]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
+ async function load(){
+  const res=await fetch("/api/partner/payout-destinations",{cache:"no-store"});const value=await res.json();
+  if(!res.ok)throw new Error(value.error||"Payment details could not load.");
+  setData(value);
+  return value;
+ }
+ useEffect(()=>{let alive=true;fetch("/api/partner/payout-destinations",{cache:"no-store"}).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error);if(alive)setData(d);}).catch(()=>{if(alive)setMessage("Payment details could not load. Refresh and try again.");});return()=>{alive=false;};},[]);
+ async function save(form:HTMLFormElement){
+  setBusy(true);setMessage("");
+  try{
+   const fields=new FormData(form);
+   if(kind==="BANK"&&fields.get("accountNumber")!==fields.get("confirmAccount"))throw new Error("The account numbers do not match.");
+   const payload=kind==="BANK"?{kind,name:fields.get("name"),accountNumber:fields.get("accountNumber"),ifsc:fields.get("ifsc")}:{kind,vpa:fields.get("vpa")};
+   const res=await fetch("/api/partner/payout-destinations",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+   const d=await res.json();if(!res.ok)throw new Error(d.error||"Could not register destination.");
+   form.reset();setEditing(false);setMessage(d.message);onSelect(d.destination.id);await load();
+  }catch(e){setMessage(e instanceof Error?e.message:"Could not register destination.");}finally{setBusy(false);}
+ }
+ return <section aria-label="Payout destination" style={{display:"grid",gap:12}}>
+  <h3><UiText text="Payout destination"/></h3>
+  {data?<><p><UiText text="Select your bank account or UPI. Full details are sent securely to RazorpayX through Paustik; only a masked reference is stored."/></p>
+  {data.destinations.map(d=><label key={d.id} style={{display:"flex",alignItems:"center",gap:8,minHeight:44,overflowWrap:"anywhere"}}><input type="radio" name="payoutDestination" checked={selected===d.id} onChange={()=>onSelect(d.id)}/>{d.label}</label>)}
+  {!data.setupEnabled?<p role="status"><UiText text="Bank and UPI setup is not enabled yet."/></p>:<button className="button button-small" type="button" onClick={()=>setEditing(v=>!v)}><UiText text={editing?"Cancel":"Add or update bank / UPI"}/></button>}
+  {!data.transfersEnabled&&<p role="status"><UiText text="Transfers require Paustik's verified RazorpayX configuration."/></p>}
+  {editing&&<form onSubmit={e=>{e.preventDefault();void save(e.currentTarget);}} style={{display:"grid",gap:12}}>
+   <label><UiText text="Payment method"/><select value={kind} onChange={e=>setKind(e.target.value as typeof kind)}><option value="BANK">Bank account</option><option value="UPI">UPI ID</option></select></label>
+   {kind==="BANK"?<><label><UiText text="Account holder name"/><input name="name" autoComplete="off" required maxLength={50}/></label><label><UiText text="Account number"/><input name="accountNumber" inputMode="numeric" autoComplete="off" required pattern="[0-9]{6,35}" /></label><label><UiText text="Confirm account number"/><input name="confirmAccount" inputMode="numeric" autoComplete="off" required pattern="[0-9]{6,35}"/></label><label>IFSC<input name="ifsc" autoComplete="off" required maxLength={11}/></label></>:<label>UPI ID<input name="vpa" placeholder="name@bank" autoComplete="off" required maxLength={100}/></label>}
+   <p><UiText text="Check the beneficiary carefully. Paustik reviews the destination before transfer; registration does not confirm ownership."/></p>
+   <button className="button" type="submit" disabled={busy}><UiText text={busy?"Saving…":"Register destination"}/></button>
+  </form>}
+  </>:<p role="status">Loading payment details…</p>}
+  {message&&<p role="status">{message}</p>}
+ </section>;
+}

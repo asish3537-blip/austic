@@ -47,7 +47,7 @@ export async function GET(request: Request) {
   if (!cursor) after(async () => {await Promise.allSettled([sendPendingPush([user.id]),sendPendingOrderEmails([user.id])]);});
   const ordersHref=user.role==="MOTHER"?"/mother/dashboard#incoming-orders":user.role==="DELIVERY_AGENT"?"/delivery/dashboard#delivery-route":user.role==="ADMIN"?"/admin/orders":"/customer/orders";
   const destinations=summary?new Map():await notificationDestinations(user,items);
-  const linkedItems=items.map(item=>({...item,...(item.kind==="AREA_AVAILABLE"?{href:"/customer/dashboard#customer-discover"}:{}),...(item.entityId&&["ORDER","PAYMENT","DELIVERY","SYSTEM"].includes(item.kind)&&!/\bASAP\b|scoofoo|\bSF-/i.test(item.title+" "+item.body)?destinations.get(item.entityId)??notificationTarget(user.role):{})}));
+  const linkedItems=items.map(item=>({...item,...(item.kind==="PAYOUT"?{href:user.role==="ADMIN"?"/admin/earnings#weekly-payouts":user.role==="MOTHER"?"/mother/dashboard#partner-payouts":"/delivery/dashboard#partner-payouts"}:{}),...(item.kind==="AREA_AVAILABLE"?{href:"/customer/dashboard#customer-discover"}:{}),...(item.entityId&&["ORDER","PAYMENT","DELIVERY","SYSTEM"].includes(item.kind)&&!/\bASAP\b|scoofoo|\bSF-/i.test(item.title+" "+item.body)?destinations.get(item.entityId)??notificationTarget(user.role):{})}));
   return NextResponse.json({ items:linkedItems, unread,ordersHref,nextCursor,activeWork }, { headers: { "Cache-Control": "private, no-store" } });
 }
 export async function POST(request: Request) {
