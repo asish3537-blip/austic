@@ -4,12 +4,15 @@ import {readFileSync} from "node:fs";
 
 const source=(path:string)=>readFileSync(path,"utf8");
 
-test("all floating Orders shortcuts share a real role-specific navigation link",()=>{
+test("all floating Orders shortcuts open the active order popup with role-specific links",()=>{
  const shortcut=source("components/customer-orders-shortcut.tsx");
  assert.match(shortcut,/ordersUrl="\/customer\/orders#order-history"/);
  assert.match(shortcut,/MOTHER:"\/mother\/dashboard#incoming-orders"/);
  assert.match(shortcut,/DELIVERY_AGENT:"\/delivery\/dashboard#delivery-jobs"/);
- assert.match(shortcut,/className="customer-orders-shortcut" href=\{href\}/);
+ assert.match(shortcut,/<NotificationCenter ordersOnly initialView="active" fallbackOrdersHref=/);
+ const panel=source("components/notification-center.tsx");
+ assert.match(panel,/ordersOnly\?"customer-orders-shortcut"/);
+ assert.match(panel,/<WorkspaceOrdersLink href=\{fallbackOrdersHref\}/);
  assert.match(shortcut,/<WorkspaceOrdersShortcut role="CUSTOMER"\/>/);
  const dock=source("components/app-bottom-navigation.tsx");
  assert.match(dock,/role !== "CUSTOMER" && <WorkspaceOrdersShortcut role=\{role\}\/>/);
@@ -27,9 +30,10 @@ test("partner targets are focusable and present even for empty order lists",()=>
 
 test("same-page repeated taps focus and scroll, and cross-page loading keeps the hash",()=>{
  const shortcut=source("components/customer-orders-shortcut.tsx");
- assert.match(shortcut,/if\(path!==pathname\)return/);
- assert.match(shortcut,/if\(!target\)return;[\s\S]*?event\.preventDefault\(\)/);
- assert.match(shortcut,/window\.history\.replaceState/);
+ const link=source("components/notification-active-work.tsx");
+ assert.match(link,/window\.location\.pathname!==path/);
+ assert.match(link,/if\(!target\)return;[\s\S]*?event\.preventDefault\(\)/);
+ assert.match(link,/window\.history\.replaceState/);
  assert.match(shortcut,/target\.focus\(\{preventScroll:true\}\)/);
  assert.match(shortcut,/target\.scrollIntoView/);
  assert.match(shortcut,/prefers-reduced-motion/);

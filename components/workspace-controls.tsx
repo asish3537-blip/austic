@@ -3,15 +3,15 @@
 import styles from "./header-language.module.css";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { AppIcon } from "@/components/app-icon";
 
 import {HeaderBrand} from "@/components/header-brand";
 import { LanguageSelector, UiText, useUiLanguage } from "@/components/ui-language";
 import { activeNavigationIndex, appNavigation, type AppRole } from "@/lib/app-navigation";
 
-export function WorkspaceControls({ role }: { role: AppRole }) {
-  const { t } = useUiLanguage();
+export function WorkspaceControls({ role, beforeMenu, afterMenu }: { role: AppRole; beforeMenu?:ReactNode; afterMenu?:ReactNode }) {
+  const { t,language } = useUiLanguage();
   const pathname = usePathname();
   const search=useRef<HTMLDialogElement>(null);
   const menu = useRef<HTMLDialogElement>(null);
@@ -41,11 +41,15 @@ export function WorkspaceControls({ role }: { role: AppRole }) {
           </button>
         </form></dialog>
       </>}
-      <div className={styles.picker}><LanguageSelector/></div>
+      <div className={styles.picker} data-language-code={language==="or"?"OD":language.toUpperCase()}><LanguageSelector/></div>
+      <div className="app-header-tools">
+      {beforeMenu}
       <button type="button" aria-label={t("Menu")} className="workspace-control workspace-menu-trigger" onClick={openMenu} aria-expanded={menuOpen} aria-haspopup="dialog">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
         <span><UiText text="Menu"/></span>
       </button>
+      {afterMenu}
+      </div>
       <dialog ref={menu} className="workspace-panel workspace-menu-panel" aria-labelledby={menuTitle} onClose={() => setMenuOpen(false)}>
         <header><h2 id={menuTitle}>{role==="DELIVERY_AGENT"?"ASAP Delivery":role==="MOTHER"?"Paustik Kitchen":"Paustik"}</h2><button type="button" autoFocus onClick={() => menu.current?.close()}><UiText text="Close"/></button></header>
         <nav aria-label={t("App menu")}>

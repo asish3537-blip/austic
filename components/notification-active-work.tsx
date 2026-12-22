@@ -4,7 +4,7 @@ import type { MouseEvent } from "react";
 import type { ActiveWork } from "@/lib/active-work";
 import { UiDate, UiText } from "@/components/ui-language";
 
-export function NotificationActiveWork({orders, href, onOpen}:{orders:ActiveWork[];href:string;onOpen?: (event:MouseEvent<HTMLAnchorElement>,order:ActiveWork)=>void}) {
+export function NotificationActiveWork({orders, href, showFooter=true, onOpen}:{orders:ActiveWork[];href:string;showFooter?:boolean;onOpen?: (event:MouseEvent<HTMLAnchorElement>,order:ActiveWork)=>void}) {
   return <>
     {orders.length ? <ul>
       {orders.map(order=><li key={order.id}>
@@ -21,6 +21,20 @@ export function NotificationActiveWork({orders, href, onOpen}:{orders:ActiveWork
         </Link>
       </li>)}
     </ul> : <p className="notification-empty"><UiText text="No active orders"/></p>}
-    <footer className="notification-feed-footer"><Link href={href==="/customer/orders"?"/customer/orders#order-history":href}><UiText text="View workspace orders"/> →</Link></footer>
+    {showFooter&&<footer className="notification-feed-footer"><WorkspaceOrdersLink href={href}/></footer>}
   </>;
+}
+
+export function WorkspaceOrdersLink({href}:{href:string}){
+  const destination=href==="/customer/orders"?"/customer/orders#order-history":href==="/delivery/dashboard#delivery-route"?"/delivery/dashboard#delivery-jobs":href;
+  return <Link href={destination} prefetch={false} onNavigate={event=>{
+    const [path,anchor]=destination.split("#");
+    if(!anchor||window.location.pathname!==path)return;
+    const target=document.getElementById(anchor);
+    if(!target)return;
+    event.preventDefault();
+    if(window.location.hash!=="#"+anchor)window.history.replaceState(window.history.state,"",window.location.pathname+window.location.search+"#"+anchor);
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+  }}><UiText text={destination.startsWith("/customer/orders")?"My orders":"View workspace orders"}/> →</Link>;
 }

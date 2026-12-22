@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {groupCustomerOrdersByDate} from "../lib/customer-order-dates";
+import {groupCustomerOrdersByDate,summarizeCustomerOrderMeals} from "../lib/customer-order-dates";
 import {weeklyPlanSelectionState,togglePlanMenu,type PlanMenu} from "../lib/customer-plan-selection";
 
 test("customer date groups use India scheduled-delivery dates and stable chronological order",()=>{
@@ -80,4 +80,15 @@ test("stock can be added before delivery verification, but checkout retains serv
  assert.match(quote,/DELIVERY_ADDRESS_UNAVAILABLE/);
  assert.match(checkout,/line\.kind==="meal"&&!delivery\?\.available/);
  assert.match(css,/\.workspace-orders-tab \{display:none!important/);
+});
+
+test("active and previous order date summaries use saved meals and quantities",()=>{
+ assert.equal(summarizeCustomerOrderMeals([{items:[{mealName:"Chicken meal combo",quantity:1}]},{items:[{mealName:"Chicken meal combo",quantity:2},{mealName:"Dalma",quantity:1}]}]),"Chicken meal combo · 3× • Dalma · 1×");
+ assert.equal(summarizeCustomerOrderMeals([]),"");
+ const history=readFileSync("components/customer-order-history.tsx","utf8");
+ assert.match(history,/mealSummary=\{summarizeCustomerOrderMeals\(records\)\}/);
+ assert.match(history,/initialOpen=\{history&&i===0\}/);
+ const css=readFileSync("app/customer-home-responsive.css","utf8");
+ assert.match(css,/customer-date-chevron \{transform:rotate\(90deg\)/);
+ assert.match(css,/customer-plan-list \{display:grid;gap:12px/);
 });

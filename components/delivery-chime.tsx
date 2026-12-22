@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { UiText } from "@/components/ui-language";
+import {muteCurrentAlertEvent,enableCurrentAlertEvent,newOfferAlertEvent} from "@/lib/notification-sound";
 
 let nextRingAt = 0;
 export const incomingDeliveryLabels = {
@@ -37,6 +38,11 @@ export function useDeliveryChime(scope = "meal", active = true) {
     for (const note of notes.current) { try {note.stop();} catch {} }
     notes.current.clear();
   }, []);
+  useEffect(()=>{
+    if(!active)return;
+    window.addEventListener(muteCurrentAlertEvent,silence);
+    return()=>window.removeEventListener(muteCurrentAlertEvent,silence);
+  },[active,silence]);
   const play = useCallback(() => {
     const context = audio.current;
     if (!context || context.state !== "running") return;
@@ -134,16 +140,27 @@ export function useDeliveryChime(scope = "meal", active = true) {
 export function useOfferRing(chime:ReturnType<typeof useDeliveryChime>, key:string|undefined, deadline?:string,kind?:keyof typeof incomingDeliveryLabels) {
   const {enabled,ready,play,announce,silence}=chime;
   const announcedKey=useRef<string|undefined>(undefined);
+  const mutedKey=useRef<string|undefined>(undefined);
   useEffect(()=>{
     if(!key||!enabled||!ready)return;
     const end=deadline?Date.parse(deadline):Infinity;
     if(!(end>Date.now()))return;
-    const ring=()=>{if(!document.hidden&&Date.now()<end){if(announcedKey.current!==key){announcedKey.current=key;announce(kind);}else play();}else silence();};
+    const ring=()=>{
+      if(mutedKey.current===key)return;
+      if(!document.hidden&&Date.now()<end){
+        if(announcedKey.current!==key){announcedKey.current=key;window.dispatchEvent(new Event(newOfferAlertEvent));announce(kind);}
+        else play();
+      }else silence();
+    };
+    const mute=()=>{mutedKey.current=key;silence();};
+    const enable=()=>{mutedKey.current=undefined;ring();};
+    window.addEventListener(muteCurrentAlertEvent,mute);
+    window.addEventListener(enableCurrentAlertEvent,enable);
     ring();
     const timer=window.setInterval(ring,3600);
     const expiry=Number.isFinite(end)?window.setTimeout(()=>{window.clearInterval(timer);silence();},Math.min(end-Date.now(),2147483647)):undefined;
     document.addEventListener("visibilitychange",ring);
-    return ()=>{window.clearTimeout(expiry);window.clearInterval(timer);document.removeEventListener("visibilitychange",ring);silence();};
+    return ()=>{window.clearTimeout(expiry);window.clearInterval(timer);document.removeEventListener("visibilitychange",ring);window.removeEventListener(muteCurrentAlertEvent,mute);window.removeEventListener(enableCurrentAlertEvent,enable);silence();};
   },[key,enabled,ready,play,announce,silence,deadline,kind]);
 }
 

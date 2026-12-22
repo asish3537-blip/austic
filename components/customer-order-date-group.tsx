@@ -3,7 +3,7 @@
 import { useEffect,useRef,type ReactNode } from "react";
 import { UiDate,UiText } from "@/components/ui-language";
 
-export function CustomerOrderDateGroup({date,count,initialOpen=false,children}:{date:string;count:number;initialOpen?:boolean;children:ReactNode}){
+export function CustomerOrderDateGroup({date,count,mealSummary,initialOpen=false,children}:{date:string;count:number;mealSummary:string;initialOpen?:boolean;children:ReactNode}){
   const group=useRef<HTMLDetailsElement>(null);
   useEffect(()=>{
     function revealTarget(){
@@ -25,9 +25,9 @@ export function CustomerOrderDateGroup({date,count,initialOpen=false,children}:{
   },[]);
   return <details ref={group} className="customer-order-date-group" open={initialOpen||undefined}>
     <summary className="customer-order-date-summary">
-      <span><UiDate value={date+"T00:00:00+05:30"} dateOnly/></span>
-      <span className="customer-date-order-count"><UiText text={count===1?"1 order":"{count} orders"} values={{count}}/></span>
-      <span className="customer-date-chevron" aria-hidden="true">⌄</span>
+      <span className="customer-date-label"><UiDate value={date+"T00:00:00+05:30"} dateOnly/></span>
+      <span className="customer-date-meals">{mealSummary||<UiText text={count===1?"1 order":"{count} orders"} values={{count}}/>}</span>
+      <span className="customer-date-chevron" aria-hidden="true">›</span>
     </summary>
     {children}
   </details>;

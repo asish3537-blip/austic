@@ -12,3 +12,13 @@ export function groupCustomerOrdersByDate<T extends {id:string;scheduledFor:Date
   }
   return [...groups.entries()];
 }
+
+// Use the saved meal names and sum quantities when several orders share a date.
+export function summarizeCustomerOrderMeals(orders:readonly {items:readonly {mealName:string;quantity:number}[]}[]):string {
+  const totals=new Map<string,number>();
+  for(const order of orders)for(const item of order.items){
+    if(!item.mealName.trim())continue;
+    totals.set(item.mealName,(totals.get(item.mealName)??0)+item.quantity);
+  }
+  return [...totals].map(([name,quantity])=>name+" · "+quantity+"×").join(" • ");
+}
