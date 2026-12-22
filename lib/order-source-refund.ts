@@ -27,6 +27,19 @@ export async function queueFullWeeklyRefund(tx: Prisma.TransactionClient, paymen
   });
 }
 
+/** Queue a full refund against the original capture, never an arbitrary account.
+ * Unknown or legacy receipts are held for manual reconciliation. */
+export async function queueFullSourceRefund(tx:Prisma.TransactionClient,payment:WeeklyAllocation & {provider:string;providerPaymentId:string|null;idempotencyKey:string|null}){
+  const group=payment.weeklyPayment,reference=group?.providerOrderRef??payment.idempotencyKey,receipt=group?.providerPaymentId??payment.providerPaymentId;
+  if(payment.provider!=="razorpay"||!reference||!(readRazorpayOrderReference(reference,"live")||readRazorpayOrderReference(reference,"test"))||!receipt||!/^pay_[A-Za-z0-9]+$/.test(receipt))return false;
+  const amountPaise=Number(payment.amount.mul(100).toFixed(0)),capturedPaise=group?.amountPaise??amountPaise;
+  if(!Number.isSafeInteger(amountPaise)||amountPaise<=0||amountPaise>capturedPaise)return false;
+  const previous=await tx.orderSourceRefund.findUnique({where:{paymentId:payment.id}});
+  if(previous)return previous.amountPaise===amountPaise&&previous.providerPaymentId===receipt&&previous.providerOrderRef===reference;
+  await tx.orderSourceRefund.create({data:{paymentId:payment.id,providerOrderRef:reference,providerPaymentId:receipt,capturedPaise,amountPaise}});
+  return true;
+}
+
 export async function reconcileOrderRefund(paymentId: string) {
   const now = new Date();
   const claimed = await prisma.orderSourceRefund.updateMany({
@@ -100,7 +113,7 @@ export async function reconcileOrderRefund(paymentId: string) {
     });
     if (!updated.count) return;
     const wallet = await tx.walletLedgerEntry.aggregate({
-      where: { reference: { in: ["cancel:" + order.id, "weekly-deadline:" + order.id, "kitchen-cancel:" + order.id] } }, _sum: { amount: true },
+      where: { reference: { in: ["cancel:" + order.id, "weekly-deadline:" + order.id, "kitchen-cancel:" + order.id, "overdue:" + order.id] } }, _sum: { amount: true },
     });
     const settledAmount = order.totalAmount.minus(amount).minus(wallet._sum.amount ?? 0);
     await tx.paymentLedgerEntry.create({ data: {

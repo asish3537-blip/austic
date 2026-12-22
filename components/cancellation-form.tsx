@@ -18,20 +18,13 @@ export function CancellationForm({orderNumber, kitchen=false, busy, onClose, onC
   const form=useRef<HTMLFormElement>(null);
   const [reason,setReason]=useState("");
   const [note,setNote]=useState("");
-  const [refund,setRefund]=useState<"source"|"wallet">("source");
   return <form ref={form} className="order-cancellation-form" onSubmit={event=>{
     event.preventDefault();
-    if(!busy)onConfirm(reason,note.trim(),refund);
+    if(!busy)onConfirm(reason,note.trim(),"source");
   }}>
     <h3><UiText text={title}/>{orderNumber&&" · "+orderNumber}</h3>
     <p><UiText text={description}/></p>
-    {customerRefund&&<label><UiText text="Refund method"/>
-      <select value={refund} disabled={busy} onChange={event=>setRefund(event.target.value==="wallet"?"wallet":"source")}>
-        <option value="source"><UiText text="Original payment method"/></option>
-        <option value="wallet"><UiText text="Paustik Pay wallet · use on future orders"/></option>
-      </select>
-      <small><UiText text="Amounts originally paid from your wallet always return to your wallet. Bank or UPI refunds may take several working days."/></small>
-    </label>}
+    {customerRefund&&<div><strong><UiText text="Original payment method"/></strong><p><UiText text="Wallet payments return to your wallet. UPI, bank and card payments return to the original payment method."/></p><small><UiText text="Provider refunds may take several working days."/></small></div>}
     {kitchen&&<>
       <label><UiText text="Cancellation reason"/>
         <select required value={reason} disabled={busy} onChange={event=>setReason(event.target.value)}>

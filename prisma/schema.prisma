@@ -327,6 +327,7 @@ model User {
   notifications        Notification[]
   earnings             Earning[]
   payouts              Payout[]
+  payoutDestinations   PayoutDestination[]
   adminActions         AdminActivityLog[]       @relation("AdminActor")
   emailTokens          EmailVerificationToken[]
   resetTokens          PasswordResetToken[]
@@ -958,6 +959,8 @@ model Earning {
   createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
   availableAt      DateTime?             @map("available_at") @db.Timestamptz(6)
   paidAt           DateTime?             @map("paid_at") @db.Timestamptz(6)
+  payoutId         String?               @map("payout_id") @db.Uuid
+  payout           Payout?               @relation(fields: [payoutId], references: [id], onDelete: Restrict)
   user             User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
   order            Order                 @relation(fields: [orderId], references: [id], onDelete: Restrict)
   mother           MotherProfile?        @relation(fields: [motherId], references: [id], onDelete: SetNull)
@@ -965,6 +968,7 @@ model Earning {
 
   @@unique([orderId, userId, beneficiaryRole])
   @@index([userId, status, createdAt])
+  @@index([payoutId])
   @@map("earnings")
   @@schema("paustik_marketplace")
 }
@@ -979,12 +983,39 @@ model Payout {
   providerPayoutId String?      @unique @map("provider_payout_id")
   idempotencyKey   String?      @unique @map("idempotency_key")
   failureReason    String?      @map("failure_reason")
+  destinationId    String?      @map("destination_id") @db.Uuid
+  destination      PayoutDestination? @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  weekCutoff       DateTime?    @map("week_cutoff") @db.Timestamptz(6)
+  grossAmount      Decimal?     @map("gross_amount") @db.Decimal(12, 2)
+  commissionAmount Decimal?    @map("commission_amount") @db.Decimal(12, 2)
+  providerStatus   String?      @map("provider_status")
+  providerUtr      String?      @map("provider_utr")
+  providerScope    String?      @map("provider_scope")
+  lastCheckedAt    DateTime?    @map("last_checked_at") @db.Timestamptz(6)
+  earnings         Earning[]
   requestedAt      DateTime     @default(now()) @map("requested_at") @db.Timestamptz(6)
   processedAt      DateTime?    @map("processed_at") @db.Timestamptz(6)
   user             User         @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@index([userId, status, requestedAt])
   @@map("payouts")
+  @@schema("paustik_marketplace")
+}
+
+model PayoutDestination {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  kind String
+  label String
+  providerContactId String @map("provider_contact_id")
+  providerFundAccountId String @unique @map("provider_fund_account_id")
+  providerScope String @map("provider_scope")
+  active Boolean @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  payouts Payout[]
+  @@index([userId, active])
+  @@map("payout_destinations")
   @@schema("paustik_marketplace")
 }
 
