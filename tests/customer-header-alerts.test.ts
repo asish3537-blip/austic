@@ -33,3 +33,11 @@ test("mute stops the current sound and a fresh order re-arms it",()=>{
  assert.match(panel,/Mute delivery sound/);
  assert.match(panel,/Muted until the next new order or delivery update/);
 });
+
+test("temporary popup mute also silences the current repeating kitchen or rider offer",()=>{
+ const chime=src("components/delivery-chime.tsx");
+ assert.match(chime,/if\(mutedKey\.current===key\)return/);
+ assert.match(chime,/mutedKey\.current=key;silence\(\)/);
+ assert.match(chime,/announcedKey\.current!==key[\s\S]*?newOfferAlertEvent/);
+ assert.match(src("components/nearby-delivery-bell.ts"),/dispatchEvent\(new Event\(muteCurrentAlertEvent\)\)/);
+});

@@ -2,7 +2,7 @@
 
 import {useCallback,useEffect,useRef,useSyncExternalStore} from "react";
 import {nearbyDeliveryTitle} from "@/lib/delivery-proximity";
-import {freshOrderSoundNotice,type SoundNotice} from "@/lib/notification-sound";
+import {freshOrderSoundNotice,muteCurrentAlertEvent,enableCurrentAlertEvent,newOfferAlertEvent,type SoundNotice} from "@/lib/notification-sound";
 
 type SoundState="enable"|"on"|"muted"|"unavailable";
 let audio:AudioContext|undefined;
@@ -52,9 +52,11 @@ export function useNotificationSound(){
         if(ok&&(armed||saved())){armed=true;if(state!=="muted")changeState("on");}
       });
     };
+    const rearm=()=>{if(state!=="on")changeState("on");};
+    window.addEventListener(newOfferAlertEvent,rearm);
     window.addEventListener("pointerdown",unlock);
     window.addEventListener("keydown",unlock);
-    return()=>{window.removeEventListener("pointerdown",unlock);window.removeEventListener("keydown",unlock);};
+    return()=>{window.removeEventListener(newOfferAlertEvent,rearm);window.removeEventListener("pointerdown",unlock);window.removeEventListener("keydown",unlock);};
   },[]);
   const observe=useCallback((items:readonly SoundNotice[])=>{
     const now=Date.now();
@@ -74,12 +76,13 @@ export function useNotificationSound(){
   },[]);
   async function toggle(){
     if(state==="on"){
-      stop();changeState("muted");return;
+      armed=true;try{localStorage.setItem(preference,"1");}catch{}
+      stop();changeState("muted");window.dispatchEvent(new Event(muteCurrentAlertEvent));return;
     }
     if(!await prepare()){changeState("unavailable");return;}
     armed=true;
     try{localStorage.setItem(preference,"1");}catch{}
-    changeState("on");play();
+    changeState("on");window.dispatchEvent(new Event(enableCurrentAlertEvent));play();
   }
   return {status,toggle,observe};
 }

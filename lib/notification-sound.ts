@@ -1,3 +1,7 @@
+export const muteCurrentAlertEvent="paustik-mute-current-order-alert";
+export const enableCurrentAlertEvent="paustik-enable-current-order-alert";
+export const newOfferAlertEvent="paustik-new-order-alert";
+
 export type SoundNotice={id:string;title:string;kind?:string;createdAt:string;readAt:string|null};
 
 // Only new order/delivery alerts re-arm a muted chime. Read, older and
