@@ -797,6 +797,7 @@ model Delivery {
   currentAccuracyMeters Decimal?              @map("current_accuracy_meters") @db.Decimal(7, 2)
   locationUpdatedAt     DateTime?             @map("location_updated_at") @db.Timestamptz(6)
   locationConsentAt     DateTime?             @map("location_consent_at") @db.Timestamptz(6)
+  liveLocationAudience  String?               @map("live_location_audience")
   createdAt             DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt             DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
   order                 Order                 @relation(fields: [orderId], references: [id], onDelete: Cascade)

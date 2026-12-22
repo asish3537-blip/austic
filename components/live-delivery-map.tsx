@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Map as LeafletMap, Marker, LatLngBoundsLiteral } from "leaflet";
-import "leaflet/dist/leaflet.css";
+import type { Map as LeafletMap, Marker, Polyline, LatLngBoundsLiteral } from "leaflet";
 import { UiText, useUiLanguage } from "./ui-language";
 
 type Point = { latitude: number; longitude: number };
-type MapView = { map: LeafletMap; rider: Marker; dropoff: Marker };
+type MapView = { map: LeafletMap; rider: Marker; dropoff: Marker; line: Polyline };
 const tiles = process.env.NEXT_PUBLIC_TRACKING_TILES || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const position = (point: Point): [number, number] => [point.latitude, point.longitude];
 
@@ -19,7 +18,7 @@ function fitMap(view: MapView) {
   else view.map.setView(view.rider.getLatLng(), 16);
 }
 
-export function LiveDeliveryMap({ rider, dropoff }: { rider: Point; dropoff: Point | null }) {
+export function LiveDeliveryMap({ rider, dropoff, destinationLabel = "Drop-off" }: { rider: Point; dropoff: Point | null; destinationLabel?: string }) {
   const { t } = useUiLanguage();
   const canvas = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<MapView | null>(null);
@@ -38,7 +37,8 @@ export function LiveDeliveryMap({ rider, dropoff }: { rider: Point; dropoff: Poi
       const rider = L.marker(position(initial.rider), { icon: L.divIcon({ className: "live-map-dot live-map-rider", iconSize: [18, 18] }) }).addTo(map);
       const dropoff = L.marker(position(initial.dropoff ?? initial.rider), { icon: L.divIcon({ className: "live-map-dot live-map-home", iconSize: [18, 18] }) });
       if (initial.dropoff) dropoff.addTo(map);
-      const next = { map, rider, dropoff };
+      const line = L.polyline(initial.dropoff ? [position(initial.rider), position(initial.dropoff)] : [], { color: "#ac3634", weight: 3, dashArray: "6 8" }).addTo(map);
+      const next = { map, rider, dropoff, line };
       fitMap(next);
       setView(next);
     }).catch(() => { if (!disposed) setUnavailable(true); });
@@ -50,6 +50,7 @@ export function LiveDeliveryMap({ rider, dropoff }: { rider: Point; dropoff: Poi
     view.rider.setLatLng(position(rider));
     if (dropoff) view.dropoff.setLatLng(position(dropoff)).addTo(view.map);
     else view.dropoff.remove();
+    view.line.setLatLngs(dropoff ? [position(rider), position(dropoff)] : []);
   }, [rider, dropoff, view]);
 
   return <div className="live-delivery-map">
@@ -63,7 +64,7 @@ export function LiveDeliveryMap({ rider, dropoff }: { rider: Point; dropoff: Poi
     </div>
     {unavailable ? <small><UiText text="Map unavailable. Order updates are still available."/></small> : <div className="live-map-key">
       <span><i className="live-map-rider" aria-hidden="true"/><UiText text="Rider"/></span>
-      {dropoff && <span><i className="live-map-home" aria-hidden="true"/><UiText text="Drop-off"/></span>}
+      {dropoff && <span><i className="live-map-home" aria-hidden="true"/><UiText text={destinationLabel}/></span>}
     </div>}
   </div>;
 }

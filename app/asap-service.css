@@ -1190,3 +1190,8 @@ html[data-theme="dark"] body .notification-panel.compact-updates, html[data-them
   color: #f8f2e8; border-color: #ffffff36;
   background: radial-gradient(ellipse at 100% 0%, #315347 0%, transparent 65%), linear-gradient(145deg,#243a35,#302c2c);
 }
+
+.delivery-live-route,.delivery-route-consent{display:grid;gap:.55rem;padding:.75rem;border:1px solid var(--line,#d9ded8);border-radius:14px;margin-block:.65rem;overflow-wrap:anywhere}
+.delivery-live-route p,.delivery-route-consent p{margin:0}
+.delivery-live-route small,.delivery-route-consent small{display:block;line-height:1.4}
+.delivery-live-route .button,.delivery-route-consent .button{min-height:44px;justify-self:start;white-space:normal;max-width:100%}

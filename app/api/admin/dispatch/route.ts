@@ -73,7 +73,7 @@ export async function POST(request: Request) {
         const delivery = await tx.delivery.findUniqueOrThrow({ where: { id: x.deliveryId }, include: { order: true } });
         if(isCashOrder(delivery.order.policySnapshot))throw new Error("NOT_OUT_FOR_DELIVERY");
         if (delivery.status !== "OUT_FOR_DELIVERY" || delivery.order.status !== "OUT_FOR_DELIVERY") throw new Error("NOT_OUT_FOR_DELIVERY");
-        await tx.delivery.update({ where: { id: delivery.id }, data: { status: "DELIVERED", deliveredAt: new Date(), handoverMethod: "ADMIN_OVERRIDE", handoverNonce: null, currentLatitude: null, currentLongitude: null, currentAccuracyMeters: null, locationUpdatedAt: null, locationConsentAt: null } });
+        await tx.delivery.update({ where: { id: delivery.id }, data: { status: "DELIVERED", deliveredAt: new Date(), handoverMethod: "ADMIN_OVERRIDE", handoverNonce: null, currentLatitude: null, currentLongitude: null, currentAccuracyMeters: null, locationUpdatedAt: null, locationConsentAt: null, liveLocationAudience: null } });
         await tx.order.update({ where: { id: delivery.orderId }, data: { status: "DELIVERED" } });
         await tx.bulkDeliveryRequest.updateMany({ where: { orderId: delivery.orderId }, data: { status: "DELIVERED", version: { increment: 1 } } });
         await tx.deliveryAgentProfile.update({ where: { id: delivery.agentId! }, data: { completedDeliveries: { increment: 1 } } });

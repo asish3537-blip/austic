@@ -41,7 +41,7 @@ export async function expireOverdueOrders(customerId?: string) {
       if(isCashOrder(order.policySnapshot))await cancelCash(tx,order.id);
       await tx.bulkDeliveryRequest.updateMany({ where: { orderId: order.id }, data: { status: "CANCELLED", version: { increment: 1 } } });
       await tx.payment.updateMany({ where: { orderId: order.id, provider: "not_configured", status: "PENDING" }, data: { status: "FAILED" } });
-      await tx.delivery.updateMany({ where: { orderId: order.id }, data: { status: "CANCELLED", failureReason: "One-hour delivery timeout", handoverNonce: null, currentLatitude: null, currentLongitude: null, currentAccuracyMeters: null, locationUpdatedAt: null, locationConsentAt: null } });
+      await tx.delivery.updateMany({ where: { orderId: order.id }, data: { status: "CANCELLED", failureReason: "One-hour delivery timeout", handoverNonce: null, currentLatitude: null, currentLongitude: null, currentAccuracyMeters: null, locationUpdatedAt: null, locationConsentAt: null, liveLocationAudience: null } });
       await tx.earning.updateMany({ where: { orderId: order.id, status: { in: ["PENDING", "AVAILABLE"] } }, data: { status: "REVERSED" } });
       if (["ORDER_PLACED", "CONFIRMED", "ASSIGNED_TO_MOTHER"].includes(order.status)) await restoreUnpreparedCapacity(tx, order.items);
       await tx.orderEvent.create({ data: { orderId: order.id, status: "CANCELLED", detail: "Automatically cancelled after a one-hour delay. Original wallet refund ₹"+credit.toFixed(2)+(sourceRefund?" and original payment method refund queued.":reviewRequired?" and provider refund needs reconciliation.":".")+" No cancellation fee." } });

@@ -10,6 +10,7 @@ import {MealCatalogPhoto} from "@/components/catalog-meal";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import { ManualRefreshButton } from "@/components/manual-refresh-button";
+import { PickupLiveRoute } from "@/components/delivery-live-route";
 import { KitchenPickupCode } from "@/components/kitchen-pickup-code";
 import {PartnerIncomePanel} from "@/components/partner-income-panel";
 import {MEAL_PRICE_TIERS,suggestedKitchenPrice} from "@/lib/marketplace-rules";
@@ -293,7 +294,7 @@ export function MotherWorkspace() {
           <div className="workspace-record-list">{orders.map(order => <article key={order.id} id={"order-"+order.id}>
           <div className="workspace-record-head"><strong>{order.orderNumber}{order.cod&&<> · <UiText text="Pay on delivery (UPI)"/></>}</strong><span className={"customer-status customer-status-" + order.status.toLowerCase()}><UiText text={order.status.toLowerCase().replaceAll("_", " ")}/></span></div>
           <p>{order.customer} · {order.items.join(", ")}</p><small>{new Intl.DateTimeFormat(locale, { timeStyle:"short", timeZone:"Asia/Kolkata" }).format(new Date(order.scheduledFor))} IST · {money(order.total,"INR")}</small>
-          {order.status === "DELIVERY_ASSIGNED" && <KitchenPickupCode orderId={order.id}/>}
+          {order.status === "DELIVERY_ASSIGNED" && <><KitchenPickupCode orderId={order.id}/><PickupLiveRoute orderId={order.id}/></>}
           <OrderCalls role="MOTHER" key={"calls-"+order.id+order.status} orderId={order.id} status={order.status}/>
           <OrderMilestonesPanel status={order.status}/>{["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED","PICKED_UP","OUT_FOR_DELIVERY"].includes(order.status)&&<OrderPhotos key={order.id+order.status} orderId={order.id} writable initiallyOpen={["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED"].includes(order.status)}/>}
           <div className="workspace-record-actions">
