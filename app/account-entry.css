@@ -1,0 +1,75 @@
+/* Login is deliberately separate from the public marketing website. */
+html body .simple-auth.paustik-account-entry {
+  min-height: 100vh;
+  min-height: 100svh;
+  width: 100%; max-width: none;
+  padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  align-content: center; justify-items: center;
+  position: relative; isolation: isolate;
+  margin: 0; background: #173831;
+}
+html body .paustik-account-entry > .hero-food-backdrop { position: fixed; inset: 0; z-index: -2; }
+html body .paustik-account-entry > .hero-food-backdrop::after {
+  background: linear-gradient(120deg, #10382e59, #142d2554 48%, #49282365);
+}
+html body .paustik-account-entry::after { background: #102b2220; }
+html body .paustik-account-entry .auth-panel.account-phone {
+  width: min(100%, 440px); max-width: 440px; min-width: 0;
+  display: flex; flex-direction: column; align-items: stretch; gap: 0;
+  padding: 22px 30px 18px;
+  border: 1px solid #ffffffe0; border-radius: 28px;
+  color: #234638; background: linear-gradient(147deg,#f3fff5ef,#fffaf0ed 65%,#fff0e6ed) !important;
+  box-shadow: 0 22px 80px #14281985, inset 0 1px 0 #fff;
+  backdrop-filter: blur(22px) saturate(1.2);
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+}
+.entry-language {display:flex;justify-content:flex-end;min-height:36px}
+html body .entry-language .language-selector {margin:0;padding:0;min-width:0;display:flex;gap:0;align-items:center;}
+.entry-language .language-selector > span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+html body .entry-language select {font:inherit;font-size:13px;width:auto;min-height:44px;padding:5px 12px;color:#204535;border:1px solid #a6bdae;border-radius:12px;background:#fffdf7}
+.entry-brand {display:flex;justify-content:center;margin:0 0 14px;}
+.entry-brand img {width:176px;height:auto;max-width:100%;object-fit:contain;}
+html body .paustik-account-entry .auth-panel h2 {font-size:clamp(23px,4vw,28px);text-align:center;line-height:1.2;margin:0 0 14px;color:#213f32;}
+html body .paustik-account-entry .auth-guided-flow {width:100%;min-width:0;}
+html body .paustik-account-entry .auth-panel .easy-sign-in {min-width:0;margin:0;padding:0;background:transparent!important;box-shadow:none;border:0;}
+html body .paustik-account-entry .auth-panel input:not([type=checkbox]):not([type=radio]) {min-height:48px;width:100%;min-width:0;max-width:100%;font-size:16px;}
+html body .paustik-account-entry .auth-panel .auth-input-wrap input {min-width:0;padding-inline:0;}
+html body .paustik-account-entry .auth-panel .form-submit {width:100%;min-height:48px;margin-top:12px!important;border:1px solid #9b252d;background:linear-gradient(135deg,#b93238,#8c2531)!important;color:white!important;border-radius:12px;font-weight:750;box-shadow:0 4px 12px #96303a35;}
+html body .paustik-account-entry .auth-panel .auth-wizard-actions .form-submit {margin:0!important;min-width:0;}
+.entry-methods{display:grid;gap:8px;margin-top:12px;}
+html body .entry-methods .entry-method,html body .entry-create {
+  display:flex;justify-content:center;align-items:center;gap:7px;min-height:44px;padding:8px 12px;
+  width:100%;min-width:0;border-radius:12px;border:1px solid #9fb7aa;background:#fbfff8a8;color:#214c3a;
+  font-size:14px;font-weight:700;line-height:1.3;text-align:center;text-decoration:none;cursor:pointer;
+}
+html body .entry-methods .entry-method:hover,html body .entry-create:hover{background:#fff;}
+.entry-methods .entry-method[aria-current=true]{border-color:#bc333c;color:#9b2830}
+.entry-methods details{margin:0}
+.entry-methods details summary{cursor:pointer;min-height:44px;display:grid;place-items:center;color:#345c49;font-size:13px;font-weight:650;text-decoration:none}
+.entry-methods details .entry-method{margin:6px 0;}
+.entry-registration {margin-top:13px;padding-top:13px;border-top:1px solid #adbaac70;display:grid;gap:6px;text-align:center}
+html body .paustik-account-entry .entry-create{border-color:#b05c62;color:#96242b;background:#fff9f7b8;}
+.entry-services {display:flex;justify-content:center;align-items:center;gap:14px;margin-top:14px;padding-top:10px;border-top:1px solid #aab9aa70;}
+.entry-services a{min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.entry-services img{width:100px;height:36px;object-fit:contain;}
+.entry-services > span{width:1px;height:25px;background:#aab9aa80;}
+.entry-footer{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;padding-top:4px;}
+html body .entry-footer a,html body .entry-admin-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;text-decoration:none;color:#3b5e4c;font-size:12px;line-height:1.3;text-align:center;}
+.entry-footer a:hover,.entry-admin-link:hover{text-decoration:underline;}
+html body .paustik-account-entry .hero-video-toggle{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;bottom:auto;min-width:44px;min-height:44px;z-index:3;background:#163e35c9;color:#fff;border:1px solid #ffffffb0;}
+.paustik-account-entry :is(a,button,summary,select):focus-visible{outline:3px solid #a92931;outline-offset:3px}
+.paustik-account-entry .auth-panel :is(.auth-entry-links,.auth-wizard-footer) a{text-decoration:none!important;}
+@media(max-width:700px) {
+  html body .simple-auth.paustik-account-entry {padding:54px 12px max(16px,env(safe-area-inset-bottom));}
+  html body .paustik-account-entry .auth-panel.account-phone{padding:14px 19px 12px;border-radius:24px;}
+  .entry-brand img{width:157px;}
+  .entry-brand{margin-bottom:12px;}
+  .entry-footer{gap:5px 10px;}
+}
+@media(max-width:360px){
+  html body .paustik-account-entry .auth-panel.account-phone{padding:12px 14px;}
+  .entry-services{gap:8px;}
+  .entry-services img{width:86px;}
+  html body .entry-footer a{font-size:11px;}
+}
+@media(prefers-reduced-motion:reduce){.paustik-account-entry *{scroll-behavior:auto!important;animation:none!important;}}

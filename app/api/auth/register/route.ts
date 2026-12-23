@@ -138,7 +138,7 @@ export async function POST(request: Request) {
     const user = await prisma.$transaction(async (tx) => {
       const created = await tx.user.create({
         data: {
-          name: input.name, email, phone: emailSignup ? null : phone,
+          name: input.name, email, username: emailSignup ? input.username : undefined, phone: emailSignup ? null : phone,
           phoneVerifiedAt: emailSignup || demoAuth ? null : new Date(),
           passwordHash, role: input.role, status,
         },
@@ -247,7 +247,7 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof AdminAuthError) return NextResponse.json({ error: error.message }, { status: error.status });
     if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
-      return NextResponse.json({ error: "An account already uses that email or phone number. Sign in or reset your password." }, { status: 409 });
+      return NextResponse.json({ error: "That email, phone number or username is already in use. Choose a different username or sign in." }, { status: 409 });
     }
     console.error("Paustik account creation failed.", error instanceof Error ? error.name : "unknown error");
     return unavailable();

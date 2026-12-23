@@ -6,37 +6,49 @@ import { SignInForm } from "./auth-forms";
 import { PasswordSignInForm } from "./recovery-forms";
 import { EasySignIn } from "./easy-sign-in";
 import { UiText } from "./ui-language";
-import { AppIcon } from "./app-icon";
 
 type Method = "phone" | "email" | "password" | "google";
 type Channel = "sms" | "whatsapp";
 
 export function GuidedSignIn({ rider, kitchen, asap, channels, emailEnabled, googleEnabled }: { rider: boolean; kitchen?: string; asap: boolean; channels: Channel[]; emailEnabled: boolean; googleEnabled: boolean }) {
-  const methods: {key: Method; title: string; note: string}[] = [
-    ...(!rider && channels.length ? [{key: "phone" as const, title: "Mobile verification code", note: channels.includes("whatsapp") ? "SMS or WhatsApp, as available" : "SMS code"}] : []),
-    ...(emailEnabled ? [{key: "email" as const, title: "Email verification code", note: "No password needed"}] : []),
-    {key: "password", title: "Email and password", note: "Use your existing account"},
-    ...(!rider && googleEnabled ? [{key: "google" as const, title: "Continue with Google", note: "Use your Google account"}] : []),
+  const methods = [
+    ...(emailEnabled ? ["email" as const] : []),
+    "password" as const,
+    ...(!rider && channels.length ? ["phone" as const] : []),
+    ...(!rider && googleEnabled ? ["google" as const] : []),
   ];
-  const [method, setMethod] = useState<Method | null>(methods.length === 1 ? methods[0].key : null);
-  const methodRef = useRef<HTMLDivElement>(null);
+  const [method, setMethod] = useState<Method>(emailEnabled ? "email" : "password");
+  const [email, setEmail] = useState("");
   const [switchMessage, setSwitchMessage] = useState("");
-  return <div className="auth-guided-flow" ref={methodRef}>
-    {method === null ? <>
-      <h2><UiText text={rider ? "Sign in to ASAP Delivery" : "Sign in to Paustik"}/></h2>
-      <p className="form-note"><UiText text="Choose how to sign in. We’ll open your existing account."/></p>
-      <div className="auth-methods">
-        {methods.map(({key,title,note}) => <button type="button" key={key} className="auth-method" onClick={() => setMethod(key)}><span className="auth-method-icon"><AppIcon name={key === "phone" ? "route" : key === "password" ? "people" : key === "google" ? "globe" : "help"}/></span><span><strong><UiText text={title}/></strong><small><UiText text={note}/></small></span><span aria-hidden="true">→</span></button>)}
-      </div>
-    </> : <>
-      {methods.length > 1 && <button className="auth-wizard-text auth-change-method" type="button" onClick={() => {if (methodRef.current?.querySelector('[aria-busy="true"]')) {setSwitchMessage("Please wait for your sign-in request to finish.");return;}setSwitchMessage("");setMethod(null);}}>← <UiText text="Change sign-in method"/></button>}
-      {switchMessage && <p className="form-note" role="status"><UiText text={switchMessage}/></p>}
+  const methodRef = useRef<HTMLDivElement>(null);
+  const title: Record<Method,string> = {email:"Sign in to Paustik",password:"Use your password",phone:"Mobile verification code",google:"Continue with Google"};
+  const methodLabel: Record<Method,string> = {email:"Use email code",password:"Use username or email and password",phone:"Mobile verification code",google:"Continue with Google"};
+  const alternatives = methods.filter(m => m !== method && m !== "email" && m !== "password");
+  function change(next:Method) {
+    if (methodRef.current?.querySelector('[aria-busy="true"]')) {
+      setSwitchMessage("Please wait for your sign-in request to finish."); return;
+    }
+    setSwitchMessage(""); setMethod(next);
+  }
+  return <div className="auth-guided-flow entry-sign-in">
+    <div ref={methodRef}>
+      {method !== "phone" && <h2><UiText text={title[method]}/></h2>}
       {method === "phone" && <SignInForm kitchen={kitchen} asap={asap} channels={channels}/>}
-      {method === "password" && <PasswordSignInForm guided rider={rider} kitchen={kitchen} asap={asap}/>}
-      {method === "email" && <EasySignIn guided googleEnabled={false} emailEnabled kitchen={kitchen} asap={asap} rider={rider}/>}
-      {method === "google" && <EasySignIn guided googleEnabled emailEnabled={false} kitchen={kitchen} asap={asap}/>}
-    </>}
-    <p className="auth-wizard-footer"><UiText text="New to Paustik?"/> <Link href={rider ? "/join/delivery" : asap ? "/sign-up?asap=1" : "/sign-up"}><UiText text="Create your account"/></Link></p>
-    <div className="auth-entry-links">{!rider && <Link href="/sign-in?rider=1"><UiText text="ASAP rider sign in"/> →</Link>}<Link href="/admin-sign-in"><UiText text="Admin sign in"/></Link></div>
+      {method === "password" && <PasswordSignInForm compact initialIdentifier={email} onIdentifierChange={value=>setEmail(value.includes("@")?value:email)} rider={rider} kitchen={kitchen} asap={asap}/>}
+      {method === "email" && <EasySignIn compact guided initialEmail={email} onEmailChange={setEmail} googleEnabled={false} emailEnabled kitchen={kitchen} asap={asap} rider={rider}/>}
+      {method === "google" && <EasySignIn compact guided googleEnabled emailEnabled={false} kitchen={kitchen} asap={asap}/>}
+    </div>
+    {switchMessage && <p className="form-note" role="status"><UiText text={switchMessage}/></p>}
+    <div className="entry-methods">
+      {methods.filter(m => m !== method && (m === "email" || m === "password")).map(m =>
+        <button type="button" key={m} className="entry-method" onClick={()=>change(m)}><UiText text={methodLabel[m]}/></button>
+      )}
+      {alternatives.length>0 && <details><summary><UiText text="Other sign-in methods"/></summary>{alternatives.map(m=><button type="button" className="entry-method" key={m} onClick={()=>change(m)}><UiText text={methodLabel[m]}/></button>)}</details>}
+    </div>
+    <div className="entry-registration">
+      <small><UiText text="New to Paustik?"/></small>
+      <Link className="entry-create" href={rider?"/join/delivery":asap?"/sign-up?asap=1":"/sign-up"}><UiText text="Create your account"/></Link>
+      <Link className="entry-admin-link" href="/admin-sign-in"><UiText text="Admin sign in"/></Link>
+    </div>
   </div>;
 }
