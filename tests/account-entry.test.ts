@@ -1,0 +1,26 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {accountUsernameSchema,accountPasswordLoginSchema,registrationSchema} from "../lib/auth-validation";
+import {isAccountEntryPath} from "../lib/account-entry";
+test("app and account entry use minimal chrome; website remains public",()=>{
+  for(const path of ["/app","/app/","/sign-in","/sign-up","/join/mother","/join/delivery"])assert.equal(isAccountEntryPath(path),true);
+  for(const path of ["/","/browse","/help","/kitchens","/account/customer",null])assert.equal(isAccountEntryPath(path),false);
+});
+test("username normalization and restrictions",()=>{
+  assert.equal(accountUsernameSchema.parse("  Asish.New_01 "), "asish.new_01");
+  for(const value of ["ab","-abc","two words","user@example.com","a".repeat(33),""])assert.equal(accountUsernameSchema.safeParse(value).success,false);
+});
+test("legacy email client and new username/email clients",()=>{
+  const password="SecurePass123";
+  assert.deepEqual(accountPasswordLoginSchema.parse({email:"USER@example.com",password}),{identifier:"user@example.com",password});
+  assert.deepEqual(accountPasswordLoginSchema.parse({identifier:" USER_1 ",password}),{identifier:"user_1",password});
+  assert.deepEqual(accountPasswordLoginSchema.parse({identifier:"USER@example.com",password}),{identifier:"user@example.com",password});
+  for(const body of [{identifier:"a",password},{identifier:"user",password:""},{identifier:"user",password:"🌱".repeat(19)}])assert.equal(accountPasswordLoginSchema.safeParse(body).success,false);
+});
+test("existing password and phone signup plus optional username",()=>{
+  const fields={name:"Example User",email:"example@example.com",phone:"9999999999",role:"CUSTOMER",addressLine1:"Example address",locality:"Example",city:"Bhubaneswar",pinCode:"751001"};
+  assert.equal(registrationSchema.parse({...fields,password:"SecurePass123",username:" User_2 "}).username,"user_2");
+  assert.equal(registrationSchema.parse({...fields,password:"SecurePass123"}).username,undefined);
+  assert.equal(registrationSchema.safeParse({...fields,otp:"123456"}).success,true);
+  assert.equal(registrationSchema.safeParse({...fields,password:"SecurePass123",otp:"123456"}).success,false);
+});

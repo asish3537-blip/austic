@@ -17,7 +17,7 @@ async function readResponse(response: Response) {
   return result;
 }
 
-export function PasswordSignInForm({ rider=false,kitchen, scoofoo = false, asap = false, guided = false }: { guided?: boolean; rider?:boolean; kitchen?: string; scoofoo?: boolean; asap?: boolean }) {
+export function PasswordSignInForm({ rider=false,kitchen, scoofoo = false, asap = false, guided = false, compact = false, initialIdentifier = "", onIdentifierChange }: { guided?: boolean; compact?: boolean; initialIdentifier?: string; onIdentifierChange?: (value:string)=>void; rider?:boolean; kitchen?: string; scoofoo?: boolean; asap?: boolean }) {
   const {t}=useUiLanguage();
   const [step, setStep] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
@@ -46,7 +46,7 @@ export function PasswordSignInForm({ rider=false,kitchen, scoofoo = false, asap 
       const result = await readResponse(await fetch("/api/auth/login-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: data.get("email"), password: data.get("password") }),
+        body: JSON.stringify({ ...(String(data.get("email")).includes("@") ? { email: data.get("email") } : { identifier: data.get("email") }), password: data.get("password") }),
       }));
       window.location.assign(afterSignIn(result.destination, kitchen, scoofoo, asap));
     } catch (cause) {
@@ -57,11 +57,11 @@ export function PasswordSignInForm({ rider=false,kitchen, scoofoo = false, asap 
 
   if (guided) return <div className="auth-guided-flow">
     <h2><UiText text="Welcome back"/></h2>
-    <WizardProgress steps={["Email", "Password"]} current={step}/>
+    <WizardProgress steps={["Username or email", "Password"]} current={step}/>
     {kitchen && <p className="form-note"><UiText text="After customer sign-in, your selected kitchen will reopen."/></p>}
     {error && <Message><UiText text={error}/></Message>}
     <form ref={formRef} method="post" noValidate aria-busy={busy} onSubmit={submit}>
-      <WizardStep index={0} current={step} title="Enter your email"><div className="field full"><label htmlFor="password-login-email"><UiText text="Email address"/></label><div className="auth-input-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg><input id="password-login-email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required maxLength={254} /></div></div></WizardStep>
+      <WizardStep index={0} current={step} title="Username or email"><div className="field full"><label htmlFor="password-login-email"><UiText text="Username or email"/></label><div className="auth-input-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg><input id="password-login-email" name="email" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder={t("Username or email")} defaultValue={initialIdentifier} onChange={event=>onIdentifierChange?.(event.target.value)} required maxLength={254} /></div></div></WizardStep>
       <WizardStep index={1} current={step} title="Enter your password"><div className="field full"><label htmlFor="password-login-password"><UiText text="Password"/></label><div className="auth-input-wrap has-password-toggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><input id="password-login-password" name="password" type={showPassword?"text":"password"} autoComplete="current-password" placeholder={t("Enter your password")} aria-describedby="password-login-hint" required minLength={8} maxLength={72} /><button type="button" className="auth-password-toggle" aria-controls="password-login-password" aria-pressed={showPassword} onClick={()=>setShowPassword(value=>!value)}><UiText text={showPassword?"Hide":"Show"}/></button></div><small id="password-login-hint"><UiText text="8+ characters with uppercase, lowercase and a number."/></small></div>
         <div className="auth-links"><Link className="text-link" href="/forgot-password"><UiText text="Forgot password?"/></Link></div>
       </WizardStep>
@@ -74,21 +74,21 @@ export function PasswordSignInForm({ rider=false,kitchen, scoofoo = false, asap 
   </div>;
 
   return <div className="auth-signin-content">
-    <span className="eyebrow"><UiText text="Email sign in"/></span><h2><UiText text="Welcome back"/></h2><p className="auth-signin-intro"><UiText text="Sign in to continue with your Paustik account."/></p>
-    <p className="form-note"><UiText text="New to Paustik?"/>{" "}<Link className="text-link" href={rider?"/join/delivery":scoofoo?"/sign-up?school=1":asap ? "/sign-up?asap=1" : "/sign-up"}><UiText text="Create your account"/></Link></p>
+    {!compact && <><span className="eyebrow"><UiText text="Email sign in"/></span><h2><UiText text="Welcome back"/></h2><p className="auth-signin-intro"><UiText text="Sign in to continue with your Paustik account."/></p>
+    <p className="form-note"><UiText text="New to Paustik?"/>{" "}<Link className="text-link" href={rider?"/join/delivery":scoofoo?"/sign-up?school=1":asap ? "/sign-up?asap=1" : "/sign-up"}><UiText text="Create your account"/></Link></p></>}
     {kitchen && <p className="form-note"><UiText text="After customer sign-in, your selected kitchen will reopen."/></p>}
 
     {error && <Message><UiText text={error}/></Message>}
-    <form method="post" onSubmit={submit}>
+    <form method="post" aria-busy={busy} onSubmit={submit}>
       <div className="form-grid">
-        <div className="field full"><label htmlFor="password-login-email"><UiText text="Email address"/></label><div className="auth-input-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg><input id="password-login-email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required maxLength={254} /></div></div>
+        <div className="field full"><label htmlFor="password-login-email"><UiText text="Username or email"/></label><div className="auth-input-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 6 9-6"/></svg><input id="password-login-email" name="email" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder={t("Username or email")} defaultValue={initialIdentifier} onChange={event=>onIdentifierChange?.(event.target.value)} required maxLength={254} /></div></div>
         <div className="field full"><label htmlFor="password-login-password"><UiText text="Password"/></label><div className="auth-input-wrap has-password-toggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><input id="password-login-password" name="password" type={showPassword?"text":"password"} autoComplete="current-password" placeholder={t("Enter your password")} aria-describedby="password-login-hint" required minLength={8} maxLength={72} /><button type="button" className="auth-password-toggle" aria-controls="password-login-password" aria-pressed={showPassword} onClick={()=>setShowPassword(value=>!value)}><UiText text={showPassword?"Hide":"Show"}/></button></div><small id="password-login-hint"><UiText text="8+ characters with uppercase, lowercase and a number."/></small></div>
       </div>
       <div className="auth-links"><Link className="text-link" href="/forgot-password"><UiText text="Forgot password?"/></Link></div>
       <button className="button form-submit" type="submit" disabled={busy}><UiText text={busy ? "Signing in…" : "Sign in"}/><span aria-hidden="true">→</span></button>
     </form>
-    <p className="form-footer"><Link href="/admin-sign-in"><UiText text="Admin sign in"/></Link></p>
-    <details><summary><UiText text="Resend confirmation email"/></summary><ResendVerificationForm /></details>
+    {!compact && <p className="form-footer"><Link href="/admin-sign-in"><UiText text="Admin sign in"/></Link></p>}
+    {(!compact || error) && <details><summary><UiText text="Resend confirmation email"/></summary><ResendVerificationForm /></details>}
 
   </div>;
 }

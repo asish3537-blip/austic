@@ -1,4 +1,5 @@
 import "leaflet/dist/leaflet.css";
+import {GuestWebsiteChrome} from "@/components/guest-website-chrome";
 import {cookies} from "next/headers";
 import {SearchVoice} from "@/components/search-voice";
 import { getCurrentUser } from "@/lib/auth";
@@ -72,6 +73,7 @@ import "./partner-work-highlights.css";
 import "./customer-discovery-priority.css";
 import "./compact-kitchen-cards.css";
 import "./customer-home-responsive.css";
+import "./account-entry.css";
 import {HeaderAccountLink} from "@/components/header-account-link";
 
 export const metadata: Metadata = {
@@ -113,7 +115,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <SignedInWebsite name={user.name} role={user.role} userId={user.id}>{children}</SignedInWebsite>
         ) : (
           <>
-            <header className="site-header">
+            <GuestWebsiteChrome><header className="site-header">
               <div className="header-inner">
                 <HeaderBrand/>
                 <SiteNavigation/>
@@ -129,12 +131,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                   </div>
                 </div>
               </div>
-            </header>
+            </header></GuestWebsiteChrome>
             {children}
           </>
         )}
-        <SearchVoice/>
-        <div className="workspace-utilities"><GoToTop/><PausstikAssistant/></div>
+        {user ? <><SearchVoice/><div className="workspace-utilities"><GoToTop/><PausstikAssistant/></div></> : <GuestWebsiteChrome><SearchVoice/><div className="workspace-utilities"><GoToTop/><PausstikAssistant/></div></GuestWebsiteChrome>}
         </SessionView>
         </LanguageProvider>
       </body>

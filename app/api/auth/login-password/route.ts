@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createSession, roleHome } from "@/lib/auth";
-import { emailPasswordLoginSchema } from "@/lib/auth-validation";
+import { accountPasswordLoginSchema } from "@/lib/auth-validation";
 import { rejectCrossOrigin, serviceUnavailable } from "@/lib/http";
 
 export const runtime = "nodejs";
@@ -18,20 +18,23 @@ export async function POST(request: Request) {
 
   let body: unknown;
   try { body = JSON.parse(await readBoundedBody(request, 4096)); }
-  catch (error) { return NextResponse.json({ error: "Enter your email and password." }, { status: error instanceof RequestTooLarge ? 413 : 400 }); }
-  const parsed = emailPasswordLoginSchema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Enter a valid email and password." }, { status: 400 });
+  catch (error) { return NextResponse.json({ error: "Enter your username or email and password." }, { status: error instanceof RequestTooLarge ? 413 : 400 }); }
+  const parsed = accountPasswordLoginSchema.safeParse(body);
+  if (!parsed.success) return NextResponse.json({ error: "Enter a valid username or email and password." }, { status: 400 });
 
-  const email = parsed.data.email.toLowerCase();
+  const identifier = parsed.data.identifier;
   try {
-    const hash = await reserveAdminAttempt(`email-password-login:${email}`, 8);
-
-    const user = await prisma.user.findFirst({ where: { email, identityOwnerId: null } });
+    const user = await prisma.user.findFirst({ where: {
+      identityOwnerId: null,
+      ...(identifier.includes("@") ? { email: identifier } : { username: identifier }),
+    } });
+    // Both aliases share the existing account's failure budget.
+    const hash = await reserveAdminAttempt(`email-password-login:${user?.email.toLowerCase() ?? identifier}`, 8);
     const passwordMatches = user?.passwordHash
       ? await bcrypt.compare(parsed.data.password, user.passwordHash)
       : await bcrypt.compare(parsed.data.password, DUMMY_PASSWORD_HASH);
     if (!user || user.role === "ADMIN" || user.status === "SUSPENDED" || user.status === "REJECTED" || !passwordMatches) {
-      return NextResponse.json({ error: "The email or password is incorrect, or this account is unavailable." }, { status: 401 });
+      return NextResponse.json({ error: "The username, email or password is incorrect, or this account is unavailable." }, { status: 401 });
     }
     if (!user.emailVerifiedAt) {
       return NextResponse.json({ error: "Verify your email first. Use “Email me a code” on the sign-in screen to verify and sign in." }, { status: 403 });

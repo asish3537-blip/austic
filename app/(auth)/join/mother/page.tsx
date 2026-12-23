@@ -8,4 +8,4 @@ import {UiText} from "@/components/ui-language";
 export default async function JoinPage(){
  const user=await getCurrentUser();
  if(user)redirect(user.role==="MOTHER"?roleHome(user):"/account/workspaces?apply=MOTHER");
- return <AuthPanel eyebrow="" title="Join Paustik Kitchen" description="" guided showBrowse={false}><LocalEmailNotice/><SignUpForm initialRole="MOTHER"/><div className="auth-entry-links"><Link href="/mother-guide"><UiText text="Explore Paustik Kitchen"/></Link><Link href="/sign-up"><UiText text="Create a Customer account"/></Link></div></AuthPanel>;}
+ return <AuthPanel eyebrow="" title="Join Paustik Kitchen" description="" guided welcome showBrowse={false}><LocalEmailNotice/><SignUpForm initialRole="MOTHER"/><div className="auth-entry-links"><Link href="/mother-guide"><UiText text="Explore Paustik Kitchen"/></Link><Link href="/sign-up"><UiText text="Create a Customer account"/></Link></div></AuthPanel>;}

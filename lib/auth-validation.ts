@@ -8,9 +8,20 @@ export const passwordSchema = z.string()
   .regex(/[A-Z]/, "Add an uppercase letter.")
   .regex(/[0-9]/, "Add a number.");
 
+// Existing User.username is nullable and uniquely constrained across all roles.
+export const accountUsernameSchema = z.string().trim()
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._-]{2,31}$/, "Use 3–32 letters, numbers, dots, underscores or hyphens, starting with a letter or number.")
+  .transform(value => value.toLowerCase());
+
+export const accountIdentifierSchema = z.union([
+  z.string().trim().email().max(254).transform(value => value.toLowerCase()),
+  accountUsernameSchema,
+]);
+
 export const registrationSchema = z.object({
   name: z.string().trim().min(2).max(100),
   email: z.string().trim().email().max(254),
+  username: z.preprocess(value => value === "" ? undefined : value, accountUsernameSchema.optional()),
   phone: z.string().trim().min(7).max(24),
   otp: z.string().trim().regex(/^\d{6}$/).optional(),
   channel: z.enum(["sms", "whatsapp"]).default("sms"),
@@ -90,6 +101,12 @@ export const emailPasswordLoginSchema = z.object({
   email: z.string().trim().email().max(254),
   password: z.string().min(1).max(72).refine((value) => new TextEncoder().encode(value).length <= 72),
 });
+
+// Accept older Android/web clients that still send an email property.
+export const accountPasswordLoginSchema = z.union([
+  emailPasswordLoginSchema.transform(({email,password})=>({identifier:email.toLowerCase(),password})),
+  z.object({identifier:accountIdentifierSchema,password:emailPasswordLoginSchema.shape.password}),
+]);
 
 export const adminBootstrapSchema = adminCreateSchema.extend({
   setupCode: z.string().min(32).max(128),
