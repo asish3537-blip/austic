@@ -1,3 +1,4 @@
+import {allocateCredit} from "@/lib/checkout-allocation";
 import {sameDay} from "@/lib/meal-dispatch-day";
 import {receiptNotice} from "@/lib/meal-email-policy";
 import {planConfirmation} from "@/lib/plan-confirmation";
@@ -112,9 +113,8 @@ export async function POST(request: Request) {
         if (reserved.count !== 1) throw new Error("MENU_SOLD_OUT");
         const daySubtotal = foodOnlyPrice(menu.meal) * parsed.data.quantity;
         const dayTotal = pricing.totals[index];
-        const walletUsed = Math.min(remainingWallet, dayTotal);
-        remainingWallet = Math.round((remainingWallet - walletUsed)*100)/100;
-        const due = Math.round((dayTotal - walletUsed)*100)/100;
+        const {walletApplied:walletUsed,amountDue:due,remaining}=allocateCredit(dayTotal,remainingWallet);
+        remainingWallet=remaining;
         const id = orderNumber();
         const created = await tx.order.create({ data: {
           orderNumber: id, customerId: user.id, motherId: kitchen.motherId, kitchenId, addressId: address.id, subscriptionId: subscription.id,

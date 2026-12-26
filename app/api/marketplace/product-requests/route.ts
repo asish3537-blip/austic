@@ -1,3 +1,4 @@
+import {allocateCredit} from "@/lib/checkout-allocation";
 import {sameWorkspaceIdentity} from "@/lib/role-workspace-policy";
 import {splitFood} from "@/lib/settlement";
 import {includedDelivery} from "@/lib/menu-price";
@@ -25,7 +26,7 @@ import type {Prisma} from "@/app/generated/prisma/client";
 const schema=z.discriminatedUnion("action",[
  z.object({action:z.literal("create"),addressId:z.string().uuid().optional(),productId:z.string().uuid(),quantity:z.number().int().min(1).max(100),scheduledFor:z.iso.datetime().optional()}),
  z.object({action:z.enum(["offer","counter"]),requestId:z.string().uuid(),version:z.number().int().min(0),scheduledFor:z.iso.datetime()}),
- z.object({cod:z.boolean().optional(), quoteId:z.string().uuid().optional(),couponCode:z.string().max(40).optional(),action:z.enum(["accept","confirm","cancel","decline"]),requestId:z.string().uuid(),version:z.number().int().min(0)})
+ z.object({cod:z.boolean().optional(), skipWallet:z.literal(true).optional(), quoteId:z.string().uuid().optional(),couponCode:z.string().max(40).optional(),action:z.enum(["accept","confirm","cancel","decline"]),requestId:z.string().uuid(),version:z.number().int().min(0)})
 ]);
 export async function GET(){const u=await getCurrentUser();if(!u||u.status!=="ACTIVE"||!["CUSTOMER","MOTHER","ADMIN"].includes(u.role))return NextResponse.json({error:"Sign in to view requests."},{status:403});return NextResponse.json({requests:await productRequests(u)},{headers:{"Cache-Control":"private, no-store"}});}
 export async function POST(req:Request){const origin=rejectCrossOrigin(req);if(origin)return origin;const u=await getCurrentUser();if(!u||u.status!=="ACTIVE"||!["CUSTOMER","MOTHER"].includes(u.role))return NextResponse.json({error:"Customer or mother access required."},{status:403});const parsed=schema.safeParse(await req.json().catch(()=>null));if(!parsed.success)return NextResponse.json({error:"Choose a request, quantity and valid delivery time."},{status:400});const x=parsed.data;try{
@@ -56,14 +57,16 @@ export async function POST(req:Request){const origin=rejectCrossOrigin(req);if(o
     if(!customer||r.status!=="CUSTOMER_CONFIRM")throw new MarketError("This checkout is not ready. Refresh the product and try again.");
     if(!await hasOnlineCourier(r.product.meal.kitchen,tx))throw new MarketError(NO_COURIER_MESSAGE);
     await lockWallet(tx,u.id);
-    const funds = x.cod ? {available:0} : await checkoutFunds(tx, u.id);
+    if(x.skipWallet&&(x.cod||!x.quoteId))throw new CheckoutError("Review your payment choice.");
+    const funds = x.cod || x.skipWallet ? {available:0} : await checkoutFunds(tx, u.id);
     const subtotal = Math.round(Number(r.unitPrice)*100)*r.quantity/100;
     const cash=x.cod===true;
       if(cash&&!x.quoteId) throw new CheckoutError("Review the cash total before confirming.");
-      const pricing = await priceCheckout(tx,u.id,{ ...(cash?{cod:true}:{}), target:"product:"+r.id+":"+r.version,food:[subtotal],distanceKm:orderDistance(r.product.meal.kitchen,r.address)!,couponCode:x.couponCode},x.quoteId);
+      const pricing = await priceCheckout(tx,u.id,{ ...(cash?{cod:true}:{}), ...(x.skipWallet?{skipWallet:true}:{}), target:"product:"+r.id+":"+r.version,food:[subtotal],distanceKm:orderDistance(r.product.meal.kitchen,r.address)!,couponCode:x.couponCode},x.quoteId);
     if(pricing.platformFee>0 && !x.quoteId) throw new CheckoutError("Review the total with the platform fee before confirming.");
       checkWalletQuote(pricing,funds.available,x.quoteId);
-      const total = pricing.total,walletUsed=Math.min(funds.available,total),due=Math.round((total-walletUsed)*100)/100;
+      const total=pricing.total;
+      const {walletApplied:walletUsed,amountDue:due}=allocateCredit(total,funds.available);
     // Product and request locks use a consistent order. Stock is reserved only at final customer checkout.
     await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"product:"+r.productId},0))`;
     r.product=await tx.foodProduct.findUniqueOrThrow({where:{id:r.productId},include:productInclude});

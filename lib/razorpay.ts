@@ -34,9 +34,9 @@ export async function recordRazorpayReceipt(providerOrderId: string, paymentId: 
   const receipt = await prisma.$transaction(async tx => {
     await lockWallet(tx, row.order.customerId);
     const current = await tx.payment.findUniqueOrThrow({ where: { id: row.id }, include: { order: true } });
-    if (["CAPTURED", "REFUNDED", "PARTIALLY_REFUNDED"].includes(current.status) && current.providerPaymentId === paymentId) return { paid: true };
+    if (["CAPTURED", "REFUNDED", "PARTIALLY_REFUNDED"].includes(current.status) && current.providerPaymentId === paymentId) return { paid: true, refundPending: ["CANCELLED","FAILED"].includes(current.order.status) };
     if (current.status !== "PENDING") throw new Error("Payment already changed. Contact support.");
-    const deadlineExpired = current.order.weeklyPaymentDueAt ? await expireWeeklyMeal(tx, row.orderId, new Date()) : false;
+    const deadlineExpired = await expireWeeklyMeal(tx, row.orderId, new Date());
     await tx.payment.update({ where: { id: row.id }, data: { provider: "razorpay", providerPaymentId: paymentId, status: "CAPTURED", capturedAt: new Date() } });
     const closed = deadlineExpired || ["CANCELLED", "FAILED"].includes(current.order.status);
     const sourceRefundQueued = closed;

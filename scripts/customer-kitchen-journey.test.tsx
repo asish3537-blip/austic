@@ -84,24 +84,26 @@ test("meal details are accessible without a delivery pin and show the available 
 test("an available kitchen card opens its own menu without expanding dishes in discovery", () => {
   const kitchen = { id: "kitchen-one", name: "Ananya’s Kitchen", motherName: "Ananya", locality: "Patia", city: "Bhubaneswar", cuisine: "Odia", rating: 4.9, distanceKm: 2, marketplaceRadiusKm: 8, meals: [{ id: "dalma", menuId: "menu-one", name: "Dalma comfort meal", category: "VEGETARIAN", tier: "BASE", components: ["Rice", "Dalma", "Greens"], price: 69, serviceDate: "2026-10-19", deliveryTime: "12:30", servings: 4 }] };
   const html = renderToStaticMarkup(<AppRouterContext.Provider value={mockRouter}><KitchenDiscovery kitchens={[kitchen]} sampleKitchens={[]} hasDeliveryPin deliveryArea="Patia, Bhubaneswar" available /></AppRouterContext.Provider>);
-  assert.match(html, /href="\/customer\/kitchens\/kitchen-one"/);
-  assert.match(html, /View menu/);
-  assert.match(html, /~2 km/);
-  assert.doesNotMatch(html, /Dalma comfort meal/);
+  assert.match(html, /href="\/customer\/kitchens\/kitchen-one\?mode=subscription#kitchen-subscription"/);
+  assert.match(html, /Choose plan/);
+  assert.match(html, /2 km/);
+  assert.match(html, /Dalma comfort meal/);
+  assert.doesNotMatch(html, /catalog-detail-dialog|Add to cart/);
   assert.doesNotMatch(html, /Order meal/);
 });
 
 test("subscription preview is explicit and cannot submit a live reservation", () => {
   const html = renderToStaticMarkup(<AppRouterContext.Provider value={mockRouter}><WeeklyPlanPicker menus={menus} kitchenName="Sample kitchen" preview /></AppRouterContext.Provider>);
   assert.match(html, /Preview total only/);
-  assert.match(html, /disabled=""[^>]*>Sample subscription/);
-  assert.match(html, /Choose 3 more to reach the 3-day minimum/);
+  assert.doesNotMatch(html,/class="button pk-subscribe"|Pay securely/);
+  assert.match(html, /Choose 3–7 dates/);
+  assert.match(html,/disabled=""[^>]*>Next: choose meals/);
 });
 
 test("real subscription prompts for a delivery pin before reserving", () => {
   const html = renderToStaticMarkup(<AppRouterContext.Provider value={mockRouter}><WeeklyPlanPicker menus={menus} kitchenName="Kitchen" canReserve={false} /></AppRouterContext.Provider>);
-  assert.match(html, /Set your delivery pin above/);
-  assert.match(html, /disabled=""[^>]*>Choose at least 3 days/);
+  assert.match(html, /Set your delivery pin to confirm delivery before reserving/);
+  assert.match(html, /disabled=""[^>]*>Next: choose meals/);
 });
 
 test("unserved location has a clear Settings action, distinct from an empty menu", () => {

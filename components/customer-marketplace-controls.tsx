@@ -54,7 +54,7 @@ export function PlaceOrderButton({ menuId, quantity,mealName,serviceDate,onOrder
     try {
       const response = await fetch("/api/marketplace/orders", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ menuId, quantity, cod:review.quote.cod, quoteId: review.quote.quoteId, addressId: review.quote.addressId, couponCode: review.quote.couponCode }),
+        body: JSON.stringify({ menuId, quantity, cod:review.quote.cod,skipWallet:review.quote.skipWallet, quoteId: review.quote.quoteId, addressId: review.quote.addressId, couponCode: review.quote.couponCode }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not place this order.");

@@ -12,9 +12,9 @@ export function NotificationActiveWork({orders, href, showFooter=true, onOpen}:{
           <span className="notification-entry-copy">
             <strong><UiText text={order.title}/></strong>
             {order.detail&&!order.href.startsWith("/customer/")&&<p>{order.detail}</p>}
-            <p><UiText text={order.paymentStatus==="PENDING"?"Payment pending":order.paymentStatus==="Cash due at delivery"?order.paymentStatus:order.status.toLowerCase().replaceAll("_"," ")}/></p>
+            <p><UiText text={order.paymentStatus==="PENDING"?"Payment pending":order.paymentStatus==="Cash due at delivery"?order.paymentStatus:order.status.toLowerCase().replaceAll("_"," ")}/>{order.paymentStatus==="CAPTURED" && <> · <UiText text="captured"/></>}</p>
             {order.scheduledFor&&<time dateTime={order.scheduledFor}>
-              <UiDate value={order.scheduledFor}/> <UiText text="IST"/>
+              <UiText text="Scheduled"/> · <UiDate value={order.scheduledFor}/> <UiText text="IST"/>
             </time>}
           </span>
           <span className="notification-details"><UiText text={order.href.startsWith("/customer/")&&order.paymentStatus==="PENDING"?"Pay & track":"See details"}/> <span aria-hidden="true">›</span></span>

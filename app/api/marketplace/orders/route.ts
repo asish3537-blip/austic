@@ -1,3 +1,4 @@
+import {allocateCredit} from "@/lib/checkout-allocation";
 import {sameDay} from "@/lib/meal-dispatch-day";
 import {receiptNotice} from "@/lib/meal-email-policy";
 import {sharedMealSnapshot} from "@/lib/delivery-fares";
@@ -22,7 +23,7 @@ import { checkoutFunds } from "@/lib/pilot-wallet";
 import { CUSTOMER_DELIVERY_RADIUS_METERS, CANCELLATION_CUTOFF_HOURS, CANCELLATION_OPERATION_FEE_INR, distanceMeters, lockWallet, mealDeliveryInstant, mealPriceAllowed } from "@/lib/marketplace-rules";
 
 export const runtime = "nodejs";
-const orderSchema = z.object({ menuId: z.string().uuid(), cod:z.boolean().optional(), quoteId:z.string().uuid().optional(), addressId:z.string().uuid().optional(), couponCode: z.string().max(40).optional(), quantity: z.number().int().min(1).max(8) });
+const orderSchema = z.object({ menuId: z.string().uuid(), cod:z.boolean().optional(), skipWallet:z.literal(true).optional(), quoteId:z.string().uuid().optional(), addressId:z.string().uuid().optional(), couponCode: z.string().max(40).optional(), quantity: z.number().int().min(1).max(8) });
 
 export async function POST(request: Request) {
   const originError = rejectCrossOrigin(request);
@@ -79,13 +80,13 @@ export async function POST(request: Request) {
       const previous = await previousCheckout(tx, user.id, parsed.data.quoteId, parsed.data);
       if (previous) return previous;
       if (!await hasOnlineCourier(menu.kitchen, tx)) throw new Error("NO_COURIER");
-      const pricing = await priceCheckout(tx, user.id, {   included:[menu.meal.kitchenNet!=null],target: "menus:" + menu.id + ":" + parsed.data.quantity + ":" + address.id, food: [subtotal], distanceKm: kitchenDistance / 1000, couponCode: parsed.data.couponCode }, parsed.data.quoteId);
+      const pricing = await priceCheckout(tx, user.id, { ...(parsed.data.skipWallet?{skipWallet:true}:{}), included:[menu.meal.kitchenNet!=null],target: "menus:" + menu.id + ":" + parsed.data.quantity + ":" + address.id, food: [subtotal], distanceKm: kitchenDistance / 1000, couponCode: parsed.data.couponCode }, parsed.data.quoteId);
       if(pricing.platformFee>0 && !parsed.data.quoteId) throw new CheckoutError("Review the total with the platform fee before confirming.");
       const total = pricing.total;
-      const funds = parsed.data.cod ? {available:0} : await checkoutFunds(tx, user.id);
+      if(parsed.data.skipWallet&&!parsed.data.quoteId)throw new CheckoutError("Review your payment choice.");
+      const funds = parsed.data.skipWallet ? {available:0} : await checkoutFunds(tx, user.id);
       checkWalletQuote(pricing,funds.available,parsed.data.quoteId);
-      const walletUsed = Math.min(funds.available, total);
-      const amountDue = Math.round((total - walletUsed) * 100) / 100;
+      const {walletApplied:walletUsed,amountDue}=allocateCredit(total,funds.available);
       const reserved = await tx.menu.updateMany({
         where: { id: menu.id, isAvailable: true, meal: {oneTimeOnly:menu.meal.oneTimeOnly}, ...(menu.meal.oneTimeOnly ? {stockCount:{gte:parsed.data.quantity}} : {releasedSingleServings:{gte:parsed.data.quantity}}) },
         data: menu.meal.oneTimeOnly ? {stockCount:{decrement:parsed.data.quantity}} : {releasedSingleServings:{decrement:parsed.data.quantity}},

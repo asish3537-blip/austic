@@ -1,3 +1,4 @@
+import {FinanceReview} from "@/components/finance-review";
 import { weeklyPayoutCutoff } from "@/lib/weekly-payout-policy";
 import { payoutConfig } from "@/lib/razorpayx";
 import { prisma } from "@/lib/prisma";
@@ -27,7 +28,7 @@ export default async function EarningsPage({searchParams}:{searchParams:Promise<
   const payouts=(role:string)=>sum(paid.filter(p=>p.user.role===role).map(p=>Number(p.amount)));
   const asapGross=shipments.reduce((n,s)=>n+s.serviceFeePaise,0)/100;
   const asapNet=shipments.some(s=>s.serviceFeeProcessorPaise===null)?null:shipments.reduce((n,s)=>n+s.serviceFeePaise-Number(s.serviceFeeProcessorPaise),0)/100;
-  return <main className="console-page"><div className="console-page-head"><div><span className="eyebrow">Partner income & transaction desk</span><h1>Earnings, forecasts & movement</h1><p>Recorded INR activity and approximate future partner shares, clearly separated.</p></div><div className="console-period">{[7,30,90].map(d=><Link key={d} href={"?days="+d} aria-current={d===days?"page":undefined}>{d} days</Link>)}</div></div><p><Link className="console-text-link" href="/admin/demo-marketplace?tab=profit">Explore clearly labelled demo profit & loss scenarios →</Link></p><section className="console-card">
+  return <main className="console-page"><div className="console-page-head"><div><span className="eyebrow">Partner income & transaction desk</span><h1>Earnings, forecasts & movement</h1><p>Recorded INR activity and approximate future partner shares, clearly separated.</p></div><div className="console-period">{[7,30,90].map(d=><Link key={d} href={"?days="+d} aria-current={d===days?"page":undefined}>{d} days</Link>)}</div></div><p><Link className="console-text-link" href="/admin/demo-marketplace?tab=profit">Explore clearly labelled demo profit & loss scenarios →</Link></p><FinanceReview rows={data.finance}/><section className="console-card">
     <h2>Paustik earnings · week from {start.toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"})} IST</h2>
     <div className="console-table-wrap"><table className="console-table"><thead><tr><th>Delivered orders reconciled</th><th>Platform fees</th><th>Kitchen earnings</th><th>Rider earnings</th><th>Group credits</th><th>Paustik retained</th></tr></thead>
     <tbody><tr><td>{reconciled.length} / {week.length}</td>

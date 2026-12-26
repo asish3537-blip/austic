@@ -1,4 +1,4 @@
-import { weeklyPaymentExpired } from "@/lib/weekly-meal-schedule";
+import { reservationExpired } from "@/lib/meal-dispatch-day";
 import {ensurePilotWallet} from "@/lib/pilot-wallet";
 import {razorpayMode,razorpayOrderReference,readRazorpayOrderReference} from "@/lib/razorpay-order-reference";
 import { NextResponse } from "next/server";
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
       await lockWallet(tx, user.id);
       const order = await tx.order.findFirst({ where: { id: input.data.orderId, customerId: user.id }, include: { payments: true } });
       if (!order || ["CANCELLED", "FAILED"].includes(order.status) || order.paymentStatus !== "PENDING" || order.currency.trim() !== "INR") throw new Error("This order has no payable balance.");
-      if (weeklyPaymentExpired(order.weeklyPaymentDueAt)) throw new Error("WEEKLY_PAYMENT_EXPIRED");
+      if (reservationExpired(order)) throw new Error("WEEKLY_PAYMENT_EXPIRED");
       const pending = order.payments.filter(p => p.status === "PENDING");
 
       if (pending.length !== 1 || pending[0].weeklyPaymentId || pending[0].amount.lte(0) || pending[0].amount.gt(order.totalAmount)) throw new Error("Contact support to reconcile this order.");

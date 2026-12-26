@@ -148,6 +148,8 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
           setMessage("");
         }}>{[1,2,3,4,5,6].map(count=><option key={count} value={count}>{count}</option>)}</select></label>
       </div>
+      {preview?<p role="status"><UiText text="Preview total only. No booking or payment is created."/></p>:
+        !canReserve&&!review.addressId&&<p role="status"><UiText text="Set your delivery pin to confirm delivery before reserving."/></p>}
       <p className="subscription-step-hint"><UiText text="Choose 3–7 dates and one meal per day."/></p>
       <div className="kitchen-plan-presets" role="group" aria-label={t("Select first available days:")}>
         {[3,4,5,6,7].map(count=><button key={count} type="button" disabled={availableDays.length<count} onClick={()=>selectFirstDays(count)}>{count} <UiText text="days"/></button>)}
@@ -187,6 +189,8 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
         </button>)}
       </div>
       <div className="subscription-day-heading"><strong>{day?kitchenMenuDate(day,locale):"—"}</strong><span><UiText text="Day {count} of {total}" values={{count:dayIndex+1,total:days.length}}/></span></div>
+      {preview?<p role="status"><UiText text="Preview total only. No booking or payment is created."/></p>:
+        !canReserve&&!review.addressId&&<p role="status"><UiText text="Set your delivery pin to confirm delivery before reserving."/></p>}
       <p className="subscription-step-hint"><UiText text="Select one meal for this date."/> · {quantity} <UiText text={quantity===1?"serving":"servings"}/></p>
       <fieldset className="kitchen-plan-day subscription-day-options" disabled={busy} tabIndex={0}>
         <legend className="visually-hidden">{day?kitchenMenuDate(day,locale):t("Choose meals")}</legend>

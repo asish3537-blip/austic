@@ -1,3 +1,4 @@
+import {allocateCredit} from "@/lib/checkout-allocation";
 import {distanceFare} from "@/lib/delivery-fares";
 import {splitFood} from "@/lib/settlement";
 import {foodOnlyPrice} from "@/lib/menu-price";
@@ -47,22 +48,22 @@ export async function POST(request: Request) {
     if (!sameCity || distanceKm * 1000 > CUSTOMER_DELIVERY_RADIUS_METERS) {
       return NextResponse.json({ error: "Delivery is unavailable to this address for the selected kitchen.", code: "DELIVERY_ADDRESS_UNAVAILABLE" }, { status: 409 });
     }
-    if (x.skipWallet && (x.cod || !x.menuIds || x.menuIds.length < 3)) throw new CheckoutError("Choose a weekly online checkout to change wallet use.");
+    if (x.skipWallet && x.cod) throw new CheckoutError("Choose an online checkout to change wallet use.");
     const paymentDeadlines = weekly ? menus.map(menu => weeklyMealSchedule(mealDeliveryInstant(menu.serviceDate, menu.deliveryTime), kitchen.weeklyCookingLeadMinutes).paymentDueAt) : [];
     if (paymentDeadlines.some(deadline => weeklyPaymentExpired(deadline))) throw new CheckoutError("The payment deadline passed for a selected meal. Choose another day.");
     const input = { ...(x.cod?{cod:true}:{}), ...(x.skipWallet?{skipWallet:true}:{}), ...(product?{}:{included:menus.map(m=>m.meal.kitchenNet!=null)}),target: product ? `product:${product.id}:${product.version}` : `menus:${menus.map(menu => menu.id).sort().join(",")}:${x.quantity}:${destination.id}`, food: product ? [Number(product.unitPrice) * product.quantity] : menus.map(menu => foodOnlyPrice(menu.meal) * x.quantity), distanceKm, couponCode: (x.couponCode || "").trim().toUpperCase() };
     const result = await prisma.$transaction(async tx => {
       await lockWallet(tx, user.id);
-      const funds = x.cod || x.skipWallet ? {review:false,available:0} : await checkoutFunds(tx, user.id);
+      const funds = x.cod ? {review:false,available:0} : await checkoutFunds(tx, user.id);
       const pricing = await priceCheckout(tx, user.id, input);
       if(!product&&menus.some((menu,index)=>{
         const net=menu.meal.kitchenNet==null?splitFood(pricing.food[index]).kitchenNetPaise:Math.round(Number(menu.meal.kitchenNet)*100)*x.quantity;
         return net<=distanceFare(distanceKm*1000)*50;
       }))throw new CheckoutError("This serving quantity does not cover the kitchen delivery share. Choose more servings or a closer kitchen.");
-      const walletApplied = Math.min(funds.available, pricing.total);
+      const {walletApplied,amountDue}=allocateCredit(pricing.total,funds.available,x.skipWallet);
       const quote = await tx.checkoutQuote.create({ data: { customerId: user.id, inputHash: inputHash(input), payload: {...pricing,walletApplied}, expiresAt: new Date(Date.now() + 15 * 60_000) } });
       const offers=await availableCheckoutOffers(tx,user.id,pricing.subtotal,pricing.deliveryFee);
-      return { ...pricing, ...(product?{scheduledFor:product.scheduledFor.toISOString()}:{}), paymentDeadlines: paymentDeadlines.map(date => new Date(Math.min(date.getTime(),Date.now()+7200000)).toISOString()), addressId:destination.id, skipWallet:x.skipWallet, deliveryAddress:`${destination.label} · ${destination.recipientName} · ${destination.addressLine1}, ${destination.locality}, ${destination.city} ${destination.pinCode}`, availableCoins:pricing.coinsUsed??(await coinAccount(tx,user.id)).total, cod:Boolean(x.cod), walletReview: funds.review, charges:separateCharges(pricing), offers, quoteId: quote.id, expiresAt: quote.expiresAt, walletApplied, amountDue: Math.round((pricing.total - walletApplied) * 100) / 100 };
+      return { ...pricing, ...(product?{scheduledFor:product.scheduledFor.toISOString()}:{}), paymentDeadlines: paymentDeadlines.map(date => new Date(Math.min(date.getTime(),Date.now()+7200000)).toISOString()), addressId:destination.id, skipWallet:x.skipWallet, deliveryAddress:`${destination.label} · ${destination.recipientName} · ${destination.addressLine1}, ${destination.locality}, ${destination.city} ${destination.pinCode}`, availableCoins:pricing.coinsUsed??(await coinAccount(tx,user.id)).total, cod:Boolean(x.cod), walletReview: funds.review, charges:separateCharges(pricing), offers, quoteId: quote.id, expiresAt: quote.expiresAt, walletApplied, amountDue,eligibleCredit:funds.available };
     });
     return NextResponse.json({ ...result, distanceKm: approximateDistanceKm(result.distanceKm) }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {

@@ -8,7 +8,7 @@ import type {CheckoutOffer} from "@/lib/checkout-offers";
 import {SavedDeliveryAddressPicker} from "./saved-delivery-address";
 
 export type CheckoutSelection = { menuIds?: string[]; quantity: number; productRequestId?: string };
-export type CheckoutQuote = { scheduledFor?:string; paymentDeadlines?: string[]; availableCoins?:number; coinsUsed?:number; cod?:boolean; skipWallet?:boolean; totals?:number[]; walletReview?:boolean; charges?:{platform:number;gstAdded:number;demand:number}|null; offers?:CheckoutOffer[]; quoteId: string; addressId?:string; deliveryAddress?:string; expiresAt: string; subtotal: number; deliveryFee: number; discount: number; total: number; walletApplied: number; amountDue: number; couponCode: string; distanceKm: number; platformFees?:number[]; delivery?:number[]; feeRule?: {method?:string;included?:boolean;firstDeliveryFree?: boolean}; selectionKey: string };
+export type CheckoutQuote = { eligibleCredit?:number; scheduledFor?:string; paymentDeadlines?: string[]; availableCoins?:number; coinsUsed?:number; cod?:boolean; skipWallet?:boolean; totals?:number[]; walletReview?:boolean; charges?:{platform:number;gstAdded:number;demand:number}|null; offers?:CheckoutOffer[]; quoteId: string; addressId?:string; deliveryAddress?:string; expiresAt: string; subtotal: number; deliveryFee: number; discount: number; total: number; walletApplied: number; amountDue: number; couponCode: string; distanceKm: number; platformFees?:number[]; delivery?:number[]; feeRule?: {method?:string;included?:boolean;firstDeliveryFree?: boolean}; selectionKey: string };
 
 export function useCheckoutQuote(selection: CheckoutSelection | null, weekly = false, initialAddressId = "") {
   const [savingEmails,setSavingEmails] = useState(false);
@@ -20,7 +20,7 @@ export function useCheckoutQuote(selection: CheckoutSelection | null, weekly = f
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<CheckoutQuote | null>(null);
   const [failure, setFailure] = useState<{ selectionKey: string; message: string; addressBlocked: boolean } | null>(null);
-  const selectionKey = JSON.stringify({ ...selection,...(addressId&&!selection?.productRequestId?{addressId}:{}),cod, ...(weekly && !cod && !useWallet ? {skipWallet:true} : {}), couponCode: appliedCode });
+  const selectionKey = JSON.stringify({ ...selection,...(addressId&&!selection?.productRequestId?{addressId}:{}),cod, ...(!cod && !useWallet ? {skipWallet:true} : {}), couponCode: appliedCode });
   const enabled = selection !== null;
   useEffect(() => {
     if (!enabled) return;
@@ -87,12 +87,13 @@ export function CheckoutReview({ review, foodSubtotal, compact=false }: { review
         className={review.cod===cash?"button":"button button-light"} style={{flex:"1 1 135px",minHeight:44}}
         onClick={()=>review.setCod(cash)}>{cash?<UiText text="Pay on delivery (UPI)"/>:review.weekly?words("Online payment","ऑनलाइन भुगतान","ଅନଲାଇନ୍ ଦେୟ"):words("Wallet / online","वॉलेट / ऑनलाइन","ୱାଲେଟ୍ / ଅନଲାଇନ୍")}</button>)}
     </div>
-    {!review.product && <p>Pay in advance to confirm your meals. The kitchen starts only after payment.</p>}
-    {review.weekly && !review.cod && <label className="weekly-wallet-choice">
+    {!review.product && <p>{words("Pay in advance to confirm your meals.","भोजन की पुष्टि के लिए पहले भुगतान करें।","ଭୋଜନ ନିଶ୍ଚିତ କରିବାକୁ ଆଗୁଆ ଦେୟ ଦିଅନ୍ତୁ।")}</p>}
+    {q && !q.cod && q.eligibleCredit!==undefined && <p aria-live="polite">{words("Eligible Paustik Pay credit","उपलब्ध पौष्टिक पे क्रेडिट","ଉପଲବ୍ଧ ପୌଷ୍ଟିକ ପେ କ୍ରେଡିଟ୍")} · <strong>{incomeMoney(q.eligibleCredit)}</strong></p>}
+    {!review.cod && <label className="weekly-wallet-choice" style={{display:"flex",minHeight:44,gap:8,alignItems:"center"}}>
       <input type="checkbox" checked={review.useWallet} onChange={event => review.setUseWallet(event.target.checked)}/>
       <span>{words("Use available Paustik Pay credit", "उपलब्ध पौष्टिक पे क्रेडिट इस्तेमाल करें", "ଉପଲବ୍ଧ ପୌଷ୍ଟିକ ପେ କ୍ରେଡିଟ୍ ବ୍ୟବହାର କରନ୍ତୁ")}</span>
     </label>}
-    {q && review.weekly && !q.cod && review.useWallet && !q.walletReview && q.walletApplied === 0 && <p role="status">
+    {q && !q.cod && review.useWallet && !q.walletReview && q.walletApplied === 0 && <p role="status">
       {words("No eligible Paustik Pay credit is available.", "पौष्टिक पे में इस्तेमाल करने के लिए कोई क्रेडिट नहीं है।", "ବ୍ୟବହାର ପାଇଁ ପୌଷ୍ଟିକ ପେ କ୍ରେଡିଟ୍ ଉପଲବ୍ଧ ନାହିଁ।")}
     </p>}
     {q?.cod && q.amountDue>0 && <p role="status">{words("Pay Paustik securely by UPI at each delivery.","हर डिलीवरी पर पौष्टिक को UPI से सुरक्षित भुगतान करें।","ପ୍ରତି ଡେଲିଭରିରେ ପୌଷ୍ଟିକକୁ UPI ରେ ସୁରକ୍ଷିତ ଦେୟ ଦିଅନ୍ତୁ।")} <strong>{incomeMoney(q.amountDue)}</strong>{q.totals && q.totals.length>1 && <span style={{display:"block"}}>{words("Per delivery","प्रति डिलीवरी","ପ୍ରତି ଡେଲିଭରି")} · {q.totals.map(incomeMoney).join(" / ")}</span>}</p>}
@@ -145,7 +146,7 @@ function CheckoutBill({ quote: q, weekly }: { quote: CheckoutQuote; weekly: bool
       </div>}
       <div className="checkout-order-total"><dt>{weekly ? words("Subscription total", "सदस्यता का कुल मूल्य", "ସଦସ୍ୟତାର ମୋଟ ମୂଲ୍ୟ") : <UiText text="Order total"/>}</dt><dd>{incomeMoney(q.total)}</dd></div>
       {(!weekly || q.walletApplied > 0) && <div><dt><UiText text="Paustik Pay"/> · <UiText text="Wallet credit" /></dt><dd>−{incomeMoney(q.walletApplied)}</dd></div>}
-      {(!weekly || q.walletApplied > 0) && <div className="checkout-payable"><dt><UiText text={q.cod?"Pay on delivery (UPI)":"Remaining payable"} /></dt><dd>{incomeMoney(q.amountDue)}</dd></div>}
+      {<div className="checkout-payable"><dt>{!q.cod && "Razorpay · "}<UiText text={q.cod?"Pay on delivery (UPI)":"Remaining payable"} /></dt><dd>{incomeMoney(q.amountDue)}</dd></div>}
     </dl>
     {q.feeRule?.method==="SHARED_5KM_V1"&&<small>{words("₹29 up to 5 km, then ₹10 per started 5 km. You and the kitchen share delivery equally. Confirmed extra-stop savings are shared after delivery.","5 किमी तक ₹29, फिर हर अगले 5 किमी पर ₹10। आप और रसोई आधा-आधा देंगे। समूह बचत डिलीवरी के बाद मिलेगी।","୫ କିମି ଯାଏଁ ₹୨୯, ପରବର୍ତ୍ତୀ ପ୍ରତି ୫ କିମି ପାଇଁ ₹୧୦। ଆପଣ ଓ ରୋଷେଇଘର ଅଧା ଲେଖାଏଁ ଦେବେ। ସଞ୍ଚୟ ଡେଲିଭରି ପରେ ମିଳିବ।")}</small>}
     {!weekly && <small><UiText text="Quote valid for 15 minutes. Delivery uses the distance between saved pins. Wallet credit is checked again when you confirm." /></small>}

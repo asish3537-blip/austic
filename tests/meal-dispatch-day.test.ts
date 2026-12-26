@@ -22,3 +22,10 @@ test("weekly checkout keeps paise in the fees and payment total",()=>{
  assert.equal(kitchenMoney(622.65),"₹622.65");
  assert.equal(kitchenMoney(69),"₹69");
 });
+import {participantWindow} from "../lib/meal-dispatch-day";
+test("participant alert is at most four hours early and cannot cross midnight IST",()=>{
+ const morning=participantWindow(new Date("2026-12-27T03:00:00Z"));
+ assert.equal(morning.lte.toISOString(),"2026-12-27T07:00:00.000Z");
+ const evening=participantWindow(new Date("2026-12-27T18:29:00Z"));
+ assert.equal(evening.lt.toISOString(),"2026-12-27T18:30:00.000Z");
+});

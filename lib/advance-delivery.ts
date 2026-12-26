@@ -1,10 +1,10 @@
-import {serviceDay} from "@/lib/meal-dispatch-day";
+import {serviceDay,participantWindow} from "@/lib/meal-dispatch-day";
 import {linkedOrderParties} from "@/lib/workspace-order-eligibility";
 import {randomUUID} from "node:crypto";
 import {prisma} from "./prisma";
 import {lockWallet} from "./marketplace-rules";
 import {courierCovers} from "./courier-area";
-import {canFulfil, fulfilmentFilter, isCashOrder} from "./cod";
+import {fulfilmentFilter, isCashOrder} from "./cod";
 import {MEAL_DELIVERY_REMINDER_MINUTES} from "./service-windows";
 import {batchProblem,type DispatchSettings} from "./dispatch-rules";
 import {deliveryStop,DispatchError,lockCourier} from "./delivery-batches";
@@ -83,7 +83,7 @@ export async function remindMealParticipants(now = new Date()) {
  const matching = {
   status: { in: ["ORDER_PLACED","CONFIRMED","ASSIGNED_TO_MOTHER","PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED"] as const },
   orderNumber: { not: { startsWith: "TEST-LIFE-" } },
-  scheduledFor: upcomingWindow(now),
+  scheduledFor: participantWindow(now),
   productRequest: null,
   customer: { status: "ACTIVE" as const, email: { not: { endsWith: "@paustik.invalid" } } },
  };
@@ -105,9 +105,9 @@ export async function remindMealParticipants(now = new Date()) {
    const alerts: {userId:string;kind:"PAYMENT"|"ORDER";title:string;body:string;emailPending?:boolean}[]=[];
    if (order.paymentStatus === "PENDING" && !isCashOrder(order.policySnapshot) && order.payments.length > 0) {
     alerts.push({userId:customerId,kind:"PAYMENT",title:"Payment still due",body:"Open your order to review the unpaid balance for "+time(order.scheduledFor)+"."});
-   } else if (canFulfil(order)) {
+   } else if (order.paymentStatus==="CAPTURED") {
     alerts.push({userId:customerId,kind:"ORDER",title:paidMealReminderTitle,emailPending:false,body:order.kitchen.name+" · Scheduled for "+time(order.scheduledFor)+". Open your order for the latest status."});
-    if (order.scheduledFor<serviceDay().lt && order.mother.user.status === "ACTIVE") alerts.push({userId:order.mother.user.id,kind:"ORDER",title:"Upcoming meal preparation",body:"This order is due at "+time(order.scheduledFor)+". Check your kitchen queue and mark it ready after packing."});
+    if (order.scheduledFor<serviceDay(now.getTime()).lt && order.mother.user.status === "ACTIVE") alerts.push({userId:order.mother.user.id,kind:"ORDER",title:"Upcoming meal preparation",body:"This order is due at "+time(order.scheduledFor)+". Check your kitchen queue and mark it ready after packing."});
    }
    const notified:string[]=[];
    for (const alert of alerts) {
