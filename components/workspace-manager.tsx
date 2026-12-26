@@ -28,6 +28,7 @@ export function WorkspaceManager({requestedRole,back}:{requestedRole?:WorkspaceR
   {error&&<p className="checkout-review-error" role="alert">{t(error)} {!info&&<button className="plain-button" onClick={()=>{setError("");setReload(n=>n+1);}}>{t("Retry")}</button>}</p>}
   {!info&&!error&&<p role="status">{t("Loading roles…")}</p>}
   {info&&!info.verified&&<section className="dashboard-card"><h2>{t("Verify your email first")}</h2><p>{t("For your security, sign out and sign in using an email verification code before creating another role.")}</p><Link className="text-link" href="/account/settings">{t("Account settings")} →</Link></section>}
+  {info?.email&&!application&&<p>{info.email} · <Link className="text-link" href="/account/settings#email-preferences">{t("Email preferences")}</Link></p>}
   {info&&application&&info.verified?<WorkspaceApplication key={application} role={application} info={info} busy={pending} onBack={()=>{setApplication(null);setError("");}} onSubmit={app=>void submit({action:"apply",application:app})}/>:info&&<section className={styles.roles} aria-label={t("Choose your role")}>
    {workspaceRoles.map(role=>{
      const existing=info.roles.find(r=>r.role===role);
@@ -95,6 +96,7 @@ function WorkspaceApplication({role,info,busy,onBack,onSubmit}:{role:WorkspaceRo
  const field=(name:string,label:string,props:React.InputHTMLAttributes<HTMLInputElement>={})=><label className="field" key={name}>{t(label)}<input name={name} value={values[name]||""} onChange={e=>{const value=e.currentTarget.value;setCompleted(c=>c.filter(n=>n!==steps[step]));setValues(v=>({...v,[name]:value}));}} required {...props}/></label>;
  if(step<0)return <section className="dashboard-card auth-guided-flow">
    <h2>{t(labels[role])}</h2><p>{t(descriptions[role])}</p>
+   {info.email&&<p dir="auto">{info.email}</p>}
    <p>{info.name} · {completed.length}/{sections.length}</p>
    {sections.map((name,index)=><button key={name} type="button" className="button button-quiet" style={{width:"100%",marginBottom:10}} onClick={()=>setStep(index)}>
      {completed.includes(name)?"✓ ":""}{t(name)} · {t(completed.includes(name)?"Edit":"Add details")} →

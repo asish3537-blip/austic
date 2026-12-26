@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { UiText } from "@/components/ui-language";
 
 export function CustomerEmailSettings({ initial }: { initial: { orders: boolean; offers: boolean } }) {
@@ -9,6 +9,17 @@ export function CustomerEmailSettings({ initial }: { initial: { orders: boolean;
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [failed, setFailed] = useState(false);
+  useEffect(()=>{
+    const controller=new AbortController();
+    fetch("/api/notifications?emailPreferences=1",{cache:"no-store",signal:controller.signal})
+      .then(async r=>{if(!r.ok)return;const data=await r.json();
+        if(!controller.signal.aborted&&typeof data.orders==="boolean"&&typeof data.offers==="boolean"){
+          setSettings(prev=>prev===initial?data:prev);
+          setSaved(prev=>prev===initial?data:prev);
+        }
+      }).catch(()=>{/* Keep the server-rendered preference. */});
+    return ()=>controller.abort();
+  },[initial]);
   return (
     <section id="email-preferences" className="account-settings-card">
       <h2><UiText text="Email preferences"/></h2>
@@ -20,7 +31,7 @@ export function CustomerEmailSettings({ initial }: { initial: { orders: boolean;
         setNotice("");
         try {
           const response = await fetch("/api/notifications?emailPreferences=1", {
-            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({orders:settings.orders, ...(saved.offers===settings.offers?{}:{offers:settings.offers})}),
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({...(saved.orders===settings.orders?{}:{orders:settings.orders}), ...(saved.offers===settings.offers?{}:{offers:settings.offers})}),
           });
           if (!response.ok) throw new Error();
           setSaved(settings);setNotice("Email preferences saved.");
@@ -35,7 +46,7 @@ export function CustomerEmailSettings({ initial }: { initial: { orders: boolean;
           onChange={event => setSettings({ ...settings, orders: event.target.checked })}/> <UiText text="Email me purchase and delivery updates"/></span></label>
         <label><span><input type="checkbox" checked={settings.offers} disabled={saving}
           onChange={event => setSettings({ ...settings, offers: event.target.checked })}/> <UiText text="Email me Paustik offers"/></span></label>
-        <button type="submit" className="button button-small" disabled={saving}><UiText text="Save email preferences"/></button>
+        <button type="submit" className="button button-small" disabled={saving||(settings.orders===saved.orders&&settings.offers===saved.offers)}><UiText text="Save email preferences"/></button>
         {notice && <p role={failed ? "alert" : "status"}><UiText text={notice}/></p>}
       </form>
     </section>

@@ -1,7 +1,8 @@
 import { AdminAuthError, reserveAdminAttempt } from "@/lib/admin-authenticator";
 import { readBoundedBody, RequestTooLarge } from "@/lib/request-body";
 import bcrypt from "bcryptjs";
-import { NextResponse } from "next/server";
+import {sendPendingOrderEmails} from "@/lib/order-email";
+import { after, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createSession, roleHome } from "@/lib/auth";
 import { accountPasswordLoginSchema } from "@/lib/auth-validation";
@@ -45,6 +46,7 @@ export async function POST(request: Request) {
       prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } }),
     ]);
     await createSession(user.id);
+    after(()=>sendPendingOrderEmails([user.id],fetch,true));
     return NextResponse.json({ destination: roleHome({ role: user.role, status: user.status }) }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof AdminAuthError) return NextResponse.json({ error: "Too many sign-in attempts. Wait 15 minutes and try again." }, { status: error.status });

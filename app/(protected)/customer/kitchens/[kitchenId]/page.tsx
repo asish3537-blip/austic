@@ -1,3 +1,5 @@
+import {OrderChoice} from "@/components/order-choice";
+import "@/components/order-choice.css";
 import { loadCustomerPlanRenewal } from "@/lib/customer-plan-renewal";
 import { preparePlanRenewal } from "@/lib/plan-renewal";
 import {UiText} from "@/components/ui-language";
@@ -39,7 +41,7 @@ export default async function KitchenPage({ params, searchParams }: { params: Pr
 
   const reserveMeals=kitchen.meals.filter(m=>m.oneTimeOnly&&m.servings>0);
   const showReserve=sample||reserveMeals.length>0;
-  const subscription=sample?mode==="subscription":mode!=="once"||!showReserve;
+  const subscription=mode==="subscription"||Boolean(renew)||(mode!=="once"&&!showReserve);
   const planMenus = kitchen.meals.filter(meal => !meal.oneTimeOnly).map(meal => ({
     ...meal, mealId: meal.id, menuId: meal.menuId ?? meal.id,
   }));
@@ -50,23 +52,26 @@ export default async function KitchenPage({ params, searchParams }: { params: Pr
   return <main className="dashboard-shell kitchen-detail">
     <Link className="kitchen-back-link" href="/customer/dashboard#customer-discover"><UiText text={"← All kitchens"}/></Link>
     {sample && <div className="kitchen-sample-notice"><strong><UiText text={"Sample kitchen preview"}/></strong><span><UiText text={"This menu, rating and availability are for demonstration. You can explore a subscription price, but no order or payment will be created."}/></span></div>}
-    <header className="kitchen-detail-header">
-      <KitchenAvatar name={kitchen.motherName} image={kitchen.profileImage} kind={kitchen.imageKind}/>
-      <div><span className="eyebrow"><UiText text={sample ? "Meet a sample mother" : "From a mother-led kitchen"}/></span><h1>{kitchen.name}</h1><p><UiText text={"Prepared by"}/>{" "}{kitchen.motherName} · {kitchen.locality}, {kitchen.city}</p><p>{kitchen.cuisine}</p>{!sample && <p><Link className="text-link" href={"/customer/marketplace?kitchen=" + kitchen.id + "#product-catalog"}><UiText text="Shop this kitchen’s homemade products"/> →</Link></p>}<div className="kitchen-detail-facts"><span><UiText text={kitchen.rating > 0 ? `★ ${kitchen.rating.toFixed(1)}${sample ? " sample rating" : ""}` : "New kitchen"}/></span><span><UiText text={"From"}/>{" "}{kitchenMoney(Math.min(...kitchen.meals.map((meal) => meal.price)))}{" "}<UiText text={"/ meal"}/></span><span>{days}{" "}<UiText text={"menu days"}/></span>{kitchen.distanceKm !== undefined && <span>{"~" + kitchen.distanceKm}{" "}<UiText text={"km away"}/></span>}</div></div>
-      {!sample && <div className="kitchen-detail-actions"><FavoriteKitchenButton kitchenId={kitchen.id} initiallySaved={Boolean(kitchen.isFavorite)} /></div>}
+    <header className="pk-menu-name">
+      <KitchenAvatar name={kitchen.name} image={kitchen.profileImage} kind={kitchen.imageKind}/>
+      <h1>{kitchen.name}</h1>
+      {!sample&&<FavoriteKitchenButton kitchenId={kitchen.id} initiallySaved={Boolean(kitchen.isFavorite)} compact/>}
     </header>
-    {subscription && !sample && <CustomerDeliveryPin initialPinned={hasDeliveryPin} />}
-    <div className="kitchen-delivery-strip">{subscription&&<span><strong><UiText text={"Neighbourhood delivery"}/></strong><UiText text={sample ? "Delivery eligibility is confirmed for real kitchens using your saved pin." : hasDeliveryPin ? kitchen.canDeliver===false ? "Your saved pin is outside the 25 km delivery area. You can browse; update your location before booking." : `This kitchen serves your pin within its ${kitchen.marketplaceRadiusKm} km area.` : "Add your delivery pin to confirm this kitchen can reach you."}/></span>}<span><strong><UiText text={"Clear daily pricing"}/></strong><UiText text={"Meal price + distance-based delivery, shown before booking"}/></span></div>
-    <nav className="kitchen-order-modes" aria-label="Order type">
-      {showReserve&&<Link className={subscription ? "button button-secondary" : "button"} aria-current={subscription ? undefined : "page"} href={`/customer/kitchens/${encodeURIComponent(kitchen.id)}?mode=once#kitchen-menu`}><UiText text="One-time meals"/></Link>}
-      <Link className={subscription ? "button" : "button button-secondary"} aria-current={subscription ? "page" : undefined} href={`/customer/kitchens/${encodeURIComponent(kitchen.id)}?mode=subscription#kitchen-subscription`}><UiText text="Meal subscriptions"/></Link>
+    <nav id={subscription?"kitchen-subscription":"kitchen-menu"} className="kitchen-order-modes pk-mode-tabs">
+      <Link className="pk-buy" aria-current={subscription?undefined:"page"} href={`/customer/kitchens/${encodeURIComponent(kitchen.id)}?mode=once#kitchen-menu`}><OrderChoice menu/></Link>
+      <Link className="pk-plan-choice" aria-current={subscription?"page":undefined} href={`/customer/kitchens/${encodeURIComponent(kitchen.id)}?mode=subscription#kitchen-subscription`}><OrderChoice menu plan/></Link>
     </nav>
     {subscription ? <>
-    <section className="kitchen-subscription-section" id="kitchen-subscription" aria-labelledby="kitchen-subscription-title">
-      <div className="kitchen-section-heading"><div><span className="eyebrow"><UiText text={"Make it your everyday kitchen"}/></span><h2 id="kitchen-subscription-title"><UiText text={"Build your subscription"}/></h2><p><UiText text={"Choose 3–7 days from this mother’s available menu. Your meals, your days, one kitchen."}/></p></div><span className="kitchen-minimum-tag"><UiText text={"3 days minimum"}/></span></div>
+    <section className="kitchen-subscription-section" aria-labelledby="kitchen-subscription-title">
+      <h2 className="visually-hidden" id="kitchen-subscription-title"><UiText text="Weekly plans"/></h2>
       <WeeklyPlanPicker key={kitchen.id+":"+(renewalRequested?renew:"new")} kitchenName={kitchen.name} preview={sample} canReserve={hasDeliveryPin&&kitchen.canDeliver!==false} menus={planMenus} renewalRequested={renewalRequested} renewal={renewal}/>
     </section>
-    <aside className="kitchen-policy"><h2><UiText text={"Good to know before you reserve"}/></h2><div><p><strong><UiText text={"A flexible week"}/></strong><UiText text={"Subscriptions cover your selected 3–7 days in one week. Renew manually when you are ready."}/></p><p><strong><UiText text={"Need to skip a day?"}/></strong><UiText text={"Skip before the deadline shown in Orders. Eligible refunds return to the original payment method, less the ₹5 cancellation fee."}/></p><p><strong><UiText text={"Pilot payments"}/></strong><UiText text={"Wallet credit is used first. Any remaining amount appears in checkout."}/></p></div><Link className="text-link" href="/help#customer-workspace"><UiText text={"Need help with your subscription? →"}/></Link></aside>
-    </> : <KitchenMenu kitchenId={kitchen.id} kitchenName={kitchen.name} key={kitchen.id+query+(meal??"")+(day??"")} initialQuery={query} initialMenuId={typeof meal==="string"?meal:undefined} initialDay={typeof day==="string"?day:undefined} meals={sample?kitchen.meals:reserveMeals} sample={sample} canOrder={hasDeliveryPin&&kitchen.canDeliver!==false} />}
+
+    </> : !showReserve?<p role="status"><UiText text="No daily meals available. Check weekly plans."/></p>:<KitchenMenu kitchenId={kitchen.id} kitchenName={kitchen.name} key={kitchen.id+query+(meal??"")+(day??"")} initialQuery={query} initialMenuId={typeof meal==="string"?meal:undefined} initialDay={typeof day==="string"?day:undefined} meals={sample?kitchen.meals:reserveMeals} sample={sample} canOrder={hasDeliveryPin&&kitchen.canDeliver!==false} />}
+    {!subscription&&!sample&&<Link className="text-link" href={"/customer/marketplace?kitchen="+kitchen.id+"#product-catalog"}><UiText text="Shop this kitchen’s homemade products"/> →</Link>}
+    {subscription && !sample && <CustomerDeliveryPin initialPinned={hasDeliveryPin} />}
+    <div className="kitchen-delivery-strip"><span><strong><UiText text={"Neighbourhood delivery"}/></strong><UiText text={sample ? "Delivery eligibility is confirmed for real kitchens using your saved pin." : hasDeliveryPin ? kitchen.canDeliver===false ? "Your saved pin is outside the 25 km delivery area. You can browse; update your location before booking." : `This kitchen serves your pin within its ${kitchen.marketplaceRadiusKm} km area.` : "Add your delivery pin to confirm this kitchen can reach you."}/></span><span><strong><UiText text={"Clear daily pricing"}/></strong><UiText text={"Meal price + distance-based delivery, shown before booking"}/></span></div>
+    <div className="pk-info"><details><summary><UiText text="View details"/></summary><p><UiText text={"Prepared by"}/>{" "}{kitchen.motherName} · {kitchen.locality}, {kitchen.city}</p><p>{kitchen.cuisine}</p><div className="kitchen-detail-facts"><span><UiText text={kitchen.rating > 0 ? `★ ${kitchen.rating.toFixed(1)}${sample ? " sample rating" : ""}` : "New kitchen"}/></span>{kitchen.meals.length>0&&<span><UiText text={"From"}/>{" "}{kitchenMoney(Math.min(...kitchen.meals.map((meal) => meal.price)))}{" "}<UiText text={"/ meal"}/></span>}<span>{days}{" "}<UiText text={"menu days"}/></span>{kitchen.distanceKm !== undefined && <span>{"~" + kitchen.distanceKm}{" "}<UiText text={"km away"}/></span>}</div></details></div>
+    {subscription&&<aside className="kitchen-policy"><h2><UiText text={"Good to know before you reserve"}/></h2><div><p><strong><UiText text={"A flexible week"}/></strong><UiText text={"Subscriptions cover your selected 3–7 days in one week. Renew manually when you are ready."}/></p><p><strong><UiText text={"Need to skip a day?"}/></strong><UiText text={"Skip before the deadline shown in Orders. Eligible refunds return to the original payment method, less the ₹5 cancellation fee."}/></p><p><strong><UiText text={"Payment"}/> </strong><UiText text={"Reserved meals are delivered only after payment. Pay in Orders before the deadline."}/></p></div><Link className="text-link" href="/help#customer-workspace"><UiText text={"Need help with your subscription? →"}/></Link></aside>}
   </main>;
 }

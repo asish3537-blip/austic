@@ -1,3 +1,4 @@
+import {languagePreferenceKind} from "@/lib/account-language";
 import {offersEmailConsent} from "@/lib/customer-email-kinds";
 import { randomBytes } from "node:crypto";
 import { OAuth2Client } from "google-auth-library";
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
   const denied = rejectCrossOrigin(request); if (denied) return denied;
   const clientId = googleClientId();
   if (!clientId || !process.env.DATABASE_URL || !process.env.AUTH_SECRET) return serviceUnavailable();
-  const input = z.object({ offerEmails: z.boolean().optional(), credential: z.string().min(100).max(10000) }).safeParse(await request.json().catch(() => null));
+  const input = z.object({ language:z.enum(["en","hi","or"]).optional(), offerEmails: z.boolean().optional(), credential: z.string().min(100).max(10000) }).safeParse(await request.json().catch(() => null));
   if (!input.success) return NextResponse.json({ error: "Google sign-in could not be verified." }, { status: 400 });
   const jar = await cookies(), nonce = jar.get("paustik_google_nonce")?.value;
   jar.delete("paustik_google_nonce");
@@ -49,6 +50,7 @@ export async function POST(request: Request) {
       } else {
         user = await prisma.user.create({ data: { email, name: payload.name?.slice(0, 100) || email.split("@")[0], googleSubject: payload.sub, passwordHash: await bcrypt.hash(randomBytes(32).toString("base64url"), 12), role: "CUSTOMER", status: "ACTIVE", emailVerifiedAt: new Date(), customerProfile: { create: {} }, notifications: { create: [
           welcomeEmailNotification(),
+          ...(input.data.language?[{kind:languagePreferenceKind,title:"Account language",body:input.data.language,emailPending:false,readAt:new Date()}]:[]),
           ...(input.data.offerEmails ? [{kind:offersEmailConsent,title:"Email preference enabled",body:"Paustik offers enabled at Google signup.",emailPending:false,readAt:new Date()}] : [])
         ] } } });
       }

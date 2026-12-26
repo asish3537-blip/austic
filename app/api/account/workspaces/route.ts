@@ -1,3 +1,4 @@
+import {languagePreferenceKind} from "@/lib/account-language";
 import {checkKitchenName,DuplicateName} from "@/lib/unique-menu-names";
 import {randomBytes} from "node:crypto";
 import bcrypt from "bcryptjs";
@@ -62,7 +63,11 @@ export async function POST(request:Request){
       await checkKitchenName(tx,app.city,app.kitchenName);
       await tx.kitchen.create({data:{motherId:mother.id,name:app.kitchenName,addressLine1:app.addressLine1,locality:app.locality,city:app.city,pinCode:app.pinCode,cuisine:app.cuisine,capacityPerDay:app.capacityPerDay,availableDays:app.availableDays.split(",").map(d=>d.trim()).filter(Boolean),operatingHours:{lunch:app.lunchWindow},verificationStatus:"PENDING",isAcceptingOrders:false}});
     }else await tx.deliveryAgentProfile.create({data:{userId:user.id,vehicleType:app.vehicleType,verificationStatus:"PENDING"}});
-    if(app.role!=="CUSTOMER")await tx.notification.create({data:applicationReceived(user.id)});
+    if(app.role!=="CUSTOMER"){
+      const preference=await tx.notification.findFirst({where:{userId:owner.id,kind:languagePreferenceKind},orderBy:{createdAt:"desc"},select:{body:true}});
+      if(preference)await tx.notification.create({data:{userId:user.id,kind:languagePreferenceKind,title:"Account language",body:preference.body,readAt:new Date(),emailPending:false}});
+      await tx.notification.create({data:applicationReceived(user.id)});
+    }
     return user;
   });
   if(!target)return response({error:"Apply for this role first."},404);

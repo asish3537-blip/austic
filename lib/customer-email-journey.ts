@@ -17,7 +17,7 @@ export function applicationReceived(userId:string){
 
 export async function queueCustomerWelcome(tx: Prisma.TransactionClient, userId: string) {
   const claimed = await tx.user.updateMany({
-    where: { id: userId, emailVerifiedAt: null, role: "CUSTOMER", status: "ACTIVE" },
+    where: { id: userId, identityOwnerId:null, emailVerifiedAt: null, role: "CUSTOMER", status: "ACTIVE" },
     data: { emailVerifiedAt: new Date() },
   });
   if (claimed.count) {
@@ -47,7 +47,7 @@ export async function customerEmailSettings(userId: string) {
 
 export async function saveCustomerEmailSettings(userId: string, settings: { orders?: boolean; offers?: boolean }) {
   await prisma.$transaction(async tx => {
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${"customer-email:" + userId}))::text`;
+    await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"customer-email:" + userId},0))`;
     const rows = await tx.notification.findMany({
       where: { userId, kind: { in: customerEmailConsentKinds } },
       select: { kind: true },
