@@ -25,7 +25,7 @@ const statusLabel = (status:string) => status.toLowerCase().replaceAll("_"," ");
 export function kitchenWorkHighlights(orders:KitchenOrder[]):PartnerHighlight[] {
   return orders.filter(o=>!terminal.has(o.status)).sort((a,b)=>
     chronological(a,b)||(kitchenPriority[a.status]??5)-(kitchenPriority[b.status]??5)
-  ).slice(0,3).map(o=>({
+  ).slice(0,5).map(o=>({
     id:o.id,reference:o.orderNumber,status:statusLabel(o.status),items:o.items,
     customer:o.customer,scheduledFor:o.scheduledFor,href:"#order-"+o.id,action:"View order",
   }));
@@ -39,7 +39,7 @@ export function riderWorkHighlights(assigned:RiderJob[],planned:RiderJob[]):Part
   return [...active,...scheduled].filter(j=>{
     if(seen.has(j.deliveryId))return false;
     seen.add(j.deliveryId);return true;
-  }).slice(0,3).map(j=>({
+  }).slice(0,5).map(j=>({
     id:j.deliveryId,reference:j.orderNumber,status:j.deliveryStatus==="PLANNED"?"Delivery scheduled":statusLabel(j.deliveryStatus),
     items:j.items,scheduledFor:j.scheduledFor,href:"#job-"+j.deliveryId,action:"View details",
   }));

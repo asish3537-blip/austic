@@ -72,3 +72,43 @@ html body .role-app-shell .account-menu > .account-popover > small[role="alert"]
     background:linear-gradient(145deg,#f4fcf6,#fff7eb) !important;
   }
 }
+
+html body .role-app-shell .account-menu > .account-popover nav {
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:0;
+  min-width:0;
+}
+html body .role-app-shell .account-menu > .account-popover nav :is(a,summary) {
+  box-sizing:border-box;
+  width:100%;
+  min-height:44px;
+  padding:9px 8px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  color:#164337;
+  font-size:15px;
+  font-weight:600;
+  line-height:1.45;
+  text-decoration:none;
+  cursor:pointer;
+  overflow-wrap:anywhere;
+  white-space:normal;
+}
+html body .role-app-shell .account-menu > .account-popover nav .account-menu-person {
+  margin:0 0 4px;
+  padding:4px 4px 12px;
+  border-bottom:1px solid #507a6030;
+}
+.account-popover nav .account-menu-person > div {flex:1;min-width:0}
+.account-popover nav .account-menu-person :is(strong,small) {display:block;white-space:normal;overflow-wrap:anywhere}
+.account-popover nav .account-menu-person small {font-size:13px;font-weight:500}
+.account-popover nav .account-extras {margin:0 0 8px;padding:0;border:0;background:transparent}
+.account-popover nav .account-extras summary {justify-content:space-between;list-style:none}
+.account-popover nav .account-extras summary::-webkit-details-marker {display:none}
+.account-popover nav .account-extras summary::after {content:"+";font-size:18px;line-height:1}
+.account-popover nav .account-extras[open] summary::after {content:"−"}
+.account-popover nav .account-extras[open] {background:#174f3c0a;border-radius:12px}
+.account-popover nav :is(a,summary):focus-visible {outline:2px solid #12614c;outline-offset:-2px}

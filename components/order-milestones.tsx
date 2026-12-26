@@ -8,7 +8,7 @@ export function OrderMilestoneList({status,events=[]}:Props) {
  const current=orderTimeline(status,events).find(step=>step.state==="current");
  const title=status==="CANCELLED"?"Order cancelled":status==="FAILED"?"Delivery could not be completed":status==="DELIVERY_ASSIGNED"?"Courier assigned":current?.label??status.replaceAll("_"," ");
  const latest=[...events].reverse().find(e=>e.status===status&&Number.isFinite(Date.parse(e.at)))?.at??current?.at;
- return <div className="milestone-copy" role="status"><strong><UiText text={title}/></strong>{latest&&<time style={{display:"block"}} dateTime={latest}><UiDate value={latest}/> <UiText text="IST"/></time>}</div>;
+ return <div className="milestone-copy" role="status"><strong aria-current={current?"step":undefined} data-state={current?"current":status==="CANCELLED"||status==="FAILED"?"stopped":undefined}><UiText text={title}/></strong>{latest&&<time style={{display:"block"}} dateTime={latest}><UiDate value={latest}/> <UiText text="IST"/></time>}</div>;
 }
 export function OrderMilestonesPanel({status,events}:Omit<Props,"renderPhoto">) {
  return <details className="milestones-panel"><summary><span><UiText text="Order progress"/></span></summary><div className="order-progress"><OrderMilestoneList status={status} events={events}/></div></details>;

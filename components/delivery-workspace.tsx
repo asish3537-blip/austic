@@ -348,7 +348,7 @@ export function DeliveryWorkspace() {
         {jobs.assigned.length ? <div className="workspace-record-list">{jobs.assigned.map((job) => {
           const next = nextAction[job.deliveryStatus];
           const pickup=["ASSIGNED","GOING_TO_PICKUP"].includes(job.deliveryStatus);
-          const pin=pickup?job.pickupNavigation:job.dropoffNavigation;
+          const pin=(pickup?job.pickupNavigation:job.dropoffNavigation)?.trim().replace(/\s*,\s*/,",");
           const coords=pin?.match(/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/);
           const target=coords?{latitude:Number(coords[1]),longitude:Number(coords[2])}:null;
           const audience = job.deliveryStatus==="GOING_TO_PICKUP"?"MOTHER":job.deliveryStatus==="OUT_FOR_DELIVERY"?"CUSTOMER":null;
@@ -359,11 +359,13 @@ export function DeliveryWorkspace() {
             {job.deliveryStatus !== "ASSIGNED" && <OrderCalls role="DELIVERY_AGENT" key={"calls-"+job.orderId+job.deliveryStatus} orderId={job.orderId} status={job.orderStatus}/>} <p>{job.items.join(", ")}</p><strong className="courier-job-pay">{incomeMoney(job.estimatedPay)} <UiText text="accepted estimate"/></strong>{job.extraLimit!==undefined&&<ExtraPay id={job.deliveryId} max={job.extraLimit} state={job.extraState} refresh={async()=>{await refresh()}}/>}<small><UiText text="Pickup:"/>{job.pickup} <UiText text="· Drop-off:"/>{job.dropoff}</small>
             <OrderMilestonesPanel status={job.orderStatus}/>{["GOING_TO_PICKUP","OUT_FOR_DELIVERY"].includes(job.deliveryStatus)&&<OrderPhotos key={job.orderId+job.deliveryStatus} orderId={job.orderId} writable initiallyOpen courier/>}
             <div className="delivery-pin-status"><span><UiText text={job.pickupPinned ? "Pickup geofence ready" : "Pickup pin missing"}/></span><span><UiText text={job.dropoffPinned ? "Drop-off geofence ready" : "Drop-off pin missing"}/></span></div>
+            {target&&validMapPoint(target)&&!(watchingId===job.deliveryId&&myFix?.id===job.deliveryId)&&
+              <DestinationPreview key={job.deliveryId+":"+job.deliveryStatus} point={target} pickup={pickup} label={pickup?copy("View pickup map","पिकअप का नक्शा","ପିକଅପ୍ ମାନଚିତ୍ର"):copy("View delivery map","डिलीवरी का नक्शा","ଡେଲିଭରି ମାନଚିତ୍ର")}/>}
             <div className="delivery-location-actions">
               {job.deliveryStatus==="ASSIGNED"&&(job.orderStatus==="READY_FOR_PICKUP"?<SlideAction label="Accept delivery" disabled={Boolean(busyId)||jobs.area?.pickupsOpen===false||!jobs.area?.online} onConfirm={()=>void claim(job)}/>:<p>{copy("Accept now and collect when the kitchen is ready.","अभी स्वीकार करें और तैयार होने पर लें।","ଏବେ ଗ୍ରହଣ କରନ୍ତୁ ଓ ପ୍ରସ୍ତୁତ ହେଲେ ନିଅନ୍ତୁ।")}</p>)}{job.deliveryStatus==="ASSIGNED"&&<SlideAction label="Decline" reverse disabled={Boolean(busyId)} onConfirm={()=>void decline(job)}/>}{job.deliveryStatus === "ACCEPTED" && <button type="button" className="button button-quiet" onClick={() => advance(job)} disabled={busyId === job.deliveryId}><UiText text={busyId === job.deliveryId ? "Saving…" : "Head to pickup"}/></button>}
             {next && ["GOING_TO_PICKUP","OUT_FOR_DELIVERY"].includes(job.deliveryStatus) ? <div className="courier-handover"><label><UiText text={job.deliveryStatus==="GOING_TO_PICKUP"?"Kitchen pickup code":"Customer delivery code"}/><input aria-label={job.orderNumber+" handover code"} inputMode="numeric" autoComplete="one-time-code" maxLength={12} value={handoverCodes[job.deliveryId]||""} onChange={e=>setHandoverCodes(current=>({...current,[job.deliveryId]:e.target.value.replace(/[०-९]/g,d=>String(d.charCodeAt(0)-0x0966)).replace(/[୦-୯]/g,d=>String(d.charCodeAt(0)-0x0b66)).replace(/\D/g,"").slice(0,6)}))}/></label><button type="button" className="button" disabled={busyId===job.deliveryId||!/^\d{6}$/.test(handoverCodes[job.deliveryId]||"")} onClick={()=>void advance(job,"OTP")}><UiText text="Verify code &"/> <UiText text={job.deliveryStatus==="GOING_TO_PICKUP"?"collect":"complete"}/></button>{(job.deliveryStatus==="GOING_TO_PICKUP"||jobs.dispatch?.allowGpsHandover)&&<button type="button" className="button button-quiet" disabled={busyId===job.deliveryId} onClick={()=>void advance(job,"GPS")}><UiText text="Confirm using nearby GPS"/></button>}</div> : next && job.deliveryStatus !== "ACCEPTED" && <button type="button" className="button button-small" onClick={() => advance(job)} disabled={busyId === job.deliveryId}><UiText text={busyId === job.deliveryId ? "Saving…" : next.label}/></button>}
-            {job.pickupNavigation && <a className="button button-quiet" href={`https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", destination: job.pickupNavigation, dir_action: "navigate", travelmode:"driving" })}`} target="_blank" rel="noopener noreferrer"><UiText text="Start pickup navigation"/></a>}
-              {job.dropoffNavigation && <a className="button button-quiet" href={`https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", destination: job.dropoffNavigation, dir_action: "navigate", travelmode:"driving" })}`} target="_blank" rel="noopener noreferrer"><UiText text="Start delivery navigation"/></a>}
+            {pickup && job.pickupNavigation && <a className="button button-quiet" href={`https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", destination: job.pickupNavigation, dir_action: "navigate", travelmode:"driving" })}`} target="_blank" rel="noopener noreferrer">{copy("Directions in Google Maps","Google Maps में रास्ता","Google Maps ରେ ରାସ୍ତା")}</a>}
+              {!pickup && job.dropoffNavigation && <a className="button button-quiet" href={`https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", destination: job.dropoffNavigation, dir_action: "navigate", travelmode:"driving" })}`} target="_blank" rel="noopener noreferrer">{copy("Directions in Google Maps","Google Maps में रास्ता","Google Maps ରେ ରାସ୍ତା")}</a>}
             </div>
             <small><UiText text="Opening a route shares its destination with Google Maps. Confirm the address before travelling. Navigation does not mark pickup or delivery complete. Keep Paustik open for location updates; background tracking may pause."/></small>
             {job.deliveryStatus !== "DELIVERED" && <div className="delivery-location-actions">
@@ -415,4 +417,12 @@ export function DeliveryWorkspace() {
 
     <p className="dashboard-banner"><UiText text="Pickup GPS uses 150 m. Delivery GPS uses the operations setting, normally 100 m. Handover codes work when GPS is unavailable. Contact operations for a recorded exception."/></p>
   </div>;
+}
+
+function DestinationPreview({point,pickup,label}:{point:{latitude:number;longitude:number};pickup:boolean;label:string}) {
+  const [open,setOpen]=useState(false);
+  return <details className="order-tracking" onToggle={e=>setOpen(e.currentTarget.open)}>
+    <summary style={{minHeight:44,cursor:"pointer",alignContent:"center"}}>{label}</summary>
+    {open&&<LiveDeliveryMap rider={null} dropoff={point} destinationLabel={pickup?"Kitchen pickup":"Drop-off"}/>}
+  </details>;
 }

@@ -11,7 +11,9 @@ test("compact header preserves logical tab order and full language picker",()=>{
  assert.ok(header.indexOf('quick-search-trigger')<header.indexOf('data-language-code'));
  assert.ok(header.indexOf('{beforeMenu}')<header.indexOf('workspace-menu-trigger'));
  assert.ok(header.indexOf('workspace-menu-trigger')<header.indexOf('{afterMenu}'));
- assert.match(account,/beforeMenu=\{<>\{role==="CUSTOMER"&&<CustomerCartButton\/>\}<AppNotificationLink/);
+ assert.match(account,/beforeMenu=\{<AppNotificationLink/);
+ assert.doesNotMatch(account,/CustomerCartButton/);
+ assert.match(src("components/customer-orders-shortcut.tsx"),/<WorkspaceOrdersShortcut role="CUSTOMER"\/><CustomerCartButton\/>/);
  assert.match(account,/afterMenu=\{<AccountMenu/);
  assert.match(src("components/header-language.module.css"),/width:44px;min-width:44px/);
  assert.match(src("components/ui-language.tsx"),/<option value="or">/);

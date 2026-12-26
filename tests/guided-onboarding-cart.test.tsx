@@ -42,7 +42,7 @@ test("meal card shows actual price, dated availability and illustration disclosu
 });
 test("one-time menu stays focused on selection rather than mounting checkout",()=>{
  const html=renderToStaticMarkup(<KitchenMenu kitchenId="00000000-0000-4000-8000-000000000001" kitchenName="QA kitchen" meals={[meal]} sample={false} canOrder initialMenuId={meal.menuId}/>);
- assert.match(html,/Add to order/);
+ assert.match(html,/Add to cart/);
  assert.match(html,/₹100/);
  assert.doesNotMatch(html,/paustik-cart-order-summary|checkout-review/);
 });
