@@ -51,11 +51,13 @@ export function LiveDeliveryMap({ rider, dropoff, destinationLabel = "Drop-off" 
     if (dropoff) view.dropoff.setLatLng(position(dropoff)).addTo(view.map);
     else view.dropoff.remove();
     view.line.setLatLngs(dropoff ? [position(rider), position(dropoff)] : []);
+    const bounds=view.map.getBounds();
+    if(!bounds.contains(view.rider.getLatLng())||(dropoff&&!bounds.contains(view.dropoff.getLatLng())))fitMap(view);
   }, [rider, dropoff, view]);
 
   return <div className="live-delivery-map">
-    <div className="live-delivery-map-canvas">
-      <div className="live-delivery-map-surface" ref={canvas} role="region" aria-label={t("Live delivery map")}/>
+    <div className="live-delivery-map-canvas" style={{position:"relative",minHeight:230,width:"100%",isolation:"isolate"}}>
+      <div className="live-delivery-map-surface" style={{height:240,width:"100%"}} ref={canvas} role="region" aria-label={t("Live delivery map")}/>
       {view && <div className="live-map-zoom">
         <button type="button" aria-label={t("Zoom in")} onClick={() => view.map.zoomIn()}>+</button>
         <button type="button" aria-label={t("Zoom out")} onClick={() => view.map.zoomOut()}>−</button>

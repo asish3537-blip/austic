@@ -1,4 +1,7 @@
 "use client";
+import {LiveDeliveryMap} from "./live-delivery-map";
+import {validMapPoint} from "@/lib/google-maps";
+import {LIVE_ROUTE_FRESH_MS} from "@/lib/live-delivery-privacy";
 import {PartnerWorkHighlights} from "./partner-work-highlights";
 import {usePartnerOrdersAnchor} from "@/components/customer-orders-shortcut";
 import {riderWorkHighlights} from "@/lib/partner-work-highlights";
@@ -66,6 +69,12 @@ export function DeliveryWorkspace() {
   const [handoverCodes,setHandoverCodes]=useState<Record<string,string>>({});
   const [areaMessage,setAreaMessage]=useState("");const [areaBusy,setAreaBusy]=useState(false);
   const modal=useRef<HTMLDialogElement|null>(null);const seen=useRef(new Set<string>());
+  const [myFix,setMyFix]=useState<{id:string;latitude:number;longitude:number;at:number}|null>(null);
+  useEffect(()=>{
+    if(!myFix)return;
+    const handle=setTimeout(()=>setMyFix(null),Math.max(0,myFix.at+LIVE_ROUTE_FRESH_MS-Date.now()));
+    return ()=>clearTimeout(handle);
+  },[myFix]);
   const watchId = useRef<number | null>(null);
   const lastSentAt = useRef(0);
 
@@ -229,6 +238,7 @@ export function DeliveryWorkspace() {
   const stopLocalWatch = useCallback(() => {
     if (watchId.current !== null && navigator.geolocation) navigator.geolocation.clearWatch(watchId.current);
     watchId.current = null;
+    setMyFix(null);
     setWatchingId("");
     setShareAudience(null);
   }, []);
@@ -243,8 +253,8 @@ export function DeliveryWorkspace() {
     setGpsState("Waiting for a precise GPS fix…");
     setWatchingId(job.deliveryId);
     setShareAudience(audience??null);
-    watchId.current = navigator.geolocation.watchPosition(async (position) => {
-      if (Date.now() - lastSentAt.current < 8000) return;
+    const session:number=navigator.geolocation.watchPosition(async (position) => {
+      if(watchId.current!==session||Date.now()-lastSentAt.current<8000)return;
       lastSentAt.current = Date.now();
       try {
         const responses = await Promise.all(assignedJobs.current.filter(current => current.deliveryId === job.deliveryId || current.isSharingLocation).map(async current => {
@@ -255,7 +265,8 @@ export function DeliveryWorkspace() {
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "GPS update was not accepted.");
         return data; }));
-        if(!responses.length)return;
+        if(!responses.length||watchId.current!==session)return;
+        setMyFix({id:job.deliveryId,latitude:position.coords.latitude,longitude:position.coords.longitude,at:position.timestamp});
         setGpsState("Location sharing is on · updated " + new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }));
       } catch (error) {
         setGpsState(error instanceof Error ? error.message : "GPS update was not accepted.");
@@ -264,6 +275,7 @@ export function DeliveryWorkspace() {
       setGpsState(error.code === error.PERMISSION_DENIED ? "Location permission was declined. Enable it in browser settings to use delivery geofencing." : "Could not read GPS. Move outdoors and try again.");
       stopLocalWatch();
     }, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+    watchId.current=session;
   }, [stopLocalWatch]);
 
   useEffect(() => {
@@ -335,6 +347,10 @@ export function DeliveryWorkspace() {
         <div className="workspace-section-heading"><div><span className="eyebrow"><UiText text="Your route"/></span><h2 id="delivery-route"><UiText text="Assigned deliveries"/></h2></div><span className="customer-count">{jobs.assigned.length}</span></div>
         {jobs.assigned.length ? <div className="workspace-record-list">{jobs.assigned.map((job) => {
           const next = nextAction[job.deliveryStatus];
+          const pickup=["ASSIGNED","GOING_TO_PICKUP"].includes(job.deliveryStatus);
+          const pin=pickup?job.pickupNavigation:job.dropoffNavigation;
+          const coords=pin?.match(/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/);
+          const target=coords?{latitude:Number(coords[1]),longitude:Number(coords[2])}:null;
           const audience = job.deliveryStatus==="GOING_TO_PICKUP"?"MOTHER":job.deliveryStatus==="OUT_FOR_DELIVERY"?"CUSTOMER":null;
           return <article id={"job-"+job.deliveryId} key={job.deliveryId}>
             <strong>{copy("Agreed delivery time","तय डिलीवरी समय","ସହମତ ଡେଲିଭରି ସମୟ")} · {time(job.scheduledFor)}</strong>
@@ -354,6 +370,7 @@ export function DeliveryWorkspace() {
               {watchingId === job.deliveryId ? <button type="button" className="button button-quiet" onClick={() => stopLocation(job)}><UiText text="Stop sharing"/></button> : <button type="button" className="button button-quiet" onClick={() => startLocation(job)}><UiText text={job.isSharingLocation ? "Resume location sharing" : "Start location sharing"}/></button>}
               {job.isSharingLocation && watchingId !== job.deliveryId && <button type="button" className="delivery-revoke-button" onClick={() => stopLocation(job)}><UiText text="Revoke location sharing"/></button>}
               {audience && <div className="delivery-route-consent"><p><UiText text={audience==="MOTHER"?"Share your live position with this kitchen during pickup only.":"Share your live position with this customer during delivery only."}/></p><small><UiText text="The recipient can see the route and open directions in Google Maps. Sharing stops at handover, when you revoke access, or when GPS becomes stale. Keep Paustik open."/></small><button className="button button-small" type="button" disabled={watchingId===job.deliveryId&&shareAudience===audience} onClick={()=>startLocation(job,audience)}><UiText text={watchingId===job.deliveryId&&shareAudience===audience?"Live route sharing active":"Share live route"}/></button></div>}
+              {watchingId===job.deliveryId&&myFix?.id===job.deliveryId&&<LiveDeliveryMap rider={myFix} dropoff={target&&validMapPoint(target)?target:null} destinationLabel={pickup?"Kitchen pickup":"Drop-off"}/>}
               {watchingId === job.deliveryId && <small>{gpsState || "Waiting for GPS…"}</small>}
             </div>}
 
