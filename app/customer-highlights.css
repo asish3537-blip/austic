@@ -30,7 +30,7 @@ html body .meal-promos .pk-personalized .live-meal-offer a {
   color:#fff;
   text-decoration:underline;
   text-underline-offset:3px;
-  min-height:40px;
+  min-height:44px;
 }
 html body .meal-promos .pk-personalized .pk-order,
 html body .meal-promos .pk-personalized .pk-address,
@@ -59,16 +59,16 @@ html body .meal-promos .pk-carousel-controls .pk-dots {
   align-items:center;
 }
 html body .meal-promos .pk-carousel-controls .pk-dots button {
-  min-width:34px;
-  min-height:40px;
+  min-width:44px;
+  min-height:44px;
 }
 html body .meal-promos .pk-carousel-controls .pk-dots button::after {background:#b2bdb6;}
 html body .meal-promos .pk-carousel-controls .pk-dots button[aria-pressed=true]::after {background:#b52c2e;}
 html body .meal-promos .pk-carousel-controls .pk-arrow {
-  width:42px;
-  height:40px;
-  min-width:42px;
-  min-height:40px;
+  width:44px;
+  height:44px;
+  min-width:44px;
+  min-height:44px;
   padding:0;
   border:0;
   background:transparent;
