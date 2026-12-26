@@ -108,13 +108,23 @@ export default async function CustomerOrderHistory({ searchParams,productsOnly=f
       {renderOrders(records,!history&&i===0)}
     </CustomerOrderDateGroup>)}
   </div>;
+  const groupedPlans=new Map<string,typeof activeOrders>();
+  const standalone=activeOrders.filter(order=>{
+    if(!order.subscriptionId)return true;
+    const list=groupedPlans.get(order.subscriptionId)??[];
+    list.push(order);groupedPlans.set(order.subscriptionId,list);return false;
+  });
   const activityPanel=<section className="customer-compact-orders">
     {payablePlans.length>0&&<article className="customer-panel" id="weekly-payments"><h2><UiText text={weeklyLabel}/></h2>
       <p><UiText text="Pay the outstanding balance for your selected meal days in one checkout."/></p>
       {payablePlans.map(plan=><div id={"weekly-payment-"+plan.id} key={plan.id}><strong>{plan.name} · {money(plan.amount,"INR")}</strong><RazorpayPayment subscriptionId={plan.id} test={weeklyTest}/></div>)}
     </article>}
-    <article className="customer-panel" id="order-history" tabIndex={-1}><div className="customer-panel-heading"><h2><UiText text="Active orders"/></h2><span className="customer-count">{activeOrders.length}</span><OrdersRefresh active={activeOrders.length>0}/></div>
-      {!activityAvailable?<WorkspaceState kind="error" title="Orders could not load." description="Try again to load your saved orders."/>:activeOrders.length?renderDatedOrders(activeOrders):<div className="compact-order-empty"><strong><UiText text="No active orders"/></strong><p><UiText text="Your new orders will appear here. Previous orders are in history below."/></p><Link className="text-link" href={productsOnly?"/customer/marketplace":"/customer/dashboard"}><UiText text={productsOnly?"Browse products":"Explore kitchens"}/> →</Link></div>}
+    <article className="customer-panel" id="order-history" tabIndex={-1}><div className="customer-panel-heading"><h2><UiText text="Active orders"/></h2><span className="customer-count">{standalone.length+groupedPlans.size}</span><OrdersRefresh active={activeOrders.length>0}/></div>
+      {!activityAvailable?<WorkspaceState kind="error" title="Orders could not load." description="Try again to load your saved orders."/>:activeOrders.length?<>{standalone.length>0&&renderDatedOrders(standalone)}
+      {Array.from(groupedPlans,([id,days])=><details key={id} id={"plan-"+id} className="customer-order-archive" open={params.plans==="1"||undefined}>
+        <summary>{days[0]?.kitchen.name} · <UiText text="Meal plan"/> · {days.length} · <UiText text="View details"/></summary>
+        {renderDatedOrders(days)}
+      </details>)}</>:<div className="compact-order-empty"><strong><UiText text="No active orders"/></strong><p><UiText text="Your new orders will appear here. Previous orders are in history below."/></p><Link className="text-link" href={productsOnly?"/customer/marketplace":"/customer/dashboard"}><UiText text={productsOnly?"Browse products":"Explore kitchens"}/> →</Link></div>}
     </article>
     <details className="customer-order-archive" id="past-orders" open={page>1||params.history==="1"}><summary><UiText text="Order history"/> · {orderCount}</summary><p><UiText text="Completed and cancelled orders"/></p>{renderDatedOrders(orders,true)}
     {orderCount>20&&<nav className="console-pagination" aria-label="Order history pages">{page>1&&<Link href={"?history=1&page="+(page-1)+"#past-orders"}><UiText text="← Newer orders"/></Link>}<span><UiText text="Page"/> {page} / {Math.ceil(orderCount/20)}</span>{page*20<orderCount&&<Link href={"?history=1&page="+(page+1)+"#past-orders"}><UiText text="Older orders →"/></Link>}</nav>}</details>

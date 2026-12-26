@@ -87,7 +87,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ order
         });
       }
       await tx.notification.create({
-        data: { userId: order.customerId, title: "Order " + parsed.data.status.toLowerCase().replaceAll("_", " "), body: "Your kitchen updated order " + order.orderNumber + "." + (sourceRefund ? " A refund to your original payment method has been queued." : ""), kind: "ORDER", entityId: order.id },
+        data: { userId: order.customerId, emailPending:parsed.data.status==="CANCELLED", title: "Order " + parsed.data.status.toLowerCase().replaceAll("_", " "), body: "Your kitchen updated order " + order.orderNumber + "." + (sourceRefund ? " A refund to your original payment method has been queued." : ""), kind: "ORDER", entityId: order.id },
       });
       return {next,refundPaymentId};
     });

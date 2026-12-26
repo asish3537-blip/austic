@@ -45,7 +45,8 @@ function money(value: number, currency: string) {
 
 function MealNameField({initial,onTier}:{initial?:string;onTier:(form:HTMLFormElement)=>void}) {
   const [query,setQuery]=useState("");
-  const options=mealSuggestions(query);
+  const [period,setPeriod]=useState("");
+  const options=mealSuggestions(query,period);
   function choose(input: HTMLInputElement, option:typeof options[number]) {
     const form=input.form;
     if(!form)return;
@@ -66,15 +67,17 @@ function MealNameField({initial,onTier}:{initial?:string;onTier:(form:HTMLFormEl
   }
   return <div style={{display:"grid",gap:8}}>
     <label><UiText text="Meal name"/><input name="name" required minLength={3} maxLength={90}
-      defaultValue={initial??""} autoComplete="off" placeholder="e.g. Roti and paneer"
+      defaultValue={initial??""} autoComplete="off" placeholder="Dalma, bhindi, sandwich…"
       onChange={e=>{
         const value=e.currentTarget.value;
-        const exact=mealSuggestions(value).find(([name])=>name.toLowerCase()===value.trim().toLowerCase());
+        const period=String(e.currentTarget.form?.querySelector<HTMLSelectElement>('[name="mealPeriod"]')?.value??"");
+        setPeriod(period);
+        const exact=mealSuggestions(value,period).find(([name])=>name.toLowerCase()===value.trim().toLowerCase());
         if(exact)choose(e.currentTarget,exact);
         else setQuery(value);
       }}/></label>
     {options.length>0&&<div style={{display:"flex",gap:8,flexWrap:"wrap"}} aria-label="Meal suggestions" role="group">
-      {options.map(option=><button type="button" key={option[0]} className="button button-quiet"
+      {options.map(option=><button type="button" key={option[0]} style={{minHeight:44,height:"auto",whiteSpace:"normal",overflowWrap:"anywhere",maxWidth:"100%"}} className="button button-quiet"
         onClick={e=>{
           const field=e.currentTarget.form?.elements.namedItem("name");
           if(field instanceof HTMLInputElement){choose(field,option);field.focus();}

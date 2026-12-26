@@ -13,17 +13,18 @@ export function useIncomingRefresh(refresh:()=>void|Promise<void>,active=true){
     if(!active)return;
     let running=false;
     const check=async()=>{
-      if(document.hidden||running)return;
+      if(document.hidden||!navigator.onLine||running)return;
       running=true;try{await refresh();}finally{running=false;}
     };
     const push=(event:MessageEvent)=>{
       if(["paustik-delivery-nearby","paustik-notifications-changed"].includes(event.data?.type))void check();
     };
+    window.addEventListener("online",check);
     const timer=window.setInterval(()=>void check(),20000);
     navigator.serviceWorker?.addEventListener("message",push);
     window.addEventListener("paustik-notifications-changed",check);
     document.addEventListener("visibilitychange",check);
-    return()=>{window.clearInterval(timer);navigator.serviceWorker?.removeEventListener("message",push);window.removeEventListener("paustik-notifications-changed",check);document.removeEventListener("visibilitychange",check);};
+    return()=>{window.removeEventListener("online",check);window.clearInterval(timer);navigator.serviceWorker?.removeEventListener("message",push);window.removeEventListener("paustik-notifications-changed",check);document.removeEventListener("visibilitychange",check);};
   },[refresh,active]);
 }
 export const incomingDeliveryLabels = {
@@ -115,8 +116,10 @@ export function useDeliveryChime(scope = "meal", active = true) {
       const AudioCtor=window.AudioContext||(window as Window & {webkitAudioContext?:typeof AudioContext}).webkitAudioContext;
       if(!AudioCtor)throw new Error("Audio is unavailable");
       const context = audio.current ?? new AudioCtor();
-      audio.current = context;
-      context.onstatechange=()=>{if(audio.current===context)setReady(context.state==="running");};
+      if (!audio.current) {
+        context.addEventListener("statechange",()=>{if(audio.current===context)setReady(context.state==="running");});
+        audio.current = context;
+      }
       if (context.state !== "running") await context.resume();
       if (audio.current !== context) return;
       setReady(context.state === "running");

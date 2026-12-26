@@ -1,3 +1,4 @@
+import {receiptKinds} from "@/lib/meal-email-policy";
 import { loadActiveWork } from "@/lib/active-work";
 import { postcodeWatchKind } from "@/lib/postcode-availability";
 import {sendPendingOrderEmails} from "@/lib/order-email";
@@ -15,7 +16,7 @@ import {notificationTarget,uuidPattern} from "@/lib/notification-target";
 import {languagePreferenceKind} from "@/lib/account-language";
 import { privateContactConsentKind } from "@/lib/order-calling";
 export const dynamic = "force-dynamic";
-const hiddenKinds = ["DEMO",postcodeWatchKind,privateContactConsentKind,languagePreferenceKind,...customerEmailConsentKinds];
+const hiddenKinds = [...receiptKinds,"DEMO",postcodeWatchKind,privateContactConsentKind,languagePreferenceKind,...customerEmailConsentKinds];
 const inboxPageSize = 30;
 export async function GET(request: Request) {
   const user = await getCurrentUser(); if (!user || user.status !== "ACTIVE") return NextResponse.json({ error: "Sign in first." }, { status: 403 });
@@ -48,7 +49,29 @@ export async function GET(request: Request) {
   if (!cursor) after(async () => {await Promise.allSettled([sendPendingPush([user.id]),sendPendingOrderEmails([user.id])]);});
   const ordersHref=user.role==="MOTHER"?"/mother/dashboard#incoming-orders":user.role==="DELIVERY_AGENT"?"/delivery/dashboard#delivery-route":user.role==="ADMIN"?"/admin/orders":"/customer/orders";
   const destinations=summary?new Map():await notificationDestinations(user,items);
-  const linkedItems=items.map(item=>({...item,...(item.kind==="PAYOUT"?{href:user.role==="ADMIN"?"/admin/earnings#weekly-payouts":user.role==="MOTHER"?"/mother/dashboard#partner-payouts":"/delivery/dashboard#partner-payouts"}:{}),...(item.kind==="AREA_AVAILABLE"?{href:"/customer/dashboard#customer-discover"}:{}),...(item.entityId&&["ORDER","PAYMENT","DELIVERY","SYSTEM"].includes(item.kind)&&!/\bASAP\b|scoofoo|\bSF-/i.test(item.title+" "+item.body)?destinations.get(item.entityId)??notificationTarget(user.role):{})}));
+  const planIds=user.role==="CUSTOMER"&&!summary?items.flatMap(n=>n.kind==="MEAL_PLAN"&&n.entityId&&uuidPattern.test(n.entityId)?[n.entityId]:[]):[];
+  const plans=planIds.length?await prisma.subscription.findMany({
+    where:{customerId:user.id,id:{in:planIds}},
+    select:{id:true,orders:{where:{customerId:user.id},orderBy:{scheduledFor:"asc"},select:{
+      scheduledFor:true,status:true,paymentStatus:true,weeklyPaymentDueAt:true,
+      items:{select:{mealName:true,quantity:true}}
+    }}}
+  }):[];
+  const summaries=new Map(plans.map(plan=>[plan.id,plan.orders.map(day=>{
+    const pending=day.paymentStatus==="PENDING"&&!["CANCELLED","FAILED","DELIVERED"].includes(day.status);
+    return {when:day.scheduledFor.toISOString(),meal:day.items.map(item=>item.quantity+" × "+item.mealName).join(", "),
+      status:day.status,payment:day.paymentStatus,due:pending?day.weeklyPaymentDueAt?.toISOString():undefined};
+  })]));
+  function currentPlan(id:string){
+    const planDays=summaries.get(id)!;
+    const pending=planDays.some(d=>d.due);
+    const closed=planDays.length>0&&planDays.every(d=>["CANCELLED","FAILED","DELIVERED"].includes(d.status));
+    return {planDays,href:"/customer/orders?plans=1#plan-"+id,
+      title:closed?"Meal plan history":pending?"Meal plan reserved · payment pending":"Your meal plan is subscribed",
+      body:pending?"Pay in Orders before the deadline for each meal.":"View your selected meals and delivery dates."};
+  }
+  const linkedItems=items.map(item=>({...item,...(item.kind==="KITCHEN_DAY"&&user.role==="MOTHER"?{href:"/mother/dashboard#incoming-orders"}:{}),...(item.kind==="MEAL_PLAN" && item.entityId && summaries.has(item.entityId)
+    ?currentPlan(item.entityId):{}),...(item.kind==="PAYOUT"?{href:user.role==="ADMIN"?"/admin/earnings#weekly-payouts":user.role==="MOTHER"?"/mother/dashboard#partner-payouts":"/delivery/dashboard#partner-payouts"}:{}),...(item.kind==="AREA_AVAILABLE"?{href:"/customer/dashboard#customer-discover"}:{}),...(item.entityId&&["ORDER","PAYMENT","DELIVERY","SYSTEM"].includes(item.kind)&&!/\bASAP\b|scoofoo|\bSF-/i.test(item.title+" "+item.body)?destinations.get(item.entityId)??notificationTarget(user.role):{})}));
   return NextResponse.json({ items:linkedItems, unread,ordersHref,nextCursor,activeWork }, { headers: { "Cache-Control": "private, no-store" } });
 }
 export async function POST(request: Request) {
