@@ -338,7 +338,7 @@ export function DeliveryWorkspace() {
   return <div className="delivery-workspace"><ManualRefreshButton label="Refresh jobs" refresh={async()=>{seen.current.clear();await refresh();}}/>{message && <p className="workspace-message" role="status"><UiText text={message}/></p>}
     <section className="courier-status-bar"><div><span className="courier-online-dot" data-online={jobs.area?.online?"true":"false"}/><strong><UiText text={areaBusy?"Updating…":jobs.area?.online?"Online":"Offline"}/></strong><small>{(jobs.area?.hasPin || jobs.area?.pin)?<>{jobs.area.city} · <UiText text="Pickup search · {count} km" values={{count:jobs.area.radiusKm}}/></>:copy("Save a pickup area in Settings.","सेटिंग्स में पिकअप क्षेत्र सहेजें।","ସେଟିଂସ୍‌ରେ ପିକ୍‌ଅପ୍ ଅଞ୍ଚଳ ସେଭ୍ କରନ୍ତୁ।")}</small></div><div className="courier-status-actions">{jobs.area?.online?<button type="button" className="button button-small" disabled={areaBusy} onClick={()=>void availability(false)}><UiText text="Go offline"/></button>:(jobs.area?.hasPin || jobs.area?.pin)?<button type="button" className="button button-small" disabled={areaBusy} onClick={()=>void availability(true)}>{copy("Go online","ऑनलाइन जाएँ","ଅନ୍‌ଲାଇନ୍ ହୁଅନ୍ତୁ")}</button>:null}<Link href="/account/settings#delivery-preferences"><UiText text="Settings"/> →</Link></div>{areaMessage&&<p role="status"><UiText text={areaMessage}/></p>}</section>
     <DeliveryChimeControl chime={chime}/>
-    {jobs.userScope&&<PartnerWorkHighlights role="DELIVERY_AGENT" highlights={riderWorkHighlights(jobs.assigned,jobs.planned??[])} available={jobs.available.length} upcoming={jobs.upcoming.length}/>}
+    {jobs.userScope&&<PartnerWorkHighlights role="DELIVERY_AGENT" reopenCount={jobs.declined?.filter(d=>d.available).length??0} highlights={riderWorkHighlights(jobs.assigned,jobs.planned??[])} available={jobs.available.length} upcoming={jobs.upcoming.length}/>}
     {!!jobs.planned?.length&&<section className="dashboard-card">
       <h2>{copy("My planned deliveries","मेरी तय डिलीवरी","ମୋ ଯୋଜିତ ଡେଲିଭରି")} · {jobs.planned.length}</h2>
       <div className="workspace-record-list">{jobs.planned.map(job=><article id={"job-"+job.deliveryId} key={job.deliveryId}>
@@ -402,7 +402,7 @@ export function DeliveryWorkspace() {
       </article>
     </section>
 
-    {!!jobs.declined?.length && <details className="dashboard-card"><summary>Declined deliveries · {jobs.declined.length}</summary>
+    {!!jobs.declined?.length && <details id="declined-offers" className="dashboard-card"><summary>Declined deliveries · {jobs.declined.length}</summary>
       {jobs.declined.map(item=><p key={item.orderId}>{new Date(item.declinedAt).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST · {item.available?
         <button type="button" className="button" disabled={!!busyId} onClick={()=>reopen(item.orderId)}>Review offer again</button>:"Unavailable"}</p>)}
     </details>}

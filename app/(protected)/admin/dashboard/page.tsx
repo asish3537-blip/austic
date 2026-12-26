@@ -1,3 +1,4 @@
+import "./operations.css";
 import { UiText } from "@/components/ui-language";
 import { requireRole } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -48,12 +49,12 @@ function MoneyRows({ rows, empty = "No ledger entries yet." }: { rows: CurrencyA
 }
 
 export default async function AdminDashboardPage() {
-  await requireRole("ADMIN");
+  const admin=await requireRole("ADMIN");
   const activeOrderStatuses = new Set(["DELIVERED", "CANCELLED", "FAILED"]);
   const activeDeliveryStatuses = new Set(["ASSIGNED", "ACCEPTED", "GOING_TO_PICKUP", "PICKED_UP", "OUT_FOR_DELIVERY"]);
 
   const [
-    userGroups,
+    notices,unread,awaitingPayment,userGroups,
     orderGroups,
     deliveryGroups,
     paymentGroups,
@@ -72,6 +73,9 @@ export default async function AdminDashboardPage() {
     pendingMealChanges,
     ordersNeedingPayment,
   ] = await Promise.all([
+    prisma.notification.findMany({where:{userId:admin.id},orderBy:{createdAt:"desc"},take:5,select:{id:true,title:true,createdAt:true,readAt:true}}),
+    prisma.notification.count({where:{userId:admin.id,readAt:null}}),
+    prisma.order.count({where:{paymentStatus:"PENDING",status:{notIn:["DELIVERED","FAILED","CANCELLED"]},orderNumber:{not:{startsWith:"TEST-LIFE-"}}}}),
     prisma.user.groupBy({ by: ["role", "status"], where: { email: { not: { endsWith: "@paustik.invalid" } } }, _count: { _all: true } }),
     prisma.order.groupBy({ by: ["status"], where: { orderNumber: { not: { startsWith: "TEST-LIFE-" } } }, _count: { _all: true } }),
     prisma.delivery.groupBy({ by: ["status"], where: { order: { orderNumber: { not: { startsWith: "TEST-LIFE-" } } } }, _count: { _all: true } }),
@@ -165,14 +169,26 @@ export default async function AdminDashboardPage() {
     {!demoAuth && !phoneOtpReady && <div className="dashboard-banner admin-warning"><strong>Phone sign-in is not connected.</strong> Customers, mothers and couriers cannot request SMS codes until a phone verification service is configured.</div>}
     {!demoAuth && !emailVerificationReady && <div className="dashboard-banner admin-warning"><strong>Email confirmation is not connected.</strong> Account confirmation links require a configured email sender. Customers and partners must confirm their email before phone-code sign-in can complete.</div>}
 
-    <section className="admin-kpi-grid" id="admin-overview" aria-label="Marketplace overview">
-      <article className="admin-kpi"><span>All accounts</span><strong>{totalUsers}</strong><small>{countFor("CUSTOMER")} customers · {countFor("MOTHER")} mothers · {countFor("DELIVERY_AGENT")} couriers</small></article>
-      <article className="admin-kpi"><span>Partner applications to review</span><strong>{pendingPartners}</strong><small>{countFor("MOTHER", "PENDING")} mothers · {countFor("DELIVERY_AGENT", "PENDING")} couriers</small></article>
-      <article className="admin-kpi"><span>Orders in progress</span><strong>{activeOrders}</strong><small>Excludes delivered, cancelled and failed orders</small></article>
-      <article className="admin-kpi"><span>Deliveries in progress</span><strong>{activeDeliveries}</strong><small>Assigned through out for delivery</small></article>
+    <section className="ops-grid" id="admin-overview" aria-label="Marketplace overview">
+      {[
+        ["Accounts",totalUsers,countFor("CUSTOMER")+" customers","#admin-activity-title"],
+        ["Partner reviews",pendingPartners,countFor("MOTHER","PENDING")+" kitchens · "+countFor("DELIVERY_AGENT","PENDING")+" riders","#partner-review"],
+        ["Active orders",activeOrders,"Including reservations","#dispatch-summary"],
+        ["Deliveries",activeDeliveries,"Assigned through drop-off","#dispatch-summary"],
+        ["Payment pending",awaitingPayment,"Open orders including COD","#payment-review"],
+        ["Requests",pendingCancellations+pendingMealChanges+openComplaints,openComplaints+" complaints · "+pendingCancellations+" cancellations · "+pendingMealChanges+" meal changes","#dispatch-summary"],
+        ["Payout queue",countRows(payoutGroups.filter(r=>["PENDING","APPROVED","PROCESSING"].includes(r.status))),"Pending through processing","#admin-finance-title"],
+        ["Platform earnings",summary.retained===null?"—":money(Number(summary.retained),"INR"),summary.counted+" settled deliveries · before costs","#admin-finance-title"]
+      ].map(([name,value,detail,href])=><Link key={name} href={String(href)} className="ops-cell"><span>{name} ↗</span><strong>{value}</strong><small>{detail}</small></Link>)}
+    </section>
+    <section className="ops-notices" aria-label="Recent admin notifications">
+      <header><h2>Recent notifications · {unread} unread</h2><a href="/admin/dashboard">Refresh</a></header>
+      {notices.map(n=><div key={n.id}><span>{!n.readAt&&<b aria-label="Unread">● </b>}{n.title}</span><time dateTime={n.createdAt.toISOString()}>{timestamp(n.createdAt)}</time></div>)}
+      {!notices.length&&<p>No notifications for this account yet.</p>}
+      <a href="#admin-activity-title">View marketplace activity →</a>
     </section>
 
-    <section className="admin-section" aria-label="Partner onboarding review"><AdminPartnerReview /></section>
+    <section className="admin-section" id="partner-review" aria-label="Partner onboarding review"><AdminPartnerReview /></section>
 
     <section className="admin-section" aria-labelledby="admin-finance-title">
       <div className="admin-section-heading"><div><span className="eyebrow">Finance</span><h2 id="admin-finance-title">Income and payouts</h2></div><span className="admin-section-note">Amounts come from saved Paustik payment and ledger records.</span></div>
@@ -198,7 +214,7 @@ export default async function AdminDashboardPage() {
       <p className="admin-finance-note">This view reports recorded transactions; it does not collect payments or send bank payouts. Live checkout and payout processing still need a payment-provider integration.</p>
     </section>
 
-    <AdminPaymentCapture orders={ordersNeedingPayment.map((order) => ({
+    <div id="payment-review"/><AdminPaymentCapture orders={ordersNeedingPayment.map((order) => ({
       id: order.id, orderNumber: order.orderNumber, customer: order.customer.name, kitchen: order.kitchen.name,
       scheduledFor: order.scheduledFor.toISOString(), currency: order.currency,
       amountDue: order.payments.reduce((total, payment) => total + Number(payment.amount), 0),
@@ -206,7 +222,7 @@ export default async function AdminDashboardPage() {
 
     <section className="admin-lower-grid">
       <article className="admin-panel admin-status-panel">
-        <div className="admin-section-heading"><div><span className="eyebrow">Operations</span><h2>Order and delivery status</h2></div></div>
+        <div className="admin-section-heading"><div><span className="eyebrow">Operations</span><h2 id="dispatch-summary">Order and delivery status</h2></div></div>
         <div className="admin-status-columns">
           <div><h3><UiText text="Orders"/></h3>{orderStatusRows.length ? <ul className="admin-status-list">{orderStatusRows.map((row) => <li key={row.status}><span>{label(row.status)}</span><strong>{row._count._all}</strong></li>)}</ul> : <p className="admin-empty-inline">No orders recorded yet.</p>}</div>
           <div><h3>Deliveries</h3>{deliveryStatusRows.length ? <ul className="admin-status-list">{deliveryStatusRows.map((row) => <li key={row.status}><span>{label(row.status)}</span><strong>{row._count._all}</strong></li>)}</ul> : <p className="admin-empty-inline">No delivery jobs recorded yet.</p>}</div>
