@@ -153,9 +153,12 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
       <div className="pk-kitchen-select">
         <KitchenAvatar name={planKitchen.motherName} image={planKitchen.profileImage} kind={planKitchen.imageKind}/>
         <label>{t("Mother Kitchen")}
-          <select value={planKitchen.id} onChange={e=>setChosenKitchen(e.target.value)}>
-            {planKitchens.map(k=><option key={k.id} value={k.id}>{k.name} · {k.distanceKm!=null?k.distanceKm+" km":k.locality}</option>)}
-          </select>
+          <span className="pk-kitchen-field">
+            <span aria-hidden="true">{planKitchen.name} · {planKitchen.distanceKm!=null?planKitchen.distanceKm+" km":planKitchen.locality}</span>
+            <select aria-label={t("Mother Kitchen")} value={planKitchen.id} onChange={e=>setChosenKitchen(e.target.value)}>
+              {planKitchens.map(k=><option key={k.id} value={k.id}>{k.name} · {k.distanceKm!=null?k.distanceKm+" km":k.locality}</option>)}
+            </select>
+          </span>
           <small>{planKitchen.rating>0?"★ "+planKitchen.rating.toFixed(1):t("New kitchen")}</small>
         </label>
         <FavoriteKitchenButton key={planKitchen.id} kitchenId={planKitchen.id} initiallySaved={Boolean(planKitchen.isFavorite)} compact/>

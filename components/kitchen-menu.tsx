@@ -1,5 +1,6 @@
 "use client";
 
+import "./order-choice.css";
 import {CatalogDetail} from "@/components/catalog-detail";
 import {CatalogMealFacts} from "@/components/catalog-meal";
 import {CustomerMealCard} from "@/components/customer-meal-card";
@@ -44,7 +45,7 @@ export function KitchenMenu({ meals, sample, canOrder,kitchenId,kitchenName,init
     return <button type="button" className="button meal-add paustik-order-action" disabled={!cart?.ready||meal.servings<1||cart.lines.length>=50} onClick={()=>{
       cart?.add({kind:"meal",id:meal.menuId!,name:meal.name,kitchen:kitchenName,kitchenId,tier:meal.tier,serviceDate:meal.serviceDate,deliveryTime:meal.deliveryTime,price:meal.price,quantity:1,min:1,max:Math.min(8,meal.servings)});
       close?.();
-    }}><UiText text={meal.servings<1?"Sold out":"+ Add to order"}/></button>;
+    }}><UiText text={meal.servings<1?"Sold out":"Add to cart"}/></button>;
   }
   return <section className="kitchen-menu-section" aria-labelledby="kitchen-menu-heading">
     <div className="pk-periods" role="group" aria-label={t("Meal period")}>
