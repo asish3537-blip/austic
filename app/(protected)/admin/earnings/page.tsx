@@ -13,7 +13,7 @@ export const dynamic="force-dynamic";
 export default async function EarningsPage({searchParams}:{searchParams:Promise<{days?:string}>}){
   await requireRole("ADMIN");const p=await searchParams,n=Number(p.days||30),days=[7,30,90].includes(n)?n:30,data=await loadAdminPartnerIncome(days);
   const [pendingEarnings,payoutRequests,refunds]=await Promise.all([
-    prisma.earning.findMany({where:{...eligibleEarningWhere,status:"PENDING",order:{...eligibleEarningWhere.order,ledgerEntries:{none:{category:"REFUND"}}}},include:{user:{select:{name:true}},order:{select:{orderNumber:true}}},orderBy:{createdAt:"desc"},take:50}),
+    prisma.earning.findMany({where:{...eligibleEarningWhere,status:"PENDING",order:{...eligibleEarningWhere.order,ledgerEntries:{none:{OR:[{category:"REFUND"},{reference:{startsWith:"dispute:"}}]}}}},include:{user:{select:{name:true}},order:{select:{orderNumber:true}}},orderBy:{createdAt:"desc"},take:50}),
     prisma.payout.findMany({where:{provider:payoutRequestProvider,OR:[{status:{in:["PENDING","APPROVED","PROCESSING"]}},{status:{in:["PAID","FAILED"]},requestedAt:{gte:new Date(weeklyPayoutCutoff().getTime()-30*86400000)}}]},include:{user:{select:{name:true}},destination:{select:{label:true,active:true}},earnings:{select:{id:true}}},orderBy:[{status:"asc"},{requestedAt:"desc"}],take:100}),
     prisma.orderSourceRefund.findMany({include:{payment:{include:{order:{select:{orderNumber:true}}}}},orderBy:{nextCheckAt:"desc"},take:50})
   ]);

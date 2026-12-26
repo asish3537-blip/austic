@@ -26,6 +26,12 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
   const { orderId } = await context.params;
   const params = new URL(request.url).searchParams;
   const pause = params.get("pause") === "1";
+  const preview = params.get("preview") === "1";
+  const expected = request.headers.get("x-refund-quote");
+  // Older native clients submit an explicit customer cancellation without a reason picker.
+  const reason = z.enum(["PLANS_CHANGED","ORDER_MISTAKE","UNAVAILABLE","OTHER","CUSTOMER_REQUEST"])
+    .safeParse(request.headers.get("x-cancellation-reason") ?? (expected === null ? "CUSTOMER_REQUEST" : ""));
+  if (!reason.success) return NextResponse.json({error:"Choose a cancellation reason."},{status:400});
   const requestedPreference = params.get("refund") ?? "source";
   if (requestedPreference !== "source" && requestedPreference !== "wallet") return NextResponse.json({error:"Choose a valid refund method."},{status:400});
   // Older clients may still send wallet. New policy always returns money to its original source.
@@ -49,6 +55,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
         const cutoffAt = mealDayCutoff(order.scheduledFor, order.weeklyPaymentDueAt);
         if (!canSkipMealDay(order.status, cutoffAt, now)) throw new Error("CUTOFF_PASSED");
 
+        if(await tx.paymentLedgerEntry.findFirst({where:{orderId:order.id,reference:{startsWith:"dispute:"}},select:{id:true}}))throw new Error("REFUND_REVIEW");
         const captured = order.payments.filter(payment => payment.status === "CAPTURED");
         const payment = captured[0];
         const walletUsedPaise = Math.round(Number((await tx.walletLedgerEntry.aggregate({
@@ -68,11 +75,13 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
           const config = razorpayConfig();
           if (!providerOrderRef || !providerPaymentId || !/^pay_[A-Za-z0-9]+$/.test(providerPaymentId) || !config
             || !readRazorpayOrderReference(providerOrderRef, razorpayMode(config.id))) throw new Error("REFUND_REVIEW");
-          if (gatewayPaise > 0) await tx.orderSourceRefund.create({ data: {
+          if (!preview && gatewayPaise > 0) await tx.orderSourceRefund.create({ data: {
             paymentId: payment.id, providerOrderRef, providerPaymentId,
             capturedPaise: group?.amountPaise ?? paidPaise, amountPaise: gatewayPaise,
           } });
         }
+        if (preview) return {paymentId:null, message:"", razorpayRefund:gatewayPaise/100,
+          walletCredit:credit, cutoffAt:cutoffAt.toISOString(), subscriptionId:order.subscriptionId, split};
         const changed = await tx.order.updateMany({
           where: { id: order.id, status: { in: ["ORDER_PLACED", "CONFIRMED"] } },
           data: { status: "CANCELLED", paymentStatus: credit > 0
@@ -87,7 +96,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
         } });
         const cancellation = await tx.cancellationRequest.create({ data: {
           userId: customerId, subscriptionId: order.subscriptionId, orderId: order.id, status: "APPROVED",
-          refundAmount: totalRefundPaise / 100, decidedAt: now,
+          reason: reason.data, refundAmount: totalRefundPaise / 100, decidedAt: now,
           ruleSnapshot: { ...(pause ? { requestedAction: "PAUSE" } : {}), cutoffHours: CANCELLATION_CUTOFF_HOURS, operationFeeINR: feePaise / 100,
             refundPreference: preference, eligiblePaidValue: paidTotalPaise / 100, walletCreditINR: credit, razorpayRefundINR: gatewayPaise / 100 },
         } });
@@ -122,7 +131,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
         return {
           paymentId: gatewayPaise > 0 ? payment.id : null, message: refundMessage,
           razorpayRefund: gatewayPaise / 100, walletCredit: credit, cutoffAt: cutoffAt.toISOString(),
-          subscriptionId: order.subscriptionId,
+          subscriptionId: order.subscriptionId, split,
         };
       }
 
@@ -135,6 +144,10 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
       const days: Awaited<ReturnType<typeof cancelDay>>[] = [];
       for (const id of orderIds) days.push(await cancelDay(id, anchor?.subscriptionId ?? undefined));
 
+      const quote = days.map(({split},i)=>[orderIds[i],split.walletPaise,split.gatewayPaise,split.feePaise].join(",")).join("|");
+      // A changed payment or fee rolls back every day, before any external call.
+      if (!preview && expected !== null && expected !== quote) throw new Error("QUOTE_CHANGED");
+      if (preview) return {days,quote,balance:null};
       const subscriptionId = days[0].subscriptionId;
       if (subscriptionId) {
         const remaining = await tx.order.count({ where: { subscriptionId, status: { not: "CANCELLED" } } });
@@ -143,6 +156,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
       }
       return { days, balance: await walletBalance(tx, customerId) };
     });
+    if (preview) return NextResponse.json({quote:result.quote, refunds:result.days.map(day=>day.split)});
     scheduleEntityPush(orderIds);
     const paymentIds = [...new Set(result.days.flatMap(day => day.paymentId ? [day.paymentId] : []))];
     for (const paymentId of paymentIds) {
@@ -153,6 +167,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
     return NextResponse.json({ cancelled: true, message, razorpayRefund, walletCredit, cutoffAt, balance: result.balance });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
+    if (code === "QUOTE_CHANGED") return NextResponse.json({error:"Payment changed. Check the refund again."},{status:409});
     if (code === "PLAN_NOT_FOUND") return NextResponse.json({ error: "This weekly plan is no longer available to pause." }, { status: 409 });
     if (code === "ORDER_NOT_FOUND") return NextResponse.json({ error: "Order not found." }, { status: 404 });
     if (code === "PREPARATION_STARTED") return NextResponse.json({ error: "This meal is already in preparation and can no longer be cancelled online. Contact Paustik support." }, { status: 409 });

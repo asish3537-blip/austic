@@ -1,3 +1,4 @@
+import {recordDispute} from "@/lib/dispute-review";
 import {recordAsapFeeReceipt} from "@/lib/asap-service-payment";
 import {confirmDeposit} from "@/lib/test-deposit";
 import { readBoundedBody, RequestTooLarge } from "@/lib/request-body";
@@ -15,6 +16,10 @@ export async function POST(request: Request) {
   if (!validRazorpaySignature(raw, request.headers.get("x-razorpay-signature") || "", secret)) return NextResponse.json({ error: "Invalid signature." }, { status: 401 });
   try {
     const event = JSON.parse(raw);
+    if(typeof event.event==="string"&&event.event.startsWith("payment.dispute.")){
+      await recordDispute(event.payload?.dispute?.entity);
+      return NextResponse.json({received:true});
+    }
     if (!["payment.captured","payment.authorized"].includes(event.event)) return NextResponse.json({ received: true });
     const payment = event.payload?.payment?.entity;
     if (!/^order_[A-Za-z0-9]+$/.test(payment?.order_id) || !/^pay_[A-Za-z0-9]+$/.test(payment?.id)) return NextResponse.json({ error: "Invalid payment event." }, { status: 400 });

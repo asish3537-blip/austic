@@ -28,7 +28,7 @@ export async function POST(request:Request){
    if(action==="release-earning"){
     const earning=await tx.earning.findUnique({where:{id}});if(!earning)throw new Error("CHANGED");
     await lockWallet(tx,earning.userId);
-    const changed=await tx.earning.updateMany({where:{...eligibleEarningWhere,id,status:"PENDING",payoutId:null,order:{...eligibleEarningWhere.order,ledgerEntries:{none:{category:"REFUND"}},payments:{none:{sourceRefund:{isNot:null}}}}},data:{status:"AVAILABLE",availableAt:new Date()}});
+    const changed=await tx.earning.updateMany({where:{...eligibleEarningWhere,id,status:"PENDING",payoutId:null,order:{...eligibleEarningWhere.order,ledgerEntries:{none:{OR:[{category:"REFUND"},{reference:{startsWith:"dispute:"}}]}},payments:{none:{sourceRefund:{isNot:null}}}}},data:{status:"AVAILABLE",availableAt:new Date()}});
     if(!changed.count)throw new Error("CHANGED");
     await tx.adminActivityLog.create({data:{adminId:admin.id,entityType:"EARNING",entityId:id,action:"EARNING_RELEASED_AFTER_MANUAL_RECONCILIATION",newValue:{status:"AVAILABLE",amount:Number(earning.netAmount)}}});
     return;

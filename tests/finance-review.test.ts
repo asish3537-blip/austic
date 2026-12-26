@@ -22,3 +22,9 @@ test("pending refunds and test receipts are not recognized as processed money",(
  const testRow=reviewOrder({...day,payments:[{...day.payments[0],weeklyPayment:{providerOrderRef:"razorpay:test:order_fixture"}}]});
  assert.equal(testRow.gateway,0);assert.equal(testRow.gross,null);
 });
+test("a dispute is a review hold and not a second refund or earned platform fee",()=>{
+ const row=reviewOrder({...day,ledgerEntries:[{amount:0,reference:"dispute:disp_fixture:open"}]});
+ assert.equal(row.refunded,0);
+ assert.equal(row.disputeReview,"Required");
+ assert.equal(row.gross,null);
+});

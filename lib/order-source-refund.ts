@@ -50,6 +50,9 @@ export async function reconcileOrderRefund(paymentId: string) {
   const refund = await prisma.orderSourceRefund.findUniqueOrThrow({
     where: { paymentId }, include: { payment: { include: { order: true, weeklyPayment: true } } },
   });
+  if(!refund.providerRefundId && await prisma.paymentLedgerEntry.findFirst({
+    where:{orderId:refund.payment.orderId,reference:{startsWith:"dispute:"}},select:{id:true}
+  }))throw new Error("Disputed payment requires manual review.");
   const config = razorpayConfig();
   const providerOrderId = config && readRazorpayOrderReference(refund.providerOrderRef, razorpayMode(config.id));
   if (!providerOrderId || !/^pay_[A-Za-z0-9]+$/.test(refund.providerPaymentId)) {

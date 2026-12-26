@@ -32,6 +32,7 @@ export function reviewOrder(o:Order){
  const earned=(role:string)=>{const e=earnings.find(e=>e.beneficiaryRole===role);return e?toPaise(e.netAmount):null;};
  const total=toPaise(o.totalAmount), funded=gateway+cash+debit;
  const delivered=o.status==="DELIVERED";
+ const dispute=o.ledgerEntries.some(e=>e.reference?.startsWith("dispute:"));
  return {order:o.orderNumber,day:new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Kolkata"}).format(o.scheduledFor),
   kitchen:o.kitchen.name,rider:o.delivery?.agent?.user.name??"Unassigned",
   service:o.subscriptionId?"Plan":o.orderNumber.startsWith("PP-")?"Product":"Meal",status:o.status,
@@ -40,7 +41,7 @@ export function reviewOrder(o:Order){
   refunded,outstanding,returned,savings,walletChange:returned+savings-debit,
   kitchenEarned:earned("MOTHER"),riderEarned:earned("DELIVERY_AGENT"),
   kitchenPayable:payable("MOTHER"),riderPayable:payable("DELIVERY_AGENT"),reserved,
-  gross:delivered&&funded===total&&!refunded&&!outstanding&&!returned?historical("platformFeePaise"):null,
+  disputeReview:dispute?"Required":"",gross:!dispute&&delivered&&funded===total&&!refunded&&!outstanding&&!returned?historical("platformFeePaise"):null,
   difference:funded-total};
 }
 export type FinanceRow=ReturnType<typeof reviewOrder>;
