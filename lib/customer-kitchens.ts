@@ -42,10 +42,10 @@ export function sampleCustomerKitchens(now = new Date()): CustomerKitchen[] {
 }
 
 export async function loadCustomerKitchenDiscovery(customerId: string) {
-  if (isLocalAuthMode()) return { kitchens: [] as CustomerKitchen[], hasDeliveryPin: false, deliveryArea: "", deliveryCity: "", cityHasKitchens: null, areaOperational: null, postalCode: "", available: true };
+  if (isLocalAuthMode()) return { kitchens: [] as CustomerKitchen[], hasDeliveryPin: false, deliveryArea: "", deliveryLabel: "", deliveryCity: "", cityHasKitchens: null, areaOperational: null, postalCode: "", available: true };
 
   const [address, favorites] = await Promise.all([
-    prisma.address.findFirst({ where: { userId: customerId }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }], select: { locality: true, city: true, pinCode: true, latitude: true, longitude: true } }),
+    prisma.address.findFirst({ where: { userId: customerId }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }], select: { label: true, locality: true, city: true, pinCode: true, latitude: true, longitude: true } }),
     prisma.favoriteKitchen.findMany({ where: { customerId }, select: { kitchenId: true } }),
   ]);
   const savedAddress = address && isPracticeDeliveryAddress(address) ? null : address;
@@ -65,7 +65,7 @@ export async function loadCustomerKitchenDiscovery(customerId: string) {
     : [];
   const cityHasKitchens = kitchens.length > 0 ? true : customerPin && deliveryCity ? activeKitchens.length > 0 : null;
   const areaOperational = customerPin ? kitchens.some(k => k.canDeliver) || activeKitchens.some(k => distanceMeters(customerPin, { latitude: Number(k.latitude), longitude: Number(k.longitude) }) <= CUSTOMER_DELIVERY_RADIUS_METERS) : null;
-  return { kitchens, hasDeliveryPin: Boolean(customerPin), deliveryArea: savedAddress ? [savedAddress.locality, savedAddress.city].filter(Boolean).join(", ") : "", deliveryCity, postalCode: savedAddress?.pinCode ?? "", cityHasKitchens, areaOperational, available: true };
+  return { kitchens, hasDeliveryPin: Boolean(customerPin), deliveryLabel: savedAddress?.label.trim() ?? "", deliveryArea: savedAddress ? [savedAddress.locality, savedAddress.city].filter(Boolean).join(", ") : "", deliveryCity, postalCode: savedAddress?.pinCode ?? "", cityHasKitchens, areaOperational, available: true };
 }
 
 async function publishedKitchens(city: string | null | undefined, customerPin?: { latitude: number; longitude: number }, favoriteIds = new Set<string>()) {

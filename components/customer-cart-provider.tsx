@@ -18,11 +18,11 @@ export function CustomerCartProvider({userId,children}:{userId:string;children:R
  },[storageKey]);
  return <CartContext.Provider value={{lines,ready,add:line=>mutate(prev=>cartAdd(prev,line)),remove:key=>mutate(prev=>prev.filter(line=>lineKey(line)!==key)),quantity:(key,n)=>mutate(prev=>cartQuantity(prev,key,n)),saveRequest:(key,id,version)=>mutate(prev=>prev.map(line=>lineKey(line)===key&&line.kind==="product"?{...line,requestId:id,requestVersion:version}:line)),clearRequest:key=>mutate(prev=>prev.map(line=>lineKey(line)===key&&line.kind==="product"?{...line,requestId:undefined,requestVersion:undefined}:line))}}>{children}</CartContext.Provider>;
 }
-export function CustomerCartButton(){
+export function CustomerCartButton({dashboard=false}:{dashboard?:boolean}={}){
  const cart=useCustomerCart();
  if(!cart)return null;
  const count=cart.lines.reduce((sum,line)=>sum+line.quantity,0);
- return <Link className="paustik-header-cart" href="/customer/cart">
-  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 3h2l3 12h12l3-9H5"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg><span className="visually-hidden"><UiText text="Cart"/></span><span aria-live="polite" aria-atomic="true">{count>0&&<span className="paustik-cart-count">{count}</span>}</span>
+ return <Link className={dashboard?"dashboard-cart-link":"paustik-header-cart"} href="/customer/cart">
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 3h2l3 12h12l3-9H5"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg><span className={dashboard?undefined:"visually-hidden"}><UiText text={dashboard?"Your cart":"Cart"}/></span><span aria-live="polite" aria-atomic="true">{(count>0||(dashboard&&cart.ready))&&<span className="paustik-cart-count">{count}</span>}</span>
  </Link>;
 }
