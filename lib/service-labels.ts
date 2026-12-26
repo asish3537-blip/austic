@@ -217,4 +217,10 @@ Object.assign(labels,{
  "No menu published":["No menu published","मेन्यू उपलब्ध नहीं है","ମେନୁ ଉପଲବ୍ଧ ନାହିଁ"],
  "Not enough servings":["Not enough servings","पर्याप्त मात्रा नहीं है","ଯଥେଷ୍ଟ ପରିମାଣ ନାହିଁ"]
 });
-export function serviceLabel(text:string,language:UiLanguage){if(labels[text]?.[0]==="Paustik Food Store")return labels[text][language==="hi"?1:language==="or"?2:0];if(language!=="en"&&Object.hasOwn(journeyCopy,text))return journeyCopy[text][language==="hi"?0:1];return labels[text]?.[language==="hi"?1:language==="or"?2:0];}
+const daily=["Daily meals","रोज़ का खाना","ଦୈନିକ ଭୋଜନ"] as const;
+const weekly=["Weekly meal plans","साप्ताहिक भोजन योजना","ସାପ୍ତାହିକ ଭୋଜନ ଯୋଜନା"] as const;
+for(const name of ["Order food","Order your food","One-time meals","Order a Meal","Daily meals"]) labels[name]=daily;
+for(const name of ["Meal plans","Meal Plans","Meal subscriptions","Weekly meal plans"]) labels[name]=weekly;
+export function serviceLabel(text:string,language:UiLanguage){
+ if(labels[text]===daily||labels[text]===weekly)return labels[text][language==="hi"?1:language==="or"?2:0];
+if(labels[text]?.[0]==="Paustik Food Store")return labels[text][language==="hi"?1:language==="or"?2:0];if(language!=="en"&&Object.hasOwn(journeyCopy,text))return journeyCopy[text][language==="hi"?0:1];return labels[text]?.[language==="hi"?1:language==="or"?2:0];}
