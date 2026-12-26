@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
     await expireOverdueOrders(user.id);
     const order = await prisma.order.findFirst({
       where: { id: orderId, customerId: user.id },
-      select: { status: true, orderNumber: true, scheduledFor: true, events: { orderBy: { createdAt: "asc" }, take: 50, select: { status: true, createdAt: true } }, address: { select: { latitude: true, longitude: true } }, delivery: { select: { id: true, handoverNonce: true, handoverMethod: true, status: true, currentLatitude: true, currentLongitude: true, currentAccuracyMeters: true, locationUpdatedAt: true, locationConsentAt: true, agent: { select: { user: { select: { name: true } } } } } } },
+      select: { status: true, paymentStatus:true, orderNumber: true, scheduledFor: true, events: { orderBy: { createdAt: "desc" }, take: 50, select: { status: true, createdAt: true } }, address: { select: { latitude: true, longitude: true } }, delivery: { select: { id: true, handoverNonce: true, handoverMethod: true, status: true, currentLatitude: true, currentLongitude: true, currentAccuracyMeters: true, locationUpdatedAt: true, locationConsentAt: true, agent: { select: { user: { select: { name: true } } } } } } },
     });
     if (!order) return NextResponse.json({ error: "Order not found." }, { status: 404 });
     const age = order.delivery?.locationUpdatedAt ? Date.now() - order.delivery.locationUpdatedAt.getTime() : Infinity;
@@ -27,11 +27,11 @@ export async function GET(request: NextRequest) {
       handoverCode: order.delivery && ["ACCEPTED", "GOING_TO_PICKUP", "PICKED_UP", "OUT_FOR_DELIVERY"].includes(order.delivery.status) && !["DELIVERED","CANCELLED","FAILED"].includes(order.status) ? deliveryHandoverCode(order.delivery.id, order.delivery.handoverNonce ?? "legacy") : null,
       handoverMethod: order.delivery?.handoverMethod,
       orderNumber: order.orderNumber,
-      orderStatus: order.status,
+      orderStatus: order.status, paymentStatus:order.paymentStatus,
       deliveryStatus: order.delivery?.status ?? null,
       scheduledFor: order.scheduledFor.toISOString(),
       courierName: order.delivery?.agent?.user.name ?? null,
-      events: order.events.map(event => ({ status: event.status, at: event.createdAt.toISOString() })),
+      events: order.events.reverse().map(event => ({ status: event.status, at: event.createdAt.toISOString() })),
       // Keep old-client fields null. Never expose a rider or destination map pin.
       dropoff: null,
       location: null,
