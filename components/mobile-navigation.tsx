@@ -12,6 +12,12 @@ export function MobileNavigation({ children }: { children: ReactNode }) {
     const outside = (event: Event) => {
       if (event.target instanceof Node && !menu.contains(event.target)) close();
     };
+    let width = window.innerWidth;
+    const resize = () => {
+      // Soft keyboards and mobile toolbars can change height while a field has focus.
+      if (width !== window.innerWidth) close();
+      width = window.innerWidth;
+    };
     const pointerMove = (event: PointerEvent) => {
       if (!menu.open || event.pointerType !== "mouse") return;
       const trigger = menu.querySelector("summary")?.getBoundingClientRect();
@@ -36,7 +42,7 @@ export function MobileNavigation({ children }: { children: ReactNode }) {
     document.addEventListener("keydown", keyDown);
     window.addEventListener("popstate", close);
     window.addEventListener("hashchange", close);
-    window.addEventListener("resize", close);
+    window.addEventListener("resize", resize);
     return () => {
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("focusin", outside);
@@ -44,7 +50,7 @@ export function MobileNavigation({ children }: { children: ReactNode }) {
       document.removeEventListener("keydown", keyDown);
       window.removeEventListener("popstate", close);
       window.removeEventListener("hashchange", close);
-      window.removeEventListener("resize", close);
+      window.removeEventListener("resize", resize);
     };
   }, []);
 
