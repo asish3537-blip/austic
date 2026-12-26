@@ -408,3 +408,23 @@ html body .role-app-shell :is(.kitchen-links,nav).service-shortcuts > :is(a,butt
 }
 .service-shortcuts > .service-meal.pk-buy {--service-fill:#ffba42;--service-text:#382000;}
 .service-shortcuts > .service-weekly.pk-plan-choice {--service-fill:#00675f;}
+
+/* Standalone actions measured below the 44px target in signed-in workspaces. */
+html body :is(.mother-reminder-links,.mother-menu-support,.mother-summary-grid article,
+  .asap-hero,.courier-status-actions,.sf-note,.market-shop-heading,.task-jumps) > a,
+html body :is(.paustik-flow-header,.checkout-address-picker) a.text-link {
+  display:inline-flex;
+  align-items:center;
+  box-sizing:border-box;
+  min-height:44px !important;
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+html body .mother-radius-setting {flex-wrap:wrap;}
+html body .mother-radius-setting select {
+  min-height:44px !important;
+  min-width:44px;
+  max-width:100%;
+  font-size:1rem;
+}
