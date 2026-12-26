@@ -74,7 +74,7 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
   const [period,setPeriod]=useState("ALL"),[cuisine,setCuisine]=useState(""),[maxPrice,setMaxPrice]=useState(0),[sort,setSort]=useState("nearest"),[mode,setMode]=useState(initialMode);
   const words=useOfferWords(),browseOnly=!previewOnly&&kitchens.length>0&&(!hasDeliveryPin||kitchens.every(k=>k.canDeliver===false));
   const coverageUnavailable = areaOperational === false;
-  const filteredResults=filterCustomerKitchens(newOnly?kitchens.filter(k=>k.canDeliver===true&&k.joinedAt):kitchens,{query:search,diet,savedOnly,period,cuisine,maxPrice:maxPrice||Infinity,servings,sort,mode});
+  const filteredResults=filterCustomerKitchens(newOnly?kitchens.filter(k=>k.canDeliver===true&&k.joinedAt):kitchens,{query:search,diet,savedOnly,period,cuisine,maxPrice:maxPrice||Infinity,servings,sort,mode,showPartialPlans:!previewOnly});
   const nearby=filteredResults.filter(k=>hasDeliveryPin&&k.canDeliver===true);
   const results=mode==="all"&&homeLayout&&!browseOpen&&nearby.length?nearby:filteredResults;
   const [chosenKitchen,setChosenKitchen]=useState("");
