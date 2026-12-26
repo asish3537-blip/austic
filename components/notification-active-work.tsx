@@ -6,18 +6,18 @@ import { UiDate, UiText } from "@/components/ui-language";
 
 export function NotificationActiveWork({orders, href, showFooter=true, onOpen}:{orders:ActiveWork[];href:string;showFooter?:boolean;onOpen?: (event:MouseEvent<HTMLAnchorElement>,order:ActiveWork)=>void}) {
   return <>
-    {orders.length ? <ul>
+    {orders.length ? <ul className="quick-orders">
       {orders.map(order=><li key={order.id}>
         <Link className="notification-open-item" prefetch={false} href={order.href} onClick={event=>onOpen?.(event,order)}>
           <span className="notification-entry-copy">
             <strong><UiText text={order.title}/></strong>
-            {order.detail&&<p>{order.detail}</p>}
-            <p><UiText text={order.status.toLowerCase().replaceAll("_"," ")}/>{order.paymentStatus&&<> · <UiText text={order.paymentStatus==="Cash due at delivery"?order.paymentStatus:order.paymentStatus.toLowerCase().replaceAll("_"," ")}/></>}</p>
+            {order.detail&&!order.href.startsWith("/customer/")&&<p>{order.detail}</p>}
+            <p><UiText text={order.paymentStatus==="PENDING"?"Payment pending":order.paymentStatus==="Cash due at delivery"?order.paymentStatus:order.status.toLowerCase().replaceAll("_"," ")}/></p>
             {order.scheduledFor&&<time dateTime={order.scheduledFor}>
-              <UiText text="Scheduled"/> · <UiDate value={order.scheduledFor}/> <UiText text="IST"/>
+              <UiDate value={order.scheduledFor}/> <UiText text="IST"/>
             </time>}
           </span>
-          <span className="notification-details"><UiText text="See details"/> <span aria-hidden="true">›</span></span>
+          <span className="notification-details"><UiText text={order.href.startsWith("/customer/")&&order.paymentStatus==="PENDING"?"Pay & track":"See details"}/> <span aria-hidden="true">›</span></span>
         </Link>
       </li>)}
     </ul> : <p className="notification-empty"><UiText text="No active orders"/></p>}

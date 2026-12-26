@@ -1,3 +1,4 @@
+import {sameDay} from "@/lib/meal-dispatch-day";
 import {receiptNotice} from "@/lib/meal-email-policy";
 import {planConfirmation} from "@/lib/plan-confirmation";
 import {sharedMealSnapshot} from "@/lib/delivery-fares";
@@ -128,12 +129,12 @@ export async function POST(request: Request) {
           userId: user.id, orderId: created.id, subscriptionId: subscription.id, direction: "DEBIT", amount: walletUsed,
           reference: "subscription:" + subscription.id + ":order:" + created.id, description: "Wallet applied to " + created.orderNumber,
         } });
-        await tx.notification.create({ data: { userId: kitchen.mother.userId, title: "Weekly meal reserved", body: created.orderNumber + " · " + parsed.data.quantity + " serving(s) of " + menu.meal.name, kind: "ORDER", entityId: created.id } });
-        createdOrders.push({ id: created.id, orderNumber: created.orderNumber, scheduledFor: scheduledFor.toISOString(), paymentDueAt: paymentDueAt.toISOString(), amountDue: due });
+        if(due===0 && sameDay(scheduledFor))await tx.notification.create({ data: { userId: kitchen.mother.userId, emailPending:false,title:due===0?"Weekly meal paid":"Weekly meal reserved · do not prepare", body: created.orderNumber + " · " + parsed.data.quantity + " serving(s) of " + menu.meal.name, kind: "ORDER", entityId: created.id } });
+        createdOrders.push({ id: created.id, orderNumber: created.orderNumber, scheduledFor: scheduledFor.toISOString(), paymentDueAt: new Date(Math.min(paymentDueAt.getTime(), Date.now()+7200000)).toISOString(), amountDue: due });
       }
       await tx.notification.create({data:{userId:user.id,entityId:subscription.id,kind:"MEAL_PLAN",
-        ...planConfirmation(createdOrders),emailPending:true}});
-      if(remainingWallet<funds.available)await tx.notification.create({data:receiptNotice(user.id,subscription.id,"PLAN_WALLET")});
+        ...planConfirmation(createdOrders),emailPending:false}});
+      if(remainingWallet<funds.available && createdOrders.every(day=>day.amountDue===0))await tx.notification.create({data:receiptNotice(user.id,subscription.id,"PLAN_WALLET")});
       await redeemCoupon(tx, user.id, pricing, createdOrders.map(order => order.id));
       const response = { subscriptionId: subscription.id, orders: createdOrders };
       await saveCheckout(tx, user.id, parsed.data.quoteId, parsed.data, response);

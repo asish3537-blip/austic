@@ -83,10 +83,11 @@ export function CheckoutReview({ review, foodSubtotal, compact=false }: { review
     {!review.product && <SavedDeliveryAddressPicker value={review.addressId} onChange={review.setAddressId} showAddressSummary={compact}/>}
     {q?.deliveryAddress && <p className="checkout-quoted-address">{review.weekly ? null : <><UiText text="Deliver to"/> · </>}{q.deliveryAddress}</p>}
     <div role="group" aria-label={words("Payment method","भुगतान का तरीका","ଦେୟ ପଦ୍ଧତି")} style={{display:"flex",gap:8,flexWrap:"wrap",marginBlock:12}}>
-      {(review.weekly ? [false] : [false,true]).map(cash=><button key={String(cash)} type="button" aria-pressed={review.cod===cash}
+      {(review.product ? [false,true] : [false]).map(cash=><button key={String(cash)} type="button" aria-pressed={review.cod===cash}
         className={review.cod===cash?"button":"button button-light"} style={{flex:"1 1 135px",minHeight:44}}
         onClick={()=>review.setCod(cash)}>{cash?<UiText text="Pay on delivery (UPI)"/>:review.weekly?words("Online payment","ऑनलाइन भुगतान","ଅନଲାଇନ୍ ଦେୟ"):words("Wallet / online","वॉलेट / ऑनलाइन","ୱାଲେଟ୍ / ଅନଲାଇନ୍")}</button>)}
     </div>
+    {!review.product && <p>Pay in advance to confirm your meals. The kitchen starts only after payment.</p>}
     {review.weekly && !review.cod && <label className="weekly-wallet-choice">
       <input type="checkbox" checked={review.useWallet} onChange={event => review.setUseWallet(event.target.checked)}/>
       <span>{words("Use available Paustik Pay credit", "उपलब्ध पौष्टिक पे क्रेडिट इस्तेमाल करें", "ଉପଲବ୍ଧ ପୌଷ୍ଟିକ ପେ କ୍ରେଡିଟ୍ ବ୍ୟବହାର କରନ୍ତୁ")}</span>

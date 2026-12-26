@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   try {
     const x = parsed.data;
     const weekly = (x.menuIds?.length ?? 0) >= 3;
-    if (weekly && x.cod) return NextResponse.json({error:"Weekly plans must be paid before cooking."},{status:409});
+    if (!x.productRequestId && x.cod) return NextResponse.json({error:"Meals require advance payment. Pay on delivery is for store products only."},{status:409});
     const address = await prisma.address.findFirst({ where: { userId: user.id, id:x.addressId }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }] });
     const menus = x.menuIds ? await prisma.menu.findMany({ where: { id: { in: x.menuIds } }, include: { meal: true, kitchen: true }, orderBy: { serviceDate: "asc" } }) : [];
     const product = x.productRequestId ? await prisma.productRequest.findFirst({ where: { id: x.productRequestId, customerId: user.id }, include: { address: true, product: { include: { meal: { include: { kitchen: true } } } } } }) : null;
@@ -62,7 +62,7 @@ export async function POST(request: Request) {
       const walletApplied = Math.min(funds.available, pricing.total);
       const quote = await tx.checkoutQuote.create({ data: { customerId: user.id, inputHash: inputHash(input), payload: {...pricing,walletApplied}, expiresAt: new Date(Date.now() + 15 * 60_000) } });
       const offers=await availableCheckoutOffers(tx,user.id,pricing.subtotal,pricing.deliveryFee);
-      return { ...pricing, ...(product?{scheduledFor:product.scheduledFor.toISOString()}:{}), paymentDeadlines: paymentDeadlines.map(date => date.toISOString()), addressId:destination.id, skipWallet:x.skipWallet, deliveryAddress:`${destination.label} · ${destination.recipientName} · ${destination.addressLine1}, ${destination.locality}, ${destination.city} ${destination.pinCode}`, availableCoins:pricing.coinsUsed??(await coinAccount(tx,user.id)).total, cod:Boolean(x.cod), walletReview: funds.review, charges:separateCharges(pricing), offers, quoteId: quote.id, expiresAt: quote.expiresAt, walletApplied, amountDue: Math.round((pricing.total - walletApplied) * 100) / 100 };
+      return { ...pricing, ...(product?{scheduledFor:product.scheduledFor.toISOString()}:{}), paymentDeadlines: paymentDeadlines.map(date => new Date(Math.min(date.getTime(),Date.now()+7200000)).toISOString()), addressId:destination.id, skipWallet:x.skipWallet, deliveryAddress:`${destination.label} · ${destination.recipientName} · ${destination.addressLine1}, ${destination.locality}, ${destination.city} ${destination.pinCode}`, availableCoins:pricing.coinsUsed??(await coinAccount(tx,user.id)).total, cod:Boolean(x.cod), walletReview: funds.review, charges:separateCharges(pricing), offers, quoteId: quote.id, expiresAt: quote.expiresAt, walletApplied, amountDue: Math.round((pricing.total - walletApplied) * 100) / 100 };
     });
     return NextResponse.json({ ...result, distanceKm: approximateDistanceKm(result.distanceKm) }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {

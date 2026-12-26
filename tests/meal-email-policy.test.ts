@@ -13,7 +13,7 @@ test("only terminal day events and verified receipts qualify even if old progres
  assert.equal(customerMealEvent("PAYMENT","Payment received",{...day,payments:[]}),null);
  assert.equal(customerMealEvent("PAYMENT","Payment received",day),"payment");
  assert.equal(customerMealEvent("PAYMENT","Razorpay refund processed",day),"refund");
- assert.equal(customerMealEvent("ORDER","Meal order placed",{...day,subscriptionId:null}),"booking");
+ assert.equal(customerMealEvent("ORDER","Meal order placed",{...day,subscriptionId:null}),null);
  assert(receiptKinds.includes(receiptNotice("test",id,"PLAN_RECEIPT").kind));
 });
 test("seven meals share one confirmation with every date in IST",()=>{

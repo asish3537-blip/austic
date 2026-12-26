@@ -164,6 +164,7 @@ export default async function AdminDashboardPage() {
       <div className="admin-section-heading"><div><span className="eyebrow">Finance</span><h2 id="admin-finance-title">Income and payouts</h2></div><span className="admin-section-note">Amounts come from saved Paustik payment and ledger records.</span></div>
       <div className="admin-finance-grid">
         <article className="admin-panel"><h3>Captured customer payments</h3><MoneyRows rows={capturedPayments} empty="No captured payments yet." /></article>
+        <article className="admin-panel"><h3>Platform earnings</h3><Link href="/admin/earnings">Review retained value and partner payouts →</Link></article>
         <article className="admin-panel"><h3>Paustik platform fees</h3><MoneyRows rows={platformFees} empty="No platform fees recorded yet." /></article>
         <article className="admin-panel"><h3>Mother earnings awaiting payout</h3><MoneyRows rows={unpaidEarnings("MOTHER")} empty="No unpaid mother earnings." /></article>
         <article className="admin-panel"><h3>Courier earnings awaiting payout</h3><MoneyRows rows={unpaidEarnings("DELIVERY_AGENT")} empty="No unpaid courier earnings." /></article>

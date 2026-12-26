@@ -1,3 +1,6 @@
+import "./order-density.css";
+import {serviceDay} from "@/lib/meal-dispatch-day";
+import {fulfilmentFilter} from "@/lib/cod";
 import { OrderRecipient } from "@/components/order-greeting";
 import { CustomerWelcome } from "@/components/workspace-welcome";
 import { requireAuthenticatedUser } from "@/lib/auth";
@@ -11,7 +14,7 @@ export default async function ProtectedLayout({ children }: Readonly<{ children:
   const user = await requireAuthenticatedUser();
   if (user.role==="ADMIN") return <>{children}<AppBottomNavigation role="ADMIN"/></>;
   const incoming=user.role==="MOTHER"&&!isLocalAuthMode()?await prisma.order.findFirst({
-    where:{mother:{userId:user.id},status:"ORDER_PLACED"},orderBy:{orderedAt:"desc"},select:{id:true},
+    where:{mother:{userId:user.id},status:"ORDER_PLACED",scheduledFor:serviceDay(),...fulfilmentFilter},orderBy:{orderedAt:"desc"},select:{id:true},
   }).catch(()=>null):null;
   return <OrderRecipient name={user.name}>
     <div className={`customer-app-shell role-app-shell market-workspace role-${user.role.toLowerCase()}`}>

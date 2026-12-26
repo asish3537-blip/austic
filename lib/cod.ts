@@ -8,7 +8,7 @@ export function canFulfil(order:{paymentStatus:string;policySnapshot:unknown}){
   return order.paymentStatus==="CAPTURED" || (order.paymentStatus==="PENDING" && isCashOrder(order.policySnapshot));
 }
 export const fulfilmentFilter = {
-  OR:[{paymentStatus:"CAPTURED"},{paymentStatus:"PENDING",
+  OR:[{paymentStatus:"CAPTURED"},{paymentStatus:"PENDING",productRequest:{isNot:null},
     policySnapshot:{path:["paymentMode"],equals:"COD"},
     payments:{some:{provider:{in:[codProvider,"razorpay"]},status:"PENDING",currency:"INR"}}}]
 } satisfies Prisma.OrderWhereInput;
