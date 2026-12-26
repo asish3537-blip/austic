@@ -44,7 +44,7 @@ test("weekly receipt allocates a single capture once and rejects a mismatched am
     payment:{update:async()=>{}},
     order:{update:async()=>{}},
     orderEvent:{create:async()=>{}},
-    notification:{createMany:async({data}:{data:typeof notices})=>notices.push(...data)},
+    notification:{updateMany:async()=>({count:0}),create:async({data}:{data:typeof notices[number]})=>notices.push(data)},
     paymentLedgerEntry:{create:async ({data}:{data:{orderId:string;reference:string}})=>ledger.push(data)},
   };
   const database={
@@ -59,7 +59,7 @@ test("weekly receipt allocates a single capture once and rejects a mismatched am
   assert.deepEqual(ledger.map(({orderId,reference})=>[orderId,reference]),[
     ["o0","razorpay-weekly:pay_fixture"],["o1","razorpay-weekly:pay_fixture"],["o2","razorpay-weekly:pay_fixture"],
   ]);
-  assert.equal(notices.length,6);
+  assert.deepEqual(notices.filter(n=>n.userId==="customer").map(n=>[n.userId,n.entityId,n.title]),[["customer","subscription","Your meal plan is subscribed"]]);
   assert.equal(notices.filter(row=>row.userId==="mother").length,3);
   process.env.VERCEL_ENV="production";
   assert.equal(weeklyCheckoutAvailable(),false);
@@ -74,7 +74,8 @@ test("weekly receipt allocates a single capture once and rejects a mismatched am
   assert.deepEqual(liveSettlements[0]?.affectedOrderIds,["o0","o1","o2"]);
   assert.deepEqual(liveSettlements[0]?.fulfilmentOrderIds,["o0","o1","o2"]);
   assert.equal(ledger.length,3);
-  assert.equal(notices.length,6);
+  await recordWeeklyReceipt("order_fixture","pay_fixture",database,value=>liveSettlements.push(value));
+  assert.deepEqual(notices.filter(n=>n.userId==="customer").map(n=>[n.userId,n.entityId,n.title]),[["customer","subscription","Your meal plan is subscribed"],["customer","weekly","Payment receipt"]]);
 });
 
 test("three-day checkout is reused; cancelling one unpaid day creates a replacement for only two meals", async t=>{

@@ -24,7 +24,7 @@ export async function sendPendingPush(userIds: string[], sender: typeof webpush.
       WHERE n.user_id = d.user_id AND n.created_at > d.last_event_at
       AND n.created_at >= ${new Date(now.getTime() - 86400000)}
       AND n.read_at IS NULL
-      AND n.kind IN ('ORDER','DELIVERY','PAYMENT','ACCOUNT','SYSTEM','PAYOUT')
+      AND n.kind IN ('ORDER','DELIVERY','PAYMENT','ACCOUNT','SYSTEM','PAYOUT','MEAL_PLAN')
       ORDER BY n.created_at ASC LIMIT 20`;
     if (!(await pending()).length) return;
     const lease = await prisma.webPushDevice.updateMany({ where: { id: device.id, sessionId: device.sessionId, OR: [{ lastAttemptAt: null }, { lastAttemptAt: { lt: new Date(now.getTime() - 15000) } }] }, data: { lastAttemptAt: now } });

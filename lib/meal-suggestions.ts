@@ -17,14 +17,97 @@ const suggestions = [
   ["Mutton Curry Rice Meal","Mutton curry served with rice.","MUTTON"],
   ["Mushroom Masala Roti Meal","Mushroom masala served with roti.","MUSHROOM"],
   ["Fish Curry Rice Meal","Fish curry served with rice.","SEAFOOD"],
+  ["Bread Sandwich","Toasted bread with cucumber, tomato, onion and green chutney.","BASE","BREAKFAST"],
+  ["Chicken Burger","Chicken patty in a bun with lettuce, onion and tomato.","CHICKEN","BREAKFAST"],
+  ["Veg Burger","Aloo and pea patty in a bun with tomato and chutney.","BASE","BREAKFAST"],
+  ["Paneer Sandwich","Bread filled with spiced paneer, onion and capsicum.","CHEESE","BREAKFAST"],
+  ["Egg Sandwich","Sliced boiled egg, pepper and cucumber in toasted bread.","EGG","BREAKFAST"],
+  ["Chicken Sandwich","Shredded chicken with onion and pepper in toast.","CHICKEN","BREAKFAST"],
+  ["Bread Omelette","Pan-toasted bread with an onion and coriander omelette.","EGG","BREAKFAST"],
+  ["Chuda Santula","Flattened rice with lightly cooked seasonal vegetables.","BASE","BREAKFAST"],
+  ["Dahi Chuda","Flattened rice with curd, banana and jaggery.","BASE","BREAKFAST"],
+  ["Chuda Upma","Flattened rice tossed with vegetables, curry leaves and mustard seeds.","BASE","BREAKFAST"],
+  ["Vegetable Upma","Roasted semolina cooked with carrots, peas and curry leaves.","BASE","BREAKFAST"],
+  ["Poha","Flattened rice with onion, turmeric, peanuts and lemon.","BASE","BREAKFAST"],
+  ["Bara Ghuguni","Crisp urad dal fritters with yellow pea curry.","BASE","BREAKFAST"],
+  ["Puri Alu Tarkari","Puffed puris with Odia potato curry.","BASE","BREAKFAST"],
+  ["Chakuli Pitha Ghuguni","Rice and urad dal pancakes with yellow pea curry.","BASE","BREAKFAST"],
+  ["Enduri Pitha","Steamed rice and lentil cakes with coconut and jaggery.","BASE","BREAKFAST"],
+  ["Manda Pitha","Steamed rice dumplings filled with coconut and jaggery.","BASE","BREAKFAST"],
+  ["Suji Kakara Pitha","Semolina patties filled with coconut and jaggery.","BASE","BREAKFAST"],
+  ["Dosa with Chutney","Rice and urad dal crepe with coconut chutney.","BASE","BREAKFAST"],
+  ["Vegetable Uttapam","Thick rice pancake topped with onion, tomato and carrot.","BASE","BREAKFAST"],
+  ["Sattu Paratha","Whole wheat flatbread with roasted gram filling and pickle.","BASE","BREAKFAST"],
+  ["Alu Paratha with Curd","Wheat parathas stuffed with potato, served with curd.","BASE","BREAKFAST"],
+  ["Besan Chilla","Gram flour pancakes with onion, chilli and coriander.","BASE","BREAKFAST"],
+  ["Dalma Rice Bhaja Papad Salad","Steamed rice, dalma, seasonal vegetable bhaja, papad and cucumber salad.","BASE","LUNCH"],
+  ["Dalma Rice Bhaja","Rice with mixed vegetable dalma and crisp potato bhaja.","BASE","LUNCH"],
+  ["Rice Dal Bhaja Papad","Rice, tempered dal, vegetable bhaja and roasted papad.","BASE","LUNCH"],
+  ["Odia Veg Thali","Rice, dalma, saga bhaja, tomato khatta and papad.","BASE","LUNCH"],
+  ["Pakhala Bhata","Rice in water with green chilli, lemon and alu bharta.","BASE","LUNCH"],
+  ["Dahi Pakhala","Rice with curd, curry leaves, mustard seeds and vegetable bhaja.","BASE","LUNCH"],
+  ["Pakhala with Machha Bhaja","Pakhala rice with fried fish and onion.","SEAFOOD","LUNCH"],
+  ["Kadhi Rice","Rice with a curd and gram flour curry tempered with mustard seeds.","BASE","LUNCH"],
+  ["Kadhi Pakora Rice","Yogurt kadhi with gram flour fritters and rice.","BASE","LUNCH"],
+  ["Paneer Dalma Rice","Rice and dalma with a side of spiced paneer.","CHEESE","LUNCH"],
+  ["Paneer Bhurji Rice","Crumbled paneer with onion, tomato and turmeric, served with rice.","CHEESE","LUNCH"],
+  ["Chhena Tarkari Rice","Odia cottage cheese curry with potatoes and steamed rice.","CHEESE","LUNCH"],
+  ["Alu Bhindi Bhaja","Sliced okra and potatoes pan-fried with cumin and turmeric.","BASE","LUNCH"],
+  ["Bhindi Baigana Tarkari","Okra and brinjal simmered in a spiced tomato gravy.","BASE","LUNCH"],
+  ["Baigana Bhaja","Brinjal slices pan-fried with turmeric and chilli.","BASE","LUNCH"],
+  ["Baigana Bharta","Roasted brinjal mashed with onion, chilli and mustard oil.","BASE","LUNCH"],
+  ["Bhindi Besara","Okra in a mustard and garlic gravy.","BASE","LUNCH"],
+  ["Machha Besara Rice","Fish in mustard gravy with steamed rice.","SEAFOOD","LUNCH"],
+  ["Machha Tarkari Rice","Odia fish and potato curry with steamed rice.","SEAFOOD","LUNCH"],
+  ["Chingudi Tarkari Rice","Prawn curry with potatoes and rice.","SEAFOOD","LUNCH"],
+  ["Saga Bhaja","Leafy greens sautéed with garlic and dry red chilli.","BASE","LUNCH"],
+  ["Potala Alu Tarkari","Pointed gourd and potato curry with cumin and ginger.","BASE","LUNCH"],
+  ["Kakharu Phula Bhaja","Pumpkin blossoms dipped in rice batter and shallow fried.","BASE","LUNCH"],
+  ["Santula","Seasonal vegetables cooked with a light garlic and mustard tempering.","BASE","LUNCH"],
+  ["Dalma","Lentils simmered with raw banana, pumpkin and mixed vegetables.","BASE","LUNCH"],
+  ["Tomato Khatta","Sweet and tangy tomato relish with jaggery and spices.","BASE","LUNCH"],
+  ["Cucumber Salad","Cucumber, carrot, onion and lemon.","BASE","LUNCH"],
+  ["Papad Bhaja","Crisp fried lentil papad.","BASE","LUNCH"],
+  ["Chicken Biryani","Fragrant rice layered with spiced chicken and served with raita.","CHICKEN","LUNCH"],
+  ["Egg Biryani","Spiced rice with boiled eggs and onion raita.","EGG","LUNCH"],
+  ["Veg Pulao","Rice cooked with carrots, beans, peas and whole spices.","BASE","LUNCH"],
+  ["Mushroom Besara Rice","Mushrooms in mustard gravy with rice.","MUSHROOM","LUNCH"],
+  ["Roti Dalma Bhaja","Roti with dalma and vegetable bhaja.","BASE","DINNER"],
+  ["Roti Alu Bhindi Bhaja","Whole wheat roti with potato and okra stir-fry.","BASE","DINNER"],
+  ["Roti Bhindi Baigana Tarkari","Roti served with okra and brinjal curry.","BASE","DINNER"],
+  ["Roti Paneer Bhurji","Whole wheat roti and crumbled paneer with onion and tomato.","CHEESE","DINNER"],
+  ["Paneer Kadai Roti","Paneer and capsicum in a tomato masala with roti.","CHEESE","DINNER"],
+  ["Paneer Tikka Roll","Grilled paneer, onion and mint chutney in a roti.","CHEESE","DINNER"],
+  ["Roti Dal Tadka","Roti with lentils tempered with cumin and garlic.","BASE","DINNER"],
+  ["Roti Mixed Vegetable Curry","Roti with carrot, peas, beans and potato curry.","BASE","DINNER"],
+  ["Roti Egg Bhurji","Roti with scrambled eggs, onions and coriander.","EGG","DINNER"],
+  ["Chicken Roll","Chicken pieces, onion and chutney wrapped in roti.","CHICKEN","DINNER"],
+  ["Chicken Roti Meal","Roti with chicken curry and onion salad.","CHICKEN","DINNER"],
+  ["Roti Mutton Curry","Wheat rotis with slow-cooked mutton curry.","MUTTON","DINNER"],
+  ["Vegetable Fried Rice","Rice tossed with beans, carrot, capsicum and spring onion.","BASE","DINNER"],
+  ["Vegetable Noodles","Noodles with cabbage, carrots and capsicum.","BASE","DINNER"],
+  ["Jeera Rice Dal Fry","Cumin rice with yellow lentils and garlic tempering.","BASE","DINNER"],
+  ["Khichdi Papad","Rice and moong dal khichdi with papad and pickle.","BASE","DINNER"],
 ] as const;
 
-export function mealSuggestions(value: string) {
-  const words = value.toLowerCase().replace(/\bchapati\b/g,"roti").replace(/\bsabzi\b/g,"sabji")
-    .split(/[^a-z0-9]+/).filter(word=>word && !["and","with","meal"].includes(word));
-  if (!words.length || words.join("").length < 2) return [];
-  return suggestions.filter(([name])=>{
-    const tokens=name.toLowerCase().split(" ");
-    return words.every(word=>tokens.some(token=>token.startsWith(word)));
-  }).slice(0,3);
+const aliases:Record<string,string>={
+ chapati:"roti",chapatti:"roti",sabzi:"sabji",sabji:"sabji",aloo:"alu",alooa:"alu",potato:"alu",aalu:"alu",
+ bhendi:"bhindi",vendi:"bhindi",okra:"bhindi",baingan:"baigana",baigan:"baigana",brinjal:"baigana",eggplant:"baigana",
+ panner:"paneer",panir:"paneer",bhata:"rice",bhat:"rice",kadi:"kadhi",dalmā:"dalma",dhalma:"dalma",papadum:"papad",pakhal:"pakhala",
+ "ଡାଲମା":"dalma","ଡାଲ୍ମା":"dalma","ଭାତ":"rice","ଭଜା":"bhaja","ପାମ୍ପଡ଼":"papad","ପାମ୍ପଡ":"papad","ସାଲାଡ":"salad","ଆଳୁ":"alu","ଭେଣ୍ଡି":"bhindi","ବାଇଗଣ":"baigana","ତରକାରୀ":"tarkari","ତରକାରି":"tarkari","ପନିର":"paneer","ପନୀର":"paneer","କଢ଼ି":"kadhi","ପଖାଳ":"pakhala","ରୁଟି":"roti","ଚିକେନ":"chicken","ବ୍ରେଡ":"bread","ସାଣ୍ଡୱିଚ":"sandwich","ବର୍ଗର":"burger","ଚୁଡ଼ା":"chuda","ସନ୍ତୁଳା":"santula","ମାଛ":"machha","ଅଣ୍ଡା":"egg",
+ "आलू":"alu","भिंडी":"bhindi","बैंगन":"baigana","चावल":"rice","पनीर":"paneer","कढ़ी":"kadhi","रोटी":"roti","दाल":"dal","सलाद":"salad","पापड़":"papad","चिकन":"chicken","बर्गर":"burger","सैंडविच":"sandwich"
+};
+function tokens(s:string){
+ return s.normalize("NFC").toLowerCase().split(/[^\p{L}\p{M}0-9]+/u)
+   .filter(w=>w&&!["and","with","meal","ଓ","और"].includes(w))
+   .map(w=>Object.hasOwn(aliases,w)?aliases[w]:w);
+}
+const indexed=suggestions.map(row=>({row,words:tokens(row[0])}));
+export function mealSuggestions(value:string,period=""){
+ const words=tokens(value);
+ if(words.join("").length<2)return [];
+ return indexed.filter(item=>words.every(w=>item.words.some(candidate=>candidate.startsWith(w))))
+   .map(item=>({row:item.row,rank:(words.length===item.words.length&&words.every(w=>item.words.includes(w))?100:0)
+     +(period&&item.row.length===4&&item.row[3]===period?10:0)+(item.words[0].startsWith(words[0])?2:0)}))
+   .sort((a,b)=>b.rank-a.rank).slice(0,4).map(item=>item.row);
 }

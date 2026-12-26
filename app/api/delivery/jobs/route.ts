@@ -132,7 +132,7 @@ export async function POST(request: Request) {
         await tx.order.update({ where: { id: candidate.orderId }, data: { status: "DELIVERY_ASSIGNED" } });
         await tx.orderEvent.create({ data: { orderId: candidate.orderId, actorUserId: user.id, status: "DELIVERY_ASSIGNED", detail: "Courier accepted this order in a local collection batch." } });
         await tx.notification.createMany({ data: [
-          { userId: candidate.order.customerId, title: "Courier assigned", body: "Your courier is collecting your order " + candidate.order.orderNumber + ". Track each step in Orders.", kind: "DELIVERY", entityId: candidate.orderId },
+          { userId: candidate.order.customerId, emailPending:false, title: "Courier assigned", body: "Your courier is collecting your order " + candidate.order.orderNumber + ". Track each step in Orders.", kind: "DELIVERY", entityId: candidate.orderId },
           { userId: user.id, title: "Delivery accepted", body: "Agreed delivery time: "+candidate.order.scheduledFor.toLocaleString("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"})+" IST. Open your route for pickup details.", kind: "DELIVERY", entityId: candidate.orderId },
         ] });
       }

@@ -1,3 +1,4 @@
+import {receiptNotice} from "@/lib/meal-email-policy";
 import { expireWeeklyMeal } from "@/lib/weekly-meal-deadlines";
 import { weeklyPaymentExpired } from "@/lib/weekly-meal-schedule";
 import { queueFullWeeklyRefund } from "@/lib/order-source-refund";
@@ -97,9 +98,9 @@ export async function createWeeklyCheckout(subscriptionId:string,customerId:stri
   },{timeout:20000});
 }
 
-type WeeklySettlement = { affectedOrderIds: string[]; fulfilmentOrderIds: string[] };
-function dispatchWeeklySettlement({affectedOrderIds,fulfilmentOrderIds}:WeeklySettlement) {
-  if (affectedOrderIds.length) scheduleEntityPush(affectedOrderIds);
+type WeeklySettlement = { receiptId?:string; affectedOrderIds: string[]; fulfilmentOrderIds: string[] };
+function dispatchWeeklySettlement({affectedOrderIds,fulfilmentOrderIds,receiptId}:WeeklySettlement) {
+  if (affectedOrderIds.length) scheduleEntityPush(receiptId?[...affectedOrderIds,receiptId]:affectedOrderIds);
   if (fulfilmentOrderIds.length) scheduleCourierOffers(fulfilmentOrderIds);
 }
 
@@ -163,15 +164,27 @@ export async function recordWeeklyReceipt(providerOrderId:string,paymentId:strin
       await tx.paymentLedgerEntry.create({data:{paymentId:row.id,orderId:row.orderId,category:"CUSTOMER_CHARGE",amount:row.amount,currency:"INR",reference:"razorpay-weekly:"+paymentId,metadata:{weeklyPaymentId:group.id,providerOrderId,paymentMode:mode,refundPending:orderClosed}}});
       if(orderClosed)await queueFullWeeklyRefund(tx,{...row,weeklyPayment:{...group,providerPaymentId:paymentId}});
       else if(mode==="live")fulfilmentOrderIds.push(row.orderId);
-      await tx.notification.createMany({data:[
-        {userId:matched.subscription.customerId,entityId:row.orderId,kind:"PAYMENT",title:orderClosed?"Weekly payment refund queued":"Weekly meal payment received",
-          body:orderClosed?"A refund to the original payment method was queued for "+row.order.orderNumber+".":"Payment confirmed for "+row.order.orderNumber+"."},
-        ...(!orderClosed?[{userId:row.order.mother.userId,entityId:row.orderId,kind:"ORDER" as const,title:"Weekly meal paid",
-          body:row.order.orderNumber+" is paid. Check your kitchen queue for the scheduled meal."}]:[]),
-      ]});
+      if(!orderClosed)await tx.notification.create({data:{userId:row.order.mother.userId,entityId:row.orderId,kind:"ORDER",title:"Weekly meal paid",
+        body:row.order.orderNumber+" is paid. Check your kitchen queue for the scheduled meal.",emailPending:false}});
+      if(orderClosed)await tx.notification.create({data:{
+        userId:matched.subscription.customerId,entityId:row.orderId,kind:"PAYMENT",title:"Weekly payment refund queued",
+        body:"A refund to the original payment method was queued for "+row.order.orderNumber+"."
+      }});
       await tx.orderEvent.create({data:{orderId:row.orderId,status:expired?"CANCELLED":row.order.status,detail:orderClosed?"Weekly payment arrived after closure. A refund to the original payment method was queued.":"Razorpay weekly payment allocated to this meal."}});
     }
-    return {receipt:{paid:true,refundPending},affectedOrderIds:mode==="live"?group.payments.map(row=>row.orderId):[],fulfilmentOrderIds};
+    // Retain one confirmation. Render the live payment status when the customer opens it.
+    if(!group.supersededAt && !refundPending){
+      const updated=await tx.notification.updateMany({
+        where:{userId:matched.subscription.customerId,entityId:group.subscriptionId,kind:"MEAL_PLAN"},
+        data:{title:"Your meal plan is subscribed",body:"Payment received. View your selected meals and delivery dates."}
+      });
+      if(!updated.count)await tx.notification.create({data:{userId:matched.subscription.customerId,
+        entityId:group.subscriptionId,kind:"MEAL_PLAN",title:"Your meal plan is subscribed",
+        body:"Payment received. View your selected meals and delivery dates.",emailPending:false}});
+    }
+    // The capturedAt replay guard and wallet lock cover the receipt as well as the allocations.
+    if(mode==="live")await tx.notification.create({data:receiptNotice(matched.subscription.customerId,group.id,"PLAN_RECEIPT")});
+    return {receiptId:mode==="live"?group.id:undefined,receipt:{paid:true,refundPending},affectedOrderIds:mode==="live"?group.payments.map(row=>row.orderId):[],fulfilmentOrderIds};
   });
   // Dispatch only after the database transaction commits. Repeated gateway events
   // may retry eligible courier offers; their notification keys prevent duplicates.

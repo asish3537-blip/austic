@@ -39,7 +39,7 @@ function applicationKey(value: string) {
   const bytes = atob((value + padding).replace(/-/g, "+").replace(/_/g, "/"));
   return Uint8Array.from(bytes, char => char.charCodeAt(0));
 }
-type Item = { id: string; title: string; body: string; createdAt: string; readAt: string | null;entityId?:string|null;kind?:string;href?:string;action?:string;kitchenName?:string };
+type Item = { id: string; title: string; body: string; createdAt: string; readAt: string | null;entityId?:string|null;kind?:string;href?:string;action?:string;kitchenName?:string;planDays?:{when:string;meal:string;status:string;payment:string;due?:string}[] };
 export function NotificationCenter({ full = false, settings = false, iconOnly = false, initialView = "latest", ordersOnly = false, fallbackOrdersHref = "/app", onNavigate }: { full?: boolean; settings?: boolean; iconOnly?:boolean; initialView?:"new"|"latest"|"active"; ordersOnly?:boolean; fallbackOrdersHref?:string; onNavigate?:()=>void }) {
   const {t}=useUiLanguage();const panelId=useId();const root=useRef<HTMLDivElement>(null);const trigger=useRef<HTMLButtonElement>(null);
   const feedVersion=useRef(0),reading=useRef(new Set<string>());
@@ -241,7 +241,16 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
           if(!full)setOpen(false);
         }}/> : !feedFailed && <div className="notification-empty" role="status"><UiText text="Updates could not load."/> <button type="button" className="plain-button"
           onClick={()=>window.dispatchEvent(new Event("paustik-notifications-changed"))}><UiText text="Retry"/></button></div>
-      ) : <ul>{shown.map(item => <li key={item.id} className={item.readAt ? "is-read" : "is-unread"}><Link className="notification-open-item" prefetch={false} href={destination(item)} onClick={event=>{
+      ) : <ul>{shown.map(item => item.planDays?.length ? <li key={item.id} className={item.readAt?"is-read":"is-unread"}>
+        <details className="weekly-notice" onToggle={e=>{if(e.currentTarget.open&&!item.readAt)void markRead(item.id);}}>
+          <summary><strong><UiText text={item.title}/></strong> · <UiText text="View details"/></summary>
+          <p><UiText text={item.body}/></p>
+          {item.planDays.map(day=><p key={day.when}><strong><UiDate value={day.when}/> IST</strong><br/>{day.meal}<br/>
+            <UiText text={day.status.replaceAll("_"," ")}/> · <UiText text={day.payment}/>
+            {day.due&&<><br/><UiText text="Pay by"/> <UiDate value={day.due}/> IST</>}</p>)}
+          <Link href={destination(item)}><UiText text="My orders"/> →</Link>
+        </details>
+      </li> : <li key={item.id} className={item.readAt ? "is-read" : "is-unread"}><Link className="notification-open-item" prefetch={false} href={destination(item)} onClick={event=>{
     if(!item.readAt)void markRead(item.id);
     if(item.action==="VIEW_DELIVERY"&&window.location.pathname==="/delivery/dashboard"){
       event.preventDefault();const id=new URL(destination(item),window.location.origin).searchParams.get("delivery");window.dispatchEvent(new CustomEvent("paustik-open-assigned-delivery",{detail:id}));

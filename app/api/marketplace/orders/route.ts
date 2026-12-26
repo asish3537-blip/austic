@@ -1,3 +1,4 @@
+import {receiptNotice} from "@/lib/meal-email-policy";
 import {sharedMealSnapshot} from "@/lib/delivery-fares";
 import {foodOnlyPrice} from "@/lib/menu-price";
 import {sameWorkspaceIdentity} from "@/lib/role-workspace-policy";
@@ -116,6 +117,7 @@ export async function POST(request: Request) {
       await tx.notification.create({
         data: { userId: menu.kitchen.mother.userId, title: "New meal order", body: orderNumber + " · " + parsed.data.quantity + " serving(s) of " + menu.meal.name, kind: "ORDER", entityId: created.id },
       });
+      if(walletUsed>0)await tx.notification.create({data:receiptNotice(user.id,created.id,"MEAL_WALLET")});
       await tx.notification.create({ data: { userId: user.id, title: "Meal order placed", body: "Your order " + created.orderNumber + " has been placed. Awaiting kitchen confirmation. " + (amountDue === 0 ? "Covered by wallet credit." : cash ? "Pay on delivery (UPI): ₹" + amountDue.toFixed(2) + "." : "Payment pending."), kind: "ORDER", entityId: created.id } });
       await redeemCoupon(tx, user.id, pricing, [created.id]);
       const response = { created: true, orderId: created.id, orderNumber: created.orderNumber, total, walletApplied: walletUsed, amountDue, currency: "INR", paymentStatus: created.paymentStatus, message: "Order saved. Follow preparation and delivery in Orders." };
