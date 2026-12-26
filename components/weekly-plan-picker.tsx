@@ -12,6 +12,20 @@ import { kitchenMenuDate, kitchenMoney, mealCategoryLabel } from "@/lib/customer
 import { groupPlanMenus, planTotals, selectedPlanMenus, togglePlanMenu, weeklyPlanSelectionState, type PlanMenu } from "@/lib/customer-plan-selection";
 import type { PreparedPlanRenewal } from "@/lib/plan-renewal";
 
+/** Show missing days explicitly. Keep later published dates available for selection. */
+export function menuWeek(all:PlanMenu[], groups:ReturnType<typeof groupPlanMenus>){
+  const start=all.map(m=>m.serviceDate).sort()[0];
+  if(!start)return groups;
+  const byDay=new Map(groups);
+  const first=Date.parse(start+"T00:00:00Z");
+  if(!Number.isFinite(first))return groups;
+  const week=Array.from({length:7},(_,i):[string,PlanMenu[]]=>{
+    const date=new Date(first+i*86400000).toISOString().slice(0,10);
+    return [date,byDay.get(date)??[]];
+  });
+  return [...week,...groups.filter(([date])=>date>week[6][0])];
+}
+
 const steps=["Choose dates","Choose meals","Review & reserve"] as const;
 type Step=0|1|2;
 
@@ -140,16 +154,22 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
         <button type="button" disabled={!dates.length} onClick={()=>{setDates([]);setSelected([]);}}><UiText text="Clear"/></button>
       </div>
       {availableDays.length<3&&<p className="kitchen-plan-notice"><UiText text="A subscription needs at least three days. Try fewer servings or a different meal period."/></p>}
-      <div className="subscription-date-picker" role="group" aria-label={t("Choose delivery dates")}>
-        {groups.map(([date,options])=>{
+      {allMenus.length?<h4><UiText text="7-day menu"/></h4>:<p role="status"><UiText text="No menu published"/></p>}
+      <div className="subscription-date-picker pk-week" role="group" aria-label={t("Choose delivery dates")}>
+        {menuWeek(allMenus,groups).map(([date,options],index)=>{
           const selectedDate=dates.includes(date);
-          return <label key={date} className={selectedDate?"is-selected":""}>
+          return <label key={date} data-later={index===7||undefined} className={selectedDate?"is-selected":""}>
             <input type="checkbox" checked={selectedDate} disabled={(!selectedDate&&(dates.length>=7||options.every(menu=>menu.servings<quantity)))} onChange={()=>{
               setDates(current=>current.includes(date)?current.filter(value=>value!==date):[...current,date]);
               setSelected(current=>current.filter(id=>menus.find(menu=>menu.menuId===id)?.serviceDate!==date));
               setMessage("");
             }}/>
-            <span>{kitchenMenuDate(date,locale)}</span>
+            <span className="pk-day"><strong>{kitchenMenuDate(date,locale)}</strong>
+              {options.length?options.map(option=><small key={option.menuId}>
+                {t(option.name)} · {kitchenMoney(option.price)}
+                {option.servings<quantity&&<> · {t(option.servings?"Not enough servings":"Sold out")}</>}
+              </small>):<small>{t("No menu published")}</small>}
+            </span>
           </label>;
         })}
       </div>

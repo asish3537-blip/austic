@@ -5,7 +5,7 @@ import {useCustomerCart} from "@/components/customer-cart-provider";
 import {CustomerMealCard} from "@/components/customer-meal-card";
 import "./order-choice.css";
 import {WeeklyPlanPicker} from "./weekly-plan-picker";
-import {FoodMarketplace} from "./food-marketplace";
+
 import { KitchenAvatar } from "@/components/kitchen-avatar";
 import Link from "next/link";
 import { useState,useEffect,useRef } from "react";
@@ -13,7 +13,7 @@ import { FavoriteKitchenButton } from "@/components/customer-marketplace-control
 import { kitchenMoney, type CustomerKitchen } from "@/lib/customer-kitchen-types";
 import {KitchenAreaCheck} from "./kitchen-area-check";
 import {filterCustomerKitchens} from "@/lib/customer-discovery-filters";
-import {KitchenCardCollection,KitchenViewSwitch,type KitchenCardView} from "./kitchen-card-collection";
+import {KitchenCardCollection} from "./kitchen-card-collection";
 import {KitchenDetailsDialog,kitchenMenuHref} from "./kitchen-details-dialog";
 import {UiText,useUiLanguage} from "@/components/ui-language";
 
@@ -21,19 +21,20 @@ type Diet = "all" | "vegetarian" | "non-vegetarian";
 
 function KitchenCard({ kitchen, sample, onSelect,mode="all",browseOnly=false }: { kitchen: CustomerKitchen; sample: boolean; onSelect?: (kitchen: CustomerKitchen) => void;mode?:string;browseOnly?:boolean }) {
   const {t}=useUiLanguage();
-  const price = kitchen.meals.length ? Math.min(...kitchen.meals.map(meal => meal.price)) : null;
+  const singles=kitchen.meals.filter(m=>m.oneTimeOnly&&m.servings>0);
+  const isPlan=mode==="subscription"||(mode==="all"&&!singles.length&&kitchen.meals.some(m=>!m.oneTimeOnly));
+  const choices=isPlan?kitchen.meals.filter(m=>!m.oneTimeOnly&&m.servings>0):singles;
+  const price=choices.length?Math.min(...choices.map(m=>m.price)):null;
   const deliveryLabel = sample ? "Sample · no booking" : (browseOnly || kitchen.canDeliver === false) ? "Browse only" : null;
-  const [failedImage,setFailedImage]=useState("");
-  const image=kitchen.profileImage;
   const dialog=sample&&onSelect?onSelect:null;
-  const content=<><span className={"pk-cover"+(kitchen.imageKind==="logo"?" pk-logo":"")}>
-    {image&&image!==failedImage?
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={image} alt="" loading="lazy" onError={()=>setFailedImage(image)}/>:
-      <span aria-hidden="true">{kitchen.name.trim().split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join("").toUpperCase()}</span>}
-  </span>
+  const nextMeal=choices.slice()
+    .sort((a,b)=>a.serviceDate.localeCompare(b.serviceDate)||a.deliveryTime.localeCompare(b.deliveryTime))[0];
+  const cover=/paneer|roti|paratha/i.test(nextMeal?.name??"")?1:
+    /rice|dal|thali/i.test(nextMeal?.name??"")?0:2;
+  const content=<><span aria-hidden="true" className={"pk-cover pantry-art art-"+cover}/>
   <span className="pk-summary">
     <strong>{kitchen.name}</strong>
+    {nextMeal&&<span className="pk-dish">{t(nextMeal.name)}</span>}
     <span>{[kitchen.locality||kitchen.city,kitchen.distanceKm!=null?kitchen.distanceKm+" km":""].filter(Boolean).join(" · ")}</span>
     <span className="pk-rate"><b>{kitchen.rating>0?"★ "+kitchen.rating.toFixed(1):t("New kitchen")}</b>
       {price!==null?<span>{t("From")} <strong>{kitchenMoney(price)}</strong></span>:t("Menu coming soon")}</span>
@@ -41,7 +42,7 @@ function KitchenCard({ kitchen, sample, onSelect,mode="all",browseOnly=false }: 
   </span></>;
   return <article className="pk-kitchen">
     {dialog?<button type="button" className="pk-open" aria-haspopup="dialog" onClick={()=>dialog(kitchen)}>{content}<span className="pk-more">{t("View details")} →</span></button>:
-      <Link className="pk-open" href={kitchenMenuHref(kitchen.id,mode)}>{content}<span className="pk-more">{t(mode==="subscription"&&!sample?"Meal plans":"View menu")} →</span></Link>}
+      <Link className="pk-open" href={kitchenMenuHref(kitchen.id,isPlan?"subscription":"once")}>{content}<span className="pk-more">{t(isPlan&&!sample?"Meal plans":"View menu")} →</span></Link>}
     {!sample&&<div className="pk-save"><FavoriteKitchenButton kitchenId={kitchen.id} initiallySaved={Boolean(kitchen.isFavorite)} compact/></div>}
     
   </article>;
@@ -61,7 +62,6 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
   const {t,locale}=useUiLanguage();
   const cart=useCustomerCart();
   const [browseOpen,setBrowseOpen]=useState(!homeLayout||initialMode!=="all"||Boolean(initialQuery)||initialDiet!=="all");
-  const [view, setView] = useState<KitchenCardView>("grid");
   const [selectedKitchenId,setSelectedKitchenId]=useState<string|null>(null);
   const selectedKitchen=kitchens.find(k=>k.id===selectedKitchenId);
   const [search, setSearch] = useState(initialQuery);
@@ -96,13 +96,13 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
   useEffect(()=>{if(browseOpen&&browseActivated.current){searchInput.current?.focus();browseActivated.current=false;}},[browseOpen]);
   const openBrowse=()=>{browseActivated.current=true;setBrowseOpen(true);};
   return <section className="kitchen-discovery discovery-compact" id="customer-discover" aria-labelledby="nearby-kitchens-title">
-    <div className="kitchen-section-heading"><div><h2 id="nearby-kitchens-title">{mode==="subscription"?t("Meal plans"):showMeals?t("Order a meal"):homeLayout&&!browseOpen?t(nearby.length?"Kitchens near you":"Explore mother-led kitchens"):browseOnly?words("Browse kitchens","रसोई देखें","ରୋଷେଇଘର ଦେଖନ୍ତୁ"):t(hasDeliveryPin?"Kitchens near you":"Explore mother-led kitchens")}</h2>{previewOnly&&deliveryArea&&<small>{deliveryArea}</small>}</div><Link className="text-link" href="/help#customer-workspace">{t("Help")} ↗</Link></div>
+    <div className="kitchen-section-heading"><div><h2 id="nearby-kitchens-title">{mode==="subscription"?t("Meal plans"):showMeals?t("Order food"):homeLayout&&!browseOpen?t(nearby.length?"Kitchens near you":"Explore mother-led kitchens"):browseOnly?words("Browse kitchens","रसोई देखें","ରୋଷେଇଘର ଦେଖନ୍ତୁ"):t(hasDeliveryPin?"Kitchens near you":"Explore mother-led kitchens")}</h2>{previewOnly&&deliveryArea&&<small>{deliveryArea}</small>}</div><Link className="text-link" href="/help#customer-workspace">{t("Help")} ↗</Link></div>
 
     {kitchens.length>0&&browseOpen&&<div className="kitchen-filters compact-discovery-filters" id={homeLayout?"customer-browse-filters":undefined}>
      <label className="kitchen-search"><span className="visually-hidden">{t("Search kitchens or meals")}</span><input ref={searchInput} type="search" placeholder={t("Search kitchens or meals")} value={search} onChange={e=>setSearch(e.target.value)}/></label>
      <details className="discovery-more-filters"><summary>{t("Filters")}{activeFilters&&<span aria-hidden="true"> ·</span>}</summary><div>
       <label>{t("Order type")}<select value={mode} onChange={e=>setMode(e.target.value)}><option value="all">{t("All meals")}</option><option value="subscription">{t("Meal subscriptions")}</option><option value="once">{t("One-time meals")}</option></select></label>
-      <label>{t("Meal period")}<select value={period} onChange={e=>setPeriod(e.target.value)}><option value="ALL">{t("All periods")}</option><option value="BREAKFAST">{t("Good morning · Breakfast")}</option><option value="LUNCH">{t("Good afternoon · Lunch")}</option><option value="DINNER">{t("Good evening · Dinner")}</option></select></label>
+      {!showMeals&&<label>{t("Meal period")}<select value={period} onChange={e=>setPeriod(e.target.value)}><option value="ALL">{t("All periods")}</option><option value="BREAKFAST">{t("Good morning · Breakfast")}</option><option value="LUNCH">{t("Good afternoon · Lunch")}</option><option value="DINNER">{t("Good evening · Dinner")}</option></select></label>}
       <label>{t("Cuisine")}<select value={cuisine} onChange={e=>setCuisine(e.target.value)}><option value="">{t("All cuisines")}</option>{[...new Set(kitchens.map(k=>k.cuisine))].sort().map(c=><option key={c}>{c}</option>)}</select></label>
       <label>{t("Servings needed")}<select value={servings} onChange={e=>setServings(Number(e.target.value))}>
         <option value={0}>{t("Any number of servings")}</option>
@@ -119,7 +119,10 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
        <button type="button" aria-pressed={diet==="non-vegetarian"} onClick={()=>setDiet("non-vegetarian")}>{t("Non-vegetarian")}</button>
      </div>
     </div>}
-    {showMeals&&<nav className="pk-catalog-links"><a className="button button-secondary" href="#product-catalog">{t("Paustik Food Store")}</a>{!cart?.lines.length&&<Link className="button" href="/customer/cart">{t("Cart")}</Link>}</nav>}
+    {showMeals&&<div className="pk-periods" role="group" aria-label={t("Meal period")}>
+      {["ALL","BREAKFAST","LUNCH","DINNER"].map((value,i)=><button type="button" key={value} aria-pressed={period===value} onClick={()=>setPeriod(value)}>{t(["All","Breakfast","Lunch","Dinner"][i])}</button>)}
+    </div>}
+    {showMeals&&<nav className="pk-catalog-links"><Link className="button button-secondary" href={search.trim()?"/customer/marketplace?product="+encodeURIComponent(search.trim()):"/customer/marketplace"}>{t("Paustik Pantry")} →</Link>{!cart?.lines.length&&<Link className="button" href="/customer/cart">{t("Cart")}</Link>}</nav>}
     {showMeals&&!!cart?.lines.length&&<aside className="pk-cart-dock">
       <Link href="/customer/cart"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 3h3l3 12h11l3-9H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
       <span aria-live="polite" aria-atomic="true"><b>{cart.lines.reduce((n,l)=>n+l.quantity,0)}</b> {t("Review cart")} · {kitchenMoney(cart.lines.reduce((n,l)=>n+l.price*l.quantity,0))}</span> →</Link>
@@ -161,11 +164,11 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
       <WeeklyPlanPicker key={planKitchen.id} kitchenName={planKitchen.name}
         canReserve={hasDeliveryPin&&planKitchen.canDeliver!==false}
         menus={planKitchen.meals.filter(m=>!m.oneTimeOnly&&m.menuId).map(m=>({...m,mealId:m.id,menuId:m.menuId!}))}/>
-    </section>:results.length>0?<><div className="kitchen-collection-heading"><p className="kitchen-result-count" role="status">{browseOnly?words("Browse only","केवल देखें","କେବଳ ଦେଖନ୍ତୁ")+" · "+results.length:t("{count} kitchens available",{count:results.length})}</p><KitchenViewSwitch view={view} onChange={setView}/></div><KitchenCardCollection view={view} count={results.length}>{results.map(k=><KitchenCard key={k.id} kitchen={k} sample={previewOnly} onSelect={previewOnly?onPreviewSelect:kitchen=>setSelectedKitchenId(kitchen.id)} mode={mode} browseOnly={browseOnly}/>)}</KitchenCardCollection></>:<div className="discovery-empty-inline" role="status"><p>{t(!available?"Kitchen availability is temporarily unavailable":activeFilters&&kitchens.length?"No kitchens match these filters":coverageUnavailable?"Delivery is not operational at this location yet":"No published meals in this area yet.")}</p><p>{t(!available?"Refresh this page to retry. Your existing orders are still available in Orders.":kitchens.length?"Try fewer filters or a different meal period.":"Check your delivery address, try another area or return when new menus are published.")}</p><a className="text-link" href={previewOnly?"/browse":"/account/settings#delivery-address"}>{t(previewOnly?"Browse kitchens":"Check postcode & location")} →</a>{activeFilters&&kitchens.length>0&&<button type="button" className="plain-button" onClick={clearFilters}>{t("Clear filters")}</button>}</div>}
-    {sampleKitchens.length>0&&(!kitchens.length||!activeFilters||mode!=="all")&&<section className="pk-practice"><h3>{words("Practice kitchens","अभ्यास रसोई","ଅଭ୍ୟାସ ରୋଷେଇଘର")}</h3><p>{t("Sample kitchens, menus and subscription prices. No orders are created.")}</p><div className="kitchen-collection-heading"><KitchenViewSwitch view={view} onChange={setView}/></div><KitchenCardCollection view={view} count={sampleKitchens.length}>{sampleKitchens.map(k=><KitchenCard key={k.id} kitchen={k} sample mode={mode}/>)}</KitchenCardCollection></section>}
+    </section>:results.length>0?<><div className="kitchen-collection-heading"><p className="kitchen-result-count" role="status">{browseOnly?words("Browse only","केवल देखें","କେବଳ ଦେଖନ୍ତୁ")+" · "+results.length:t("{count} kitchens available",{count:results.length})}</p></div><KitchenCardCollection view="grid" count={results.length}>{results.map(k=><KitchenCard key={k.id} kitchen={k} sample={previewOnly} onSelect={previewOnly?onPreviewSelect:kitchen=>setSelectedKitchenId(kitchen.id)} mode={mode} browseOnly={browseOnly}/>)}</KitchenCardCollection></>:<div className="discovery-empty-inline" role="status"><p>{t(!available?"Kitchen availability is temporarily unavailable":activeFilters&&kitchens.length?"No kitchens match these filters":coverageUnavailable?"Delivery is not operational at this location yet":"No published meals in this area yet.")}</p><p>{t(!available?"Refresh this page to retry. Your existing orders are still available in Orders.":kitchens.length?"Try fewer filters or a different meal period.":"Check your delivery address, try another area or return when new menus are published.")}</p><a className="text-link" href={previewOnly?"/browse":"/account/settings#delivery-address"}>{t(previewOnly?"Browse kitchens":"Check postcode & location")} →</a>{activeFilters&&kitchens.length>0&&<button type="button" className="plain-button" onClick={clearFilters}>{t("Clear filters")}</button>}</div>}
+    {sampleKitchens.length>0&&(!kitchens.length||!activeFilters||mode!=="all")&&<section className="pk-practice"><h3>{words("Practice kitchens","अभ्यास रसोई","ଅଭ୍ୟାସ ରୋଷେଇଘର")}</h3><p>{t("Sample kitchens, menus and subscription prices. No orders are created.")}</p><KitchenCardCollection view="grid" count={sampleKitchens.length}>{sampleKitchens.map(k=><KitchenCard key={k.id} kitchen={k} sample mode={mode}/>)}</KitchenCardCollection></section>}
     {homeLayout&&!browseOpen&&kitchens.length>0&&<button className="button button-quiet customer-browse-kitchens" type="button" onClick={openBrowse}><UiText text="Browse kitchens"/> <span aria-hidden="true">→</span></button>}
     {!homeLayout&&!previewOnly&&available&&(!hasDeliveryPin||browseOnly||coverageUnavailable)&&<KitchenAreaCheck available={available} hasDeliveryPin={hasDeliveryPin} hasDeliverableKitchen={!browseOnly} areaOperational={areaOperational}/>}
-    {showMeals&&<FoodMarketplace role="CUSTOMER" embeddedQuery={search}/> }
+
     {selectedKitchen&&<KitchenDetailsDialog key={selectedKitchen.id} kitchen={selectedKitchen} hasDeliveryPin={hasDeliveryPin} mode={mode} onDismiss={()=>setSelectedKitchenId(null)}/>}
   </section>;
 }
