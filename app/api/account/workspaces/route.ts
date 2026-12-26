@@ -29,7 +29,7 @@ export async function GET(){
   const ctx=await context();if(!ctx)return response({error:"Sign in to manage your roles."},403);
   const roles=await prisma.user.findMany({where:{OR:[{id:ctx.owner.id},{identityOwnerId:ctx.owner.id}]},select:{role:true,status:true},orderBy:{createdAt:"asc"}});
   const address=await prisma.address.findFirst({where:{userId:ctx.source.id},orderBy:[{isDefault:"desc"},{createdAt:"asc"}],select:{phone:true,addressLine1:true,locality:true,city:true,pinCode:true}});
-  return response({activeRole:ctx.source.role,roles,verified:Boolean(ctx.owner.emailVerifiedAt),name:ctx.owner.name,defaults:{phone:ctx.owner.phone||ctx.source.deliveryPhone||address?.phone||"",addressLine1:address?.addressLine1||"",locality:address?.locality||"",city:address?.city||"",pinCode:address?.pinCode||""}});
+  return response({profileId:ctx.owner.id,activeRole:ctx.source.role,roles,verified:Boolean(ctx.owner.emailVerifiedAt),name:ctx.owner.name,defaults:{phone:ctx.owner.phone||ctx.source.deliveryPhone||address?.phone||"",addressLine1:address?.addressLine1||"",locality:address?.locality||"",city:address?.city||"",pinCode:address?.pinCode||""}});
  }catch{return serviceUnavailable();}
 }
 export async function POST(request:Request){

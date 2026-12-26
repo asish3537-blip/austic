@@ -9,9 +9,10 @@ android {
         manifestPlaceholders = [appLabel: 'Paustik']
         minSdk 24
         targetSdk 36
-        versionCode 21
-        versionName '2.0.4'
+        versionCode 28
+        versionName '2.1.4'
         buildConfigField 'boolean', 'RIDER_ONLY', 'false'
+        buildConfigField 'boolean', 'STORE_DISTRIBUTION', 'false'
     }
     signingConfigs {
         release {
@@ -49,6 +50,7 @@ android {
         website {
             initWith release
             applicationIdSuffix '.website'
+            buildConfigField 'boolean', 'STORE_DISTRIBUTION', 'true'
             matchingFallbacks = ['release']
         }
         qa {

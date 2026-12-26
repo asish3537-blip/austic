@@ -157,6 +157,7 @@ export function ResendVerificationForm({ initialEmail = "" }: { initialEmail?: s
 
 export function SignUpForm({ initialRole = "CUSTOMER", channels = [], asap = false, scoofoo = false, googleEnabled = false }: { scoofoo?: boolean; initialRole?: Role; asap?: boolean; channels?: VerificationChannel[]; googleEnabled?: boolean }) {
   const role = initialRole;
+  const [manual,setManual]=useState(false);
   const steps = role === "MOTHER" ? ["Personal", "Kitchen", "Schedule", "Address", "Verify"] :
     role === "DELIVERY_AGENT" ? ["Personal", "Vehicle", "Address", "Verify"] : ["Personal", "Address", "Verify"];
   const addressStep = steps.length - 2;
@@ -237,9 +238,15 @@ export function SignUpForm({ initialRole = "CUSTOMER", channels = [], asap = fal
     {!success.verificationUrl && <><p className="form-note"><UiText text="Check your inbox and spam folder at"/> <strong>{success.email}</strong>. <UiText text="If no email arrives, request another link below."/></p><ResendVerificationForm initialEmail={success.email}/></>}
     <p className="form-footer"><Link href={signInHref}><UiText text="Sign in after confirming your email"/></Link></p>
   </>;
+  if(role==="CUSTOMER" && googleEnabled && !manual) return <div className="auth-guided-flow">
+    <h2><UiText text="Create your account"/></h2>
+    <EasySignIn compact guided googleEnabled emailEnabled={false} registration asap={asap} scoofoo={scoofoo}/>
+    <button type="button" className="entry-method" onClick={()=>setManual(true)}><UiText text="Create account with email"/></button>
+    <p className="auth-wizard-footer"><Link href={signInHref}><UiText text="Sign in"/></Link></p>
+  </div>;
   return <div className="auth-guided-flow">
     <h2><UiText text={role === "MOTHER" ? "Join Paustik Kitchen" : role === "DELIVERY_AGENT" ? "Join ASAP Delivery" : "Create your account"}/></h2>
-    {role === "CUSTOMER" && googleEnabled && step === 0 && <EasySignIn compact guided googleEnabled emailEnabled={false} registration asap={asap} scoofoo={scoofoo}/>}
+    {googleEnabled && step===0 && <button type="button" className="entry-method" onClick={()=>setManual(false)}><UiText text="Continue with Google"/></button>}
     <WizardProgress steps={steps} current={step}/>
     {error && <Alert><UiText text={error}/></Alert>}
     <form ref={formRef} className="auth-wizard-form" method="post" noValidate onSubmit={submit}>
@@ -289,7 +296,7 @@ export function SignUpForm({ initialRole = "CUSTOMER", channels = [], asap = fal
         {role !== "CUSTOMER" && <p className="form-note"><UiText text="Your application will be reviewed after email confirmation."/>{role === "MOTHER" && <> <UiText text="Upload your FSSAI certificate in your kitchen workspace for review."/></>}</p>}
         {role === "CUSTOMER" && <details className="signup-email-options" open><summary><UiText text="Email preferences"/></summary>
           <label><input type="checkbox" name="orderEmails" defaultChecked/><span><UiText text="Email me purchase and delivery updates"/></span></label>
-          <label><input type="checkbox" name="offerEmails"/><span><UiText text="Email me Paustik offers"/></span></label>
+          <label><input type="checkbox" name="offerEmails" defaultChecked/><span><UiText text="Email me Paustik offers"/></span></label>
           <small><UiText text="Offers are optional. Change your choices in your profile anytime."/></small>
         </details>}
         <p className="form-note"><Link href="/privacy" target="_blank" rel="noopener noreferrer"><UiText text="Privacy notice"/> ↗</Link></p>

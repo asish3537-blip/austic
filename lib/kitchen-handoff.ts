@@ -12,6 +12,10 @@ export function signInLink(path: "/sign-in" | "/password-sign-in", value?: strin
 }
 
 export function afterSignIn(destination: string, value?: string, scoofoo = false, asap = false) {
+  if (typeof window!=="undefined" && destination==="/customer/dashboard" && !value && !scoofoo && !asap) {
+    const partner=new URLSearchParams(window.location.search).get("earn");
+    if(partner==="MOTHER" || partner==="DELIVERY_AGENT") return "/account/workspaces?apply="+partner;
+  }
   if(!value&&!scoofoo&&!asap&&["/customer/dashboard","/mother/dashboard","/delivery/dashboard"].includes(destination)&&typeof window!=="undefined"){
     try{const raw=sessionStorage.getItem("paustik-order-return");sessionStorage.removeItem("paustik-order-return");if(raw){const intent=JSON.parse(raw),path=safeOrderReturn(intent.path);if(path&&typeof intent.expiresAt==="number"&&intent.expiresAt>Date.now()&&intent.expiresAt<=Date.now()+600000)return path;}}catch{/* Continue to the normal account destination. */}
   }

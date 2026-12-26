@@ -12,7 +12,6 @@ export function AuthPanel({ children, title, foodVideo = false, showBrowse = fal
         <div className="entry-brand"><BrandWordmark width={200} height={80} priority/></div>
         <h1 className="visually-hidden"><UiText text={title}/></h1>
         {children}
-        <p className="form-note"><UiText text="After sign-in, choose Earn with Paustik to cook or deliver."/></p>
         <nav className="entry-footer" aria-label="Account support">
           <Link href="/help"><UiText text="Help & support"/></Link>
           <Link href="/privacy"><UiText text="Privacy notice"/></Link>

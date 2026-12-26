@@ -12,6 +12,7 @@ declare global { interface Window { google?: { accounts: { id: GoogleIdentity } 
 
 export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError, registration = false, scoofoo = false, asap = false, emailFirst = false, rider = false, signup, guided = false, compact = false, initialEmail = "", onEmailChange }: { rider?:boolean; signup?: {email:string;emailSent:boolean;message:string}; googleEnabled: boolean; emailEnabled: boolean; kitchen?: string; initialError?: string; registration?: boolean; scoofoo?: boolean; asap?: boolean; emailFirst?: boolean; guided?: boolean; compact?: boolean; initialEmail?: string; onEmailChange?: (value:string)=>void }) {
   const {t,language}=useUiLanguage();
+  const offerChoice = useRef<HTMLInputElement>(null);
   const googleButton = useRef<HTMLDivElement>(null);
   const codeInput=useRef<HTMLInputElement>(null);
   const verifying = useRef(false);
@@ -42,7 +43,7 @@ export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError,
           if (cancelled) return;
           setBusy(true); setError("");
           try {
-            const result = await fetch("/api/auth/google/token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ credential }) });
+            const result = await fetch("/api/auth/google/token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ credential, offerEmails: offerChoice.current?.checked === true }) });
             const body = await result.json();
             if (!result.ok) throw new Error(body.error);
             window.location.assign(afterSignIn(body.destination, kitchen, scoofoo, asap));
@@ -82,7 +83,9 @@ export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError,
       window.location.assign(afterSignIn(body.destination, kitchen, scoofoo, asap));
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not sign in. Try again."); verifying.current = false; setBusy(false); }
   }
-  const googleOption = googleEnabled && <div className="easy-sign-in-google"><Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" onReady={() => setReady(true)} onError={() => setError("Google could not load. Use email instead.")} /><div className="easy-google-button" ref={googleButton} aria-label={t("Continue with Google")} /><p className="sign-in-method-note">{t("New here? Google creates your customer account. Already registered? Sign in with the same email.")}</p></div>;
+  const googleOption = googleEnabled && <div className="easy-sign-in-google"><Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" onReady={() => setReady(true)} onError={() => setError("Google could not load. Use email instead.")} /><div className="easy-google-button" ref={googleButton} aria-label={t("Continue with Google")} /><p className="sign-in-method-note">{t("New here? Google creates your customer account. Already registered? Sign in with the same email.")}</p>
+    <label className="entry-offers"><input type="checkbox" ref={offerChoice} defaultChecked/> {t("Email me Paustik offers")}</label>
+  </div>;
   return <section className="easy-sign-in" aria-label={t("Quick sign-in")} aria-busy={busy}>
     {!compact && <h2>{t(signup ? "Verify your email" : registration ? "Get started with Google" : "Sign in with ease")}</h2>}{guided && emailEnabled && (!compact || sent) && <WizardProgress steps={["Email", "Verify"]} current={sent ? 1 : 0}/>}{!guided && !signup && <p>{t("Choose the sign-in method that suits you.")}</p>}
     {!emailFirst && googleOption}

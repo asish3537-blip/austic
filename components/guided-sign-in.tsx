@@ -31,8 +31,14 @@ export function GuidedSignIn({ rider, kitchen, asap, channels, emailEnabled, goo
   }
   return <div className="auth-guided-flow entry-sign-in">
     <div ref={methodRef}>
+      {!rider && !asap && !kitchen && <h2><UiText text="Sign in to Paustik"/></h2>}
       {googleEnabled && <EasySignIn compact guided googleEnabled emailEnabled={false} kitchen={kitchen} asap={asap}/>}
-      {method !== "phone" && <h2><UiText text={method==="email"&&googleEnabled?"Use email code":title[method]}/></h2>}
+      {!rider && !asap && !kitchen && <nav className="entry-earn" aria-label="Earn with Paustik">
+        <strong><UiText text="Earn with Paustik"/></strong>
+        <Link href="/sign-up?earn=MOTHER"><UiText text="Mother Kitchen"/> →</Link>
+        <Link href="/sign-up?earn=DELIVERY_AGENT">ASAP Delivery →</Link>
+      </nav>}
+      {method !== "phone" && (googleEnabled || method==="password" || rider || asap || kitchen) && <h2><UiText text={method==="email"&&googleEnabled?"Use email code":title[method]}/></h2>}
       {method === "phone" && <SignInForm kitchen={kitchen} asap={asap} channels={channels}/>}
       {method === "password" && <PasswordSignInForm compact initialIdentifier={email} onIdentifierChange={value=>setEmail(value.includes("@")?value:email)} rider={rider} kitchen={kitchen} asap={asap}/>}
       {method === "email" && <EasySignIn compact guided initialEmail={email} onEmailChange={setEmail} googleEnabled={false} emailEnabled kitchen={kitchen} asap={asap} rider={rider}/>}

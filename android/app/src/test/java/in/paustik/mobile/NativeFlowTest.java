@@ -27,10 +27,12 @@ import java.util.*;
 public class NativeFlowTest {
     @Test public void welcomeArtworkIsBundledAndDisplayedOnFirstLaunch() {
         ViewGroup root = app.findViewById(android.R.id.content);
-        android.widget.ImageView image = root.findViewWithTag(R.drawable.odia_thali);
+        android.widget.ImageView image = root.findViewWithTag(R.drawable.paustik_delivery);
         assertNotNull(image);
         assertNotNull(image.getDrawable());
         assertNotNull(view("action:Sign in"));
+        assertNull(view("action:Try a practice order"));
+        assertNotNull(view("action:ASAP Delivery"));
     }
 
     @Test public void subscriptionRequiresDatesAndExplicitMealsBeforeAnyQuote()throws Exception{
@@ -163,30 +165,31 @@ public class NativeFlowTest {
     private View find(View parent,String tag){if(tag.equals(parent.getTag()))return parent;if(parent instanceof ViewGroup){ViewGroup g=(ViewGroup)parent;for(int i=0;i<g.getChildCount();i++){View child=find(g.getChildAt(i),tag);if(child!=null)return child;}}return null;}
     private View view(String tag){View result=find(app.getWindow().getDecorView(),tag);assertNotNull("Missing native control: "+tag,result);return result;}
     private void click(String tag){view(tag).performClick();ShadowLooper.idleMainLooper();}
-    private void openPractice(){click("action:Menu");ShadowAlertDialog.getLatestAlertDialog().getListView().performItemClick(null,7,7);ShadowLooper.idleMainLooper();}
+    private void reopenLogin()throws Exception{java.lang.reflect.Method m=KitchenActivity.class.getDeclaredMethod("signIn");m.setAccessible(true);m.invoke(app);}
+    private void openPractice(){try{inject("practiceMode",true);app.onBackPressed();}catch(Exception ex){throw new AssertionError(ex);}}
     private void field(String name,String value){((EditText)view("field:"+name)).setText(value);}
     private void inject(String field,Object value)throws Exception{Field f=KitchenActivity.class.getDeclaredField(field);f.setAccessible(true);f.set(app,value);}
     private void idleUntil(String tag)throws Exception{for(int i=0;i<150;i++){ShadowLooper.idleMainLooper();if(find(app.getWindow().getDecorView(),tag)!=null)return;Thread.sleep(20);}view(tag);}
-    private void loginAs(String role,FixtureApi fixture)throws Exception{inject("api",fixture);inject("user",new JSONObject().put("role",role).put("name","Local tester").put("email","local@example.test"));click("nav:Home");}
+    private void loginAs(String role,FixtureApi fixture)throws Exception{inject("api",fixture);inject("user",new JSONObject().put("role",role).put("name","Local tester").put("email","local@example.test"));app.onBackPressed();ShadowLooper.idleMainLooper();}
 
-    @Test public void guestStartsWithoutNetworkOrBrowser(){assertNotNull(view("action:Menu"));assertNotNull(view("action:Sign in"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
+    @Test public void guestStartsWithoutNetworkOrBrowser(){assertNull(view("action:Menu"));assertNull(view("nav:Food shop"));assertNotNull(view("action:Mother Kitchen"));assertNotNull(view("action:Sign in"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
     private int count(View parent,String tag){int n=tag.equals(parent.getTag())?1:0;if(parent instanceof ViewGroup){ViewGroup group=(ViewGroup)parent;for(int i=0;i<group.getChildCount();i++)n+=count(group.getChildAt(i),tag);}return n;}
     @Test public void practiceListShowsFiveUntilMoreIsRequested(){openPractice();assertEquals(5,count(app.getWindow().getDecorView(),"action:View menu"));click("action:See all practice kitchens");assertEquals(10,count(app.getWindow().getDecorView(),"action:View menu"));}
     @Test public void offlinePracticeCompletesFullOrderJourney()throws Exception{openPractice();click("action:View menu");click("action:View details");click("action:Review order");AlertDialog dialog=ShadowAlertDialog.getLatestAlertDialog();assertNotNull(dialog);dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();ShadowLooper.idleMainLooper();assertEquals(1,new PracticeStore(app).orders().length());click("action:Track order");for(int i=0;i<6;i++)click("action:Simulate next stage");assertEquals("DELIVERED",new PracticeStore(app).orders().getJSONObject(0).getString("status"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
     @Test public void mealPlanAndQuantityPersistOnDevice()throws Exception{openPractice();click("action:Meal subscriptions");click("action:View subscription menu");click("action:View details");((Spinner)view("choice:Servings")).setSelection(1);((Spinner)view("choice:Meal days")).setSelection(1);click("action:Review order");ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();ShadowLooper.idleMainLooper();JSONObject order=new PracticeStore(app).orders().getJSONObject(0);assertEquals(4,order.getInt("days"));assertEquals("NO_PAYMENT",order.getString("paymentStatus"));assertTrue(order.getJSONArray("items").getString(0).startsWith("2 ×"));}
-    @Test public void signInAndSignupAreNativeForms(){click("action:Sign in");assertNotNull(view("field:Email address"));assertNotNull(view("field:Password"));click("action:Create your account");assertNotNull(view("field:Phone number"));assertNotNull(view("field:Delivery address"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
+    @Test public void signInAndSignupAreNativeForms(){assertNotNull(view("field:Username or email"));assertNotNull(view("field:Password"));click("action:Create your account");assertNotNull(view("field:Phone number"));assertNotNull(view("field:Delivery address"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
     @Test public void customerCheckoutUsesServerQuoteAndPreservesItsId()throws Exception{FixtureApi api=new FixtureApi(app);loginAs("CUSTOMER",api);idleUntil("action:View menu");click("action:View menu");click("action:View details");click("action:Review order");idleUntil("action:Place order");click("action:Place order");idleUntil("action:View orders");assertEquals("11111111-1111-4111-8111-111111111111",api.lastPayload.getString("quoteId"));assertEquals("22222222-2222-4222-8222-222222222222",api.lastPayload.getString("menuId"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
     @Test public void motherGetsNativePostingAndOrderActions()throws Exception{loginAs("MOTHER",new FixtureApi(app));idleUntil("action:Prepared meal photo");assertNotNull(view("action:Add a meal"));assertNotNull(view("action:One-day special"));click("action:Add a meal");assertNotNull(view("field:Meal name"));assertNotNull(view("action:Save meal"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
     @Test public void courierDeclineSendsTheOrderId()throws Exception{FixtureApi api=new FixtureApi(app);loginAs("DELIVERY_AGENT",api);idleUntil("action:Decline offer");click("action:Decline offer");idleUntil("action:Decline offer");for(int i=0;i<50&&api.lastPayload==null;i++){Thread.sleep(20);ShadowLooper.idleMainLooper();}assertEquals("33333333-3333-4333-8333-333333333333",api.lastPayload.getString("orderId"));assertEquals("/api/delivery/offers/decline",api.lastPath);}
     @Test public void offlineLibraryDoesNotContainFakeRatings()throws Exception{JSONArray kitchens=new PracticeStore(app).kitchens();assertEquals(10,kitchens.length());for(int i=0;i<kitchens.length();i++){JSONObject k=kitchens.getJSONObject(i);assertFalse(k.has("rating"));assertTrue(k.getString("name").contains("Practice"));}}
     @Test public void localPracticeDoesNotCreateBrowserOrPaymentIntents(){openPractice();click("action:View menu");click("action:View details");click("action:Review order");ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
 
-    @Test public void emailCodeLoginStaysNative()throws Exception{FixtureApi fixture=new FixtureApi(app);inject("api",fixture);click("action:Sign in");click("action:Email me a sign-in code");field("Email address","local@example.test");click("action:Email me a code");idleUntil("field:Six-digit email code");assertEquals("/api/auth/email-code/request",fixture.lastPath);field("Six-digit email code","123456");click("action:Sign in with code");idleUntil("action:View menu");assertEquals("/api/auth/email-code/verify",fixture.lastPath);assertEquals("123456",fixture.lastPayload.getString("code"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
-    @Test public void googleOptionHiddenUntilConfigured()throws Exception{inject("api",new FixtureApi(app));click("action:Sign in");Thread.sleep(50);ShadowLooper.idleMainLooper();assertEquals(0,count(app.getWindow().getDecorView(),"action:Continue with Google"));}
-    @Test public void googleOptionAppearsWhenConfigured()throws Exception{inject("api",new FixtureApi(app){@Override JSONObject get(String path)throws Exception{if(path.equals("/api/auth/options"))return new JSONObject().put("google",true);return super.get(path);}});click("action:Sign in");idleUntil("action:Continue with Google");
+    @Test public void emailCodeLoginStaysNative()throws Exception{FixtureApi fixture=new FixtureApi(app);inject("api",fixture);click("action:Email me a sign-in code");field("Email address","local@example.test");click("action:Email me a code");idleUntil("field:Six-digit email code");assertEquals("/api/auth/email-code/request",fixture.lastPath);field("Six-digit email code","123456");click("action:Sign in with code");idleUntil("action:View menu");assertEquals("/api/auth/email-code/verify",fixture.lastPath);assertEquals("123456",fixture.lastPayload.getString("code"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
+    @Test public void googleOptionHiddenUntilConfigured()throws Exception{inject("api",new FixtureApi(app));reopenLogin();Thread.sleep(50);ShadowLooper.idleMainLooper();assertEquals(0,count(app.getWindow().getDecorView(),"action:Continue with Google"));}
+    @Test public void googleOptionAppearsWhenConfigured()throws Exception{inject("api",new FixtureApi(app){@Override JSONObject get(String path)throws Exception{if(path.equals("/api/auth/options"))return new JSONObject().put("google",true);return super.get(path);}});reopenLogin();idleUntil("action:Continue with Google");
         View google = view("action:Continue with Google");
         ViewGroup form = (ViewGroup) google.getParent();
-        assertTrue(form.indexOfChild(view("action:Sign in")) < form.indexOfChild(google));
+        assertTrue(form.indexOfChild(view("action:Sign in")) > form.indexOfChild(google));
         assertTrue(form.indexOfChild(google) < form.indexOfChild(view("action:Chat with Paustik")));
         assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
 
@@ -213,7 +216,7 @@ public class NativeFlowTest {
         }
     }
     private void openTestReview(FixtureApi fixture)throws Exception{
-        loginAs("CUSTOMER",fixture);idleUntil("action:Test payments & refunds");click("action:Test payments & refunds");idleUntil("action:View Test menu");click("action:View Test menu");click("action:Choose Test meal");
+        loginAs("CUSTOMER",fixture);idleUntil("action:Test payments & refunds");waitIdle();click("action:Test payments & refunds");idleUntil("action:View Test menu");click("action:View Test menu");click("action:Choose Test meal");
     }
     @Test public void connectedTestCheckoutRequiresAcknowledgementAndDoesNotPrefillPersonalData()throws Exception{
         FixtureApi fixture=new FixtureApi(app);openTestReview(fixture);
@@ -232,7 +235,7 @@ public class NativeFlowTest {
     }
     @Test public void cancelledTestPaymentRequestsRefundAndCanRecheckItsStatus()throws Exception{
         FixtureApi fixture=new FixtureApi(app);fixture.pilotPayment="CAPTURED";fixture.pilotStatus="ORDER_PLACED";
-        loginAs("CUSTOMER",fixture);idleUntil("action:Test payments & refunds");click("action:Test payments & refunds");idleUntil("action:Cancel & refund Test payment");click("action:Cancel & refund Test payment");
+        loginAs("CUSTOMER",fixture);idleUntil("action:Test payments & refunds");waitIdle();click("action:Test payments & refunds");idleUntil("action:Cancel & refund Test payment");click("action:Cancel & refund Test payment");
         ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();idleUntil("action:Check Test refund");
         assertEquals("advance",fixture.lastPayload.getString("action"));assertEquals("CANCELLED",fixture.lastPayload.getString("status"));
         click("action:Check Test refund");idleUntil("action:View Test menu");
@@ -266,6 +269,25 @@ public class NativeFlowTest {
         ActivityController<KitchenActivity> recreated=Robolectric.buildActivity(KitchenActivity.class).setup(state);
         try{Field kind=KitchenActivity.class.getDeclaredField("paymentPilot"),order=KitchenActivity.class.getDeclaredField("paymentOrder");kind.setAccessible(true);order.setAccessible(true);assertTrue(kind.getBoolean(recreated.get()));assertEquals(FixtureApi.PILOT_ID,order.get(recreated.get()));}
         finally{recreated.pause().stop().destroy();}
+    }
+
+    @Test public void notificationBellOpensRoleInboxWithoutWriting() throws Exception {
+        FixtureApi fixture = new FixtureApi(app) {
+            @Override JSONObject get(String path) throws Exception {
+                if (path.equals("/api/notifications?active=1"))
+                    return new JSONObject().put("unread",1).put("items",new JSONArray())
+                        .put("activeWork",new JSONArray().put(new JSONObject().put("title","Practice meal")
+                        .put("scheduledFor","2026-12-21T07:00:00.000Z").put("paymentStatus","PAID")
+                        .put("status","CONFIRMED")));
+                return super.get(path);
+            }
+        };
+        loginAs("CUSTOMER",fixture);waitIdle();click("action:Notifications");waitIdle();
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        String row = dialog.getListView().getItemAtPosition(0).toString();
+        assertTrue(row.contains("12:30 PM IST"));assertTrue(row.contains("PAID"));
+        assertTrue(row.contains("Practice meal"));assertNull(fixture.lastPayload);
+        dialog.dismiss();
     }
 
     static class FixtureApi extends NativeApi {

@@ -28,7 +28,7 @@ export const registrationSchema = z.object({
   password: passwordSchema.optional(),
   role: z.enum(["CUSTOMER", "MOTHER", "DELIVERY_AGENT"]),
   orderEmails: z.literal("on").optional(),
-  offerEmails: z.literal("on").optional(),
+  offerEmails: z.enum(["on","off"]).optional().transform(value=>value==="on"?"on" as const:undefined),
   addressLine1: z.string().trim().min(3).max(160),
   locality: z.string().trim().min(2).max(100),
   city: z.string().trim().min(2).max(100),

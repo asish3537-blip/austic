@@ -255,6 +255,15 @@ export function MotherWorkspace() {
   return <div className="mother-workspace">    {message && <p className="workspace-message" role="status"><UiText text={message}/></p>}
     {problem && <p className="workspace-message is-error" role="alert"><UiText text={problem}/></p>}
     {!workspace.kitchen.approved&&<aside className="mother-approval-banner"><strong><UiText text="Waiting for Paustik approval"/></strong><span><UiText text="You can add meals and products as drafts while we review your kitchen."/></span><Link href="/mother/quality"><UiText text="View application status"/> →</Link></aside>}
+    {(!workspace.kitchen.hasLocation || workspace.menus.length===0 || !workspace.kitchen.hasFssai) && <section className="dashboard-card">
+      <h2><UiText text="Set up your kitchen"/></h2>
+      <p>{workspace.kitchen.name} · <UiText text={workspace.kitchen.approved?"Approved":"Application under review"}/></p>
+      <div className="workspace-form-actions">
+        {!workspace.kitchen.hasLocation && <button type="button" className="button" disabled={!!busyId} onClick={pinKitchen}><UiText text="Add your kitchen pickup pin"/></button>}
+        {!workspace.kitchen.hasFssai && <Link className="button button-quiet" href="/mother/quality"><UiText text="Photos, FSSAI & inspections →"/></Link>}
+        <button type="button" className="button button-quiet" onClick={()=>addMeal(false)}><UiText text="Add a meal"/></button>
+      </div>
+    </section>}
     <MotherLicenceReminder kitchenId={workspace.kitchen.id} hasFssai={workspace.kitchen.hasFssai} fssaiReview={workspace.kitchen.fssaiReview}/>
         <section className="kitchen-today">
       <header className="kitchen-overview-heading">

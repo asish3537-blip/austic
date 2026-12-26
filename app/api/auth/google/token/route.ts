@@ -1,3 +1,4 @@
+import {offersEmailConsent} from "@/lib/customer-email-kinds";
 import { randomBytes } from "node:crypto";
 import { OAuth2Client } from "google-auth-library";
 import { cookies } from "next/headers";
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
   const denied = rejectCrossOrigin(request); if (denied) return denied;
   const clientId = googleClientId();
   if (!clientId || !process.env.DATABASE_URL || !process.env.AUTH_SECRET) return serviceUnavailable();
-  const input = z.object({ credential: z.string().min(100).max(10000) }).safeParse(await request.json().catch(() => null));
+  const input = z.object({ offerEmails: z.boolean().optional(), credential: z.string().min(100).max(10000) }).safeParse(await request.json().catch(() => null));
   if (!input.success) return NextResponse.json({ error: "Google sign-in could not be verified." }, { status: 400 });
   const jar = await cookies(), nonce = jar.get("paustik_google_nonce")?.value;
   jar.delete("paustik_google_nonce");
@@ -46,7 +47,10 @@ export async function POST(request: Request) {
         if (linked.count !== 1) return NextResponse.json({ error: "Use email sign-in for this account." }, { status: 403 });
         user = await prisma.user.findUniqueOrThrow({ where: { id: existing.id } });
       } else {
-        user = await prisma.user.create({ data: { email, name: payload.name?.slice(0, 100) || email.split("@")[0], googleSubject: payload.sub, passwordHash: await bcrypt.hash(randomBytes(32).toString("base64url"), 12), role: "CUSTOMER", status: "ACTIVE", emailVerifiedAt: new Date(), customerProfile: { create: {} }, notifications: { create: welcomeEmailNotification() } } });
+        user = await prisma.user.create({ data: { email, name: payload.name?.slice(0, 100) || email.split("@")[0], googleSubject: payload.sub, passwordHash: await bcrypt.hash(randomBytes(32).toString("base64url"), 12), role: "CUSTOMER", status: "ACTIVE", emailVerifiedAt: new Date(), customerProfile: { create: {} }, notifications: { create: [
+          welcomeEmailNotification(),
+          ...(input.data.offerEmails ? [{kind:offersEmailConsent,title:"Email preference enabled",body:"Paustik offers enabled at Google signup.",emailPending:false,readAt:new Date()}] : [])
+        ] } } });
       }
     }
     if (user.role === "ADMIN" || ["SUSPENDED", "REJECTED"].includes(user.status)) return NextResponse.json({ error: "This account is unavailable. Contact support." }, { status: 403 });

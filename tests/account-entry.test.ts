@@ -38,3 +38,16 @@ test("delivery name is role specific and older applications still work",()=>{
   for(const deliveryName of [" ", "x".repeat(101)]) assert.equal(workspaceApplicationSchema.safeParse({...data,deliveryName}).success,false);
   assert.equal(workspaceApplicationSchema.safeParse({...data,role:"ADMIN"}).success,false);
 });
+
+test("kitchen applications require a schedule, menu capacity and contact details",()=>{
+  const kitchen={role:"MOTHER",phone:"9999999999",addressLine1:"Example address",locality:"Example",city:"Bhubaneswar",pinCode:"751001",kitchenName:"Family meals",cuisine:"Odia",capacityPerDay:10,availableDays:"Monday",lunchWindow:"12 to 2"};
+  assert.ok(workspaceApplicationSchema.safeParse(kitchen).success);
+  for(const field of Object.keys(kitchen))assert.equal(workspaceApplicationSchema.safeParse({...kitchen,[field]:undefined}).success,false,field);
+  for(const field of ["status","verificationStatus","isAcceptingOrders"])assert.equal(workspaceApplicationSchema.safeParse({...kitchen,[field]:true}).success,false);
+});
+test("manual signup honours the offers checkbox including mobile opt-out",()=>{
+  const data={name:"Example User",email:"example@example.com",phone:"9999999999",role:"CUSTOMER",addressLine1:"Example address",locality:"Example",city:"Bhubaneswar",pinCode:"751001",password:"SecurePass123"};
+  assert.equal(registrationSchema.parse({...data,offerEmails:"on"}).offerEmails,"on");
+  assert.equal(registrationSchema.parse({...data,offerEmails:"off"}).offerEmails,undefined);
+  assert.equal(registrationSchema.parse(data).offerEmails,undefined);
+});

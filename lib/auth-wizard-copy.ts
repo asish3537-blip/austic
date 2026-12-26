@@ -114,3 +114,14 @@ Object.assign(uiTranslations, {
     "ରାନ୍ଧିବା କିମ୍ବା ଡେଲିଭରି ପାଇଁ ସାଇନ୍ ଇନ୍ ପରେ ‘Paustik ସହ ରୋଜଗାର କରନ୍ତୁ’ ବାଛନ୍ତୁ।"
   ]
 });
+
+Object.assign(uiTranslations,{
+  "Start as a customer. Add partner details after sign-in.":["पहले ग्राहक बनें। साइन इन के बाद पार्टनर की जानकारी जोड़ें।","ପ୍ରଥମେ ଗ୍ରାହକ ହୁଅନ୍ତୁ। ସାଇନ୍ ଇନ୍ ପରେ ସହଭାଗୀଙ୍କ ବିବରଣୀ ଦିଅନ୍ତୁ।"],
+  "Create account with email":["ईमेल से खाता बनाएँ","ଇମେଲ୍ ଦ୍ୱାରା ଖାତା ଖୋଲନ୍ତୁ"],
+  "Add details":["जानकारी जोड़ें","ବିବରଣୀ ଦିଅନ୍ତୁ"],
+  "Save details":["जानकारी सहेजें","ବିବରଣୀ ସଞ୍ଚୟ କରନ୍ତୁ"],
+  "Completed steps stay in this tab for one hour.":["पूरे किए गए चरण इस टैब में एक घंटे तक रहेंगे।","ସମ୍ପୂର୍ଣ୍ଣ ହୋଇଥିବା ପଦକ୍ଷେପ ଏହି ଟ୍ୟାବ୍‌ରେ ଏକ ଘଣ୍ଟା ରହିବ।"],
+  "Submit for admin approval. Then set your pickup pin and add meals to your menu.":["मंज़ूरी के लिए भेजें। फिर पिकअप स्थान तय करें और मेन्यू में खाना जोड़ें।","ଅନୁମୋଦନ ପାଇଁ ପଠାନ୍ତୁ। ତାପରେ ପିକଅପ୍ ସ୍ଥାନ ଓ ମେନୁ ଯୋଡ଼ନ୍ତୁ।"],
+  "Submit for admin approval. Then choose nearby delivery jobs.":["मंज़ूरी के लिए भेजें। फिर आसपास की डिलीवरी चुनें।","ଅନୁମୋଦନ ପାଇଁ ପଠାନ୍ତୁ। ତାପରେ ପାଖାପାଖି ଡେଲିଭରି ବାଛନ୍ତୁ।"],
+  "Set up your kitchen":["अपनी रसोई तैयार करें","ନିଜ ରୋଷେଇଘର ପ୍ରସ୍ତୁତ କରନ୍ତୁ"]
+});
