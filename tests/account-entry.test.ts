@@ -1,8 +1,9 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {accountUsernameSchema,accountPasswordLoginSchema,registrationSchema} from "../lib/auth-validation";
-import {isAccountEntryPath} from "../lib/account-entry";
-test("app and account entry use minimal chrome; website remains public",()=>{
+import {workspaceApplicationSchema} from "../lib/role-workspace-policy";
+import {needsWebsiteLogin,isAccountEntryPath} from "../lib/account-entry";
+test("app and account entry use minimal chrome",()=>{
   for(const path of ["/app","/app/","/sign-in","/sign-up","/join/mother","/join/delivery"])assert.equal(isAccountEntryPath(path),true);
   for(const path of ["/","/browse","/help","/kitchens","/account/customer",null])assert.equal(isAccountEntryPath(path),false);
 });
@@ -23,4 +24,17 @@ test("existing password and phone signup plus optional username",()=>{
   assert.equal(registrationSchema.parse({...fields,password:"SecurePass123"}).username,undefined);
   assert.equal(registrationSchema.safeParse({...fields,otp:"123456"}).success,true);
   assert.equal(registrationSchema.safeParse({...fields,password:"SecurePass123",otp:"123456"}).success,false);
+});
+
+test("website and discovery require login, recovery stays public",()=>{
+  for(const path of ["/","/browse/","/asap","/pilot/week","/mother-guide","/delivery-guide","/app-demo","/scoofoo/app"]) assert.equal(needsWebsiteLogin(path),true,path);
+  for(const path of ["/sign-in","/sign-up","/forgot-password","/verify-email","/privacy","/help","/app"]) assert.equal(needsWebsiteLogin(path),false,path);
+});
+test("delivery name is role specific and older applications still work",()=>{
+  const data={role:"DELIVERY_AGENT",vehicleType:"Scooter",phone:"9999999999",addressLine1:"Example address",locality:"Example",city:"Bhubaneswar",pinCode:"751001"};
+  assert.ok(workspaceApplicationSchema.safeParse(data).success);
+  const profile=workspaceApplicationSchema.parse({...data,deliveryName:"  Test Rider "});
+  assert.ok(profile.role==="DELIVERY_AGENT" && profile.deliveryName==="Test Rider");
+  for(const deliveryName of [" ", "x".repeat(101)]) assert.equal(workspaceApplicationSchema.safeParse({...data,deliveryName}).success,false);
+  assert.equal(workspaceApplicationSchema.safeParse({...data,role:"ADMIN"}).success,false);
 });

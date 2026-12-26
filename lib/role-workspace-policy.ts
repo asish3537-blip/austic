@@ -13,5 +13,5 @@ const address=z.object({phone:z.string().trim().min(7).max(24),addressLine1:z.st
 export const workspaceApplicationSchema=z.discriminatedUnion("role",[
  address.extend({role:z.literal("CUSTOMER")}).strict(),
  address.extend({role:z.literal("MOTHER"),kitchenName:z.string().trim().min(2).max(120),cuisine:z.string().trim().min(2).max(80),capacityPerDay:z.coerce.number().int().min(1).max(300),availableDays:z.string().trim().min(2).max(120),lunchWindow:z.string().trim().min(3).max(80)}).strict(),
- address.extend({role:z.literal("DELIVERY_AGENT"),vehicleType:z.enum(["Bicycle","Scooter","Motorcycle","Car","Other"])}).strict(),
+ address.extend({role:z.literal("DELIVERY_AGENT"),deliveryName:z.string().trim().min(2).max(100).optional(),vehicleType:z.enum(["Bicycle","Scooter","Motorcycle","Car","Other"])}).strict(),
 ]);

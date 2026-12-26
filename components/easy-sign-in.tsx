@@ -30,7 +30,7 @@ export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError,
   useEffect(()=>{if(!resendAt)return;const tick=()=>setRemaining(Math.max(0,Math.ceil((resendAt-Date.now())/1000)));const timer=setInterval(tick,1000);return()=>clearInterval(timer);},[resendAt]);
 
   useEffect(() => {
-    if (!ready || !googleEnabled || !window.google || !googleButton.current) return;
+    if (!ready || !googleEnabled || !window.google?.accounts?.id || !googleButton.current) return;
     let cancelled = false;
     async function initialize() {
       try {
@@ -39,6 +39,7 @@ export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError,
         if (!response.ok) throw new Error(data.error);
         if (cancelled || !googleButton.current || !window.google) return;
         window.google.accounts.id.initialize({ client_id: data.clientId, nonce: data.nonce, callback: async ({ credential }) => {
+          if (cancelled) return;
           setBusy(true); setError("");
           try {
             const result = await fetch("/api/auth/google/token", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ credential }) });
@@ -81,7 +82,7 @@ export function EasySignIn({ googleEnabled, emailEnabled, kitchen, initialError,
       window.location.assign(afterSignIn(body.destination, kitchen, scoofoo, asap));
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not sign in. Try again."); verifying.current = false; setBusy(false); }
   }
-  const googleOption = googleEnabled && <div className="easy-sign-in-google"><Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" onReady={() => setReady(true)} onError={() => setError("Google could not load. Use email instead.")} /><div className="easy-google-button" ref={googleButton} aria-label={t("Continue with Google")} /><p className="sign-in-method-note">{t("Google can create your customer account or reopen your existing account.")}</p></div>;
+  const googleOption = googleEnabled && <div className="easy-sign-in-google"><Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" onReady={() => setReady(true)} onError={() => setError("Google could not load. Use email instead.")} /><div className="easy-google-button" ref={googleButton} aria-label={t("Continue with Google")} /><p className="sign-in-method-note">{t("New here? Google creates your customer account. Already registered? Sign in with the same email.")}</p></div>;
   return <section className="easy-sign-in" aria-label={t("Quick sign-in")} aria-busy={busy}>
     {!compact && <h2>{t(signup ? "Verify your email" : registration ? "Get started with Google" : "Sign in with ease")}</h2>}{guided && emailEnabled && (!compact || sent) && <WizardProgress steps={["Email", "Verify"]} current={sent ? 1 : 0}/>}{!guided && !signup && <p>{t("Choose the sign-in method that suits you.")}</p>}
     {!emailFirst && googleOption}

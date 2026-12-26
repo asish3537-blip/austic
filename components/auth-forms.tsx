@@ -172,7 +172,6 @@ export function SignUpForm({ initialRole = "CUSTOMER", channels = [], asap = fal
   const [usePhoneCode, setUsePhoneCode] = useState(channels.length > 0);
   const [codeSent, setCodeSent] = useState(false);
   const [code, setCode] = useState("");
-  const [googleOpen, setGoogleOpen] = useState(false);
   const [success, setSuccess] = useState<{ message: string; email: string; emailSent: boolean; inlineCode: boolean; verificationUrl?: string } | null>(null);
   useWizardFocus(step, formRef);
 
@@ -240,6 +239,7 @@ export function SignUpForm({ initialRole = "CUSTOMER", channels = [], asap = fal
   </>;
   return <div className="auth-guided-flow">
     <h2><UiText text={role === "MOTHER" ? "Join Paustik Kitchen" : role === "DELIVERY_AGENT" ? "Join ASAP Delivery" : "Create your account"}/></h2>
+    {role === "CUSTOMER" && googleEnabled && step === 0 && <EasySignIn compact guided googleEnabled emailEnabled={false} registration asap={asap} scoofoo={scoofoo}/>}
     <WizardProgress steps={steps} current={step}/>
     {error && <Alert><UiText text={error}/></Alert>}
     <form ref={formRef} className="auth-wizard-form" method="post" noValidate onSubmit={submit}>
@@ -299,7 +299,6 @@ export function SignUpForm({ initialRole = "CUSTOMER", channels = [], asap = fal
         <button className="button form-submit" type="submit" disabled={busy || sending || (step === lastStep && usePhoneCode && (!codeSent || code.length !== 6))}><UiText text={busy ? "Creating account…" : step < lastStep ? "Continue" : role === "CUSTOMER" ? "Create account" : "Submit application"}/><span aria-hidden="true">→</span></button>
       </div>
     </form>
-    {role === "CUSTOMER" && googleEnabled && step === 0 && <div className="wizard-alternate"><button type="button" className="auth-wizard-text" onClick={() => setGoogleOpen(value => !value)} aria-expanded={googleOpen}><UiText text="Continue with Google"/></button>{googleOpen && <EasySignIn googleEnabled emailEnabled={false} registration asap={asap} scoofoo={scoofoo}/>}</div>}
     <p className="auth-wizard-footer"><UiText text="Already registered?"/> <Link href={signInHref}><UiText text="Sign in"/></Link></p>
   </div>;
 }

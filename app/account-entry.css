@@ -73,3 +73,7 @@ html body .paustik-account-entry .hero-video-toggle{position:fixed;top:max(10px,
   html body .entry-footer a{font-size:11px;}
 }
 @media(prefers-reduced-motion:reduce){.paustik-account-entry *{scroll-behavior:auto!important;animation:none!important;}}
+
+html body .paustik-account-entry .easy-sign-in-google {display:grid;justify-items:center;gap:8px;margin:4px auto 16px;text-align:center}
+html body .paustik-account-entry .easy-google-button {min-height:40px;max-width:100%}
+html body .paustik-account-entry .sign-in-method-note {margin:0;max-width:36ch;font-size:14px;line-height:1.45;color:#365444}

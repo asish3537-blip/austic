@@ -1,6 +1,5 @@
 import Link from "next/link";
 import {BrandWordmark} from "@/components/brand-wordmark";
-import Image from "next/image";
 import {LanguageSelector, UiText} from "@/components/ui-language";
 import { HeroFoodVideo } from "@/components/hero-food-video";
 
@@ -13,11 +12,7 @@ export function AuthPanel({ children, title, foodVideo = false, showBrowse = fal
         <div className="entry-brand"><BrandWordmark width={200} height={80} priority/></div>
         <h1 className="visually-hidden"><UiText text={title}/></h1>
         {children}
-        <div className="entry-services" aria-label="Paustik services">
-          <Link href="/join/mother" aria-label="Join Paustik Kitchens"><Image src="/assets/paustik-mother-wordmark.webp" width={114} height={38} alt="Paustik Kitchens" unoptimized/></Link>
-          <span aria-hidden="true"/>
-          <Link href="/join/delivery" aria-label="Join ASAP Delivery"><Image src="/assets/asap-wordmark-transparent.webp" width={108} height={36} alt="ASAP Delivery" unoptimized/></Link>
-        </div>
+        <p className="form-note"><UiText text="After sign-in, choose Earn with Paustik to cook or deliver."/></p>
         <nav className="entry-footer" aria-label="Account support">
           <Link href="/help"><UiText text="Help & support"/></Link>
           <Link href="/privacy"><UiText text="Privacy notice"/></Link>

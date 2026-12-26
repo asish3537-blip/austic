@@ -71,3 +71,46 @@ Object.assign(uiTranslations,{
   "Choose carefully. Your username is shared across your workspaces and cannot be changed here.":["ध्यान से चुनें। सभी वर्कस्पेस में एक ही यूज़रनेम होगा और इसे यहाँ बदला नहीं जा सकता।","ସାବଧାନରେ ବାଛନ୍ତୁ। ସମସ୍ତ କାର୍ଯ୍ୟକ୍ଷେତ୍ରରେ ଏହି ୟୁଜରନେମ୍ ରହିବ ଏବଂ ଏଠାରେ ବଦଳାଇ ହେବ ନାହିଁ।"],
   "That username is taken. Choose another.":["यह यूज़रनेम पहले से इस्तेमाल में है। दूसरा चुनें।","ଏହି ୟୁଜରନେମ୍ ପୂର୍ବରୁ ଅଛି। ଅନ୍ୟଟି ବାଛନ୍ତୁ।"],
 });
+
+Object.assign(uiTranslations, {
+  "Switch role": [
+    "भूमिका बदलें",
+    "ଭୂମିକା ବଦଳାନ୍ତୁ"
+  ],
+  "Earn with Paustik": [
+    "Paustik के साथ कमाएँ",
+    "Paustik ସହ ରୋଜଗାର କରନ୍ତୁ"
+  ],
+  "Choose your role": [
+    "अपनी भूमिका चुनें",
+    "ଆପଣଙ୍କ ଭୂମିକା ବାଛନ୍ତୁ"
+  ],
+  "Current role": [
+    "वर्तमान भूमिका",
+    "ବର୍ତ୍ତମାନର ଭୂମିକା"
+  ],
+  "Delivery partner name": [
+    "डिलीवरी पार्टनर का नाम",
+    "ଡେଲିଭରି ସାଥୀଙ୍କ ନାମ"
+  ],
+  "Use one login to order, cook or deliver. Switch roles here anytime.": [
+    "एक ही लॉगिन से ऑर्डर करें, खाना बनाएँ या डिलीवरी करें। यहाँ कभी भी भूमिका बदलें।",
+    "ଗୋଟିଏ ଲଗଇନ୍‌ରେ ଅର୍ଡର କରନ୍ତୁ, ରାନ୍ଧନ୍ତୁ କିମ୍ବା ଡେଲିଭରି କରନ୍ତୁ। ଏଠାରେ ଯେକୌଣସି ସମୟରେ ଭୂମିକା ବଦଳାନ୍ତୁ।"
+  ],
+  "Set your menu and prices. Earn from completed meal orders after approval.": [
+    "मेन्यू और दाम तय करें। मंज़ूरी के बाद पूरे किए गए ऑर्डर से कमाएँ।",
+    "ମେନୁ ଓ ଦାମ ଧାର୍ଯ୍ୟ କରନ୍ତୁ। ଅନୁମୋଦନ ପରେ ସମ୍ପୂର୍ଣ୍ଣ ହୋଇଥିବା ଅର୍ଡରରୁ ରୋଜଗାର କରନ୍ତୁ।"
+  ],
+  "Check the fee before accepting. Earn for each completed delivery after approval.": [
+    "स्वीकार करने से पहले शुल्क देखें। मंज़ूरी के बाद हर पूरी डिलीवरी पर कमाएँ।",
+    "ଗ୍ରହଣ କରିବା ପୂର୍ବରୁ ଶୁଳ୍କ ଦେଖନ୍ତୁ। ଅନୁମୋଦନ ପରେ ପ୍ରତି ଡେଲିଭରି ସମ୍ପୂର୍ଣ୍ଣ କରି ରୋଜଗାର କରନ୍ତୁ।"
+  ],
+  "New here? Google creates your customer account. Already registered? Sign in with the same email.": [
+    "नए हैं? Google से ग्राहक खाता बनाएँ। पहले से खाता है तो उसी ईमेल से साइन इन करें।",
+    "ନୂଆ କି? Google ଦ୍ୱାରା ଗ୍ରାହକ ଖାତା ଖୋଲନ୍ତୁ। ଖାତା ଥିଲେ ସେହି ଇମେଲ୍‌ରେ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।"
+  ],
+  "After sign-in, choose Earn with Paustik to cook or deliver.": [
+    "खाना बनाने या डिलीवरी के लिए साइन इन के बाद ‘Paustik के साथ कमाएँ’ चुनें।",
+    "ରାନ୍ଧିବା କିମ୍ବା ଡେଲିଭରି ପାଇଁ ସାଇନ୍ ଇନ୍ ପରେ ‘Paustik ସହ ରୋଜଗାର କରନ୍ତୁ’ ବାଛନ୍ତୁ।"
+  ]
+});
