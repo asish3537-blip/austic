@@ -2575,6 +2575,72 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
                 r -> mother()));
   }
 
+  private void mealHints(EditText name, EditText description, Spinner type, LinearLayout hints) {
+    String[][] recipes = {
+      {"Roti Paneer Sabji Meal","Roti served with paneer sabji.","2"},
+      {"Roti Paneer Butter Masala","Roti paired with paneer butter masala.","2"},
+      {"Paneer Rice Bowl","Rice topped with paneer curry.","2"},
+      {"Palak Paneer with Roti","Paneer in a spinach gravy served with roti.","2"},
+      {"Roti Sabji Meal","Roti served with vegetable sabji.","0"},
+      {"Dal Rice Meal","Rice served with dal.","0"},
+      {"Dalma Rice Meal","Rice served with Odia dalma, a lentil and vegetable dish.","0"},
+      {"Rajma Rice Meal","Kidney bean curry served with rice.","0"},
+      {"Chole Roti Meal","Chickpea curry served with roti.","0"},
+      {"Idli Sambar","Steamed idli served with sambar.","0"},
+      {"Masala Dosa","Dosa filled with potato masala.","0"},
+      {"Vegetable Khichdi","Rice and lentils cooked together with vegetables.","0"},
+      {"Egg Curry Rice Meal","Egg curry served with rice.","1"},
+      {"Chicken Curry Rice Meal","Chicken curry served with rice.","3"},
+      {"Desi Chicken Roti Meal","Desi chicken curry served with roti.","4"},
+      {"Mutton Curry Rice Meal","Mutton curry served with rice.","5"},
+      {"Mushroom Masala Roti Meal","Mushroom masala served with roti.","6"},
+      {"Fish Curry Rice Meal","Fish curry served with rice.","7"}
+    };
+    name.addTextChangedListener(new android.text.TextWatcher() {
+      String previous = "";
+      int suggested = 0;
+      boolean applying;
+      public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+      public void onTextChanged(CharSequence s,int start,int before,int count){}
+      private void choose(String[] recipe){
+        applying=true;
+        name.setText(recipe[0]);
+        name.setSelection(name.length());
+        String existing=inputValue(description);
+        if(existing.isEmpty() || existing.equals(previous)){
+          previous=recipe[1];
+          description.setText(previous);
+        }
+        if(type.getSelectedItemPosition()==suggested){
+          suggested=Integer.parseInt(recipe[2]);
+          type.setSelection(suggested);
+        }
+        hints.removeAllViews();
+        applying=false;
+      }
+      public void afterTextChanged(android.text.Editable text){
+        if(applying)return;
+        hints.removeAllViews();
+        String query=text.toString().toLowerCase(Locale.ROOT).trim();
+        String[] words=query.replaceAll("\\bchapati\\b","roti").replaceAll("\\bsabzi\\b","sabji").split("[^a-z0-9]+");
+        if(query.replaceAll("\\b(and|with|meal)\\b|[^a-z0-9]","").length()<2)return;
+        for(String[] recipe:recipes){
+          if(recipe[0].equalsIgnoreCase(query)){choose(recipe);return;}
+          String title=" "+recipe[0].toLowerCase(Locale.ROOT);
+          boolean match=true;
+          for(String word:words)
+            if(!word.matches("and|with|meal")&&!title.contains(" "+word)){match=false;break;}
+          if(!match||hints.getChildCount()>=3)continue;
+          Button item=new Button(KitchenActivity.this);
+          item.setAllCaps(false);
+          item.setText(recipe[0]+" · "+type.getItemAtPosition(Integer.parseInt(recipe[2])));
+          item.setOnClickListener(v->choose(recipe));
+          hints.addView(item);
+        }
+      }
+    });
+  }
+
   private void mealEditor(boolean special) {
     page(special ? "One-day special" : "Add a meal");
     EditText name = field("Meal name", "", InputType.TYPE_CLASS_TEXT),
@@ -2590,8 +2656,13 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
               "Chicken meal",
               "Desi chicken meal",
               "Mutton meal",
-              "Mushroom meal"
+              "Mushroom meal",
+              "Seafood meal"
             });
+    LinearLayout hints=new LinearLayout(this);
+    hints.setOrientation(LinearLayout.VERTICAL);
+    body.addView(hints,body.indexOfChild(name)+1);
+    mealHints(name,description,type,hints);
     EditText price = field("Price", "69", InputType.TYPE_CLASS_NUMBER),
         servings = field("Servings", "10", InputType.TYPE_CLASS_NUMBER),
         date = field("Serving date", PracticeStore.date(1), InputType.TYPE_CLASS_DATETIME),
@@ -2631,7 +2702,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
           public void onItemSelected(
               android.widget.AdapterView<?> p, View v, int position, long id) {
-            int minimum = new int[] {69, 79, 89, 99, 120, 150, 69}[position];
+            int minimum = new int[] {69, 79, 89, 99, 120, 150, 69, 89}[position];
             try {
               if (!special && Double.parseDouble(price.getText().toString()) < minimum)
                 price.setText(String.valueOf(minimum));
@@ -2661,7 +2732,8 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
                                   "CHICKEN",
                                   "DESI_CHICKEN",
                                   "MUTTON",
-                                  "MUSHROOM"
+                                  "MUSHROOM",
+                                  "SEAFOOD"
                                 }
                                 [type.getSelectedItemPosition()],
                             "price",
