@@ -22,8 +22,8 @@ test("verification disabled fails closed without making a paid request",async()=
  try{assert.equal(await verifyFoodPhoto("data:image/png;base64,AAAA",{kind:"product",name:"Sattu",category:"SATTU"}),"UNVERIFIED");}
  finally{if(previous===undefined)delete process.env.PAUSTIK_PHOTO_VERIFICATION_ENABLED;else process.env.PAUSTIK_PHOTO_VERIFICATION_ENABLED=previous;}
 });
-test("mandatory photos are tied to the exact handover step and permitted role",()=>{
- assert.equal(requiredOrderPhoto("PICKED_UP"),"HANDOVER");assert.equal(requiredOrderPhoto("DELIVERED"),"DELIVERY");
+test("optional photos are tied to the exact handover step and permitted role",()=>{
+ assert.equal(requiredOrderPhoto("PICKED_UP"),null);assert.equal(requiredOrderPhoto("DELIVERED"),null);
  assert.equal(requiredOrderPhoto("GOING_TO_PICKUP"),null);assert.equal(requiredOrderPhoto("OUT_FOR_DELIVERY"),null);
  assert(canUploadOrderPhoto("DELIVERY","OUT_FOR_DELIVERY",true,"DELIVERY_AGENT","OUT_FOR_DELIVERY"));
  for(const role of ["MOTHER","CUSTOMER","ADMIN"])assert(!canUploadOrderPhoto("DELIVERY","OUT_FOR_DELIVERY",true,role,"OUT_FOR_DELIVERY"));

@@ -37,19 +37,19 @@ test("all real kitchen cards precede postcode checks; no delivery pin means brow
  const html=renderDiscovery(<KitchenDiscovery {...discoveryProps} hasDeliveryPin={false}/>);
  assert.match(html,/Published Kitchen/);
  assert.match(html,/Browse only/);
- const card=html.indexOf('class="kitchen-result-card'),area=html.indexOf('class="pk-area"');
+ const card=html.indexOf('class="pk-kitchen"'),area=html.indexOf('class="pk-area"');
  assert.ok(card>0&&area>card);
  assert.match(html,/location-check-action" href="\/account\/settings#delivery-address"/);
  assert.match(html,/Check postcode &amp; location/);
  assert.match(html,/Postal PIN code/);
- assert.doesNotMatch(html,/Add to order/);
+ assert.doesNotMatch(html,/Add to cart/);
  assert.match(html,/<option value="once">Order a Meal/);
  assert.match(html,/<option value="subscription">Meal Plans/);
  assert.match(html,/Meal period/);
 });
 test("explicit order modes remain available and unverified location never offers direct meal checkout",()=>{
  const html=renderDiscovery(<KitchenDiscovery {...discoveryProps} hasDeliveryPin={false} initialMode="once"/>);
- assert.doesNotMatch(html,/Add to order/);
+ assert.doesNotMatch(html,/Add to cart/);
  assert.match(html,/Check delivery address/);
  const noCoverage=renderDiscovery(<KitchenDiscovery {...discoveryProps} kitchens={[]} hasDeliveryPin={true} areaOperational={false}/>);
  assert.match(noCoverage,/Check postcode availability/);
@@ -57,7 +57,7 @@ test("explicit order modes remain available and unverified location never offers
  assert.match(withPin,/Published Kitchen/);
  assert.doesNotMatch(withPin,/class="pk-area"/);
  const subscription=renderDiscovery(<KitchenDiscovery {...discoveryProps} hasDeliveryPin={true} initialMode="subscription"/>);
- assert.doesNotMatch(subscription,/class="kitchen-result-card/);
+ assert.doesNotMatch(subscription,/class="pk-kitchen"/);
 });
 test("hero's browse action preserves the default all-kitchens view and location button has no underline",()=>{
  const html=renderToStaticMarkup(<OfferHero kitchen={null} newKitchen={null} order={null} notice={null} offer={null} extra={[]} available hasPin mode="all"/>);

@@ -1,3 +1,4 @@
+import {bookedFees} from "@/lib/meal-billing";
 import {retainedValue,snapshotFee} from "./settlement";
 import {kitchenShare} from "./menu-price";
 import {routePay} from "./earnings-estimates";
@@ -25,7 +26,7 @@ export async function loadAdminPartnerIncome(days:number){
     const total=Number(o.totalAmount);
     const groupCredit=o.walletEntries.reduce((n,e)=>n+Number(e.amount),0);
     return {id:o.id,number:o.orderNumber,at:o.delivery?.deliveredAt??o.scheduledFor,status:o.paymentStatus,total,net,rider,
-      groupCredit,fee:snapshotFee(o.policySnapshot),commission:kitchen?Number(kitchen.commissionAmount):null,
+      groupCredit,fee:(bookedFees(o.policySnapshot)?.total??Math.round(snapshotFee(o.policySnapshot)*100))/100,commission:kitchen?Number(kitchen.commissionAmount):null,
       retained:o.paymentStatus==="CAPTURED"&&!o.ledgerEntries.length?retainedValue(total-groupCredit,Number(o.taxAmount),net,rider):null};
   }).sort((a,b)=>b.at.getTime()-a.at.getTime());
   const rows=orders.map(o=>({id:o.id,orderNumber:o.orderNumber,status:o.status,paymentStatus:o.paymentStatus,food:Number(o.subtotal),delivery:Number(o.deliveryFee),motherId:o.mother.userId,motherName:o.mother.user.name,courierId:o.delivery?.agent?.userId,courierName:o.delivery?.agent?.user.name||"Unassigned delivery budget",shares:(()=>{const shares=estimateShares(Number(o.subtotal),Number(o.deliveryFee),orderDistance(o.kitchen,o.address),policy,o.delivery?.estimatedPayout==null?null:Number(o.delivery.estimatedPayout));shares.mother=kitchenShare(o.policySnapshot,shares.mother);if(o.delivery?.estimatedPayout==null&&!["DELIVERED","CANCELLED","FAILED"].includes(o.status))shares.courier=routePay(shares.courier,false);return {...shares,retained:Math.round((Number(o.totalAmount)-Number(o.taxAmount)-shares.mother-shares.courier)*100)/100};})()}));

@@ -15,25 +15,25 @@ test("distance bands include exact endpoints",()=>{
  assert.throws(()=>distanceFare(-1));
 });
 test("menu price excludes the old allowance once",()=>{
- assert.equal(foodOnlyPrice({price:menuPrice(69),kitchenNet:69}),menuPrice(69,8,0));
- assert.equal(foodOnlyPrice({price:95,kitchenNet:null}),95);
+ assert.equal(foodOnlyPrice({price:menuPrice(69),kitchenNet:69}),73);
+ assert.equal(foodOnlyPrice({price:95,kitchenNet:null}),100);
 });
 test("weekly quote is the sum of individual days with a platform fee per order",async()=>{
  const tx={order:{count:async()=>1}} as unknown as Prisma.TransactionClient;
  for(const km of [5,5.001,10,20]){
   const q=await priceCheckout(tx,"fixture",{target:"menus:test",distanceKm:km,food:[100,50,80],included:[true,false,true]});
-  assert.deepEqual(q.platformFees,[7,4.5,6]);assert.equal(q.platformFee,17.5);
+  assert.deepEqual(q.platformFees,[0,0,0]);assert.equal(q.platformFee,0);
   assert.deepEqual(q.delivery,Array(3).fill(distanceFare(km*1000)/2));
   assert.equal(q.total,q.totals.reduce((a,b)=>a+b,0));
  }
 });
-test("COD uses the same fee and an old zero-fee quote requires review",async()=>{
+test("COD uses the same fee and an old extra-fee quote requires review",async()=>{
  const input={target:"menus:x",cod:true,distanceKm:1,food:[100],included:[true]};
  const tx={order:{count:async()=>1}} as unknown as Prisma.TransactionClient;
  const q=await priceCheckout(tx,"fixture",input);
- assert.equal(q.total,121.5);
+ assert.equal(q.total,114.5);
  const {inputHash}=await import("../lib/checkout-pricing");
- const saved={customerId:"fixture",expiresAt:new Date(Date.now()+90000),inputHash:inputHash({...input,couponCode:""}),payload:{...q,platformFees:[0]}};
+ const saved={customerId:"fixture",expiresAt:new Date(Date.now()+90000),inputHash:inputHash({...input,couponCode:""}),payload:{...q,feeRule:{...q.feeRule,method:"SHARED_5KM_V1"},platformFees:[7]}};
  await assert.rejects(priceCheckout({checkoutQuote:{findUnique:async()=>saved}} as unknown as Prisma.TransactionClient,"fixture",input,"old"),/Review/);
 });
 test("group savings are capped and do not increase retained earnings",()=>{

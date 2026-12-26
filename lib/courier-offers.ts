@@ -18,7 +18,7 @@ export function scheduleCourierOffers(orderIds: string[], options:{reofferAt?:st
         const offered=await prisma.$transaction(async tx=>{
           await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"courier-offer:"+order.id+":"+agent.userId},0))`;
           await lockCourier(tx,agent.id);
-          if(order.subscriptionId){
+          {
             const linked=await linkedOrderParties(agent.userId,tx);
             if(linked.customers.includes(order.customerId)||linked.mothers.includes(order.motherId))return false;
           }
@@ -28,7 +28,7 @@ export function scheduleCourierOffers(orderIds: string[], options:{reofferAt?:st
           const title=current.status==="READY_FOR_PICKUP"?"Nearby delivery ready for pickup":"New upcoming delivery nearby";
           const since=options.reofferAt&&Number.isFinite(Date.parse(options.reofferAt))?new Date(options.reofferAt):null;
           const exists=await tx.notification.findFirst({where:{userId:agent.userId,entityId:order.id,title,kind:"DELIVERY",...(since?{createdAt:{gte:since}}:{})}});
-          if(exists)return false;
+          if(exists)return exists.readAt===null && !!current.subscriptionId;
           await tx.notification.create({data:{userId:agent.userId,entityId:order.id,title,kind:"DELIVERY",body:order.kitchen.name+" · "+order.kitchen.locality+". Open Your deliveries for the estimated pay and pickup time. Assignment is not guaranteed."}});
           return true;
         });

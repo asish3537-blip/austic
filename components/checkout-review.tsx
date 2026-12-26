@@ -131,11 +131,11 @@ function CheckoutBill({ quote: q, weekly }: { quote: CheckoutQuote; weekly: bool
     <dl>
       <div><dt><UiText text="Food subtotal" /></dt><dd>{incomeMoney(q.subtotal)}</dd></div>
       <div>
-        <dt>{q.feeRule?.method==="SHARED_5KM_V1"&&q.deliveryFee>0?words("Your half of delivery","डिलीवरी का आपका आधा हिस्सा","ଡେଲିଭରିରେ ଆପଣଙ୍କ ଅଧା ଅଂଶ"):q.feeRule?.included && q.deliveryFee === 0 ? words("Delivery included", "डिलीवरी शामिल है", "ଡେଲିଭରି ସାମିଲ ଅଛି") : q.feeRule?.firstDeliveryFree && q.deliveryFee===0 ? <UiText text="ASAP Delivery · first delivery free" /> : <UiText text="ASAP Delivery · {distance} km estimate" values={{ distance: q.distanceKm.toFixed(1) }} />}</dt>
+        <dt>{q.feeRule?.firstDeliveryFree && q.deliveryFee===0 ? <UiText text="ASAP Delivery · first delivery free" /> : <UiText text="Delivery" />}</dt>
         <dd>{incomeMoney(q.deliveryFee)}</dd>
       </div>
       {q.charges && <>
-        <div><dt><UiText text="Platform fee"/></dt><dd>{incomeMoney(q.charges.platform)}</dd></div>
+        {q.charges.platform>0&&<div><dt><UiText text="Platform fee"/></dt><dd>{incomeMoney(q.charges.platform)}</dd></div>}
         {q.charges.gstAdded>0&&<div><dt><UiText text="GST added separately"/></dt><dd>{incomeMoney(q.charges.gstAdded)}</dd></div>}
         {q.charges.demand>0&&<div><dt><UiText text="High-demand surcharge"/></dt><dd>{incomeMoney(q.charges.demand)}</dd></div>}
       </>}
@@ -143,11 +143,8 @@ function CheckoutBill({ quote: q, weekly }: { quote: CheckoutQuote; weekly: bool
         <dt>{q.coinsUsed?"Paustik Coins":<><UiText text="Coupon" /> {q.couponCode}</>}</dt><dd>−{incomeMoney(q.discount)}</dd>
       </div>}
       <div className="checkout-order-total"><dt>{weekly ? words("Subscription total", "सदस्यता का कुल मूल्य", "ସଦସ୍ୟତାର ମୋଟ ମୂଲ୍ୟ") : <UiText text="Order total"/>}</dt><dd>{incomeMoney(q.total)}</dd></div>
-      {(!weekly || q.walletApplied > 0) && <div><dt><UiText text="Paustik Pay"/> · <UiText text="Wallet credit" /></dt><dd>−{incomeMoney(q.walletApplied)}</dd></div>}
-      {(!weekly || q.walletApplied > 0) && <div className="checkout-payable"><dt><UiText text={q.cod?"Pay on delivery (UPI)":"Remaining payable"} /></dt><dd>{incomeMoney(q.amountDue)}</dd></div>}
+      {q.walletApplied > 0 && <div><dt><UiText text="Paustik Pay"/> · <UiText text="Wallet credit" /></dt><dd>−{incomeMoney(q.walletApplied)}</dd></div>}
+      {(q.cod || q.walletApplied > 0 || q.amountDue!==q.total) && <div className="checkout-payable"><dt><UiText text={q.cod?"Pay on delivery (UPI)":"Remaining payable"} /></dt><dd>{incomeMoney(q.amountDue)}</dd></div>}
     </dl>
-    {q.feeRule?.method==="SHARED_5KM_V1"&&<small>{words("₹29 up to 5 km, then ₹10 per started 5 km. You and the kitchen share delivery equally. Confirmed extra-stop savings are shared after delivery.","5 किमी तक ₹29, फिर हर अगले 5 किमी पर ₹10। आप और रसोई आधा-आधा देंगे। समूह बचत डिलीवरी के बाद मिलेगी।","୫ କିମି ଯାଏଁ ₹୨୯, ପରବର୍ତ୍ତୀ ପ୍ରତି ୫ କିମି ପାଇଁ ₹୧୦। ଆପଣ ଓ ରୋଷେଇଘର ଅଧା ଲେଖାଏଁ ଦେବେ। ସଞ୍ଚୟ ଡେଲିଭରି ପରେ ମିଳିବ।")}</small>}
-    {!weekly && <small><UiText text="Quote valid for 15 minutes. Delivery uses the distance between saved pins. Wallet credit is checked again when you confirm." /></small>}
   </section>;
 }
-

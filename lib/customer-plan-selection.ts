@@ -1,6 +1,6 @@
 import { DELIVERY_FEE_INR } from "@/lib/marketplace-rules";
 
-export type PlanMenu = { mealPeriod?:string; menuId: string; mealId?: string; name: string; serviceDate: string; price: number; servings: number; category?: string; components?: string[]; description?: string | null; ingredients?: string[]; allergens?: string[]; deliveryTime?: string };
+export type PlanMenu = { deliveryShare?:number; freeFirst?:boolean; mealPeriod?:string; menuId: string; mealId?: string; name: string; serviceDate: string; price: number; servings: number; category?: string; components?: string[]; description?: string | null; ingredients?: string[]; allergens?: string[]; deliveryTime?: string };
 
 export function groupPlanMenus(menus: PlanMenu[]) {
   const groups = new Map<string, PlanMenu[]>();
@@ -25,7 +25,7 @@ export function togglePlanMenu(menus: PlanMenu[], selected: string[], choice: Pl
 
 export function planTotals(menus: PlanMenu[], quantity: number) {
   const meals = menus.reduce((sum, menu) => sum + menu.price * quantity, 0);
-  const delivery = DELIVERY_FEE_INR * menus.length;
+  const delivery = menus.reduce((sum,m)=>sum+(m.deliveryShare??DELIVERY_FEE_INR),0);
   return { meals, delivery, total: meals + delivery };
 }
 

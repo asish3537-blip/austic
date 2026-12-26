@@ -67,7 +67,8 @@ export function PartnerIncomePanel({ role,compact=false }: { role:"MOTHER"|"DELI
    {deliveries.length>0&&<div className="settled-items">{deliveries.map(row=><div key={row.id}>
     <div><strong>{row.orderNumber}</strong><small>{new Date(row.at).toLocaleDateString(language==="or"?"or-IN":language==="hi"?"hi-IN":"en-IN",{day:"numeric",month:"short",timeZone:"Asia/Kolkata"})} · {states[row.status]??row.status}</small></div>
     <div><b>{row.amount===null||row.status==="REVERSED"?"—":incomeMoney(row.amount)}</b>
-    {!!row.commission&&<small>{incomeMoney(row.gross!)} − {incomeMoney(row.commission)} <UiText text="Platform fee"/></small>}</div>
+    {!!row.commission&&<small>{incomeMoney(row.gross!)} − {incomeMoney(row.commission)} <UiText text="Recorded partner fees"/></small>}
+    {row.kitchenFees&&<small>{word("Includes platform fee","प्लेटफ़ॉर्म शुल्क शामिल","ପ୍ଲାଟଫର୍ମ ଶୁଳ୍କ ସାମିଲ")} · {incomeMoney(row.kitchenFees.kitchen/100)}</small>}</div>
    </div>)}</div>}
    <small>{word("Weekly settlement review · Pending amounts are not yet payable.","साप्ताहिक समीक्षा · लंबित राशि अभी देय नहीं है।","ସାପ୍ତାହିକ ସମୀକ୍ଷା · ବାକି ରାଶି ଏବେ ଉଠାଇ ହେବ ନାହିଁ।")}</small>
    {deliveries.some(r=>r.status==="REVIEW")&&<Link href="/help"><UiText text="Get payout help"/> →</Link>}

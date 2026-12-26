@@ -57,7 +57,7 @@ body :is(.pk-cart-dock,.paustik-menu-card,.pk-shop-card,.scheduled-meal-list,.we
  body .paustik-menu-card-body>:not(.paustik-menu-card-title){grid-column:1/-1}
 }
 [data-theme="dark"] :is(.pk-shop-card,.paustik-menu-card,.pk-kitchen,.pk-kitchen-select,.pk-plan-row,.pk-once-row,.subscription-day-options .catalog-plan-option){--pk-paper:#182422!important;--pk-soft:#223330!important;--pk-edge:#435751!important;--pk-text:#fff9ed!important;--pk-note:#d0ddd9!important}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) body:not([data-theme="light"]) :is(.pk-shop-card,.paustik-menu-card,.pk-kitchen,.pk-kitchen-select,.pk-plan-row,.pk-once-row,.subscription-day-options .catalog-plan-option){--pk-paper:#182422!important;--pk-soft:#223330!important;--pk-edge:#435751!important;--pk-text:#fff9ed!important;--pk-note:#d0ddd9!important}}
+
 
 /* Give the image its own row. Only text below it carries status or actions. */
 body .kitchen-card-collection .kitchen-compact-collection:has(>.pk-kitchen){gap:12px!important;align-items:stretch!important}

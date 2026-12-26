@@ -35,8 +35,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ order
     if (!mother) return NextResponse.json({ error: "Mother profile not found." }, { status: 404 });
     const order = await prisma.order.findFirst({ where: { id: orderId, motherId: mother.id }, include: { customer: { select: { id: true } }, items: true } });
     if (!order) return NextResponse.json({ error: "Order not found." }, { status: 404 });
-    if(order.subscriptionId && parsed.data.status!=="CANCELLED" && !planDue(order.scheduledFor))
-      return NextResponse.json({error:"This meal opens on its delivery date, four hours before delivery."},{status:409});
+    if(order.subscriptionId && (!planDue(order.scheduledFor)||order.paymentStatus!=="CAPTURED"))
+      return NextResponse.json({error:"Paid plans open on the delivery day, four hours before delivery."},{status:409});
     if(!isCashOrder(order.policySnapshot)&&paymentBlocksPreparation(parsed.data.status,order.paymentStatus))return NextResponse.json({error:"Payment is still pending. Start preparation after payment confirmation."},{status:409});
     const transitions: Record<string, string[]> = {
       ORDER_PLACED: ["CONFIRMED", "CANCELLED"],
@@ -52,7 +52,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ order
       await lockWallet(tx, order.customerId);
       const live = await tx.order.findUniqueOrThrow({ where: { id: order.id }, include: { payments: { include: { weeklyPayment: true } } } });
       if (!transitions[live.status]?.includes(parsed.data.status)) throw new Error("ORDER_CHANGED");
-      if((live.weeklyPaymentDueAt || !isCashOrder(live.policySnapshot))&&paymentBlocksPreparation(parsed.data.status,live.paymentStatus))throw new Error("ORDER_CHANGED");
+      if(live.subscriptionId && (live.paymentStatus!=="CAPTURED" || !planDue(live.scheduledFor)))throw new Error("ORDER_CHANGED");
+      if((live.subscriptionId || live.weeklyPaymentDueAt || !isCashOrder(live.policySnapshot))&&paymentBlocksPreparation(parsed.data.status,live.paymentStatus))throw new Error("ORDER_CHANGED");
       if(parsed.data.status==="CANCELLED"){const delivery=await tx.delivery.findUnique({where:{orderId:order.id}});if(delivery?.pickupAt||delivery&&["PICKED_UP","OUT_FOR_DELIVERY","DELIVERED"].includes(delivery.status))throw new Error("ORDER_CHANGED");}
       let kitchenWalletRefund=0;
       let sourceRefund=0;

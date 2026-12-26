@@ -1,3 +1,4 @@
+import {bookedFees} from "@/lib/meal-billing";
 import { closeFinishedMealPlans } from "@/lib/meal-plan-lifecycle";
 import {snapshotFee} from "@/lib/settlement";
 import {groupSharePaise} from "@/lib/delivery-fares";
@@ -40,6 +41,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ deliv
       await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"delivery:" + deliveryId},0))`;
       const delivery = await tx.delivery.findFirst({ where: { id: deliveryId, agentId: agent.id }, include: { order: { include: { kitchen: true, address: true } } } });
       if (!delivery) return { error: "This delivery is not assigned to you.", code: 404 };
+      if (delivery.order.subscriptionId && delivery.order.paymentStatus !== "CAPTURED") return {error:"Payment must be verified before delivery.", code:409};
       if (delivery.status === x.status) return { updated: true, status: x.status, orderId: delivery.orderId };
       if (nextStatus[delivery.status] !== x.status || ["CANCELLED", "FAILED"].includes(delivery.order.status)) return { error: "Refresh and complete the current delivery step first.", code: 409 };
       const now = new Date();
@@ -84,6 +86,16 @@ export async function PATCH(request: Request, context: { params: Promise<{ deliv
           const mother=await tx.motherProfile.findUniqueOrThrow({where:{id:delivery.order.motherId},select:{userId:true}});
           const share=delivery.batchId?groupSharePaise(delivery.order.policySnapshot,delivery.estimationRule,Number(delivery.estimatedPayout))/100:0;
           const commission=snapshotFee(delivery.order.policySnapshot,"kitchenCommissionPaise");
+          // Inside the locked completion transaction. One entry, no second customer debit.
+          const fees=bookedFees(delivery.order.policySnapshot);
+          if(fees){
+            const reference="meal-fees-v2:"+delivery.orderId;
+            const where={orderId:delivery.orderId,category:"PLATFORM_FEE" as const,reference};
+            if(!await tx.paymentLedgerEntry.findFirst({where,select:{id:true}})){
+              await tx.paymentLedgerEntry.create({data:{...where,currency:"INR",amount:fees.total/100,
+                metadata:{account:"PAUSTIK_PLATFORM_REVENUE",customerIncludedPaise:fees.customer,kitchenFeePaise:fees.kitchen,commissionPaise:fees.commission}}});
+            }
+          }
           if(share>0){
             await tx.walletLedgerEntry.create({data:{userId:delivery.order.customerId,orderId:delivery.orderId,
               reference:"group-saving:"+delivery.orderId,direction:"CREDIT",amount:share,

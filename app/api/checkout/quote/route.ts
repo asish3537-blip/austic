@@ -1,5 +1,5 @@
+import {mealCharges} from "@/lib/meal-billing";
 import {distanceFare} from "@/lib/delivery-fares";
-import {splitFood} from "@/lib/settlement";
 import {foodOnlyPrice} from "@/lib/menu-price";
 import { approximateDistanceKm } from "@/lib/location-privacy";
 import { weeklyMealSchedule, weeklyPaymentExpired } from "@/lib/weekly-meal-schedule";
@@ -55,10 +55,10 @@ export async function POST(request: Request) {
       await lockWallet(tx, user.id);
       const funds = x.cod || x.skipWallet ? {review:false,available:0} : await checkoutFunds(tx, user.id);
       const pricing = await priceCheckout(tx, user.id, input);
-      if(!product&&menus.some((menu,index)=>{
-        const net=menu.meal.kitchenNet==null?splitFood(pricing.food[index]).kitchenNetPaise:Math.round(Number(menu.meal.kitchenNet)*100)*x.quantity;
+      if(!product&&menus.some(menu=>{
+        const net=mealCharges(menu.meal,x.quantity).kitchenNetPaise;
         return net<=distanceFare(distanceKm*1000)*50;
-      }))throw new CheckoutError("This serving quantity does not cover the kitchen delivery share. Choose more servings or a closer kitchen.");
+      }))throw new CheckoutError("This serving quantity does not cover the kitchen fees and delivery share. Choose more servings or a closer kitchen.");
       const walletApplied = Math.min(funds.available, pricing.total);
       const quote = await tx.checkoutQuote.create({ data: { customerId: user.id, inputHash: inputHash(input), payload: {...pricing,walletApplied}, expiresAt: new Date(Date.now() + 15 * 60_000) } });
       const offers=await availableCheckoutOffers(tx,user.id,pricing.subtotal,pricing.deliveryFee);

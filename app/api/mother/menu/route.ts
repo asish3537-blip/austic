@@ -59,8 +59,7 @@ export async function GET() {
       }),
       prisma.order.findMany({
         where: { motherId: mother.id, AND:partnerPlanScope(), status: { notIn: ["DELIVERED", "CANCELLED", "FAILED"] } },
-        orderBy: { orderedAt: "asc" },
-        take: 30,
+        orderBy: [{scheduledFor:"asc"},{orderedAt:"asc"}],
         include: { customer: { select: { name: true } }, items: { select: { mealName: true, quantity: true } }, delivery: { select: { status: true, trackingReference: true } } },
       }),
       prisma.earning.aggregate({ where: { motherId: mother.id, beneficiaryRole: "MOTHER" }, _sum: { netAmount: true } }),

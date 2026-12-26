@@ -1,4 +1,5 @@
 "use client";
+import {mealUnit} from "@/lib/meal-billing";
 import {OrderChoice} from "@/components/order-choice";
 import "@/components/order-choice.css";
 import {mealSuggestions} from "../lib/meal-suggestions";
@@ -25,7 +26,7 @@ import {OrderMilestonesPanel} from "@/components/order-milestones";
 import {WorkspaceState} from "@/components/workspace-state";
 import {OrderPhotos} from "@/components/order-photos";
 
-import {menuPrice} from "@/lib/menu-price";
+
 import { UiDate, UiText,useUiLanguage } from "@/components/ui-language";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -373,14 +374,14 @@ export function MotherWorkspace() {
     
       <article className="dashboard-card mother-orders-panel">
         <div className="workspace-section-heading"><h2 id="incoming-orders" tabIndex={-1}><UiText text={orderCount===1?"You have 1 incoming order":orderCount?"You have {count} incoming orders":"Incoming orders"} values={{count:orderCount}}/></h2></div>
-        {deliveryDays.length ? <div className="kitchen-order-days">{deliveryDays.map(([date,orders]) => <details className="kitchen-order-day" name="kitchen-order-day" key={date}>
+        {deliveryDays.length ? <div className="kitchen-order-days">{deliveryDays.map(([date,orders]) => <details open={deliveryDays.length===1} className="kitchen-order-day" name="kitchen-order-day" key={date}>
           <summary><span className="kitchen-order-day-title"><UiDate value={orders[0].scheduledFor} dateOnly/></span><span className="customer-count"><UiText text={orders.length===1?"1 order":"{count} orders"} values={{count:orders.length}}/></span><span className="kitchen-order-chevron" aria-hidden="true">›</span></summary>
           <div className="workspace-record-list">{orders.map(order => <article key={order.id} id={"order-"+order.id}>
-          <div className="workspace-record-head"><strong>{order.orderNumber}{order.cod&&<> · <UiText text="Pay on delivery (UPI)"/></>}</strong><span className={"customer-status customer-status-" + order.status.toLowerCase()}><UiText text={order.status.toLowerCase().replaceAll("_", " ")}/></span></div>
-          <p>{order.customer} · {order.items.join(", ")}</p><small>{new Intl.DateTimeFormat(locale, { timeStyle:"short", timeZone:"Asia/Kolkata" }).format(new Date(order.scheduledFor))} IST · {money(order.total,"INR")}</small>
+          <div className="workspace-record-head"><strong>{order.customer}{order.cod&&<> · <UiText text="Pay on delivery (UPI)"/></>}</strong><span className={"customer-status customer-status-" + order.status.toLowerCase()}><UiText text={order.status.toLowerCase().replaceAll("_", " ")}/></span></div>
+          <p>{order.items.join(", ")}</p><small>{new Intl.DateTimeFormat(locale, { timeStyle:"short", timeZone:"Asia/Kolkata" }).format(new Date(order.scheduledFor))} IST · {money(order.total,"INR")}</small>
           {order.status === "DELIVERY_ASSIGNED" && <><KitchenPickupCode orderId={order.id}/><PickupLiveRoute orderId={order.id}/></>}
           <OrderCalls role="MOTHER" key={"calls-"+order.id+order.status} orderId={order.id} status={order.status}/>
-          <OrderMilestonesPanel status={order.status}/>{["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED","PICKED_UP","OUT_FOR_DELIVERY"].includes(order.status)&&<OrderPhotos key={order.id+order.status} orderId={order.id} writable initiallyOpen={["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED"].includes(order.status)}/>}
+          <details><summary><UiText text="Order details"/></summary><small>{order.orderNumber}</small><OrderMilestonesPanel status={order.status}/></details>{["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED","PICKED_UP","OUT_FOR_DELIVERY"].includes(order.status)&&<OrderPhotos key={order.id+order.status} orderId={order.id} writable initiallyOpen={["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED"].includes(order.status)}/>}
           <div className="workspace-record-actions">
             {order.status === "ORDER_PLACED" && <><SlideAction label="Accept order" onConfirm={()=>void updateOrder(order,"CONFIRMED")} disabled={busyId===order.id}/><SlideAction label="Decline" reverse onConfirm={()=>setCancelOrder(order)} disabled={busyId===order.id}/></>}
             {order.status === "CONFIRMED" && <>{!order.cod && order.paymentStatus!=="CAPTURED" ? <span><UiText text="Awaiting payment before cooking"/></span> : <SlideAction label="Start cooking" onConfirm={() => void updateOrder(order, "PREPARING")} disabled={busyId === order.id}/>}<SlideAction label="Cancel" reverse onConfirm={()=>setCancelOrder(order)} disabled={busyId === order.id}/></>}
@@ -433,7 +434,8 @@ export function MotherWorkspace() {
           {mealSave&&<p className="mother-menu-result" role={mealSave.error?"alert":"status"}><UiText text={mealSave.text}/>{!mealSave.error&&<> <a href="#scheduled-menu"><UiText text="See scheduled meals"/> →</a></>}</p>}
           <details className="pk-price-guide">
             <summary><UiText text="Pricing & delivery fees"/></summary>
-            {(!editing||editing.deliveryIncluded)&&<small>{menuLang==="hi"?"शुल्क से पहले भोजन मूल्य":menuLang==="or"?"ଶୁଳ୍କ ପୂର୍ବରୁ ଖାଦ୍ୟ ମୂଲ୍ୟ":"Food price before fees"} · ₹{menuPrice(Math.max(1,priceDraft??editing?.price??69),8,0)}</small>}<small>{menuLang==="hi"?"हर डिलीवरी का आधा खर्च आपका है।":menuLang==="or"?"ପ୍ରତି ଡେଲିଭରିର ଅଧା ଖର୍ଚ୍ଚ ଆପଣଙ୍କର।":"Your delivery share starts at ₹14.50 per order. Confirmed group savings reduce it."}</small><small><UiText text="Breakfast starts at ₹50. Veg lunch and dinner start at ₹49 (₹69 suggested). Non-veg starts at ₹89."/></small>
+            <small>{menuLang==="hi"?"आपका प्लेटफ़ॉर्म शुल्क ₹2 + 5% प्रति ऑर्डर है।":menuLang==="or"?"ଆପଣଙ୍କ ପ୍ଲାଟଫର୍ମ ଶୁଳ୍କ ପ୍ରତି ଅର୍ଡରରେ ₹2 + 5%।":"Kitchen platform fee · ₹2 + 5% per order, plus any existing commission."}</small>
+            {(!editing||editing.deliveryIncluded)&&<small>{menuLang==="hi"?"5% ग्राहक शुल्क सहित, डिलीवरी से पहले":menuLang==="or"?"5% ଗ୍ରାହକ ଶୁଳ୍କ ସହ, ଡେଲିଭରି ପୂର୍ବରୁ":"Menu price with 5% customer fee, before delivery"} · ₹{mealUnit({price:Math.max(1,priceDraft??editing?.price??69)})}</small>}<small>{menuLang==="hi"?"हर डिलीवरी का आधा खर्च आपका है।":menuLang==="or"?"ପ୍ରତି ଡେଲିଭରିର ଅଧା ଖର୍ଚ୍ଚ ଆପଣଙ୍କର।":"Your delivery share starts at ₹14.50 per order. Confirmed group savings reduce it."}</small><small><UiText text="Breakfast starts at ₹50. Veg lunch and dinner start at ₹49 (₹69 suggested). Non-veg starts at ₹89."/></small>
           </details>
           <p className="mother-menu-support"><UiText text="Timing or delivery problem?"/> <Link href="/help"><UiText text="Help & support"/> →</Link></p>
         </form>

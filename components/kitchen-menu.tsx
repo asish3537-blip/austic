@@ -1,4 +1,6 @@
 "use client";
+import {MealLayout} from "./meal-layout";
+import {withFirstDelivery} from "@/lib/meal-billing";
 
 import "./order-choice.css";
 import {CatalogDetail} from "@/components/catalog-detail";
@@ -65,7 +67,8 @@ export function KitchenMenu({ meals, sample, canOrder,kitchenId,kitchenName,init
     {(query || diet !== "all" || period !== "ALL") && <button type="button" className="button button-small" onClick={resetFilters}><UiText text="Clear filters"/></button>}
     <div className="kitchen-date-tabs" role="group" aria-label={t("Menu delivery date")}>{days.map((day) => <button key={day} type="button" aria-pressed={activeDay === day} onClick={() => setSelectedDay(day)}>{kitchenMenuDate(day,locale)}</button>)}</div>
     <p className="kitchen-result-count" role="status">{dayMeals.length} <UiText text={dayMeals.length === 1 ? "meal" : "meals"}/>{" "}<UiText text={"for"}/>{" "}{activeDay ? kitchenMenuDate(activeDay,locale) : t("this week")}</p>
-    {dayMeals.length > 0 ? <div className="paustik-menu-card-grid">{dayMeals.map((meal) => <CustomerMealCard meal={meal} locale={locale} sample={sample} inCart={isAdded(meal)} key={meal.menuId ?? meal.id}>
+    {dayMeals.length>0&&<MealLayout/>}
+    {dayMeals.length > 0 ? <div className="paustik-menu-card-grid">{dayMeals.map((meal) => <CustomerMealCard meal={withFirstDelivery(meal,1)} locale={locale} sample={sample} inCart={isAdded(meal)} key={meal.menuId ?? meal.id}>
       <CatalogDetail title={t(meal.name)}>{close=><>
         <CatalogMealFacts meal={meal} locale={locale} sample={sample}/>
         <div className="meal-add-bar">{addButton(meal,close)}</div>

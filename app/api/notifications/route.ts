@@ -69,7 +69,7 @@ export async function GET(request: Request) {
       title:closed?"Meal plan history":pending?"Meal plan reserved · payment pending":"Your meal plan is subscribed",
       body:pending?"Pay in Orders before the deadline for each meal.":"View your selected meals and delivery dates."};
   }
-  const linkedItems=items.map(item=>({...item,...(item.kind==="MEAL_PLAN" && item.entityId && summaries.has(item.entityId)
+  const linkedItems=items.map(item=>({...item,...(item.kind==="KITCHEN_DAY"&&user.role==="MOTHER"?{href:"/mother/dashboard#incoming-orders"}:{}),...(item.kind==="MEAL_PLAN" && item.entityId && summaries.has(item.entityId)
     ?currentPlan(item.entityId):{}),...(item.kind==="PAYOUT"?{href:user.role==="ADMIN"?"/admin/earnings#weekly-payouts":user.role==="MOTHER"?"/mother/dashboard#partner-payouts":"/delivery/dashboard#partner-payouts"}:{}),...(item.kind==="AREA_AVAILABLE"?{href:"/customer/dashboard#customer-discover"}:{}),...(item.entityId&&["ORDER","PAYMENT","DELIVERY","SYSTEM"].includes(item.kind)&&!/\bASAP\b|scoofoo|\bSF-/i.test(item.title+" "+item.body)?destinations.get(item.entityId)??notificationTarget(user.role):{})}));
   return NextResponse.json({ items:linkedItems, unread,ordersHref,nextCursor,activeWork }, { headers: { "Cache-Control": "private, no-store" } });
 }
