@@ -4,7 +4,7 @@ import {snapshotFee} from "./settlement";
 import {greeting,orderGreeting} from "./order-greeting";
 import {prisma} from "@/lib/prisma";
 import {emailConfig} from "@/lib/email";
-import {orderEmailConsent, welcomeEmailKind} from "@/lib/customer-email-kinds";
+import {applicationEmailKind,orderEmailConsent, welcomeEmailKind} from "@/lib/customer-email-kinds";
 import {accountLanguage,languagePreferenceKind} from "./account-language";
 import {orderUpdatePath,roleInbox,uuidPattern} from "./notification-target";
 import {deliveryUpdateText} from "./delivery-update-copy";
@@ -75,12 +75,17 @@ export function transactionalOrderEmail(notification:{title:string;body:string;k
 
 // New notifications are the outbox. Older records explicitly remain email_pending=false.
 // Provider idempotency plus a bounded lease prevents duplicate mail across retries.
-export async function sendPendingOrderEmails(userIds?:string[],sender:typeof fetch=fetch){
- const config=emailConfig();if(!config||userIds?.length===0)return;
+export async function sendPendingOrderEmails(userIds?:string[],sender:typeof fetch=fetch,accountOnly=false){
+ const config=emailConfig();if(userIds?.length===0||(accountOnly&&userIds?.length!==1))return;
+ if(!config){
+   console.error("Paustik email deferred",!process.env.RESEND_API_KEY?.trim()?"RESEND_API_KEY missing":"EMAIL_FROM missing or invalid");
+   return;
+ }
  const now=new Date(),since=new Date(now.getTime()-23*3600000),retryBefore=new Date(now.getTime()-60000);
- const pending=await prisma.notification.findMany({where:{...(userIds?{userId:{in:[...new Set(userIds)]}}:{}),emailPending:true,emailSentAt:null,emailAttempts:{lt:3},createdAt:{gte:since},AND:[{OR:[{kind:welcomeEmailKind,user:{role:"CUSTOMER"}},{kind:{in:["ORDER","DELIVERY"]},user:{OR:[{role:"MOTHER"},{role:"DELIVERY_AGENT",deliveryAgentProfile:{verificationStatus:"APPROVED"}},{role:"CUSTOMER",notifications:{some:{kind:orderEmailConsent}}}]}}, {kind:"PAYMENT",user:{role:"CUSTOMER",notifications:{some:{kind:orderEmailConsent}}}}]}],OR:[{emailAttemptAt:null},{emailAttemptAt:{lt:retryBefore}}],user:{status:"ACTIVE",role:{in:["CUSTOMER","MOTHER","DELIVERY_AGENT"]},emailVerifiedAt:{not:null},email:{not:{endsWith:"@paustik.invalid"}}}},include:{user:{select:{name:true,email:true,role:true,notifications:{where:{kind:{in:[orderEmailConsent,languagePreferenceKind]}},select:{kind:true,body:true,createdAt:true},take:2}}}},orderBy:{createdAt:"asc"},take:10});
+ const pending=await prisma.notification.findMany({where:{...(accountOnly?{kind:{in:[welcomeEmailKind,applicationEmailKind]}}:{}),...(userIds?{userId:{in:[...new Set(userIds)]}}:{}),emailPending:true,emailSentAt:null,emailAttempts:{lt:3},createdAt:{gte:since},AND:[{OR:[{kind:welcomeEmailKind,user:{role:"CUSTOMER",status:"ACTIVE"}},{kind:applicationEmailKind,user:{role:{in:["MOTHER","DELIVERY_AGENT"]},status:"PENDING"}},{kind:{in:["ORDER","DELIVERY"]},user:{status:"ACTIVE",OR:[{role:"MOTHER"},{role:"DELIVERY_AGENT",deliveryAgentProfile:{verificationStatus:"APPROVED"}},{role:"CUSTOMER",notifications:{some:{kind:orderEmailConsent}}}]}}, {kind:"PAYMENT",user:{status:"ACTIVE",role:"CUSTOMER",notifications:{some:{kind:orderEmailConsent}}}}]}],OR:[{emailAttemptAt:null},{emailAttemptAt:{lt:retryBefore}}],user:{role:{in:["CUSTOMER","MOTHER","DELIVERY_AGENT"]},emailVerifiedAt:{not:null},email:{not:{endsWith:"@paustik.invalid"}}}},include:{user:{select:{name:true,email:true,role:true,notifications:{where:{kind:{in:[orderEmailConsent,languagePreferenceKind]}},select:{kind:true,body:true,createdAt:true},take:2}}}},orderBy:{createdAt:"asc"},take:10});
  await Promise.allSettled(pending.map(async n=>{
-  const welcome=n.kind===welcomeEmailKind;
+  const application=n.kind===applicationEmailKind;
+  const welcome=n.kind===welcomeEmailKind||application;
   if(!welcome&&n.user.role==="CUSTOMER"){
    const consent=n.user.notifications.find(pref=>pref.kind===orderEmailConsent)??n.user.notifications.find(pref=>!pref.kind);
    if(!consent||consent.createdAt>n.createdAt){
@@ -94,14 +99,25 @@ export async function sendPendingOrderEmails(userIds?:string[],sender:typeof fet
   if(!claimed.count)return;
   try{
    const language=accountLanguage(n.user.notifications.find(pref=>pref.kind===languagePreferenceKind)?.body);
+   const local=(en:string,hi:string,or:string)=>language==="hi"?hi:language==="or"?or:en;
+   const title=application?local(n.title,"आवेदन मिला","ଆବେଦନ ମିଳିଛି"):local(n.title,"Paustik में आपका स्वागत है","Paustik କୁ ସ୍ୱାଗତ");
+   const intro=application?local(n.body,"आवेदन की समीक्षा बाकी है। अभी मंज़ूरी नहीं मिली है।","ଆବେଦନ ସମୀକ୍ଷା ବାକି ଅଛି। ଏହା ଅନୁମୋଦନ ନୁହେଁ।"):local(n.body,"ईमेल सत्यापित है। आस-पास का खाना देखने के लिए अपना पता चुनें।","ଇମେଲ୍ ଯାଞ୍ଚ ସରିଛି। ପାଖ ରୋଷେଇଘର ଦେଖିବାକୁ ଠିକଣା ବାଛନ୍ତୁ।");
    const order=welcome?null:await orderDetails(n,n.user.role);
    if((n.kind==="PAYMENT"&&!order)||(n.title===paidMealReminderTitle&&!isCurrentPaidMealReminder(order,new Date()))){await prisma.notification.updateMany({where:{id:n.id,emailSentAt:null},data:{emailPending:false}});return;}
-   const response=await sender("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+config.apiKey,"Content-Type":"application/json","Idempotency-Key":"paustik-notification/"+n.id},body:JSON.stringify({from:config.from.replace(/^Paustik /,senderBrand(n.kind,n.user.role)+" "),to:[n.user.email],...(welcome?{
-    subject:n.title,
-    ...brandedEmail({category:"Welcome",title:n.title,intro:n.body,path:"/customer/dashboard",action:"Explore kitchens",note:"You received this because your account was verified. Manage optional offers in email preferences.",welcomeBrowserVersion:true}),
+   const response=await sender("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+config.apiKey,"Content-Type":"application/json","Idempotency-Key":"paustik-notification/"+n.id},body:JSON.stringify({from:welcome?config.from:config.from.replace(/^Paustik /,senderBrand(n.kind,n.user.role)+" "),to:[n.user.email],...(welcome?{
+    subject:title,
+    ...brandedEmail({language,category:application?"Application":"Welcome",title,intro,path:application?"/account/workspaces":"/customer/dashboard",action:application?local("View roles","भूमिकाएँ देखें","ଭୂମିକା ଦେଖନ୍ତୁ"):local("Explore kitchens","रसोई देखें","ରୋଷେଇଘର ଦେଖନ୍ତୁ"),note:local("Account update only. Offers are optional.","यह खाते की सूचना है। ऑफ़र वैकल्पिक हैं।","ଏହା ଖାତା ସୂଚନା। ଅଫର୍ ଇଚ୍ଛାଧୀନ।"),preferences:!application,welcomeBrowserVersion:!application}),
    }:transactionalOrderEmail(n,order,n.user.role,n.user.name,language))}),cache:"no-store",signal:AbortSignal.timeout(8000)});
+   if(welcome){
+    const receipt=typeof response.json==="function"?await response.json().catch(()=>null):null;
+    const providerId=typeof receipt?.id==="string"&&/^[a-z0-9-]{1,80}$/i.test(receipt.id)?receipt.id:undefined;
+    console.info("Paustik account mail",{notification:n.id,providerId,status:response.status,attempt:n.emailAttempts+1,result:response.ok?"accepted":n.emailAttempts>=2?"failed":"retry"});
+   }
    if(response.ok)await prisma.notification.update({where:{id:n.id},data:{emailPending:false,emailSentAt:new Date()}});
-   else console.error("Paustik order email not accepted",response.status);
-  }catch{console.error("Paustik order email deferred");}
+   else {
+     if(welcome&&n.emailAttempts>=2)await prisma.notification.updateMany({where:{id:n.id,emailSentAt:null,emailAttempts:{gte:3}},data:{emailPending:false}});
+     console.error("Paustik order email not accepted",response.status);
+   }
+  }catch{console.error("Paustik email deferred",{notification:n.id,attempt:n.emailAttempts+1,result:n.emailAttempts>=2?"failed":"retry"});}
  }));
 }

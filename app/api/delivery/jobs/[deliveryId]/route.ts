@@ -1,5 +1,6 @@
 import { closeFinishedMealPlans } from "@/lib/meal-plan-lifecycle";
 import {snapshotFee} from "@/lib/settlement";
+import {groupSharePaise} from "@/lib/delivery-fares";
 import {kitchenShare} from "@/lib/menu-price";
 
 import { NextResponse } from "next/server";
@@ -81,11 +82,19 @@ export async function PATCH(request: Request, context: { params: Promise<{ deliv
         const kitchenNet=kitchenShare(delivery.order.policySnapshot,0);
         if(x.status==="DELIVERED" && kitchenNet>0 && !delivery.order.orderNumber.startsWith("TEST-") && delivery.order.paymentStatus==="CAPTURED"){
           const mother=await tx.motherProfile.findUniqueOrThrow({where:{id:delivery.order.motherId},select:{userId:true}});
-          await tx.earning.create({data:{orderId:delivery.orderId,userId:mother.userId,motherId:delivery.order.motherId,beneficiaryRole:"MOTHER",grossAmount:Math.round((kitchenNet+snapshotFee(delivery.order.policySnapshot,"kitchenCommissionPaise"))*100)/100,commissionAmount:snapshotFee(delivery.order.policySnapshot,"kitchenCommissionPaise"),netAmount:kitchenNet,status:"PENDING"}});
+          const share=delivery.batchId?groupSharePaise(delivery.order.policySnapshot,delivery.estimationRule,Number(delivery.estimatedPayout))/100:0;
+          const commission=snapshotFee(delivery.order.policySnapshot,"kitchenCommissionPaise");
+          if(share>0){
+            await tx.walletLedgerEntry.create({data:{userId:delivery.order.customerId,orderId:delivery.orderId,
+              reference:"group-saving:"+delivery.orderId,direction:"CREDIT",amount:share,
+              description:"Shared delivery savings · "+delivery.order.orderNumber}});
+          }
+          await tx.earning.create({data:{orderId:delivery.orderId,userId:mother.userId,motherId:delivery.order.motherId,beneficiaryRole:"MOTHER",grossAmount:Math.round((kitchenNet+snapshotFee(delivery.order.policySnapshot,"kitchenCommissionPaise"))*100)/100,commissionAmount:Math.round((commission-share)*100)/100,netAmount:Math.round((kitchenNet+share)*100)/100,status:"PENDING"}});
         }
         if(x.status==="DELIVERED" && delivery.estimatedPayout?.gt(0) && !delivery.order.orderNumber.startsWith("TEST-") &&
           delivery.order.paymentStatus==="CAPTURED" &&
-          delivery.estimationRule && typeof delivery.estimationRule==="object" && "method" in delivery.estimationRule && delivery.estimationRule.method==="ROUTE_MIN19_EXTRA10"){
+          delivery.estimationRule && typeof delivery.estimationRule==="object" && "method" in delivery.estimationRule && (delivery.estimationRule.method==="ROUTE_MIN19_EXTRA10"||
+            (delivery.estimationRule.method==="ARRANGED_BULK"&&snapshotFee(delivery.order.policySnapshot)>0))){
           await tx.earning.create({data:{orderId:delivery.orderId,userId:user.id,agentId:agent.id,beneficiaryRole:"DELIVERY_AGENT",grossAmount:delivery.estimatedPayout,netAmount:delivery.estimatedPayout,status:"PENDING"}});
         }
         if (x.status === "DELIVERED" && delivery.order.subscriptionId) await closeFinishedMealPlans(tx, now, delivery.order.subscriptionId);

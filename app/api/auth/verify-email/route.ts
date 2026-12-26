@@ -35,7 +35,7 @@ export async function GET(request: Request) {
       await tx.user.updateMany({ where: { id: verification.userId, role: "ADMIN", status: "PENDING" }, data: { status: "ACTIVE" } });
       return verification.userId;
     });
-    if (outcome) after(() => sendPendingOrderEmails([outcome]));
+    if (outcome) after(() => sendPendingOrderEmails([outcome],fetch,true));
     return NextResponse.redirect(new URL(outcome ? "/verify-email?state=verified" : "/verify-email?state=invalid", request.url));
   } catch {
     return NextResponse.redirect(new URL("/verify-email?state=invalid", request.url));

@@ -6,9 +6,9 @@ import { estimateShares } from "@/lib/earnings-estimates";
 import { loadEstimatePolicy, orderDistance } from "@/lib/partner-income";
 export async function loadAdminPartnerIncome(days:number){
   const since=new Date(Date.now()-days*86400000), policy=await loadEstimatePolicy();
-  const realOrder={orderNumber:{not:{startsWith:"TEST-LIFE-"}},customer:{email:{not:{endsWith:"@paustik.invalid"}}}};
+  const realOrder={orderNumber:{not:{startsWith:"TEST-"}},customer:{email:{not:{endsWith:"@paustik.invalid"}}}};
   const [orders,people,earnings,payoutGroups,payments,refunds,payouts,wallet,availableBalances]=await Promise.all([
-    prisma.order.findMany({where:{...realOrder,OR:[{status:{notIn:["DELIVERED","CANCELLED","FAILED"]}},{orderedAt:{gte:since}},{delivery:{deliveredAt:{gte:since}}}]},include:{earnings:{where:{currency:"INR"},select:{userId:true,beneficiaryRole:true,status:true,netAmount:true,commissionAmount:true}},ledgerEntries:{where:{category:"REFUND"},select:{id:true},take:1},mother:{select:{userId:true,user:{select:{name:true}}}},kitchen:{select:{name:true,latitude:true,longitude:true}},address:{select:{latitude:true,longitude:true}},delivery:{select:{deliveredAt:true,estimatedPayout:true,agent:{select:{userId:true,user:{select:{name:true}}}}}}},orderBy:{orderedAt:"desc"}}),
+    prisma.order.findMany({where:{...realOrder,OR:[{status:{notIn:["DELIVERED","CANCELLED","FAILED"]}},{orderedAt:{gte:since}},{delivery:{deliveredAt:{gte:since}}}]},include:{walletEntries:{where:{direction:"CREDIT",reference:{startsWith:"group-saving:"}},select:{amount:true}},earnings:{where:{currency:"INR"},select:{userId:true,beneficiaryRole:true,status:true,netAmount:true,commissionAmount:true}},ledgerEntries:{where:{category:"REFUND"},select:{id:true},take:1},mother:{select:{userId:true,user:{select:{name:true}}}},kitchen:{select:{name:true,latitude:true,longitude:true}},address:{select:{latitude:true,longitude:true}},delivery:{select:{deliveredAt:true,estimatedPayout:true,agent:{select:{userId:true,user:{select:{name:true}}}}}}},orderBy:{orderedAt:"desc"}}),
     prisma.user.findMany({where:{role:{in:["MOTHER","DELIVERY_AGENT"]},email:{not:{endsWith:"@paustik.invalid"}}},select:{id:true,name:true,role:true,status:true},orderBy:{name:"asc"},take:100}),
     prisma.earning.groupBy({by:["userId","status"],where:{currency:"INR",createdAt:{gte:since},order:realOrder},_sum:{netAmount:true}}),
     prisma.payout.groupBy({by:["userId","status"],where:{currency:"INR",OR:[{requestedAt:{gte:since}},{processedAt:{gte:since}}],user:{email:{not:{endsWith:"@paustik.invalid"}}}},_sum:{amount:true}}),
@@ -23,9 +23,10 @@ export async function loadAdminPartnerIncome(days:number){
     const courier=o.earnings.find(e=>e.beneficiaryRole==="DELIVERY_AGENT"&&e.userId===o.delivery?.agent?.userId&&e.status!=="REVERSED");
     const net=kitchen?Number(kitchen.netAmount):null, rider=courier?Number(courier.netAmount):null;
     const total=Number(o.totalAmount);
+    const groupCredit=o.walletEntries.reduce((n,e)=>n+Number(e.amount),0);
     return {id:o.id,number:o.orderNumber,at:o.delivery?.deliveredAt??o.scheduledFor,status:o.paymentStatus,total,net,rider,
-      fee:snapshotFee(o.policySnapshot),commission:kitchen?Number(kitchen.commissionAmount):null,
-      retained:o.paymentStatus==="CAPTURED"&&!o.ledgerEntries.length?retainedValue(total,Number(o.taxAmount),net,rider):null};
+      groupCredit,fee:snapshotFee(o.policySnapshot),commission:kitchen?Number(kitchen.commissionAmount):null,
+      retained:o.paymentStatus==="CAPTURED"&&!o.ledgerEntries.length?retainedValue(total-groupCredit,Number(o.taxAmount),net,rider):null};
   }).sort((a,b)=>b.at.getTime()-a.at.getTime());
   const rows=orders.map(o=>({id:o.id,orderNumber:o.orderNumber,status:o.status,paymentStatus:o.paymentStatus,food:Number(o.subtotal),delivery:Number(o.deliveryFee),motherId:o.mother.userId,motherName:o.mother.user.name,courierId:o.delivery?.agent?.userId,courierName:o.delivery?.agent?.user.name||"Unassigned delivery budget",shares:(()=>{const shares=estimateShares(Number(o.subtotal),Number(o.deliveryFee),orderDistance(o.kitchen,o.address),policy,o.delivery?.estimatedPayout==null?null:Number(o.delivery.estimatedPayout));shares.mother=kitchenShare(o.policySnapshot,shares.mother);if(o.delivery?.estimatedPayout==null&&!["DELIVERED","CANCELLED","FAILED"].includes(o.status))shares.courier=routePay(shares.courier,false);return {...shares,retained:Math.round((Number(o.totalAmount)-Number(o.taxAmount)-shares.mother-shares.courier)*100)/100};})()}));
   const open=rows.filter(r=>!["DELIVERED","CANCELLED","FAILED"].includes(r.status)),completed=rows.filter(r=>r.status==="DELIVERED");

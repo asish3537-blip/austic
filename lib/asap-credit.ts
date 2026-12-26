@@ -1,11 +1,12 @@
 import type {Prisma} from "@/app/generated/prisma/client";
-import {ASAP_INITIAL_RUPEES} from "./asap-rules";
+// Preserve the existing wallet ceiling and historic reservations.
+const CREDIT_LIMIT_PAISE=4900;
 
 type Tx=Prisma.TransactionClient;
 const receiptId=(user:string,id:string)=>"asap-credit:"+user+":"+id;
 export function asapCredit(availablePaise:number){
   if(!Number.isSafeInteger(availablePaise)||availablePaise<0)throw Error("Invalid available credit");
-  return Math.min(availablePaise,ASAP_INITIAL_RUPEES*100);
+  return Math.min(availablePaise,CREDIT_LIMIT_PAISE);
 }
 // A receipt belongs to one sender and one shipment. Cancelled jobs cannot consume it.
 // The original quote is retained across re-offers. Extra fare stays payable in cash.

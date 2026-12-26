@@ -120,7 +120,7 @@ export const getSecuritySetupUser = cache(async (): Promise<SessionUser | null> 
   const session = await prisma.authSession.findUnique({
     where: { tokenHash: sha256(rawToken) },
     select: { userId: true, revokedAt: true, expiresAt: true, adminAuthVersion: true,
-      user: { select: { id: true, name: true, email: true, role: true, status: true, emailVerifiedAt: true, adminAuthVersion: true, adminAuthenticator: {select: {enabledAt:true}}, identityOwnerId: true, identityOwner: {select:{id:true,role:true,status:true,identityOwnerId:true,emailVerifiedAt:true,adminAuthVersion:true}} } },
+      user: { select: { id: true, name: true, email: true, role: true, status: true, emailVerifiedAt: true, adminAuthVersion: true, adminAuthenticator: {select: {enabledAt:true}}, identityOwnerId: true, identityOwner: {select:{email:true,id:true,role:true,status:true,identityOwnerId:true,emailVerifiedAt:true,adminAuthVersion:true}} } },
     },
   });
   if (!session || session.revokedAt || session.expiresAt <= new Date()) return null;
@@ -140,7 +140,7 @@ export const getSecuritySetupUser = cache(async (): Promise<SessionUser | null> 
   return {
     id: session.user.id,
     name: session.user.name,
-    email: session.user.email,
+    email: owner?.emailVerifiedAt ? owner.email : session.user.email,
     role: session.user.role as AppRole,
     status: session.user.status,
     emailVerifiedAt: session.user.emailVerifiedAt,

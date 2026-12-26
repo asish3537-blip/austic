@@ -14,10 +14,12 @@ import { lockCourier, DispatchError } from "@/lib/delivery-batches";
 import { newHandoverNonce } from "@/lib/delivery-handover";
 import { scheduleEntityPush } from "@/lib/web-push";
 
+import {foodOnlyPrice,mealSnapshot} from "@/lib/menu-price";
+import {splitFood} from "@/lib/settlement";
 const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("create"), menuId: z.string().uuid(), quantity: z.number().int().min(9).max(100), notes: z.string().trim().max(500).default("") }),
   z.object({ action: z.literal("quote"), id: z.string().uuid(), version: z.number().int(), agentId: z.string().uuid(), vehicle: z.string().trim().min(3).max(120), deliveryFee: z.number().min(0).max(5000), courierPay: z.number().min(9).max(5000) }),
-  z.object({ action: z.enum(["kitchenAccept", "checkout", "dispatch", "cancel", "decline"]), id: z.string().uuid(), version: z.number().int() }),
+  z.object({ platformFeePaise:z.number().int().positive().optional(), action: z.enum(["kitchenAccept", "checkout", "dispatch", "cancel", "decline"]), id: z.string().uuid(), version: z.number().int() }),
 ]);
 export async function GET() {
   const user = await getCurrentUser();
@@ -55,7 +57,7 @@ export async function POST(request: Request) {
         if (address.city.trim().toLowerCase() !== menu.kitchen.city.trim().toLowerCase() || distanceMeters({ latitude: Number(address.latitude), longitude: Number(address.longitude) }, { latitude: Number(menu.kitchen.latitude), longitude: Number(menu.kitchen.longitude) }) > CUSTOMER_DELIVERY_RADIUS_METERS) throw new DispatchError("Choose a kitchen within your delivery area.");
         const scheduledFor = mealDeliveryInstant(menu.serviceDate, menu.deliveryTime);
         if (scheduledFor.getTime() < Date.now() + 2 * 3600_000) throw new DispatchError("Bulk bookings require at least two hours for preparation and transport arrangements.");
-        const row = await tx.bulkDeliveryRequest.create({ data: { customerId: user.id, kitchenId: menu.kitchenId, menuId: menu.id, addressId: address.id, quantity: x.quantity, unitPrice: menu.meal.price, notes: x.notes, scheduledFor } });
+        const row = await tx.bulkDeliveryRequest.create({ data: { customerId: user.id, kitchenId: menu.kitchenId, menuId: menu.id, addressId: address.id, quantity: x.quantity, unitPrice: foodOnlyPrice(menu.meal), notes: x.notes, scheduledFor } });
         if (sameWorkspaceIdentity(user,menu.kitchen.mother.user)) throw new DispatchError("Choose another kitchen for your bulk booking.");
         await tx.notification.create({ data: { userId: menu.kitchen.mother.userId, title: "Bulk meal request", body: `${x.quantity} servings requested. Confirm kitchen capacity in Bulk bookings.`, kind: "ORDER", entityId: row.id } });
         return { id: row.id, message: "Request sent. The kitchen and operations will confirm capacity, vehicle and pricing before checkout." };
@@ -89,12 +91,14 @@ export async function POST(request: Request) {
         await lockWallet(tx, user.id);
         const funds = await checkoutFunds(tx, user.id);
         const subtotal = Math.round(Number(row.unitPrice) * row.quantity * 100) / 100;
-        const total = Math.round((subtotal + Number(row.deliveryFee)) * 100) / 100;
+        const {platformFeePaise}=splitFood(subtotal);
+        if(x.platformFeePaise!==platformFeePaise)throw new DispatchError("Review the updated bulk quote and platform fee.");
+        const total=(Math.round(subtotal*100)+Math.round(Number(row.deliveryFee)*100)+platformFeePaise)/100;
         const walletUsed = Math.min(funds.available, total);
         const due = Math.round((total - walletUsed) * 100) / 100;
         const stock = await tx.menu.updateMany({ where: { id: menu.id, isAvailable: true, stockCount: { gte: row.quantity } }, data: { stockCount: { decrement: row.quantity } } });
         if (stock.count !== 1) throw new DispatchError("Those servings were reserved. No wallet credit was used.");
-        const order = await tx.order.create({ data: { orderNumber: "PB-" + randomUUID().slice(0, 12).toUpperCase(), customerId: user.id, motherId: menu.kitchen.motherId, kitchenId: row.kitchenId, addressId: row.addressId, scheduledFor: row.scheduledFor, subtotal, deliveryFee: row.deliveryFee, totalAmount: total, status: "CONFIRMED", paymentStatus: due ? "PENDING" : "CAPTURED", policySnapshot: { bulk: true, vehicle: row.vehicle, cutoffHours: 5, operationFeeINR: 5 }, items: { create: { mealId: menu.mealId, mealName: menu.meal.name, quantity: row.quantity, unitPrice: row.unitPrice, lineTotal: subtotal, dietarySnapshot: { menuId: menu.id, bulk: true } } }, events: { create: { actorUserId: user.id, status: "CONFIRMED", detail: "Bulk booking confirmed after kitchen and arranged-vehicle quote acceptance." } }, ...(due ? { payments: { create: { provider: "not_configured", amount: due, status: "PENDING" } } } : {}) } });
+        const order = await tx.order.create({ data: { orderNumber: "PB-" + randomUUID().slice(0, 12).toUpperCase(), customerId: user.id, motherId: menu.kitchen.motherId, kitchenId: row.kitchenId, addressId: row.addressId, scheduledFor: row.scheduledFor, subtotal, deliveryFee: row.deliveryFee, totalAmount: total, status: "CONFIRMED", paymentStatus: due ? "PENDING" : "CAPTURED", policySnapshot: { bulk: true, ...(menu.meal.kitchenNet==null?splitFood(subtotal):mealSnapshot(menu.meal.kitchenNet,row.quantity)), platformFeePaise, vehicle: row.vehicle, cutoffHours: 5, operationFeeINR: 5 }, items: { create: { mealId: menu.mealId, mealName: menu.meal.name, quantity: row.quantity, unitPrice: row.unitPrice, lineTotal: subtotal, dietarySnapshot: { menuId: menu.id, bulk: true } } }, events: { create: { actorUserId: user.id, status: "CONFIRMED", detail: "Bulk booking confirmed after kitchen and arranged-vehicle quote acceptance." } }, ...(due ? { payments: { create: { provider: "not_configured", amount: due, status: "PENDING" } } } : {}) } });
         orderId = order.id;
         if (walletUsed) await tx.walletLedgerEntry.create({ data: { userId: user.id, orderId, direction: "DEBIT", amount: walletUsed, reference: "bulk:" + row.id, description: "Wallet applied to bulk booking " + order.orderNumber } });
         status = "BOOKED";

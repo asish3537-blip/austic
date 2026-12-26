@@ -3,6 +3,7 @@ import { CatalogDetail } from "@/components/catalog-detail";
 import { CatalogMealFacts } from "@/components/catalog-meal";
 import { CheckoutReview, useCheckoutQuote } from "@/components/checkout-review";
 import { useAddressDeliveryAvailability } from "./saved-delivery-address";
+import "./order-choice.css";
 import { UiDate, UiText, useUiLanguage } from "@/components/ui-language";
 import Link from "next/link";
 import { useEffect,useRef,useState } from "react";
@@ -21,7 +22,9 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
   const focusNext=useRef(false);
   const [step,setStep]=useState<Step>(0);
   const [activeDate,setActiveDate]=useState("");
-  const [period,setPeriod]=useState(renewal?.period ?? (allMenus.some(m=>(m.mealPeriod??"LUNCH")==="LUNCH")?"LUNCH":allMenus[0]?.mealPeriod??"LUNCH"));
+  const [period,setPeriod]=useState(()=>renewal?.period??["LUNCH","BREAKFAST","DINNER"].find(p=>
+    new Set(allMenus.filter(m=>(m.mealPeriod??"LUNCH")===p&&m.servings>0).map(m=>m.serviceDate)).size>=3
+  )??allMenus[0]?.mealPeriod??"LUNCH");
   const [dates, setDates] = useState<string[]>(renewal?.dateIds ?? []);
   const [selected, setSelected] = useState<string[]>(renewal?.menuIds ?? []);
   const [quantity, setQuantity] = useState(renewal?.quantity ?? 1);
@@ -67,7 +70,16 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
   }
   function chooseDatesNext(){
     if(!readyDates)return;
-    navigate(1,remaining[0]??days[0]?.[0]);
+    // Skip redundant choices only when every selected day is unambiguous.
+    const picks=days.map(([date,options])=>{
+      const saved=chosen.find(menu=>menu.serviceDate===date);
+      const eligible=options.filter(menu=>menu.servings>=quantity);
+      return saved??(eligible.length===1?eligible[0]:undefined);
+    });
+    if(picks.every(Boolean)){
+      setSelected(picks.map(menu=>menu!.menuId));
+      navigate(2);
+    }else navigate(1,remaining[0]??days[0]?.[0]);
   }
   function nextMeal(){
     if(!chosenToday)return;
@@ -173,7 +185,9 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
       <p>{kitchenName} · {chosen.length} <UiText text="days"/> · {quantity} <UiText text="servings per day"/></p>
       <details className="subscription-review-meals" open>
         <summary><strong><UiText text="Selected meals"/></strong><span>{chosen.length} <UiText text="days"/> ⌄</span></summary>
-        <ul className="kitchen-plan-chosen">{chosen.map((menu,index)=><li key={menu.menuId}><span><strong>{kitchenMenuDate(menu.serviceDate,locale)}</strong><small>{quantity} × {t(menu.name)}</small>{review.quote?.paymentDeadlines?.[index]&&<small><UiText text="Pay before"/> <UiDate value={review.quote.paymentDeadlines[index]}/></small>}</span><b>{kitchenMoney(menu.price*quantity)}</b></li>)}</ul>
+        <ul className="kitchen-plan-chosen">{chosen.map((menu,index)=><li key={menu.menuId}><span><strong>{kitchenMenuDate(menu.serviceDate,locale)}</strong><small>{quantity} × {t(menu.name)} · {menu.deliveryTime} IST</small>
+        <details><summary>{t("Ingredients & allergens")}</summary><p>{menu.components?.join(", ")}</p><p>{t("Ingredients")} · {menu.ingredients?.join(", ")||t("Not provided")}</p><p>{t("Allergens")} · {menu.allergens?.join(", ")||t("Not provided")}</p></details>
+        {review.quote?.platformFees&&<small>{t("Platform fee")} {kitchenMoney(review.quote.platformFees[index])} · {t("Delivery")} {kitchenMoney(review.quote.delivery?.[index]??0)}</small>}{review.quote?.paymentDeadlines?.[index]&&<small><UiText text="Pay before"/> <UiDate value={review.quote.paymentDeadlines[index]}/></small>}</span><b>{kitchenMoney(menu.price*quantity)}</b></li>)}</ul>
       </details>
       {preview?<><dl className="kitchen-plan-totals"><div><dt><UiText text="Meals"/></dt><dd>{kitchenMoney(totals.meals)}</dd></div><div><dt><UiText text="Delivery"/></dt><dd>{kitchenMoney(totals.delivery)}</dd></div><div className="kitchen-plan-total"><dt><UiText text="Total before wallet credit"/></dt><dd>{kitchenMoney(totals.total)}</dd></div></dl><p className="kitchen-plan-payment"><UiText text="Preview total only. No booking or payment is created."/></p></>:readyReview&&<fieldset disabled={busy} className="subscription-quote-fields"><CheckoutReview review={review} foodSubtotal={totals.meals} compact/></fieldset>}
       {!preview&&<p className="kitchen-plan-notice" role="status">{t(delivery?.message??"Checking delivery partners…")}</p>}
@@ -183,7 +197,7 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
       {message&&<div className={"kitchen-plan-message "+(error?"is-error":"")} role={error?"alert":"status"}><p><UiText text={message}/></p>{!error&&<Link href="/customer/orders#order-history"><UiText text="View my orders and plans →"/></Link>}</div>}
       <div className="subscription-step-actions">
         <button type="button" className="button button-quiet" disabled={busy} onClick={()=>navigate(1,days[0]?.[0])}>← <UiText text="Back to meals"/></button>
-        <button type="button" className="button" disabled={busy||!readyReview||preview||(!canReserve&&!review.addressId)||!delivery?.available||review.savingEmails||!review.quote} onClick={createPlan}><UiText text={preview?"Sample subscription":busy?"Reserving your meals…":"Reserve meal days"}/>{!busy&&!preview&&review.quote&&<> · {kitchenMoney(review.quote.total)}</>}</button>
+        <button type="button" className="button pk-subscribe" disabled={busy||!readyReview||preview||(!canReserve&&!review.addressId)||!delivery?.available||review.savingEmails||!review.quote} onClick={createPlan}><UiText text={preview?"Sample subscription":busy?"Reserving your meals…":"Subscribe to a meal plan"}/>{!busy&&!preview&&review.quote&&<> · {kitchenMoney(review.quote.total)}</>}</button>
       </div>
     </div>}
   </div>;

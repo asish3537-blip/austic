@@ -8,7 +8,7 @@ import type {CheckoutOffer} from "@/lib/checkout-offers";
 import {SavedDeliveryAddressPicker} from "./saved-delivery-address";
 
 export type CheckoutSelection = { menuIds?: string[]; quantity: number; productRequestId?: string };
-export type CheckoutQuote = { scheduledFor?:string; paymentDeadlines?: string[]; availableCoins?:number; coinsUsed?:number; cod?:boolean; skipWallet?:boolean; totals?:number[]; walletReview?:boolean; charges?:{platform:number;gstAdded:number;demand:number}|null; offers?:CheckoutOffer[]; quoteId: string; addressId?:string; deliveryAddress?:string; expiresAt: string; subtotal: number; deliveryFee: number; discount: number; total: number; walletApplied: number; amountDue: number; couponCode: string; distanceKm: number; feeRule?: {included?:boolean;firstDeliveryFree?: boolean}; selectionKey: string };
+export type CheckoutQuote = { scheduledFor?:string; paymentDeadlines?: string[]; availableCoins?:number; coinsUsed?:number; cod?:boolean; skipWallet?:boolean; totals?:number[]; walletReview?:boolean; charges?:{platform:number;gstAdded:number;demand:number}|null; offers?:CheckoutOffer[]; quoteId: string; addressId?:string; deliveryAddress?:string; expiresAt: string; subtotal: number; deliveryFee: number; discount: number; total: number; walletApplied: number; amountDue: number; couponCode: string; distanceKm: number; platformFees?:number[]; delivery?:number[]; feeRule?: {method?:string;included?:boolean;firstDeliveryFree?: boolean}; selectionKey: string };
 
 export function useCheckoutQuote(selection: CheckoutSelection | null, weekly = false, initialAddressId = "") {
   const [savingEmails,setSavingEmails] = useState(false);
@@ -131,7 +131,7 @@ function CheckoutBill({ quote: q, weekly }: { quote: CheckoutQuote; weekly: bool
     <dl>
       <div><dt><UiText text="Food subtotal" /></dt><dd>{incomeMoney(q.subtotal)}</dd></div>
       <div>
-        <dt>{q.feeRule?.included && q.deliveryFee === 0 ? words("Delivery included", "डिलीवरी शामिल है", "ଡେଲିଭରି ସାମିଲ ଅଛି") : q.feeRule?.firstDeliveryFree && q.deliveryFee===0 ? <UiText text="ASAP Delivery · first delivery free" /> : <UiText text="ASAP Delivery · {distance} km estimate" values={{ distance: q.distanceKm.toFixed(1) }} />}</dt>
+        <dt>{q.feeRule?.method==="SHARED_5KM_V1"&&q.deliveryFee>0?words("Your half of delivery","डिलीवरी का आपका आधा हिस्सा","ଡେଲିଭରିରେ ଆପଣଙ୍କ ଅଧା ଅଂଶ"):q.feeRule?.included && q.deliveryFee === 0 ? words("Delivery included", "डिलीवरी शामिल है", "ଡେଲିଭରି ସାମିଲ ଅଛି") : q.feeRule?.firstDeliveryFree && q.deliveryFee===0 ? <UiText text="ASAP Delivery · first delivery free" /> : <UiText text="ASAP Delivery · {distance} km estimate" values={{ distance: q.distanceKm.toFixed(1) }} />}</dt>
         <dd>{incomeMoney(q.deliveryFee)}</dd>
       </div>
       {q.charges && <>
@@ -146,6 +146,7 @@ function CheckoutBill({ quote: q, weekly }: { quote: CheckoutQuote; weekly: bool
       {(!weekly || q.walletApplied > 0) && <div><dt><UiText text="Paustik Pay"/> · <UiText text="Wallet credit" /></dt><dd>−{incomeMoney(q.walletApplied)}</dd></div>}
       {(!weekly || q.walletApplied > 0) && <div className="checkout-payable"><dt><UiText text={q.cod?"Pay on delivery (UPI)":"Remaining payable"} /></dt><dd>{incomeMoney(q.amountDue)}</dd></div>}
     </dl>
+    {q.feeRule?.method==="SHARED_5KM_V1"&&<small>{words("₹29 up to 5 km, then ₹10 per started 5 km. You and the kitchen share delivery equally. Confirmed extra-stop savings are shared after delivery.","5 किमी तक ₹29, फिर हर अगले 5 किमी पर ₹10। आप और रसोई आधा-आधा देंगे। समूह बचत डिलीवरी के बाद मिलेगी।","୫ କିମି ଯାଏଁ ₹୨୯, ପରବର୍ତ୍ତୀ ପ୍ରତି ୫ କିମି ପାଇଁ ₹୧୦। ଆପଣ ଓ ରୋଷେଇଘର ଅଧା ଲେଖାଏଁ ଦେବେ। ସଞ୍ଚୟ ଡେଲିଭରି ପରେ ମିଳିବ।")}</small>}
     {!weekly && <small><UiText text="Quote valid for 15 minutes. Delivery uses the distance between saved pins. Wallet credit is checked again when you confirm." /></small>}
   </section>;
 }

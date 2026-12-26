@@ -125,7 +125,9 @@ export async function POST(request: Request) {
       for (const candidate of candidates) {
         const km = orderDistance(candidate.order.kitchen, candidate.order.address);
         const pay = payById.get(candidate.id)!;
-        const claimed = await tx.delivery.updateMany({ where: { id: candidate.id, OR:[{agentId:null},{agentId:agent.id}], status: "ASSIGNED", order: { status: "READY_FOR_PICKUP", ...fulfilmentFilter } }, data: { batchId, handoverNonce: newHandoverNonce(), estimatedPayout: pay, estimatedDistanceKm: km, estimationRule: { ...policy, method: "ROUTE_MIN19_EXTRA10" }, agentId: agent.id, status: "ACCEPTED", acceptedAt: new Date(), assignedAt: new Date() } });
+        const claimed = await tx.delivery.updateMany({ where: { id: candidate.id, OR:[{agentId:null},{agentId:agent.id}], status: "ASSIGNED", order: { status: "READY_FOR_PICKUP", ...fulfilmentFilter } }, data: { batchId, handoverNonce: newHandoverNonce(), estimatedPayout: pay, estimatedDistanceKm: km, estimationRule: { ...policy, method: "ROUTE_MIN19_EXTRA10",
+          additionalStop:candidate.estimatedPayout==null && pay===10 && (active.length>0||candidates.length>1),
+          soloPaise:Math.round(routePay(estimateShares(Number(candidate.order.subtotal),Number(candidate.order.deliveryFee),km,policy).courier,false)*100) }, agentId: agent.id, status: "ACCEPTED", acceptedAt: new Date(), assignedAt: new Date() } });
         if (claimed.count !== 1) throw new DispatchError("Another courier accepted one of these orders. No part of this batch was assigned.");
         await tx.order.update({ where: { id: candidate.orderId }, data: { status: "DELIVERY_ASSIGNED" } });
         await tx.orderEvent.create({ data: { orderId: candidate.orderId, actorUserId: user.id, status: "DELIVERY_ASSIGNED", detail: "Courier accepted this order in a local collection batch." } });

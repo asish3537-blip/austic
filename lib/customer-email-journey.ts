@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@/app/generated/prisma/client";
-import { customerEmailConsentKinds, orderEmailConsent, offersEmailConsent, welcomeEmailKind } from "@/lib/customer-email-kinds";
+import { applicationEmailKind, customerEmailConsentKinds, orderEmailConsent, offersEmailConsent, welcomeEmailKind } from "@/lib/customer-email-kinds";
 
 export function welcomeEmailNotification() {
   return {
@@ -11,12 +11,30 @@ export function welcomeEmailNotification() {
   };
 }
 
+export function applicationReceived(userId:string){
+  return {userId,kind:applicationEmailKind,title:"Application received",body:"Your Paustik partner application is awaiting review. This is not approval.",emailPending:true};
+}
+
 export async function queueCustomerWelcome(tx: Prisma.TransactionClient, userId: string) {
   const claimed = await tx.user.updateMany({
     where: { id: userId, emailVerifiedAt: null, role: "CUSTOMER", status: "ACTIVE" },
     data: { emailVerifiedAt: new Date() },
   });
-  if (claimed.count) await tx.notification.create({ data: { ...welcomeEmailNotification(), userId } });
+  if (claimed.count) {
+    await tx.notification.create({ data: { ...welcomeEmailNotification(), userId } });
+    return;
+  }
+  const partner=await tx.user.updateMany({where:{id:userId,identityOwnerId:null,emailVerifiedAt:null,role:{in:["MOTHER","DELIVERY_AGENT"]},status:"PENDING"},data:{emailVerifiedAt:new Date()}});
+  if(partner.count)await tx.notification.create({data:applicationReceived(userId)});
+}
+
+// Consent belongs to the customer profile, including when a partner owns the login.
+export async function customerForPreferences(user:{id:string;role:string;identityOwnerId?:string|null}){
+  if(user.role==="CUSTOMER")return user.id;
+  if(user.role!=="MOTHER"&&user.role!=="DELIVERY_AGENT")return null;
+  const root=user.identityOwnerId??user.id;
+  const customer=await prisma.user.findFirst({where:{role:"CUSTOMER",status:"ACTIVE",emailVerifiedAt:{not:null},OR:[{id:root},{identityOwnerId:root}]},select:{id:true}});
+  return customer?.id??null;
 }
 
 export async function customerEmailSettings(userId: string) {
@@ -27,7 +45,7 @@ export async function customerEmailSettings(userId: string) {
   return { orders: rows.some(row => row.kind === orderEmailConsent), offers: rows.some(row => row.kind === offersEmailConsent) };
 }
 
-export async function saveCustomerEmailSettings(userId: string, settings: { orders: boolean; offers?: boolean }) {
+export async function saveCustomerEmailSettings(userId: string, settings: { orders?: boolean; offers?: boolean }) {
   await prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${"customer-email:" + userId}))::text`;
     const rows = await tx.notification.findMany({

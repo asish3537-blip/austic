@@ -1,0 +1,12 @@
+body .service-shortcuts .pk-buy,body .service-shortcuts .pk-plan-choice,body .pk-subscribe{
+ display:flex!important;align-items:center;justify-content:center;gap:.45rem;min-height:48px;height:auto!important;padding:.7rem!important;white-space:normal;overflow-wrap:anywhere;text-align:center;font-weight:700;border-radius:16px;
+ background:#ffba42!important;color:#382000!important;text-shadow:none!important
+}
+body .service-shortcuts .pk-plan-choice,body .pk-subscribe{background:#00675f!important;color:white!important}
+body :is(.pk-buy,.pk-plan-choice) svg{flex:none;color:inherit!important}
+body :is(.pk-buy,.pk-plan-choice,.pk-subscribe):focus-visible{outline:3px solid #1749a8;outline-offset:3px;box-shadow:0 0 0 3px white}
+body .kitchen-compact-tile .kitchen-result-main{display:flex!important;align-items:center;gap:10px;text-align:start;padding:10px 48px 10px 10px!important;min-height:0!important}
+body .kitchen-compact-tile .kitchen-result-main>:first-child{width:58px!important;height:58px!important;flex:0 0 58px;overflow:hidden;border-radius:14px}
+body .kitchen-compact-tile .kitchen-compact-copy{min-width:0;padding:0!important;overflow-wrap:anywhere}
+.pk-catalog-links{display:flex;flex-wrap:wrap;gap:8px;margin-block:12px}
+.pk-catalog-links a,.pk-catalog-links button{min-height:44px}
