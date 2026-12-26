@@ -41,7 +41,21 @@ test("delivery name is role specific and older applications still work",()=>{
 
 test("kitchen applications require a schedule, menu capacity and contact details",()=>{
   const kitchen={role:"MOTHER",phone:"9999999999",addressLine1:"Example address",locality:"Example",city:"Bhubaneswar",pinCode:"751001",kitchenName:"Family meals",cuisine:"Odia",capacityPerDay:10,availableDays:"Monday",lunchWindow:"12 to 2"};
-  assert.ok(workspaceApplicationSchema.safeParse(kitchen).success);
+  const legacy=workspaceApplicationSchema.parse(kitchen);
+  assert.ok(legacy.role==="MOTHER");
+  assert.equal(legacy.lunchWindow,"12:00 PM to 2:00 PM");
+  const weekdays = "Monday, Tuesday, Wednesday, Thursday, Friday";
+  const signup = {name:"Example User",email:"example@example.com",password:"SecurePass123"};
+  for(const [schema,extra] of [[workspaceApplicationSchema,{}],[registrationSchema,signup]] as const){
+    const input = {...kitchen,...extra,availableDays:"Fri, Mon, Tuesday, Thu, Wednesday, Mon",lunchWindow:"11:30 to 14:00"};
+    const result=schema.parse(input);
+    assert.ok(result.role==="MOTHER");
+    assert.equal(result.availableDays,weekdays);
+    assert.equal(result.lunchWindow,"11:30 AM to 2:00 PM");
+    for(const availableDays of ["","Monday, nonsense","Moonday"]) assert.equal(schema.safeParse({...input,availableDays}).success,false);
+    for(const lunchWindow of ["","13:70 to 14:00","12:00 to 12:00","2 PM to 11 AM","25:00 to 26:00"])
+      assert.equal(schema.safeParse({...input,lunchWindow}).success,false);
+  }
   for(const field of Object.keys(kitchen))assert.equal(workspaceApplicationSchema.safeParse({...kitchen,[field]:undefined}).success,false,field);
   for(const field of ["status","verificationStatus","isAcceptingOrders"])assert.equal(workspaceApplicationSchema.safeParse({...kitchen,[field]:true}).success,false);
 });

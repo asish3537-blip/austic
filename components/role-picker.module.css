@@ -1,0 +1,63 @@
+.roles {
+  display:grid;
+  gap:14px;
+  padding:clamp(12px,3vw,24px);
+  border-radius:28px;
+  background:radial-gradient(ellipse at top left,#88ddbf80,transparent 55%),
+    radial-gradient(ellipse at bottom right,#bcb4ff85,transparent 62%),#f6efe4;
+  color:#153b34;
+}
+.card {
+  --accent:#105747;
+  --tint:#ddf6eb;
+  position:relative;
+  display:grid;
+  grid-template-columns:auto 1fr auto;
+  align-items:center;
+  gap:16px;
+  padding:20px;
+  border:1px solid #ffffffea;
+  border-radius:22px;
+  background:linear-gradient(125deg,#ffffffef,#ffffff94);
+  backdrop-filter:blur(16px);
+  box-shadow:0 8px 22px #152d4010,inset 0 1px #fff;
+  transition:transform .18s ease,box-shadow .18s ease;
+}
+.card[data-role="MOTHER"] {--accent:#903c15;--tint:#ffe7d6}
+.card[data-role="DELIVERY_AGENT"] {--accent:#504194;--tint:#eeeaff}
+.card[data-current="true"] {border-color:var(--accent)}
+.card h2,.card p {margin:0;color:#183a35;line-height:1.4}
+.card h2 {font-size:1.16rem}
+.card p {margin-top:6px;font-size:.92rem;color:#435752}
+.card strong {display:inline-block;font-size:.8rem;color:var(--accent);margin-top:4px}
+.icon {display:grid;place-items:center;width:48px;height:48px;border-radius:16px;color:var(--accent);background:var(--tint)}
+.card .action,.presets button {
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:44px;padding:8px 16px;border-radius:14px;
+  cursor:pointer;border:0;text-decoration:none;font:inherit;font-weight:650;
+  color:white;background:var(--accent);
+}
+.action:not(:disabled)::after {content:"";position:absolute;inset:0;border-radius:22px}
+.action:disabled {opacity:.65;cursor:default}
+.card:focus-within {outline:3px solid var(--accent);outline-offset:3px}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .card:has(.action:not(:disabled)):hover {transform:translateY(-3px);box-shadow:0 12px 24px #13233823}
+  .card:active {transform:scale(.99)}
+}
+@media(max-width:650px) {
+  .card {grid-template-columns:auto 1fr;gap:12px;padding:16px;align-items:start}
+  .action {grid-column:1/-1}
+  .icon {width:38px;height:38px}
+}
+.schedule {display:grid;grid-column:1/-1;gap:12px;min-width:0;width:100%}
+.schedule details {border:1px solid #849d92;border-radius:16px;padding:0 12px;margin-bottom:6px}
+.schedule details[open] {padding-bottom:12px}
+.schedule summary {padding:14px 0;cursor:pointer}
+.days,.times {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(138px,100%),1fr));gap:8px}
+.days {margin:10px 0}
+.days label {display:flex;align-items:center;gap:8px;cursor:pointer;min-height:44px}
+.days label input[type="checkbox"] {appearance:auto;accent-color:#12604a;width:20px;height:20px;min-height:0;margin:0;padding:0}
+.presets {display:flex;flex-wrap:wrap;gap:6px}
+.presets button {background:#dff4ea;color:#134a39;font-size:.9rem;padding:8px 10px}
+.times input[type="time"] {width:100%;min-width:0;min-height:48px;margin-top:6px;padding:8px;border:1px solid #849d92;border-radius:12px;font-size:16px}
+.schedule small[role="alert"] {color:#b92923}

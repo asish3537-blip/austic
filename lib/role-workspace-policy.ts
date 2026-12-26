@@ -1,3 +1,4 @@
+import { selectedDays, normalizeWindow } from "./lunch-schedule";
 import { z } from "zod";
 export const workspaceRoleSchema=z.enum(["CUSTOMER","MOTHER","DELIVERY_AGENT"]);
 export type WorkspaceRole=z.infer<typeof workspaceRoleSchema>;
@@ -12,6 +13,6 @@ export function canSwitchWorkspace(source:WorkspaceIdentity,target:WorkspaceIden
 const address=z.object({phone:z.string().trim().min(7).max(24),addressLine1:z.string().trim().min(3).max(160),locality:z.string().trim().min(2).max(100),city:z.string().trim().min(2).max(100),pinCode:z.string().trim().regex(/^[0-9A-Za-z -]{4,12}$/)});
 export const workspaceApplicationSchema=z.discriminatedUnion("role",[
  address.extend({role:z.literal("CUSTOMER")}).strict(),
- address.extend({role:z.literal("MOTHER"),kitchenName:z.string().trim().min(2).max(120),cuisine:z.string().trim().min(2).max(80),capacityPerDay:z.coerce.number().int().min(1).max(300),availableDays:z.string().trim().min(2).max(120),lunchWindow:z.string().trim().min(3).max(80)}).strict(),
+ address.extend({role:z.literal("MOTHER"),kitchenName:z.string().trim().min(2).max(120),cuisine:z.string().trim().min(2).max(80),capacityPerDay:z.coerce.number().int().min(1).max(300),availableDays: z.string().trim().max(120).transform(raw=>selectedDays(raw).join(", ")).refine(Boolean,"Select at least one lunch day."),lunchWindow: z.string().trim().max(80).transform(normalizeWindow).refine(Boolean,"Choose valid lunch times with the end after the start.")}).strict(),
  address.extend({role:z.literal("DELIVERY_AGENT"),deliveryName:z.string().trim().min(2).max(100).optional(),vehicleType:z.enum(["Bicycle","Scooter","Motorcycle","Car","Other"])}).strict(),
 ]);
