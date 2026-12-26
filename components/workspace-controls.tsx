@@ -57,7 +57,7 @@ export function WorkspaceControls({ role, beforeMenu, afterMenu }: { role: AppRo
 
           {role==="CUSTOMER"&&<div className="pk-menu-tiles">
             {[
-              ["/customer/dashboard?mode=once#customer-discover","Order food","One-time meals",0],
+              ["/customer/dashboard?mode=once#customer-discover","Order food","Single order",0],
               ["/customer/dashboard?mode=subscription#customer-discover","Meal plans","7-day menu",2],
               ["/customer/marketplace","Paustik Pantry","Pickles, snacks & packaged foods",3],
             ].map(([href,title,detail,art])=><Link key={href} href={String(href)} onClick={()=>menu.current?.close()}>

@@ -31,3 +31,90 @@
     padding-inline-end: 68px;
   }
 }
+
+/* The surrounding glass workspace uses a light canvas unless a theme is selected explicitly.
+   Pair every surface with its own foreground, including native dropdown options. */
+html body :is(.role-app-shell, .admin-console, .app-landing, .browse-app, .workspace-panel, .catalog-detail-dialog, .simple-auth) select:not([multiple]),
+html body :is(.role-app-shell, .admin-console, .app-landing, .browse-app, .workspace-panel, .catalog-detail-dialog, .simple-auth) select option {
+  color-scheme:light;
+  color:#17382f !important;
+  -webkit-text-fill-color:currentColor !important;
+  background-color:#fffefa !important;
+  text-shadow:none !important;
+  opacity:1 !important;
+  max-width:100%;
+  min-width:0;
+}
+html body :is(.role-app-shell, .admin-console, .workspace-panel, .catalog-detail-dialog) main select,
+html body :is(.workspace-panel, .catalog-detail-dialog) select {
+  min-height:44px; height:auto; border-color:#728d82 !important;
+}
+html body :is(.role-app-shell, .admin-console, .workspace-panel, .catalog-detail-dialog) :is(select:disabled,option:disabled) {
+  color:#535f59 !important; background-color:#ecefea !important;
+}
+html body :is(.role-app-shell,.workspace-panel,.admin-console) :is(select,summary,button,a,input,textarea):focus-visible {
+  outline:3px solid #1462ac !important; outline-offset:2px;
+}
+html body .role-app-shell :is(.paustik-menu-card,.catalog-product-card,.pk-kitchen-select,.pk-week label,.catalog-plan-option) {
+  --card-ink:#17372e; --card-note:#46584f; --card-surface:#fffdf8; --card-soft:#e5f3eb; --card-accent:#114935;
+}
+html[data-theme="dark"] body .role-app-shell :is(.paustik-menu-card,.catalog-product-card,.pk-kitchen-select,.pk-week label,.catalog-plan-option) {
+  --card-ink:#fffaf0; --card-note:#d7e7df; --card-surface:#182e27; --card-soft:#27493e; --card-accent:#dcfff1;
+}
+html body .role-app-shell.role-customer :is(.paustik-menu-card-grid .paustik-menu-card,.market-product-grid .catalog-product-card,.pk-kitchen-select,.pk-week label,.catalog-plan-option) {
+  background:var(--card-surface) !important; color:var(--card-ink) !important;
+  min-width:0; overflow-wrap:anywhere;
+}
+html body .role-app-shell.role-customer .paustik-menu-card :is(.paustik-menu-card-title h3,.paustik-menu-card-title strong,.paustik-menu-card-actions,.paustik-menu-card-actions label,.paustik-menu-card-actions details,.paustik-menu-card-actions summary,.pk-quantity span,.pk-quantity output),
+html body .role-app-shell.role-customer :is(.pk-week .pk-day,.pk-week .pk-day strong,.pk-kitchen-select label,.catalog-product-summary h2,.catalog-product-summary p,.catalog-product-summary p strong) {
+  color:var(--card-ink) !important; -webkit-text-fill-color:currentColor !important;
+  opacity:1 !important; text-shadow:none !important;
+}
+html body .role-app-shell.role-customer :is(.paustik-menu-card-body > p,.paustik-menu-card-body > small,.paustik-menu-card-actions details p,.pk-week .pk-day small,.catalog-product-summary > small,.catalog-product-summary > .catalog-kitchen,.catalog-product-summary > .catalog-stock) {
+  color:var(--card-note) !important; -webkit-text-fill-color:currentColor !important;
+  opacity:1 !important; line-height:1.45;
+}
+html body .role-app-shell.role-customer .paustik-menu-card :is(.paustik-menu-tags span,.paustik-menu-card-title strong) {
+  color:var(--card-accent) !important; background:var(--card-soft) !important;
+  -webkit-text-fill-color:currentColor !important; opacity:1 !important;
+  border:0; font-weight:700; line-height:1.4; white-space:normal;
+}
+html body .role-app-shell.role-customer .paustik-menu-tags span {font-size:.79rem; padding:5px 8px}
+html body .role-customer .pk-week label.is-selected {box-shadow:inset 0 0 0 2px #168464}
+html body .role-customer .paustik-menu-card .paustik-menu-card-actions {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin-top:auto;
+}
+html body .role-customer .paustik-menu-card-actions > details {width:100%; background:transparent !important}
+html body .role-customer .paustik-menu-card-actions > details > summary {
+  font-size:.9rem; font-weight:700; line-height:1.35; padding-block:12px;
+  cursor:pointer; min-height:44px; white-space:normal; background:transparent !important;
+}
+html body .role-customer .paustik-menu-card-actions > label.pk-quantity {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px 8px;
+  align-items:center; font-size:.9rem; line-height:1.4; background:transparent !important;
+}
+html body .role-customer .pk-quantity select {
+  width:68px; min-height:44px; font-size:16px; padding:5px 8px; border-radius:12px;
+  appearance:auto; background-image:none !important;
+}
+html body .role-customer .pk-quantity output {
+  grid-column:1/-1; text-align:end; font-weight:750; font-size:1.02rem; font-variant-numeric:tabular-nums;
+}
+html body .role-customer .paustik-menu-card-actions > .paustik-order-action {
+  font-size:.94rem; padding:10px 6px; -webkit-text-fill-color:currentColor !important;
+}
+html body .role-customer .paustik-menu-card-grid .paustik-menu-card {
+  container-type:inline-size;
+}
+@container (min-width:240px){
+  html body .role-customer .paustik-menu-card-actions > label.pk-quantity {grid-template-columns:auto auto minmax(0,1fr)}
+  html body .role-customer .pk-quantity output {grid-column:auto}
+}
+@container (max-width:156px){
+  html body .role-customer .pk-quantity span {grid-column:1/-1}
+  html body .role-customer .pk-quantity output {grid-column:2}
+}
+html:has(.role-app-shell) {scroll-padding-block:90px calc(155px + env(safe-area-inset-bottom))}
+html body .role-app-shell :is(.workspace-form,.kitchen-filters,.paustik-menu-card-actions,.kitchen-plan-period,.checkout-panel) :is(select,textarea,input,button,summary) {
+  scroll-margin-block:8px;
+}

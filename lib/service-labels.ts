@@ -205,6 +205,7 @@ Object.assign(labels,{
  "Platform fee":["Platform fee","प्लेटफ़ॉर्म शुल्क","ପ୍ଲାଟଫର୍ମ ଶୁଳ୍କ"]
 });
 Object.assign(labels,{
+ "Single order":["Single order","एक बार का ऑर्डर","ଥରେ ଅର୍ଡର"],
  "Pricing & delivery fees":["Pricing & delivery fees","कीमत और डिलीवरी शुल्क","ମୂଲ୍ୟ ଓ ଡେଲିଭରି ଶୁଳ୍କ"],
  "Order food":["Order food","खाना ऑर्डर करें","ଖାଦ୍ୟ ଅର୍ଡର କରନ୍ତୁ"],
  "Paustik Pantry":["Paustik Pantry","पौष्टिक पैंट्री","ପୌଷ୍ଟିକ ପ୍ୟାଣ୍ଟ୍ରି"],
