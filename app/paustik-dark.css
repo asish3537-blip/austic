@@ -145,6 +145,16 @@ html body:has(.customer-ordering-home):has(.workspace-utilities)::after {height:
   }
 }
 
+.role-app-shell .review-skips {padding:0 12px;margin:8px 0;border:1px solid #8fa9a3;border-radius:16px;background:#fffdf5ed;color:#16392e}
+.review-skips summary,.review-skips>div {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;min-height:44px;overflow-wrap:anywhere}
+.review-skips summary {cursor:pointer}
+.review-skips summary::after {content:"+"}
+.review-skips[open] summary::after {content:"−"}
+html body .mother-workspace .kitchen-order-day .workspace-record-list article {background:#fffdf6eb;color:#14362f;border-radius:16px;padding:12px;overflow-wrap:anywhere}
+html body .mother-workspace .kitchen-order-day .workspace-record-list article :is(p,small,summary,.workspace-record-head>strong) {color:#14362f}
+html body .mother-workspace .kitchen-order-day .workspace-record-list article p {margin:4px 0}
+html body .mother-workspace .kitchen-order-day summary {min-height:44px;align-content:center}
+
 /* One state on the row, with the radio and information action inside. */
 html body .role-customer fieldset.subscription-day-options,
 html body .role-customer fieldset.subscription-day-options > div {

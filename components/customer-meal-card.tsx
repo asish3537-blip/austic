@@ -1,10 +1,11 @@
+import {menuTotal} from "@/lib/meal-billing";
 import type { ReactNode } from "react";
 import { MealCatalogPhoto } from "./catalog-meal";
 import { UiText } from "./ui-language";
 import { kitchenMoney, kitchenMenuDate, mealCategoryLabel } from "@/lib/customer-kitchen-types";
 
 type MenuPreview = {
-  name: string; price: number; tier: string; description?: string | null;
+  name: string; price: number; deliveryShare?:number; tier: string; description?: string | null;
   category: string; servings: number; serviceDate: string; deliveryTime: string;
   oneTimeOnly?: boolean;
 };
@@ -17,7 +18,7 @@ export function CustomerMealCard({meal,locale,sample=false,inCart=false,children
       {soldOut&&<span className="paustik-menu-unavailable"><UiText text="Sold out"/></span>}
     </div>
     <div className="paustik-menu-card-body">
-      <div className="paustik-menu-card-title"><h3><UiText text={meal.name}/></h3><strong>{kitchenMoney(meal.price)}</strong></div>
+      <div className="paustik-menu-card-title"><h3><UiText text={meal.name}/></h3><strong>{kitchenMoney(menuTotal(meal))}</strong></div>
       <small>{kitchenMenuDate(meal.serviceDate,locale)} · {meal.deliveryTime} IST</small>
       <div className="paustik-menu-tags"><span><UiText text={mealCategoryLabel(meal.category)}/></span></div>
       <div className="paustik-menu-card-actions">{children}</div>

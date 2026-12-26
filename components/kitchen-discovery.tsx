@@ -1,12 +1,13 @@
 "use client";
-import "./order-choice.css";
 import {CatalogDetail} from "./catalog-detail";
 import {CatalogMealFacts} from "./catalog-meal";
 import {MealLayout} from "./meal-layout";
+import {menuTotal,withFirstDelivery} from "@/lib/meal-billing";
 
 import {useOfferWords} from "./coupon-shelf";
 import {useCustomerCart} from "@/components/customer-cart-provider";
 import {CustomerMealCard} from "@/components/customer-meal-card";
+import "./order-choice.css";
 import {WeeklyPlanPicker} from "./weekly-plan-picker";
 
 import { KitchenAvatar } from "@/components/kitchen-avatar";
@@ -27,7 +28,7 @@ function KitchenCard({ kitchen, sample, onSelect,mode="all",browseOnly=false }: 
   const singles=kitchen.meals.filter(m=>m.oneTimeOnly&&m.servings>0);
   const isPlan=mode==="subscription"||(mode==="all"&&!singles.length&&kitchen.meals.some(m=>!m.oneTimeOnly));
   const choices=isPlan?kitchen.meals.filter(m=>!m.oneTimeOnly&&m.servings>0):singles;
-  const price=choices.length?Math.min(...choices.map(m=>m.price)):null;
+  const price=choices.length?Math.min(...choices.map(m=>menuTotal(withFirstDelivery(m,1)))):null;
   const deliveryLabel = sample ? "Sample · no booking" : (browseOnly || kitchen.canDeliver === false) ? "Browse only" : null;
   const dialog=sample&&onSelect?onSelect:null;
   const nextMeal=choices.slice()
@@ -143,10 +144,10 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
         const canBook=meal.servings>0&&!!meal.menuId;
         const href="/customer/kitchens/"+encodeURIComponent(kitchen.id)+"?"+new URLSearchParams(canBook?{mode:"once",meal:meal.menuId!}:{mode:"once",day:meal.serviceDate}).toString()+"#kitchen-menu";
         const line=cart?.lines.find(line=>line.kind==="meal"&&line.id===meal.menuId);
-        return <CustomerMealCard key={meal.menuId??meal.id+":"+meal.mealPeriod} meal={meal} locale={locale} inCart={Boolean(line)}>
+        return <CustomerMealCard key={meal.menuId??meal.id+":"+meal.mealPeriod} meal={withFirstDelivery(meal,count)} locale={locale} inCart={Boolean(line)}>
           <CatalogDetail title={t(meal.name)}>{close=><>
             <CatalogMealFacts meal={meal} locale={locale} sample={false}/>
-          {canBook&&cart&&!line&&<label className="pk-quantity"><span>{t("Servings")}</span><select aria-label={t("Servings")+" · "+meal.name} value={count} onChange={e=>{const value=Number(e.target.value);setQuantities(prev=>({...prev,[meal.menuId!]:value}));}}>{Array.from({length:limit},(_,i)=><option key={i} value={i+1}>{i+1}</option>)}</select><output aria-live="polite">{kitchenMoney(meal.price*count)}</output></label>}
+          {canBook&&cart&&!line&&<label className="pk-quantity"><span>{t("Servings")}</span><select aria-label={t("Servings")+" · "+meal.name} value={count} onChange={e=>{const value=Number(e.target.value);setQuantities(prev=>({...prev,[meal.menuId!]:value}));}}>{Array.from({length:limit},(_,i)=><option key={i} value={i+1}>{i+1}</option>)}</select><output aria-live="polite">{kitchenMoney(menuTotal(withFirstDelivery(meal,count),count))}</output></label>}
             <div className="meal-add-bar">
           {canBook&&cart?(line?<Link className="button paustik-order-action paustik-in-cart-action" href="/customer/cart">{line.quantity} × {kitchenMoney(line.price)} · {t("Cart")}</Link>:<button type="button" className="button paustik-order-action" disabled={!cart.ready||cart.lines.length>=50} onClick={()=>{cart.add({kind:"meal",id:meal.menuId!,name:meal.name,kitchen:kitchen.name,kitchenId:kitchen.id,tier:meal.tier,serviceDate:meal.serviceDate,deliveryTime:meal.deliveryTime,price:meal.price,quantity:count,min:1,max:limit});close()}}>{t("Add to cart")}</button>):<Link className="text-link" href={href}>{t("View menu →")}</Link>}
             </div>
@@ -158,9 +159,12 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
       <div className="pk-kitchen-select">
         <KitchenAvatar name={planKitchen.motherName} image={planKitchen.profileImage} kind={planKitchen.imageKind}/>
         <label>{t("Mother Kitchen")}
-          <select value={planKitchen.id} onChange={e=>setChosenKitchen(e.target.value)}>
-            {planKitchens.map(k=><option key={k.id} value={k.id}>{k.name} · {k.distanceKm!=null?k.distanceKm+" km":k.locality}</option>)}
-          </select>
+          <span className="pk-kitchen-field">
+            <span aria-hidden="true">{planKitchen.name} · {planKitchen.distanceKm!=null?planKitchen.distanceKm+" km":planKitchen.locality}</span>
+            <select aria-label={t("Mother Kitchen")} value={planKitchen.id} onChange={e=>setChosenKitchen(e.target.value)}>
+              {planKitchens.map(k=><option key={k.id} value={k.id}>{k.name} · {k.distanceKm!=null?k.distanceKm+" km":k.locality}</option>)}
+            </select>
+          </span>
           <small>{planKitchen.rating>0?"★ "+planKitchen.rating.toFixed(1):t("New kitchen")}</small>
         </label>
         <FavoriteKitchenButton key={planKitchen.id} kitchenId={planKitchen.id} initiallySaved={Boolean(planKitchen.isFavorite)} compact/>

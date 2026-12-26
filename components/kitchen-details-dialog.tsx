@@ -1,4 +1,5 @@
 "use client";
+import {menuTotal,withFirstDelivery} from "@/lib/meal-billing";
 
 import Link from "next/link";
 import {useEffect,useId,useRef} from "react";
@@ -27,7 +28,7 @@ export function KitchenDetailsDialog({kitchen,hasDeliveryPin,mode,onDismiss}:{ki
   const {t,locale,language}=useUiLanguage();
   const word=(en:string,hi:string,or:string)=>language==="hi"?hi:language==="or"?or:en;
   const meals=kitchenMenuHighlights(kitchen.meals);
-  const price=meals.length?Math.min(...meals.map(m=>m.price)):null;
+  const price=meals.length?Math.min(...meals.map(m=>menuTotal(withFirstDelivery(m,1)))):null;
   const deliverable=hasDeliveryPin&&kitchen.canDeliver===true;
   useEffect(()=>{
     const dialog=ref.current;
@@ -56,7 +57,7 @@ export function KitchenDetailsDialog({kitchen,hasDeliveryPin,mode,onDismiss}:{ki
         <h3>{word("Published meals","प्रकाशित भोजन","ପ୍ରକାଶିତ ଖାଦ୍ୟ")} · {meals.length}</h3>
         {meals.length?<ul className="kitchen-details-meals">{meals.map((meal,index)=><li key={meal.id+":"+index}>
           <div><strong>{meal.name}</strong><small>{kitchenMenuDate(meal.serviceDate,locale)} · {meal.deliveryTime} IST</small></div>
-          <strong>{kitchenMoney(meal.price)}</strong>
+          <strong>{kitchenMoney(menuTotal(withFirstDelivery(meal,1)))}</strong>
         </li>)}</ul>:<p><UiText text="Menu coming soon"/></p>}
       </div>
       <footer className="kitchen-details-footer">

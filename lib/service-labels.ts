@@ -202,6 +202,8 @@ Object.assign(labels,{
 Object.assign(labels,{
  "Earned since Monday":["Earned since Monday","सोमवार से कमाई","ସୋମବାରଠାରୁ ଆୟ"],
  "Paid since Monday":["Paid since Monday","सोमवार से भुगतान","ସୋମବାରଠାରୁ ପୈଠ"],
+ "Delivery included":["Delivery included","डिलीवरी शामिल","ଡେଲିଭରି ସାମିଲ"],
+ "Delivery calculated at checkout":["Delivery calculated at checkout","चेकआउट पर डिलीवरी शुल्क","ଚେକଆଉଟରେ ଡେଲିଭରି ଶୁଳ୍କ"],
  "Platform fee":["Platform fee","प्लेटफ़ॉर्म शुल्क","ପ୍ଲାଟଫର୍ମ ଶୁଳ୍କ"]
 });
 Object.assign(labels,{

@@ -1,7 +1,7 @@
 export function recentNotificationOrders<T extends { entityId?: string | null; kind?: string }>(items: T[], limit = 2): T[] {
   const orders = new Set<string>();
   const orderUpdates = items.filter(item => {
-    if (!item.entityId || !["ORDER", "PAYMENT", "DELIVERY"].includes(item.kind ?? "") || orders.has(item.entityId)) return false;
+    if (!item.entityId || !["ORDER", "PAYMENT", "DELIVERY", "MEAL_PLAN"].includes(item.kind ?? "") || orders.has(item.entityId)) return false;
     orders.add(item.entityId);
     return true;
   });

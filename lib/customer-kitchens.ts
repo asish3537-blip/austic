@@ -1,3 +1,4 @@
+import {menuShare} from "@/lib/meal-billing";
 import {foodOnlyPrice} from "@/lib/menu-price";
 import { approximateDistanceKm } from "@/lib/location-privacy";
 import { weeklyMealSchedule, weeklyPaymentExpired } from "@/lib/weekly-meal-schedule";
@@ -44,16 +45,17 @@ export function sampleCustomerKitchens(now = new Date()): CustomerKitchen[] {
 export async function loadCustomerKitchenDiscovery(customerId: string) {
   if (isLocalAuthMode()) return { kitchens: [] as CustomerKitchen[], hasDeliveryPin: false, deliveryArea: "", deliveryLabel: "", deliveryCity: "", cityHasKitchens: null, areaOperational: null, postalCode: "", available: true };
 
-  const [address, favorites] = await Promise.all([
+  const [address, favorites, previous] = await Promise.all([
     prisma.address.findFirst({ where: { userId: customerId }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }], select: { label: true, locality: true, city: true, pinCode: true, latitude: true, longitude: true } }),
     prisma.favoriteKitchen.findMany({ where: { customerId }, select: { kitchenId: true } }),
+    prisma.order.findFirst({where:{customerId,status:{notIn:["CANCELLED","FAILED"]}},select:{id:true}}),
   ]);
   const savedAddress = address && isPracticeDeliveryAddress(address) ? null : address;
   const customerPin = savedAddress?.latitude != null && savedAddress.longitude != null
     ? { latitude: Number(savedAddress.latitude), longitude: Number(savedAddress.longitude) }
     : undefined;
   const favoriteIds = new Set(favorites.map((favorite) => favorite.kitchenId));
-  const kitchens = await publishedKitchens(savedAddress?.city, customerPin, favoriteIds);
+  const kitchens = await publishedKitchens(savedAddress?.city, customerPin, favoriteIds, !previous);
   const deliveryCity = savedAddress?.city.trim() ?? "";
   // Coverage is independent of menu stock. Do not confuse a temporarily empty
   // catalogue with a postcode or delivery pin outside the serviced area.
@@ -68,7 +70,7 @@ export async function loadCustomerKitchenDiscovery(customerId: string) {
   return { kitchens, hasDeliveryPin: Boolean(customerPin), deliveryLabel: savedAddress?.label.trim() ?? "", deliveryArea: savedAddress ? [savedAddress.locality, savedAddress.city].filter(Boolean).join(", ") : "", deliveryCity, postalCode: savedAddress?.pinCode ?? "", cityHasKitchens, areaOperational, available: true };
 }
 
-async function publishedKitchens(city: string | null | undefined, customerPin?: { latitude: number; longitude: number }, favoriteIds = new Set<string>()) {
+async function publishedKitchens(city: string | null | undefined, customerPin?: { latitude: number; longitude: number }, favoriteIds = new Set<string>(), firstOrder=false) {
   const now = new Date();
   const today = new Date(indiaDate(now)+"T00:00:00.000Z");
   const weekEnd = new Date(now.getTime() + 7 * 24 * 60 * 60_000);
@@ -98,7 +100,9 @@ async function publishedKitchens(city: string | null | undefined, customerPin?: 
     meals: kitchen.menus.filter((menu) => {
       const delivery = mealDeliveryInstant(menu.serviceDate, menu.deliveryTime);
       return (menu.meal.oneTimeOnly || componentsAllowed(menu.mealPeriod,menu.meal.components)) && slotAllowed(menu.mealPeriod,menu.deliveryTime) && (menu.meal.oneTimeOnly || mealPriceAllowed(menu.meal.tier, Number(menu.meal.price),menu.mealPeriod,menu.meal.kitchenNet==null?null:Number(menu.meal.kitchenNet))) && delivery.getTime()>=now.getTime()+30*60000 && delivery <= weekEnd;
-    }).flatMap((menu) => { const meal = { oneTimeOnly:menu.meal.oneTimeOnly, id: menu.meal.id, menuId: menu.id,mealPeriod:menu.mealPeriod, name: menu.meal.name, description:menu.meal.description, category: menu.meal.category, tier: menu.meal.tier, components: menu.meal.components, ingredients: menu.meal.ingredients, allergens: menu.meal.allergens, price: foodOnlyPrice(menu.meal), serviceDate: menu.serviceDate.toISOString().slice(0, 10), deliveryTime: menu.deliveryTime, servings: menu.stockCount };
+    }).flatMap((menu) => { const meal = { oneTimeOnly:menu.meal.oneTimeOnly, id: menu.meal.id, menuId: menu.id,mealPeriod:menu.mealPeriod, name: menu.meal.name, description:menu.meal.description, category: menu.meal.category, tier: menu.meal.tier, components: menu.meal.components, ingredients: menu.meal.ingredients, allergens: menu.meal.allergens, price: foodOnlyPrice(menu.meal),
+      deliveryShare: customerPin ? menuShare(distanceMeters(customerPin,{latitude:Number(kitchen.latitude),longitude:Number(kitchen.longitude)})) : undefined,
+      freeFirst: firstOrder && menu.meal.kitchenNet==null, serviceDate: menu.serviceDate.toISOString().slice(0, 10), deliveryTime: menu.deliveryTime, servings: menu.stockCount };
       const paymentDueAt = weeklyMealSchedule(mealDeliveryInstant(menu.serviceDate, menu.deliveryTime), kitchen.weeklyCookingLeadMinutes).paymentDueAt;
       return [
         ...(menu.stockCount > 0 && (menu.meal.oneTimeOnly || !weeklyPaymentExpired(paymentDueAt, now)) ? [meal] : []),

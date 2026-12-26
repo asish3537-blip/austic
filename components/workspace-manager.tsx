@@ -12,6 +12,7 @@ const labels:Record<WorkspaceRole,string>={CUSTOMER:"Customer",MOTHER:"Mother Ki
 const descriptions:Record<WorkspaceRole,string>={CUSTOMER:"Browse meals, products and your orders.",MOTHER:"Set your menu and prices. Earn from completed meal orders after approval.",DELIVERY_AGENT:"Check the fee before accepting. Earn for each completed delivery after approval."};
 type RoleInfo={role:WorkspaceRole;status:string};
 type WorkspaceInfo={email:string|null;profileId:string;activeRole:WorkspaceRole;roles:RoleInfo[];verified:boolean;name:string;defaults:Record<string,string>};
+function draftExpiry(){ return Date.now()+3_600_000; }
 export function WorkspaceManager({requestedRole,back}:{requestedRole?:WorkspaceRole;back:string}){
  const {t}=useUiLanguage();
  const [info,setInfo]=useState<WorkspaceInfo|null>(null),[application,setApplication]=useState<WorkspaceRole|null>(null),[pending,setPending]=useState(false),[error,setError]=useState("");
@@ -77,7 +78,7 @@ function WorkspaceApplication({role,info,busy,onBack,onSubmit}:{role:WorkspaceRo
  const sections=steps.slice(0,-1);
  const complete=sections.every(name=>completed.includes(name));
  const storeDraft=(nextValues:Record<string,string>,done:string[])=>{
-   try{sessionStorage.setItem(draftKey,JSON.stringify({values:nextValues,completed:done,expires:Date.now()+3600000}));}catch{/* Keep this page usable without storage. */}
+   try{sessionStorage.setItem(draftKey,JSON.stringify({values:nextValues,completed:done,expires:draftExpiry()}));}catch{/* Keep this page usable without storage. */}
  };
  const last=step===steps.length-1;
  function next(e:FormEvent<HTMLFormElement>){

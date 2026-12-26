@@ -342,3 +342,104 @@ html body .mother-dashboard .scheduled-meal-row summary .catalog-meal-photo img 
 }
 
 html body .role-customer .pk-week label[data-later] {grid-column-start:1}
+
+/* Match the selector, stepper and plan panel to one column. */
+html body .kitchen-subscription-section {
+  width:100%;max-width:760px;min-width:0;margin-inline:auto;
+  container-type:inline-size;
+}
+html body .kitchen-subscription-section > .pk-kitchen-select,
+html body .kitchen-subscription-section > .weekly-subscription-wizard {
+  width:100%;max-width:100%;box-sizing:border-box;margin-inline:auto;
+}
+html body .kitchen-subscription-section > .pk-kitchen-select {
+  display:grid;grid-template-columns:48px minmax(0,1fr) auto auto;
+  align-items:center;gap:12px;padding:14px;
+  --pk-text:#183f35!important;--pk-note:#38574e!important;
+  background:linear-gradient(125deg,#fffaf1da,#ffffffac 47%,#dafff0bf)!important;
+  border:1px solid #ffffffdf!important;
+  box-shadow:inset 0 1px 0 #fffe,0 6px 20px #14332a14!important;
+  -webkit-backdrop-filter:blur(14px) saturate(125%);
+  backdrop-filter:blur(14px) saturate(125%);
+}
+html body .kitchen-subscription-section .pk-kitchen-select label {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:5px;
+  color:var(--pk-text)!important;font-size:.94rem;line-height:1.4;margin:0;
+}
+html body .kitchen-subscription-section .pk-kitchen-select label small {
+  color:var(--pk-note)!important;margin:0;line-height:1.4;
+}
+/* A wrapping display mirrors the native picker, including its distance. */
+html body .pk-kitchen-select .pk-kitchen-field {
+  display:flex;position:relative;box-sizing:border-box;min-height:48px;align-items:center;
+  padding:9px 34px 9px 12px;background:#ffffffcf;color:#163d34!important;
+  border:1px solid #718e81;border-radius:13px;overflow-wrap:anywhere;white-space:normal;
+}
+html body .pk-kitchen-field::after {
+  content:"";position:absolute;right:15px;top:calc(50% - 6px);
+  width:8px;height:8px;transform:rotate(45deg);border:solid currentColor;
+  border-width:0 2px 2px 0;pointer-events:none;
+}
+html body .pk-kitchen-select .pk-kitchen-field select {
+  position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;
+  min-width:0;max-width:100%;cursor:pointer;font-size:1rem;
+}
+html body .pk-kitchen-field:focus-within {outline:3px solid #195aa1;outline-offset:2px;}
+html body :is(.pk-kitchen-select,.paustik-menu-kitchen-heading) > button.plain-button {
+  display:inline-flex;align-items:center;justify-content:center;
+  background:#fffdf4eb!important;border:1px solid #738f82!important;
+  color:#144939!important;border-radius:13px;min-height:44px;max-width:100%;
+  padding:8px 12px;white-space:normal;overflow-wrap:anywhere;text-decoration:none!important;
+}
+html[data-theme="dark"] body .kitchen-subscription-section > .pk-kitchen-select,
+html body[data-theme="dark"] .kitchen-subscription-section > .pk-kitchen-select {
+  background:linear-gradient(125deg,#144a41ed,#213a36d9 53%,#593d38dc)!important;
+  --pk-text:#fffff6!important;--pk-note:#daf6e9!important;border-color:#ffffff54!important;
+}
+@container (max-width: 540px) {
+  html body .kitchen-subscription-section > .pk-kitchen-select {
+    grid-template-columns:48px 44px minmax(0,1fr);gap:8px;padding:10px;
+  }
+  html body .pk-kitchen-select label {grid-column:1/-1;grid-row:1;}
+  html body .pk-kitchen-select > :first-child {grid-column:1;grid-row:2;}
+  html body .pk-kitchen-select > .favorite-kitchen-action {grid-area:2/2;justify-self:start;}
+  html body .pk-kitchen-select > button.plain-button {grid-area:2/3;justify-self:end;max-width:100%;}
+}
+@media (forced-colors:active) {
+  html body .pk-kitchen-field > span,html body .pk-kitchen-field::after {display:none;}
+  html body .pk-kitchen-select .pk-kitchen-field select {opacity:1;}
+}
+
+/* Paired colours prevent an OS dark preference overriding just the badge fill. */
+html body .paustik-menu-card .paustik-menu-card-body .paustik-menu-tags > span {
+  background:#17483e!important;color:#fffdf5!important;
+  border:1px solid #538575!important;opacity:1!important;
+  -webkit-text-fill-color:currentColor;text-shadow:none;
+  font-size:.8125rem;line-height:1.45;font-weight:600;
+  padding:4px 9px;max-width:100%;box-sizing:border-box;
+  white-space:normal;overflow-wrap:anywhere;
+}
+html body .paustik-menu-card .paustik-menu-card-body .paustik-menu-tags > span + span {
+  background:#e1f5e8!important;color:#144437!important;border-color:#87b7a0!important;
+}
+html body .paustik-menu-card.paustik-menu-sold-out .paustik-menu-card-body .paustik-menu-tags > span + span {
+  background:#fff1ec!important;color:#81202c!important;border-color:#c47a77!important;
+}
+html body .paustik-menu-card .paustik-menu-card-title > strong {
+  background:#17483e!important;color:#fffdf5!important;
+}
+html body .kitchen-section-heading .kitchen-diet-select {
+  display:grid;gap:5px;min-width:0;max-width:100%;align-self:center;
+}
+html body .kitchen-section-heading .kitchen-diet-select select {
+  margin:0;box-sizing:border-box;width:100%;min-width:0;min-height:44px;
+  padding:8px 12px;color:#163d34!important;background-color:#fffdf5!important;
+  border:1px solid #718e81;border-radius:12px;font-size:1rem;
+}
+html body .pk-kitchen-select .pk-kitchen-field > span {color:inherit!important;}
+html body .kitchen-subscription-section .pk-kitchen-select button:focus-visible {
+  outline:3px solid #195aa1;outline-offset:2px;box-shadow:0 0 0 2px white;
+}
+html body .paustik-menu-card .paustik-menu-card-actions .paustik-order-action {
+  white-space:normal;overflow-wrap:anywhere;min-height:44px;height:auto;
+}

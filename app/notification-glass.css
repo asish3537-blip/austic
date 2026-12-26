@@ -1011,3 +1011,21 @@ html[data-theme="dark"] body .settled-work-compact small { color: #bbd0c2; }
   background: transparent;
   color: inherit;
 }
+
+html body .updates-panel .weekly-notice {
+  width:100%;min-width:0;padding:8px 12px;box-sizing:border-box;overflow-wrap:anywhere;
+  color:#fffdf5!important;background:#782330;border-radius:14px;
+}
+html body .updates-panel .weekly-notice :is(summary,p,a,strong) {
+  white-space:normal;color:inherit!important;line-height:1.5;
+}
+html body .weekly-notice > :is(summary,a),html body .week-preview summary {
+  display:flex;flex-wrap:wrap;align-items:center;gap:5px;min-height:44px;cursor:pointer;
+}
+html body .updates-panel .weekly-notice p {border-top:1px solid #ffffff59;padding:8px 0;margin:0;}
+html body .updates-panel .weekly-notice :is(summary,a):focus-visible {outline:2px solid white;}
+html body .week-preview {margin:10px 0;overflow-wrap:anywhere;}
+html body .week-preview article {padding:10px 0;border-top:1px solid #899d93;}
+html body .week-preview article p {margin:4px 0;}
+html body .week-preview summary::after {content:"+";margin-left:auto;}
+html body .week-preview[open] summary::after {content:"−";}

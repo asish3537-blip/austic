@@ -25,6 +25,7 @@ export async function POST(request: Request) {
 
 export async function GET(request: Request) {
   if (isWhatsappWebhook(request)) return verifyWhatsappSupportWebhook(request);
+  if (process.env.VERCEL_ENV === "preview") return NextResponse.json({error:"Scheduled operations are disabled on previews."},{status:403});
   const expected = process.env.CRON_SECRET;
   if (!expected) return NextResponse.json({ error: "Scheduled cleanup needs CRON_SECRET." }, { status: 503 });
   const actual = request.headers.get("authorization") ?? "";
@@ -51,5 +52,5 @@ export async function GET(request: Request) {
   const receipts = await prisma.whatsappSupportReceipt.deleteMany({
     where: {createdAt:{lt:new Date(Date.now()-7*24*60*60*1000)}}
   });
-  return NextResponse.json({...orders,...school,expiredWeeklyMeals,finishedMealPlans,whatsappReceiptsRemoved:receipts.count});
+  return NextResponse.json({...orders,...school,expiredWeeklyMeals,finishedMealPlans,whatsappReceiptsRemoved:receipts.count},{status:expiredWeeklyMeals===null?503:200});
 }

@@ -131,7 +131,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
     } finally {setBusy(false);}
   }
 
-  function useLocation() {
+  function requestLocation() {
     if (!navigator.geolocation) {
       setLocationMessage("Location is unavailable here. Enter the address or use a Google Maps pin link.");
       return;
@@ -260,7 +260,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
           <label>{t("Drop-off address or landmark")}<input name="dropoff" maxLength={240} value={dropoff} onChange={event=>setDropoff(event.target.value)} placeholder="House number, street and PIN code"/></label>
           <label>{t("Drop-off locality and city")}<input name="area" maxLength={100} minLength={3} required placeholder="Locality, city" value={area} onChange={event=>setArea(event.target.value)}/></label>
           <div className="tiffin-location">
-            <button type="button" disabled={locating||busy} onClick={()=>{review(false);useLocation();}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 0v4m0 16v4M0 12h4m16 0h4"/></svg>{t("Use current location")}</button>
+            <button type="button" disabled={locating||busy} onClick={()=>{review(false);requestLocation();}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 0v4m0 16v4M0 12h4m16 0h4"/></svg>{t("Use current location")}</button>
 
             {mapPreview&&<a href={mapPreview} target="_blank" rel="noopener noreferrer"><UiText text="Check in Google Maps"/></a>}
             {location&&<button className="button button-quiet" type="button" disabled={locating||busy} onClick={()=>{review(false);setLocation(null);setLocationMessage("");}}><UiText text="Remove location"/></button>}
