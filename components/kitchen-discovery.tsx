@@ -42,7 +42,7 @@ function KitchenCard({ kitchen, sample, onSelect,mode="all",browseOnly=false }: 
   </span></>;
   return <article className="pk-kitchen">
     {dialog?<button type="button" className="pk-open" aria-haspopup="dialog" onClick={()=>dialog(kitchen)}>{content}<span className="pk-more">{t("View details")} →</span></button>:
-      <Link className="pk-open" href={kitchenMenuHref(kitchen.id,isPlan?"subscription":"once")}>{content}<span className="pk-more">{t(isPlan&&!sample?"Meal plans":"View menu")} →</span></Link>}
+      <Link className="pk-open" href={kitchenMenuHref(kitchen.id,isPlan?"subscription":"once")}>{content}<span className="pk-more">{t(isPlan&&!sample?"Choose plan":"View menu")} →</span></Link>}
     {!sample&&<div className="pk-save"><FavoriteKitchenButton kitchenId={kitchen.id} initiallySaved={Boolean(kitchen.isFavorite)} compact/></div>}
     
   </article>;

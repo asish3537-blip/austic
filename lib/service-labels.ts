@@ -206,6 +206,9 @@ Object.assign(labels,{
 });
 Object.assign(labels,{
  "Pricing & delivery fees":["Pricing & delivery fees","कीमत और डिलीवरी शुल्क","ମୂଲ୍ୟ ଓ ଡେଲିଭରି ଶୁଳ୍କ"],
+ "Choose plan":["Choose plan","प्लान चुनें","ଯୋଜନା ବାଛନ୍ତୁ"],
+ "Your cart":["Your cart","आपकी कार्ट","ଆପଣଙ୍କ କାର୍ଟ"],
+ "Order your food":["Order your food","खाना ऑर्डर करें","ଖାଦ୍ୟ ଅର୍ଡର କରନ୍ତୁ"],
  "Order food":["Order food","खाना ऑर्डर करें","ଖାଦ୍ୟ ଅର୍ଡର କରନ୍ତୁ"],
  "Paustik Pantry":["Paustik Pantry","पौष्टिक पैंट्री","ପୌଷ୍ଟିକ ପ୍ୟାଣ୍ଟ୍ରି"],
  "Pickles, snacks & packaged foods":["Pickles, snacks & packaged foods","अचार, नाश्ते और पैक किए हुए खाद्य पदार्थ","ଆଚାର, ଜଳଖିଆ ଓ ପ୍ୟାକେଟ୍ ଖାଦ୍ୟ"],

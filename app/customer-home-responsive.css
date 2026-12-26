@@ -439,3 +439,55 @@ html body .role-customer button.voice-field-trigger {
   min-width:44px !important;
   min-height:44px !important;
 }
+
+/* Keep badge content out of the icon's layout, including when the cart is empty. */
+html body .compact-app-row .app-header-tools .paustik-header-cart {
+  display:flex !important;
+  align-items:center;
+  justify-content:center;
+  line-height:1;
+}
+html body .compact-app-row .paustik-header-cart > [aria-live] {position:absolute;inset:0;pointer-events:none;}
+html body .compact-app-row .app-header-tools .account-trigger {vertical-align:middle;display:flex !important;}
+html body .compact-app-row .app-header-tools :is(.paustik-cart-count,.app-notification-badge) {
+  top:0;right:0;min-width:18px;min-height:18px;height:auto;padding:2px 3px;
+  display:grid;place-items:center;line-height:1.3;box-sizing:border-box;
+}
+html body :is(.customer-dashboard-head,.paustik-workspace-select) a.text-link {
+  display:inline-flex;align-items:center;min-height:44px;
+}
+html body .role-customer .customer-ordering-home .storefront-entry.customer-service-shortcuts {
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px;
+}
+html body .role-customer .customer-ordering-home .customer-service-shortcuts > * {
+  min-width:0;grid-column:1/-1;margin-block:0!important;order:0!important;
+}
+html body .customer-service-shortcuts .pantry-cart-row {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(88px,30%);gap:8px;
+}
+html body .role-customer .customer-ordering-home .customer-service-shortcuts .pantry-cart-row > a {
+  display:flex!important;align-items:center;gap:8px;min-width:0;min-height:52px;
+  border-radius:16px;padding:8px;box-sizing:border-box;text-decoration:none!important;
+  color:white!important;background:#8d3d25!important;overflow-wrap:anywhere;
+  font-weight:700;line-height:1.35;white-space:normal;height:auto!important;
+}
+html body .pantry-cart-row .service-market .pantry-art {flex:0 0 38px;width:38px;height:38px;}
+html body .pantry-cart-row .service-market small {display:block;color:inherit!important;font-weight:500;font-size:.8rem;}
+html body .pantry-cart-row .service-shortcut-arrow {margin-inline-start:auto;}
+html body .role-customer .customer-ordering-home .customer-service-shortcuts .pantry-cart-row > a.dashboard-cart-link {
+  background:#164b3b!important;justify-content:center;flex-wrap:wrap;gap:4px;text-align:center;
+}
+html body .dashboard-cart-link .paustik-cart-count {position:static;color:#402303;background:#ffba42;}
+html body .role-customer .customer-service-shortcuts > .service-help {
+  display:inline-flex;justify-self:start;align-items:center;gap:8px;min-height:44px;
+  color:#174436;background:#ffffffdb;border:1px solid #91a59d;border-radius:14px;
+  padding:6px 12px;text-decoration:none;
+}
+html body .customer-service-shortcuts > .service-help svg {width:20px;height:20px;}
+html body .customer-service-shortcuts a:focus-visible {outline:3px solid #1749a8;outline-offset:2px;}
+@media(max-width:430px) {
+  html body .pantry-cart-row .service-shortcut-arrow {display:none;}
+}
+@media(max-width:350px) {
+  html body .pantry-cart-row .service-market .pantry-art {display:none;}
+}

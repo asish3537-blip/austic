@@ -1,3 +1,4 @@
+import {CustomerCartButton} from "@/components/customer-cart-provider";
 import {OrderChoice} from "@/components/order-choice";
 import "@/components/order-choice.css";
 import {CustomerActiveOrder} from "@/components/customer-active-order";
@@ -27,7 +28,7 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
  const [discovered,recent,offer,extra,latestNotice]=await Promise.allSettled([loadCustomerKitchenDiscovery(user.id),isLocalAuthMode()?Promise.resolve([]):prisma.order.findMany({where:{customerId:user.id,status:{notIn:["DELIVERED","CANCELLED","FAILED"]}},orderBy:[{scheduledFor:"asc"},{id:"asc"}],take:2,select:{productRequest:{select:{id:true}},id:true,status:true,policySnapshot:true,paymentStatus:true,scheduledFor:true,kitchen:{select:{name:true}},items:{select:{mealName:true,quantity:true}}}}),isLocalAuthMode()?null:currentCampaign(user.id),isLocalAuthMode()?[]:otherOffers(),latestCustomerHomeNotice(user.id)]);
  const diet = params.diet === "vegetarian" || params.diet === "non-vegetarian" ? params.diet : "all";
  const query=typeof params.q==="string"?params.q.slice(0,100):"";
- const discovery=discovered.status==="fulfilled"?discovered.value:{kitchens:[],hasDeliveryPin:false,deliveryArea:"",deliveryCity:"",cityHasKitchens:null,areaOperational:null,postalCode:"",available:false};
+ const discovery=discovered.status==="fulfilled"?discovered.value:{kitchens:[],hasDeliveryPin:false,deliveryArea:"",deliveryLabel:"",deliveryCity:"",cityHasKitchens:null,areaOperational:null,postalCode:"",available:false};
  const orders=recent.status==="fulfilled"?recent.value:[];
  const {recommended,newKitchen}=selectCustomerHighlightKitchens(discovery.kitchens,diet,mode);
  const nextOrder=orders[0];
@@ -39,19 +40,22 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
  return <main className="dashboard-shell customer-dashboard customer-discovery-home customer-ordering-home">
   <OfferHero greeting={firstName?{text:greeting,name:firstName}:{text:"Your neighbourhood",name:""}} kitchen={recommended} newKitchen={newKitchen} order={nextOrder?{id:nextOrder.id,items:nextOrder.items,status:nextOrder.status,kitchenName:nextOrder.kitchen.name,scheduledFor:nextOrder.scheduledFor.toISOString(),href:(nextOrder.productRequest?"/customer/purchases#order-":"/customer/orders#order-")+nextOrder.id,paymentDue:!isCashOrder(nextOrder.policySnapshot)&&nextOrder.paymentStatus==="PENDING"}:null} notice={notice?{title:notice.title,createdAt:notice.createdAt.toISOString()}:null} available={discovery.available} hasPin={discovery.hasDeliveryPin} mode={mode} offer={offer.status==="fulfilled"?offer.value:null} extra={extra.status==="fulfilled"?extra.value:null}/>
     <section className="storefront-entry customer-service-shortcuts">
-    <Link className="asap-strip" href="/asap"><AsapWordmark/><span><strong>ASAP Delivery</strong><small><UiText text="Send a tiffin to a home or school"/></small></span><b>→</b></Link>
-    <Link className="paustik-earn-strip" href="/account/workspaces"><AppIcon name="pay"/><span><strong><UiText text="Earn with Paustik"/></strong><small><UiText text="Cook at home or deliver nearby"/></small></span><span aria-hidden="true">→</span></Link>
-    <nav className="service-shortcuts" aria-label="Choose how to order">
-      <Link className="service-meal pk-buy" href="/customer/dashboard?mode=once#customer-discover" aria-current={mode==="once"?"page":undefined}><OrderChoice/></Link>
-      <Link className="service-weekly pk-plan-choice" href="/customer/dashboard?mode=subscription#customer-discover" aria-current={mode==="subscription"?"page":undefined}><OrderChoice plan/></Link>
+    <div className="pantry-cart-row">
       <Link className="service-market service-shortcut-link" href="/customer/marketplace"><span className="pantry-art art-3" aria-hidden="true"/><span><UiText text="Paustik Pantry"/><small><UiText text="Pickles, snacks & packaged foods"/></small></span><span className="service-shortcut-arrow" aria-hidden="true">→</span></Link>
-      <Link className="service-help" href="/help#customer-workspace"><AppIcon name="help"/><UiText text="Help & support"/></Link>
+      <CustomerCartButton dashboard/>
+    </div>
+    <nav className="service-shortcuts" aria-label="Choose how to order">
+      <Link className="service-meal pk-buy" href="/customer/dashboard?mode=once#customer-discover" aria-current={mode==="once"?"page":undefined}><OrderChoice dashboard/></Link>
+      <Link className="service-weekly pk-plan-choice" href="/customer/dashboard?mode=subscription#customer-discover" aria-current={mode==="subscription"?"page":undefined}><OrderChoice plan/></Link>
     </nav>
+    <Link className="paustik-earn-strip" href="/account/workspaces"><AppIcon name="pay"/><span><strong><UiText text="Earn with Paustik"/></strong><small><UiText text="Cook at home or deliver nearby"/></small></span><span aria-hidden="true">→</span></Link>
+    <Link className="asap-strip" href="/asap"><AsapWordmark/><span><strong>ASAP Delivery</strong><small><UiText text="Send a tiffin to a home or school"/></small></span><b>→</b></Link>
     <Link className="customer-delivery-location" href="/account/settings#delivery-address">
       <AppIcon name="route"/>
-      <span><small><UiText text="Delivery location"/></small><strong>{discovery.deliveryArea||<UiText text="Set delivery address"/>}</strong><small><UiText text={canDeliver?"Delivery available":"Check delivery availability"}/></small></span>
+      <span><small><UiText text="Delivery location"/></small><strong>{discovery.deliveryLabel&&<>{discovery.deliveryLabel} · </>}{discovery.deliveryArea||<UiText text="Set delivery address"/>}</strong><small><UiText text={canDeliver?"Delivery available":"Check delivery availability"}/></small></span>
       <span className="customer-location-change"><UiText text={discovery.deliveryArea?"Change":"Set address"}/> ›</span>
     </Link>
+    <Link className="service-help" href="/help#customer-workspace"><AppIcon name="help"/><UiText text="Help & support"/></Link>
   </section>
   <section className="customer-recent-orders customer-order-status" id="order-history"><div className="kitchen-section-heading"><div><h2><UiText text="Active orders"/></h2></div><div className="customer-order-toolbar"><Link className="text-link" href="/customer/orders#order-history"><UiText text="My orders"/> <span aria-hidden="true">→</span></Link><OrdersRefresh active={orders.length>0}/></div></div>
    {recent.status === "rejected" ? (
