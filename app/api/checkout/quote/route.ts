@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   try {
     const x = parsed.data;
     const weekly = (x.menuIds?.length ?? 0) >= 3;
-    if (weekly && x.cod) return NextResponse.json({error:"Weekly plans must be paid before cooking."},{status:409});
+    if (!x.productRequestId && x.cod) return NextResponse.json({error:"Meals require advance payment. Pay on delivery is for store products only."},{status:409});
     const address = await prisma.address.findFirst({ where: { userId: user.id, id:x.addressId }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }] });
     const menus = x.menuIds ? await prisma.menu.findMany({ where: { id: { in: x.menuIds } }, include: { meal: true, kitchen: true }, orderBy: { serviceDate: "asc" } }) : [];
     const product = x.productRequestId ? await prisma.productRequest.findFirst({ where: { id: x.productRequestId, customerId: user.id }, include: { address: true, product: { include: { meal: { include: { kitchen: true } } } } } }) : null;

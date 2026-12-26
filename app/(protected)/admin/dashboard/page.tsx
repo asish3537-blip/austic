@@ -139,6 +139,20 @@ export default async function AdminDashboardPage() {
   const orderStatusRows = [...orderGroups].sort((a, b) => b._count._all - a._count._all);
   const deliveryStatusRows = [...deliveryGroups].sort((a, b) => b._count._all - a._count._all);
 
+  const [summary] = await prisma.$queryRaw<Array<{retained:string|null; counted:number; incomplete:number}>>`
+    WITH settled AS (
+      SELECT o.id, o.total_amount-o.tax_amount-COALESCE(sum(e.net_amount),0) AS margin,
+        count(distinct e.beneficiary_role)=2 AS complete
+      FROM paustik_marketplace.orders o
+      LEFT JOIN paustik_marketplace.earnings e ON e.order_id=o.id
+        AND e.status IN ('AVAILABLE','PAID') AND e.beneficiary_role IN ('MOTHER','DELIVERY_AGENT')
+      WHERE o.status='DELIVERED' AND o.payment_status='CAPTURED' AND o.currency='INR'
+        AND o.order_number NOT LIKE 'TEST-LIFE-%'
+      GROUP BY o.id
+    )
+    SELECT (sum(margin) FILTER (WHERE complete))::text AS retained,
+      (count(*) FILTER (WHERE complete))::int AS counted,
+      (count(*) FILTER (WHERE NOT complete))::int AS incomplete FROM settled`;
   return <main className="dashboard-shell admin-dashboard">
     <div className="dashboard-head admin-dashboard-head" style={{ flexWrap: "wrap" }}>
       <div><span className="eyebrow">Paustik operations</span><h1>Admin overview</h1><p>Track accounts, orders, deliveries and recorded money movement.</p></div>
@@ -165,6 +179,18 @@ export default async function AdminDashboardPage() {
       <div className="admin-finance-grid">
         <article className="admin-panel"><h3>Captured customer payments</h3><MoneyRows rows={capturedPayments} empty="No captured payments yet." /></article>
         <article className="admin-panel"><h3>Paustik platform fees</h3><MoneyRows rows={platformFees} empty="No platform fees recorded yet." /></article>
+        <article className="admin-panel"><h3>Platform earnings · all time</h3>
+          <strong>{summary.retained===null?"No settled orders":money(Number(summary.retained),"INR")}</strong>
+          <p>{summary.counted} paid deliveries · {summary.incomplete} excluded pending both partner entries</p>
+          <small>Order totals less tax, kitchen and rider earnings. Before gateway fees and operating costs. Excludes refunded orders.</small>
+        </article>
+        <article className="admin-panel"><h3>New customer campaigns · Drafts</h3>
+          <p>In-app only · no messages scheduled. Approval required before launch.</p>
+          <h4>Welcome to Paustik</h4><p>First visit, no orders · “Find a home kitchen near you and choose your first meal.”</p>
+          <Link href="/customer/dashboard?mode=once#customer-discover">Preview daily meals</Link>
+          <h4>Plan your week</h4><p>After the first delivery, no subscription · “Choose your meals and delivery dates for the week ahead.”</p>
+          <Link href="/customer/dashboard?mode=subscription#customer-discover">Preview weekly plans</Link>
+        </article>
         <article className="admin-panel"><h3>Mother earnings awaiting payout</h3><MoneyRows rows={unpaidEarnings("MOTHER")} empty="No unpaid mother earnings." /></article>
         <article className="admin-panel"><h3>Courier earnings awaiting payout</h3><MoneyRows rows={unpaidEarnings("DELIVERY_AGENT")} empty="No unpaid courier earnings." /></article>
         <article className="admin-panel"><h3>Payouts completed</h3><MoneyRows rows={paidPayouts} empty="No completed payouts yet." /></article>
