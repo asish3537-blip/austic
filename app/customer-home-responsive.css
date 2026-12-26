@@ -491,3 +491,36 @@ html body .customer-service-shortcuts a:focus-visible {outline:3px solid #1749a8
 @media(max-width:350px) {
   html body .pantry-cart-row .service-market .pantry-art {display:none;}
 }
+
+/* Keep shopping on the left and help on the right, clear of the bottom dock. */
+html body .customer-quick-tools {
+  position:fixed; z-index:86; left:max(12px,env(safe-area-inset-left)); right:auto;
+  bottom:var(--lift); display:flex; align-items:center; gap:10px;
+  width:max-content; max-width:calc(100vw - 140px); pointer-events:none;
+}
+html body .customer-quick-tools > .notification-orders-shortcut {
+  display:flex; position:static; align-items:center; margin:0; width:auto;
+}
+html body .customer-quick-tools .notification-orders-shortcut > button.customer-orders-shortcut,
+html body .customer-quick-tools > a.paustik-header-cart {
+  pointer-events:auto; position:relative !important; inset:auto !important; flex:none;
+  margin:0 !important; height:46px; min-height:46px; box-sizing:border-box;
+  box-shadow:0 2px 9px #112e2733;
+}
+html body .customer-quick-tools > .notification-orders-shortcut > .updates-panel {
+  pointer-events:auto; left:max(12px,env(safe-area-inset-left)); right:auto;
+}
+html body:has(.customer-quick-tools) .workspace-utilities:not(:has(.pausstik-chat-panel)) {
+  display:flex; justify-content:flex-end; align-items:center; gap:12px !important;
+  left:auto; right:max(12px,env(safe-area-inset-right));
+}
+html body:has(.customer-quick-tools) .workspace-utilities:not(:has(.pausstik-chat-panel)) .go-to-top {
+  min-width:44px; min-height:44px; flex:none; box-sizing:border-box;
+}
+html body:has(.customer-quick-tools) .workspace-utilities .pausstik-assistant-launcher {margin:0;flex-shrink:0}
+html body:has(.account-popover,.workspace-menu-panel[open]) .customer-quick-tools {visibility:hidden}
+html body .customer-quick-tools > .paustik-header-cart .paustik-cart-count {right:-3px;top:-4px;display:grid;place-items:center;padding:0 4px;box-sizing:border-box;font-size:11px;line-height:1.2}
+@media(max-width:355px) {
+  html body .customer-quick-tools {gap:8px;left:max(8px,env(safe-area-inset-left))}
+  html body .customer-quick-tools .notification-orders-shortcut > button.customer-orders-shortcut {padding:6px 9px;max-width:calc(100vw - 194px);white-space:normal}
+}
