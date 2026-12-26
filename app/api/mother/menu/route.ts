@@ -1,3 +1,4 @@
+import {checkMealName,lockMenu,DuplicateName} from "@/lib/unique-menu-names";
 import { MAX_COOKING_LEAD_MINUTES } from "@/lib/weekly-meal-schedule";
 import {menuPrice} from "@/lib/menu-price";
 import {isCashOrder} from "@/lib/cod";
@@ -108,48 +109,55 @@ export async function POST(request: Request) {
     const weekEnd = new Date(weekStart);
     weekEnd.setUTCDate(weekEnd.getUTCDate() + 6);
     const publish = mother.kitchen.verificationStatus === "APPROVED" && mother.kitchen.isAcceptingOrders && mother.kitchen.latitude !== null && mother.kitchen.longitude !== null;
-    const cycle = await prisma.menuCycle.upsert({
-      where: { kitchenId_startsOn_endsOn: { kitchenId: mother.kitchen.id, startsOn: weekStart, endsOn: weekEnd } },
-      create: {
-        kitchenId: mother.kitchen.id,
-        name: "Week of " + weekStart.toISOString().slice(0, 10),
-        startsOn: weekStart,
-        endsOn: weekEnd,
-        status: publish ? "PUBLISHED" : "DRAFT",
-        publishedAt: publish ? new Date() : null,
-      },
-      update: publish ? { status: "PUBLISHED", publishedAt: new Date() } : {},
-    });
-    const meal = await prisma.meal.create({
-      data: {
-        kitchenId: mother.kitchen.id,
-        name: parsed.data.name,
-        description: parsed.data.description || null,
-        category: isNonVegetarianMeal(parsed.data.tier) ? "NON_VEGETARIAN" : "VEGETARIAN",
-        tier: parsed.data.tier,
-        oneTimeOnly: parsed.data.oneTimeOnly,
-        components: parsed.data.components,
-        cuisine: mother.kitchen.cuisine,
-        price: menuPrice(parsed.data.price),kitchenNet:parsed.data.price,
-        ingredients: parsed.data.ingredients.split(",").map((item) => item.trim()).filter(Boolean),
-        allergens: parsed.data.allergens.split(",").map((item) => item.trim()).filter(Boolean),
-        isAvailable: publish,
-      },
-    });
-    const menu = await prisma.menu.create({
-      data: {
-        kitchenId: mother.kitchen.id,
-        cycleId: cycle.id,
-        mealId: meal.id,
-        serviceDate,
-        mealPeriod: parsed.data.mealPeriod,
-        deliveryTime: parsed.data.deliveryTime,
-        stockCount: parsed.data.servings,
-        isAvailable: publish,
-      },
+    const kitchen=mother.kitchen;
+    const menu=await prisma.$transaction(async tx=>{
+      await lockMenu(tx,kitchen.id);
+      await checkMealName(tx,kitchen.id,parsed.data.name,[{serviceDate,mealPeriod:parsed.data.mealPeriod}]);
+      const cycle = await tx.menuCycle.upsert({
+        where: { kitchenId_startsOn_endsOn: { kitchenId: kitchen.id, startsOn: weekStart, endsOn: weekEnd } },
+        create: {
+          kitchenId: kitchen.id,
+          name: "Week of " + weekStart.toISOString().slice(0, 10),
+          startsOn: weekStart,
+          endsOn: weekEnd,
+          status: publish ? "PUBLISHED" : "DRAFT",
+          publishedAt: publish ? new Date() : null,
+        },
+        update: publish ? { status: "PUBLISHED", publishedAt: new Date() } : {},
+      });
+      const meal = await tx.meal.create({
+        data: {
+          kitchenId: kitchen.id,
+          name: parsed.data.name,
+          description: parsed.data.description || null,
+          category: isNonVegetarianMeal(parsed.data.tier) ? "NON_VEGETARIAN" : "VEGETARIAN",
+          tier: parsed.data.tier,
+          oneTimeOnly: parsed.data.oneTimeOnly,
+          components: parsed.data.components,
+          cuisine: kitchen.cuisine,
+          price: menuPrice(parsed.data.price),kitchenNet:parsed.data.price,
+          ingredients: parsed.data.ingredients.split(",").map((item) => item.trim()).filter(Boolean),
+          allergens: parsed.data.allergens.split(",").map((item) => item.trim()).filter(Boolean),
+          isAvailable: publish,
+        },
+      });
+      const menu = await tx.menu.create({
+        data: {
+          kitchenId: kitchen.id,
+          cycleId: cycle.id,
+          mealId: meal.id,
+          serviceDate,
+          mealPeriod: parsed.data.mealPeriod,
+          deliveryTime: parsed.data.deliveryTime,
+          stockCount: parsed.data.servings,
+          isAvailable: publish,
+        },
+      });
+      return menu;
     });
     return NextResponse.json({ created: true, menuId: menu.id, published: publish, message: publish ? "Meal added to your live menu." : "Meal saved as a draft." }, { status: 201 });
   } catch (error) {
+    if(error instanceof DuplicateName)return NextResponse.json({error:error.message},{status:409});
     console.error("Paustik mother menu save failed.", error instanceof Error ? error.name : "unknown error");
     return serviceUnavailable();
   }

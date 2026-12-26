@@ -1,3 +1,4 @@
+import {lockMenu,checkMealName,DuplicateName} from "@/lib/unique-menu-names";
 import {menuPrice} from "@/lib/menu-price";
 import {slotAllowed} from "@/lib/service-windows";
 import { NextResponse } from "next/server";
@@ -46,8 +47,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ menuI
     const minimum = menu.meal.kitchenNet==null ? MEAL_PRICE_TIERS[parsed.data.tier].startingPrice : kitchenStartingPrice(parsed.data.mealPeriod,parsed.data.tier);
     if (!parsed.data.oneTimeOnly && changedPriceOrType && parsed.data.price < minimum) return NextResponse.json({error:"This meal starts at ₹" + minimum + "."},{status:400});
     const canPublish = mother.kitchen.verificationStatus === "APPROVED" && mother.kitchen.isAcceptingOrders && menu.cycle.status === "PUBLISHED";
-    await prisma.$transaction([
-      prisma.meal.update({ where: { id: menu.mealId }, data: {
+    await prisma.$transaction(async tx=>{
+      await lockMenu(tx,menu.kitchenId);
+      await checkMealName(tx,menu.kitchenId,parsed.data.name,[{serviceDate:menu.serviceDate,mealPeriod:parsed.data.mealPeriod}],menu);
+      await tx.meal.update({ where: { id: menu.mealId }, data: {
         ...(parsed.data.ingredients!==undefined?{ingredients:parsed.data.ingredients.split(",").map(v=>v.trim()).filter(Boolean)}:{}),
         ...(parsed.data.allergens!==undefined?{allergens:parsed.data.allergens.split(",").map(v=>v.trim()).filter(Boolean)}:{}),
         name: parsed.data.name,
@@ -58,16 +61,17 @@ export async function PATCH(request: Request, context: { params: Promise<{ menuI
         components: parsed.data.components,
         ...(menu.meal.kitchenNet==null?{price:parsed.data.price}:{price:menuPrice(parsed.data.price),kitchenNet:parsed.data.price}),
         isAvailable: parsed.data.isAvailable && canPublish,
-      } }),
-      prisma.menu.update({ where: { id: menu.id }, data: {
+      } });
+      await tx.menu.update({ where: { id: menu.id }, data: {
         stockCount: parsed.data.servings,
         mealPeriod:parsed.data.mealPeriod,
         deliveryTime: parsed.data.deliveryTime,
         isAvailable: parsed.data.isAvailable && canPublish && parsed.data.servings > 0,
-      } }),
-    ]);
+      } });
+    });
     return NextResponse.json({ updated: true, published: canPublish });
   } catch (error) {
+    if(error instanceof DuplicateName)return NextResponse.json({error:error.message},{status:409});
     console.error("Paustik menu update failed.", error instanceof Error ? error.name : "unknown error");
     return serviceUnavailable();
   }

@@ -1,4 +1,5 @@
 "use client";
+import {mealSuggestions} from "../lib/meal-suggestions";
 import {PartnerWorkHighlights} from "./partner-work-highlights";
 import {usePartnerOrdersAnchor} from "@/components/customer-orders-shortcut";
 import {kitchenWorkHighlights} from "@/lib/partner-work-highlights";
@@ -38,6 +39,46 @@ function dateLabel(value: string) {
 
 function money(value: number, currency: string) {
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: currency.trim(), maximumFractionDigits: 0 }).format(value);
+}
+
+function MealNameField({initial,onTier}:{initial?:string;onTier:(form:HTMLFormElement)=>void}) {
+  const [query,setQuery]=useState("");
+  const options=mealSuggestions(query);
+  function choose(input: HTMLInputElement, option:typeof options[number]) {
+    const form=input.form;
+    if(!form)return;
+    const [name,description,tier]=option;
+    input.value=name;
+    const details=form.elements.namedItem("description");
+    if(details instanceof HTMLTextAreaElement && (!details.value.trim() || details.value===details.dataset.suggested)){
+      details.value=description;
+      details.dataset.suggested=description;
+    }
+    const category=form.elements.namedItem("tier");
+    if(category instanceof HTMLSelectElement&&!category.dataset.manual&&(!initial||category.dataset.suggested)){
+      category.value=tier;
+      category.dataset.suggested=tier;
+      onTier(form);
+    }
+    setQuery("");
+  }
+  return <div style={{display:"grid",gap:8}}>
+    <label><UiText text="Meal name"/><input name="name" required minLength={3} maxLength={90}
+      defaultValue={initial??""} autoComplete="off" placeholder="e.g. Roti and paneer"
+      onChange={e=>{
+        const value=e.currentTarget.value;
+        const exact=mealSuggestions(value).find(([name])=>name.toLowerCase()===value.trim().toLowerCase());
+        if(exact)choose(e.currentTarget,exact);
+        else setQuery(value);
+      }}/></label>
+    {options.length>0&&<div style={{display:"flex",gap:8,flexWrap:"wrap"}} aria-label="Meal suggestions" role="group">
+      {options.map(option=><button type="button" key={option[0]} className="button button-quiet"
+        onClick={e=>{
+          const field=e.currentTarget.form?.elements.namedItem("name");
+          if(field instanceof HTMLInputElement){choose(field,option);field.focus();}
+        }}>{option[0]} · <UiText text={MEAL_PRICE_TIERS[option[2]].label}/></button>)}
+    </div>}
+  </div>;
 }
 
 export function MotherWorkspace() {
@@ -141,6 +182,7 @@ export function MotherWorkspace() {
       setMenuDate(payload.serviceDate);
       setPriceDraft(null);setEditing(null);
       formElement.reset();
+      setNewMealVersion(v=>v+1);
       await refresh();
     } catch (error) {
       setMealSave({text:error instanceof Error ? error.message : "Could not save this menu item.",error:true});
@@ -342,9 +384,9 @@ export function MotherWorkspace() {
             suggestMealPrice(e.currentTarget.form);
             if(time instanceof HTMLInputElement && !slotAllowed(period,time.value)) time.value=period==="BREAKFAST"?"08:30":period==="DINNER"?"19:00":"12:30";
           }}><option value="BREAKFAST"><UiText text="Good morning · Breakfast"/></option><option value="LUNCH"><UiText text="Good afternoon · Lunch"/></option><option value="DINNER"><UiText text="Good evening · Dinner"/></option></select></label>
-          <label><UiText text="Meal name"/><input name="name" required minLength={3} maxLength={90} defaultValue={editing?.name??""} placeholder="e.g. Dalma lunch"/></label>
+          <MealNameField initial={editing?.name} onTier={suggestMealPrice}/>
           <label><UiText text="Meal description"/><textarea name="description" required minLength={3} maxLength={800} rows={2} defaultValue={editing?.description||[editing?.components.join(", "),editing?.ingredients?.length?"Ingredients: "+editing.ingredients.join(", "):"",editing?.allergens?.length?"Allergens: "+editing.allergens.join(", "):""].filter(Boolean).join(". ")}/><small><UiText text="Describe the food. Include ingredients or allergy information here if needed."/></small></label>
-          <div className="workspace-form-row"><label><UiText text="Dish category"/><select name="tier" defaultValue={editing?.tier??"BASE"} onChange={e=>suggestMealPrice(e.currentTarget.form)}>{Object.entries(MEAL_PRICE_TIERS).map(([value,rule])=><option value={value} key={value}><UiText text={rule.label}/></option>)}</select></label>
+          <div className="workspace-form-row"><label><UiText text="Dish category"/><select name="tier" defaultValue={editing?.tier??"BASE"} onChange={e=>{e.currentTarget.dataset.manual="true";suggestMealPrice(e.currentTarget.form);}}>{Object.entries(MEAL_PRICE_TIERS).map(([value,rule])=><option value={value} key={value}><UiText text={rule.label}/></option>)}</select></label>
           <label>{editing&&!editing.deliveryIncluded?<UiText text="Price (₹)"/>:menuLang==="hi"?"आपकी कमाई (₹)":menuLang==="or"?"ଆପଣଙ୍କ ଆୟ (₹)":"Your kitchen earns (₹)"}<input onChange={e=>{e.target.dataset.edited="true";setPriceDraft(Number(e.target.value));}} name="price" type="number" min={1} step="1" required defaultValue={editing?.price??69}/>{(!editing||editing.deliveryIncluded)&&<small>{menuLang==="hi"?"डिलीवरी सहित ग्राहक मूल्य":menuLang==="or"?"ଡେଲିଭରି ସହିତ ଗ୍ରାହକ ମୂଲ୍ୟ":"Customer price with delivery"} · ₹{menuPrice(Math.max(1,priceDraft??editing?.price??69))}</small>}<small><UiText text="Breakfast starts at ₹50. Veg lunch and dinner start at ₹49 (₹69 suggested). Non-veg starts at ₹89."/></small></label></div>
           <label className="special-meal-choice"><input name="oneTimeOnly" type="checkbox" defaultChecked={editing?.oneTimeOnly??newSpecial}/><UiText text="One-day special · reserve servings for single orders"/></label>
           <h3><UiText text="2. Date and servings"/></h3>

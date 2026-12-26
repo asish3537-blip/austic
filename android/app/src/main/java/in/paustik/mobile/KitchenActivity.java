@@ -1210,16 +1210,44 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
           if(target.equals(row.optString("role"))) status=row.optString("status");
         }
         boolean kitchen=target.equals("MOTHER"), rider=target.equals("DELIVERY_AGENT");
-        label(kitchen?"Mother Kitchen":rider?"ASAP Delivery":"Customer",20,true);
-        if(kitchen||rider) label(kitchen?"Set your menu and prices. Earn from completed meal orders after approval.":"Check the fee before accepting. Earn for each completed delivery after approval.",15,false);
-        if(target.equals(role())) button("Current role",this::home);
-        else if(status.isEmpty()){
-          if(target.equals(requested)){ partnerForm(target,data); return; }
-          button("Apply",()->partnerForm(target,data));
-        } else if(status.equals("ACTIVE")||status.equals("PENDING"))
+        boolean current=target.equals(role());
+        if(status.isEmpty() && target.equals(requested)){ partnerForm(target,data); return; }
+        int accent=kitchen?0xff95451b:rider?0xff493b89:GREEN;
+        LinearLayout listBody=body;
+        LinearLayout card=new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(18),dp(12),dp(18),dp(16));
+        GradientDrawable glass=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            new int[]{0xfaffffff,kitchen?0xecffead9:rider?0xeceae7ff:0xecdaf6ed});
+        glass.setCornerRadius(dp(23));
+        glass.setStroke(dp(current?2:1),current?accent:0xdfffffff);
+        card.setBackground(glass);
+        card.setElevation(dp(3));
+        LinearLayout.LayoutParams space=new LinearLayout.LayoutParams(-1,-2);
+        space.setMargins(dp(4),dp(6),dp(4),dp(10));
+        listBody.addView(card,space);
+        body=card;
+        String title=kitchen?"Mother Kitchen":rider?"ASAP Delivery":"Customer";
+        label(title,21,true).setTextColor(accent);
+        if(current) label("✓ "+t("Current role"),14,true).setTextColor(accent);
+        if(status.equals("PENDING")) label("Application under review",14,true).setTextColor(accent);
+        label(kitchen?"Set your menu and prices. Earn from completed meal orders after approval.":rider?
+          "Check the fee before accepting. Earn for each completed delivery after approval.":"Browse meals, products and your orders.",15,false);
+        if(current) button("Open",this::home);
+        else if(status.isEmpty()) button("Apply",()->partnerForm(target,data));
+        else if(status.equals("ACTIVE")||status.equals("PENDING"))
           button(status.equals("ACTIVE")?"Switch role":"View status",()->changeRole(j("action","switch","role",target)));
         else label("Unavailable",15,false);
-        divider();
+        View action=card.getChildAt(card.getChildCount()-1);
+        if(action instanceof Button){
+          action.setContentDescription(((Button)action).getText()+" · "+t(title));
+          action.setBackground(shape(accent));
+          card.setOnClickListener(v->action.performClick());
+          card.setFocusable(false);
+          card.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+          card.setForeground(getDrawable(android.R.drawable.list_selector_background));
+        }
+        body=listBody;
       }
     });
   }
@@ -1246,8 +1274,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     Spinner vehicle=rider?choice("Vehicle type",vehicles):null;
     EditText cuisine=kitchen?field("Cooking specialties","",text):null;
     EditText capacity=kitchen?field("Meals you can prepare per day","",InputType.TYPE_CLASS_NUMBER):null;
-    EditText days=kitchen?field("Available lunch days","",text):null;
-    EditText hours=kitchen?field("Lunch service window","",text):null;
+    LunchSchedule schedule=kitchen?new LunchSchedule():null;
     LinearLayout first=body;
     LinearLayout address=new LinearLayout(this);
     address.setOrientation(LinearLayout.VERTICAL);
@@ -1260,25 +1287,119 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     EditText cityField=field("City",defaults.optString("city"),text);
     EditText pin=field("PIN code",defaults.optString("pinCode"),InputType.TYPE_CLASS_NUMBER);
     button("Submit application",()->{
+      if(kitchen&&!schedule.valid())return;
       JSONObject app=j("role",target,"phone",inputValue(phone),"addressLine1",inputValue(street),"locality",inputValue(area),"city",inputValue(cityField),"pinCode",inputValue(pin));
       try {
-        if(kitchen) app.put("kitchenName",inputValue(name)).put("cuisine",inputValue(cuisine)).put("capacityPerDay",inputValue(capacity)).put("availableDays",inputValue(days)).put("lunchWindow",inputValue(hours));
+        if(kitchen) app.put("kitchenName",inputValue(name)).put("cuisine",inputValue(cuisine)).put("capacityPerDay",inputValue(capacity)).put("availableDays",schedule.dayList(false)).put("lunchWindow",schedule.window());
         if(rider) app.put("deliveryName",inputValue(name)).put("vehicleType",vehicles[vehicle.getSelectedItemPosition()]);
       } catch(Exception invalid){error(invalid);return;}
       if(inputValue(phone).length()<7||inputValue(street).length()<3||inputValue(area).length()<2||inputValue(cityField).length()<2||inputValue(pin).length()<4){info("Check your address and phone number.");return;}
-      new AlertDialog.Builder(this).setTitle(t("Submit application")).setMessage((name==null?data.optString("name"):inputValue(name))+"\n"+inputValue(phone)+"\n"+inputValue(street)+", "+inputValue(area)+", "+inputValue(cityField)+" "+inputValue(pin))
+      new AlertDialog.Builder(this).setTitle(t("Submit application")).setMessage((name==null?data.optString("name"):inputValue(name))+"\n"+inputValue(phone)+"\n"+inputValue(street)+", "+inputValue(area)+", "+inputValue(cityField)+" "+inputValue(pin)+(kitchen?"\n"+schedule.dayList(true)+"\n"+schedule.window():""))
         .setNegativeButton(t("Back"),null).setPositiveButton(t("Submit application"),(dialog,which)->changeRole(j("action","apply","application",app))).show();
     });
     body=first;
     button("Continue",()->{
       if(name!=null&&inputValue(name).length()<2){name.setError(t("Enter your name"));return;}
-      if(kitchen&&(inputValue(cuisine).length()<2||!inputValue(capacity).matches("[1-9][0-9]{0,2}")||Integer.parseInt(inputValue(capacity))>300||inputValue(days).length()<2||inputValue(hours).length()<3)){info("Check your kitchen details and daily capacity (1–300).");return;}
+      if(kitchen&&(inputValue(cuisine).length()<2||!inputValue(capacity).matches("[1-9][0-9]{0,2}")||Integer.parseInt(inputValue(capacity))>300)){info("Check your kitchen details and daily capacity (1–300).");return;}
+      if(kitchen&&!schedule.valid())return;
       address.setVisibility(View.VISIBLE);
       phone.requestFocus();
     });
     View next=body.getChildAt(body.getChildCount()-1);
     address.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(b>t)next.setVisibility(View.GONE);});
     button("Back",this::roles);
+  }
+
+  private final class LunchSchedule {
+    final String[] days = {"Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"};
+    final boolean[] selected = new boolean[7];
+    final int[] times = {-1,-1};
+    final Button dayButton;
+    final Button[] timeButtons = new Button[2];
+
+    String local(String en, String hi, String or) {
+      return language.equals("hi") ? hi : language.equals("or") ? or : en;
+    }
+
+    LunchSchedule() {
+      label(local("Available lunch days","दोपहर के भोजन के दिन","ମଧ୍ୟାହ୍ନ ଭୋଜନ ଦିନ"), 15, true);
+      dayButton = action(local("Select days","दिन चुनें","ଦିନ ବାଛନ୍ତୁ") + " ▾", this::pickDays);
+      label(local("Lunch service window","दोपहर के भोजन का समय","ମଧ୍ୟାହ୍ନ ଭୋଜନ ସମୟ"), 15, true);
+      for (int i=0; i<2; i++) {
+        int index = i;
+        timeButtons[i] = action(title(i), () -> pickTime(index));
+      }
+    }
+
+    Button action(String text, Runnable fn) {
+      button(text, fn);
+      return (Button) body.getChildAt(body.getChildCount()-1);
+    }
+
+    String title(int i) {
+      return i==0 ? local("Start time","शुरू होने का समय","ଆରମ୍ଭ ସମୟ") : local("End time","समाप्ति का समय","ଶେଷ ସମୟ");
+    }
+
+    String dayList(boolean display) {
+      List<String> names = new ArrayList<>();
+      String[] labels = DateFormatSymbols.getInstance(new Locale(language,"IN")).getWeekdays();
+      for (int i=0;i<7;i++) if (selected[i]) names.add(display ? labels[(i+1)%7+1] : days[i]);
+      return android.text.TextUtils.join(", ", names);
+    }
+
+    void pickDays() {
+      boolean[] draft = selected.clone();
+      String[] labels = DateFormatSymbols.getInstance(new Locale(language,"IN")).getWeekdays();
+      String[] choices = new String[7];
+      for (int i=0;i<7;i++) choices[i] = labels[(i+1)%7+1];
+      AlertDialog dialog = new AlertDialog.Builder(KitchenActivity.this)
+        .setTitle(local("Select days","दिन चुनें","ଦିନ ବାଛନ୍ତୁ"))
+        .setMultiChoiceItems(choices,draft,(d,i,on)->draft[i]=on)
+        .setNeutralButton(local("Mon–Fri","सोम–शुक्र","ସୋମ–ଶୁକ୍ର"),null)
+        .setNegativeButton(android.R.string.cancel,null)
+        .setPositiveButton(android.R.string.ok,null).show();
+      dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v->{
+        for (int i=0;i<7;i++) dialog.getListView().setItemChecked(i,draft[i]=i<5);
+      });
+      dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+        if (dialog.getListView().getCheckedItemCount()==0) {
+          Toast.makeText(KitchenActivity.this,local("Select at least one day","कम से कम एक दिन चुनें","ଅତି କମରେ ଗୋଟିଏ ଦିନ ବାଛନ୍ତୁ"),Toast.LENGTH_SHORT).show();
+          return;
+        }
+        System.arraycopy(draft,0,selected,0,7);
+        dayButton.setText(dayList(true)+" ▾");
+        dialog.dismiss();
+      });
+    }
+
+    String clock(int minutes) {
+      int hour = minutes/60;
+      return String.format(Locale.US,"%d:%02d %s",hour%12==0?12:hour%12,minutes%60,hour<12?"AM":"PM");
+    }
+
+    void pickTime(int i) {
+      int initial = times[i]>=0 ? times[i] : (i==0 ? 690 : 840);
+      TimePickerDialog picker = new TimePickerDialog(KitchenActivity.this,(v,h,m)->{
+        times[i]=60*h+m;
+        timeButtons[i].setText(title(i)+" · "+clock(times[i]));
+      },initial/60,initial%60,false);
+      picker.setTitle(title(i));
+      picker.show();
+    }
+
+    String window() { return clock(times[0])+" to "+clock(times[1]); }
+
+    boolean valid() {
+      if (dayList(false).isEmpty() || times[0]<0 || times[1]<0) {
+        info(local("Choose lunch days and both times.","दिन और दोनों समय चुनें।","ଦିନ ଓ ଦୁଇଟି ସମୟ ବାଛନ୍ତୁ।"));
+        return false;
+      }
+      if (times[1]<=times[0]) {
+        info(local("End time must be after start time.","समाप्ति का समय शुरू होने के बाद रखें।","ଶେଷ ସମୟ ଆରମ୍ଭ ସମୟ ପରେ ହେବା ଆବଶ୍ୟକ।"));
+        return false;
+      }
+      return true;
+    }
   }
 
   private String inputValue(EditText edit){return edit.getText().toString().trim();}
@@ -2454,6 +2575,72 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
                 r -> mother()));
   }
 
+  private void mealHints(EditText name, EditText description, Spinner type, LinearLayout hints) {
+    String[][] recipes = {
+      {"Roti Paneer Sabji Meal","Roti served with paneer sabji.","2"},
+      {"Roti Paneer Butter Masala","Roti paired with paneer butter masala.","2"},
+      {"Paneer Rice Bowl","Rice topped with paneer curry.","2"},
+      {"Palak Paneer with Roti","Paneer in a spinach gravy served with roti.","2"},
+      {"Roti Sabji Meal","Roti served with vegetable sabji.","0"},
+      {"Dal Rice Meal","Rice served with dal.","0"},
+      {"Dalma Rice Meal","Rice served with Odia dalma, a lentil and vegetable dish.","0"},
+      {"Rajma Rice Meal","Kidney bean curry served with rice.","0"},
+      {"Chole Roti Meal","Chickpea curry served with roti.","0"},
+      {"Idli Sambar","Steamed idli served with sambar.","0"},
+      {"Masala Dosa","Dosa filled with potato masala.","0"},
+      {"Vegetable Khichdi","Rice and lentils cooked together with vegetables.","0"},
+      {"Egg Curry Rice Meal","Egg curry served with rice.","1"},
+      {"Chicken Curry Rice Meal","Chicken curry served with rice.","3"},
+      {"Desi Chicken Roti Meal","Desi chicken curry served with roti.","4"},
+      {"Mutton Curry Rice Meal","Mutton curry served with rice.","5"},
+      {"Mushroom Masala Roti Meal","Mushroom masala served with roti.","6"},
+      {"Fish Curry Rice Meal","Fish curry served with rice.","7"}
+    };
+    name.addTextChangedListener(new android.text.TextWatcher() {
+      String previous = "";
+      int suggested = 0;
+      boolean applying;
+      public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+      public void onTextChanged(CharSequence s,int start,int before,int count){}
+      private void choose(String[] recipe){
+        applying=true;
+        name.setText(recipe[0]);
+        name.setSelection(name.length());
+        String existing=inputValue(description);
+        if(existing.isEmpty() || existing.equals(previous)){
+          previous=recipe[1];
+          description.setText(previous);
+        }
+        if(type.getSelectedItemPosition()==suggested){
+          suggested=Integer.parseInt(recipe[2]);
+          type.setSelection(suggested);
+        }
+        hints.removeAllViews();
+        applying=false;
+      }
+      public void afterTextChanged(android.text.Editable text){
+        if(applying)return;
+        hints.removeAllViews();
+        String query=text.toString().toLowerCase(Locale.ROOT).trim();
+        String[] words=query.replaceAll("\\bchapati\\b","roti").replaceAll("\\bsabzi\\b","sabji").split("[^a-z0-9]+");
+        if(query.replaceAll("\\b(and|with|meal)\\b|[^a-z0-9]","").length()<2)return;
+        for(String[] recipe:recipes){
+          if(recipe[0].equalsIgnoreCase(query)){choose(recipe);return;}
+          String title=" "+recipe[0].toLowerCase(Locale.ROOT);
+          boolean match=true;
+          for(String word:words)
+            if(!word.matches("and|with|meal")&&!title.contains(" "+word)){match=false;break;}
+          if(!match||hints.getChildCount()>=3)continue;
+          Button item=new Button(KitchenActivity.this);
+          item.setAllCaps(false);
+          item.setText(recipe[0]+" · "+type.getItemAtPosition(Integer.parseInt(recipe[2])));
+          item.setOnClickListener(v->choose(recipe));
+          hints.addView(item);
+        }
+      }
+    });
+  }
+
   private void mealEditor(boolean special) {
     page(special ? "One-day special" : "Add a meal");
     EditText name = field("Meal name", "", InputType.TYPE_CLASS_TEXT),
@@ -2469,8 +2656,13 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
               "Chicken meal",
               "Desi chicken meal",
               "Mutton meal",
-              "Mushroom meal"
+              "Mushroom meal",
+              "Seafood meal"
             });
+    LinearLayout hints=new LinearLayout(this);
+    hints.setOrientation(LinearLayout.VERTICAL);
+    body.addView(hints,body.indexOfChild(name)+1);
+    mealHints(name,description,type,hints);
     EditText price = field("Price", "69", InputType.TYPE_CLASS_NUMBER),
         servings = field("Servings", "10", InputType.TYPE_CLASS_NUMBER),
         date = field("Serving date", PracticeStore.date(1), InputType.TYPE_CLASS_DATETIME),
@@ -2510,7 +2702,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
           public void onItemSelected(
               android.widget.AdapterView<?> p, View v, int position, long id) {
-            int minimum = new int[] {69, 79, 89, 99, 120, 150, 69}[position];
+            int minimum = new int[] {69, 79, 89, 99, 120, 150, 69, 89}[position];
             try {
               if (!special && Double.parseDouble(price.getText().toString()) < minimum)
                 price.setText(String.valueOf(minimum));
@@ -2540,7 +2732,8 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
                                   "CHICKEN",
                                   "DESI_CHICKEN",
                                   "MUTTON",
-                                  "MUSHROOM"
+                                  "MUSHROOM",
+                                  "SEAFOOD"
                                 }
                                 [type.getSelectedItemPosition()],
                             "price",

@@ -1,5 +1,6 @@
 "use client";
 
+import { LunchSchedule } from "./lunch-schedule";
 import { UiText } from "@/components/ui-language";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { EasySignIn } from "./easy-sign-in";
@@ -268,8 +269,7 @@ export function SignUpForm({ initialRole = "CUSTOMER", channels = [], asap = fal
         </WizardStep>
         <WizardStep index={2} current={step} title="Your lunch schedule">
           <div className="form-grid">
-            <div className="field full"><label htmlFor="signup-days"><UiText text="Available lunch days"/></label><input id="signup-days" name="availableDays" placeholder="Monday, Tuesday, Wednesday" required minLength={2} maxLength={120}/><small><UiText text="Separate days with commas."/></small></div>
-            <div className="field full"><label htmlFor="signup-lunch-window"><UiText text="Lunch service window"/></label><input id="signup-lunch-window" name="lunchWindow" placeholder="11:30 AM to 2:00 PM" required minLength={3} maxLength={80}/></div>
+            <LunchSchedule/>
           </div>
         </WizardStep>
       </>}

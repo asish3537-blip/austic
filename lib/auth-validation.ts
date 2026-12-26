@@ -1,3 +1,4 @@
+import { selectedDays, normalizeWindow } from "./lunch-schedule";
 import { z } from "zod";
 
 export const passwordSchema = z.string()
@@ -36,8 +37,8 @@ export const registrationSchema = z.object({
   kitchenName: z.string().trim().max(120).optional(),
   cuisine: z.string().trim().max(80).optional(),
   capacityPerDay: z.coerce.number().int().min(1).max(300).optional(),
-  availableDays: z.string().trim().max(120).optional(),
-  lunchWindow: z.string().trim().max(80).optional(),
+  availableDays: z.string().trim().max(120).transform(raw=>selectedDays(raw).join(", ")).refine(Boolean,"Select at least one lunch day.").optional(),
+  lunchWindow: z.string().trim().max(80).transform(normalizeWindow).refine(Boolean,"Choose valid lunch times with the end after the start.").optional(),
   vehicleType: z.string().trim().max(40).optional(),
 }).refine((value) => Boolean(value.password) !== Boolean(value.otp), { message: "Enter your password or phone code." }).refine((value) => value.role !== "MOTHER" || Boolean(value.kitchenName && value.kitchenName.length >= 2), {
   message: "Add your kitchen name.",

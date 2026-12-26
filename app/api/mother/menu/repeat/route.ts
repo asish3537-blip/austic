@@ -1,3 +1,4 @@
+import {lockMenu,checkMealName,DuplicateName} from "@/lib/unique-menu-names";
 import {NextResponse} from "next/server";
 import {z} from "zod";
 import {getCurrentUser} from "@/lib/auth";
@@ -20,7 +21,9 @@ export async function POST(request:Request){
  try{const outcome=await prisma.$transaction(async tx=>{
   const meal=await tx.meal.findFirst({where:{id:x.mealId,kitchen:{mother:{userId:user.id}},product:null},include:{kitchen:true}});if(!meal)throw new ScheduleError("Choose a saved meal from your own kitchen.");
   if(!meal.oneTimeOnly&&(!mealPriceAllowed(meal.tier,Number(meal.price),x.mealPeriod,meal.kitchenNet==null?null:Number(meal.kitchenNet))||!componentsAllowed(x.mealPeriod,meal.components)))throw new ScheduleError("Update this saved dish to match the selected meal starting price first.");
-  await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"repeat-menu:"+meal.kitchenId},0))`;
+  await lockMenu(tx,meal.kitchenId);
+  const current=await tx.meal.findUniqueOrThrow({where:{id:meal.id},select:{name:true}});
+  await checkMealName(tx,meal.kitchenId,current.name,dates.map(serviceDate=>({serviceDate,mealPeriod:x.mealPeriod})));
   if(await tx.menu.count({where:{kitchenId:meal.kitchenId,mealId:meal.id,mealPeriod:x.mealPeriod,serviceDate:{in:dates}}}))throw new ScheduleError("This dish already has a slot on one of those dates. Your existing stock was not changed.");
   const published=meal.kitchen.verificationStatus==="APPROVED"&&meal.kitchen.isAcceptingOrders&&meal.kitchen.latitude!==null&&meal.kitchen.longitude!==null;
   for(const serviceDate of dates){const start=new Date(serviceDate);start.setUTCDate(start.getUTCDate()-(start.getUTCDay()+6)%7);const end=new Date(start);end.setUTCDate(end.getUTCDate()+6);
@@ -30,5 +33,5 @@ export async function POST(request:Request){
   }
   if(published)await tx.meal.update({where:{id:meal.id},data:{isAvailable:true}});
   return{days:dates.length,published};
- },{timeout:20000});return NextResponse.json({...outcome,message:outcome.published?"Saved dish scheduled and listed for the selected days.":"Saved dish scheduled as draft. Kitchen approval, accepting orders and a pickup pin are required."},{status:201});}catch(e){if(e instanceof ScheduleError)return NextResponse.json({error:e.message},{status:409});console.error("Meal repeat failed",e instanceof Error?e.name:"");return serviceUnavailable();}
+ },{timeout:20000});return NextResponse.json({...outcome,message:outcome.published?"Saved dish scheduled and listed for the selected days.":"Saved dish scheduled as draft. Kitchen approval, accepting orders and a pickup pin are required."},{status:201});}catch(e){if(e instanceof ScheduleError||e instanceof DuplicateName)return NextResponse.json({error:e.message},{status:409});console.error("Meal repeat failed",e instanceof Error?e.name:"");return serviceUnavailable();}
 }

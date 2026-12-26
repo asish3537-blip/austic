@@ -1,3 +1,4 @@
+import {checkKitchenName,DuplicateName} from "@/lib/unique-menu-names";
 import {randomBytes} from "node:crypto";
 import bcrypt from "bcryptjs";
 import {NextResponse} from "next/server";
@@ -56,6 +57,7 @@ export async function POST(request:Request){
     if(app.role==="CUSTOMER")await tx.customerProfile.create({data:{userId:user.id}});
     else if(app.role==="MOTHER"){
       const mother=await tx.motherProfile.create({data:{userId:user.id,cuisine:app.cuisine,verificationStatus:"PENDING"}});
+      await checkKitchenName(tx,app.city,app.kitchenName);
       await tx.kitchen.create({data:{motherId:mother.id,name:app.kitchenName,addressLine1:app.addressLine1,locality:app.locality,city:app.city,pinCode:app.pinCode,cuisine:app.cuisine,capacityPerDay:app.capacityPerDay,availableDays:app.availableDays.split(",").map(d=>d.trim()).filter(Boolean),operatingHours:{lunch:app.lunchWindow},verificationStatus:"PENDING",isAcceptingOrders:false}});
     }else await tx.deliveryAgentProfile.create({data:{userId:user.id,vehicleType:app.vehicleType,verificationStatus:"PENDING"}});
     return user;
@@ -65,6 +67,7 @@ export async function POST(request:Request){
   if(target.id!==ctx.source.id)await switchWorkspaceSession(ctx.source.id,target.id);
   return response({destination:roleHome(target),status:target.status,role:target.role});
  }catch(error){
+  if(error instanceof DuplicateName)return response({error:error.message},409);
   if(error instanceof Error&&error.message==="INVALID_PHONE")return response({error:"Enter a valid Indian delivery phone number."},400);
   if(error instanceof Error&&error.message==="WORKSPACE_UNAVAILABLE")return response({error:"Your session or role has changed. Sign in again."},403);
   return serviceUnavailable();

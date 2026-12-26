@@ -1,11 +1,14 @@
 "use client";
 import {useEffect,useState,type FormEvent} from "react";
+import {LunchSchedule} from "./lunch-schedule";
+import {selectedDays,normalizeWindow} from "../lib/lunch-schedule";
+import styles from "./role-picker.module.css";
 import Link from "next/link";
 import {AppIcon} from "./app-icon";
 import {WizardProgress} from "./auth-wizard";
 import {useUiLanguage} from "./ui-language";
 import {workspaceRoles,type WorkspaceRole} from "@/lib/role-workspace-policy";
-const labels:Record<WorkspaceRole,string>={CUSTOMER:"Customer",MOTHER:"Mother Kitchen",DELIVERY_AGENT:"Delivery Partner"};
+const labels:Record<WorkspaceRole,string>={CUSTOMER:"Customer",MOTHER:"Mother Kitchen",DELIVERY_AGENT:"ASAP Delivery"};
 const descriptions:Record<WorkspaceRole,string>={CUSTOMER:"Browse meals, products and your orders.",MOTHER:"Set your menu and prices. Earn from completed meal orders after approval.",DELIVERY_AGENT:"Check the fee before accepting. Earn for each completed delivery after approval."};
 type RoleInfo={role:WorkspaceRole;status:string};
 type WorkspaceInfo={profileId:string;activeRole:WorkspaceRole;roles:RoleInfo[];verified:boolean;name:string;defaults:Record<string,string>};
@@ -25,8 +28,28 @@ export function WorkspaceManager({requestedRole,back}:{requestedRole?:WorkspaceR
   {error&&<p className="checkout-review-error" role="alert">{t(error)} {!info&&<button className="plain-button" onClick={()=>{setError("");setReload(n=>n+1);}}>{t("Retry")}</button>}</p>}
   {!info&&!error&&<p role="status">{t("Loading roles…")}</p>}
   {info&&!info.verified&&<section className="dashboard-card"><h2>{t("Verify your email first")}</h2><p>{t("For your security, sign out and sign in using an email verification code before creating another role.")}</p><Link className="text-link" href="/account/settings">{t("Account settings")} →</Link></section>}
-  {info&&application&&info.verified?<WorkspaceApplication key={application} role={application} info={info} busy={pending} onBack={()=>{setApplication(null);setError("");}} onSubmit={app=>void submit({action:"apply",application:app})}/>:info&&<section className="paustik-workspace-options" aria-label={t("Choose your role")}>
-   {workspaceRoles.map(role=>{const existing=info.roles.find(r=>r.role===role),active=info.activeRole===role,unavailable=existing&&["REJECTED","SUSPENDED"].includes(existing.status);return <article className="paustik-workspace-option" key={role}><div className="paustik-workspace-option-icon"><AppIcon name={role==="MOTHER"?"meal":role==="DELIVERY_AGENT"?"jobs":"shop"}/></div><div><h2>{t(labels[role])}</h2><p>{t(descriptions[role])}</p>{active?<span className="paustik-current-workspace">{t("Current role")}</span>:existing?<span>{t(existing.status==="PENDING"?"Application under review":existing.status==="ACTIVE"?"Ready to switch":"Unavailable")}</span>:null}</div>{active?<Link className="button button-quiet" href={back}>{t("Open")}</Link>:<button type="button" disabled={pending||!info.verified||Boolean(unavailable)} className="button" onClick={()=>existing?void submit({action:"switch",role}):setApplication(role)}>{t(pending?"Please wait…":existing?existing.status==="PENDING"?"View status":"Switch":"Apply")}</button>}</article>})}
+  {info&&application&&info.verified?<WorkspaceApplication key={application} role={application} info={info} busy={pending} onBack={()=>{setApplication(null);setError("");}} onSubmit={app=>void submit({action:"apply",application:app})}/>:info&&<section className={styles.roles} aria-label={t("Choose your role")}>
+   {workspaceRoles.map(role=>{
+     const existing=info.roles.find(r=>r.role===role);
+     const active=info.activeRole===role;
+     const waiting=existing?.status==="PENDING";
+     const unavailable=existing&&!waiting&&existing.status!=="ACTIVE";
+     const action=active?"Open":unavailable?"Unavailable":waiting?"View status":existing?"Switch role":"Apply";
+     const title=t(labels[role]);
+     return <article className={styles.card} key={role} data-role={role} data-current={active}>
+       <div className={styles.icon}><AppIcon name={role==="MOTHER"?"meal":role==="DELIVERY_AGENT"?"jobs":"shop"}/></div>
+       <div><h2>{title}</h2>
+         {(active||waiting)&&<strong>{[active?"✓ "+t("Current role"):"",waiting?t("Application under review"):""].filter(Boolean).join(" · ")}</strong>}
+         <p>{t(descriptions[role])}</p>
+       </div>
+       {active?<Link className={styles.action} aria-label={t("Open")+" "+title} href={back}>{t("Open")} →</Link>:
+         <button type="button" disabled={pending||!info.verified||Boolean(unavailable)} className={styles.action}
+           aria-label={t(action)+" · "+title}
+           onClick={()=>existing?void submit({action:"switch",role}):setApplication(role)}>
+           {t(action)}{!unavailable&&" →"}
+         </button>}
+     </article>;
+   })}
    <small>{t("Partner applications require approval before you can accept real orders.")}</small>
   </section>}
  </main>;
@@ -46,7 +69,7 @@ function WorkspaceApplication({role,info,busy,onBack,onSubmit}:{role:WorkspaceRo
  const [completed,setCompleted]=useState<string[]>(()=>{
    try{
      const saved=JSON.parse(sessionStorage.getItem(draftKey)||"null");
-     if(saved?.expires>Date.now()&&Array.isArray(saved.completed))return saved.completed;
+     if(saved?.expires>Date.now()&&Array.isArray(saved.completed))return saved.completed.filter((name:string)=>name!=="Schedule"||(selectedDays(values.availableDays).length>0&&normalizeWindow(values.lunchWindow)));
    }catch{/* Start with a fresh form. */}
    return [];
  });
@@ -85,7 +108,10 @@ function WorkspaceApplication({role,info,busy,onBack,onSubmit}:{role:WorkspaceRo
   <h3 className="auth-step-heading">{t(steps[step])}</h3>
   <div className="paustik-role-fields">
    {steps[step]==="Kitchen"&&<>{field("kitchenName","Kitchen name",{minLength:2,maxLength:120})}{field("cuisine","Cooking specialties",{minLength:2,maxLength:80})}{field("capacityPerDay","Meals you can prepare per day",{type:"number",min:1,max:300})}</>}
-   {steps[step]==="Schedule"&&<>{field("availableDays","Available lunch days",{minLength:2,maxLength:120,placeholder:"Monday, Tuesday, Wednesday"})}{field("lunchWindow","Lunch service window",{minLength:3,maxLength:80,placeholder:"11:30 AM to 2:00 PM"})}</>}
+   {steps[step]==="Schedule"&&<LunchSchedule initial={values} onEdit={fields=>{
+     setCompleted(c=>c.filter(n=>n!=="Schedule"));
+     setValues(v=>({...v,...fields}));
+   }}/>} 
    {steps[step]==="Vehicle"&&field("deliveryName","Delivery partner name",{minLength:2,maxLength:100,pattern:".*\\S.*\\S.*"})}
    {steps[step]==="Vehicle"&&<label className="field">{t("Vehicle type")}<select name="vehicleType" value={values.vehicleType||""} onChange={e=>{const value=e.currentTarget.value;setCompleted(c=>c.filter(n=>n!==steps[step]));setValues(v=>({...v,vehicleType:value}));}} required><option value="" disabled>{t("Select vehicle")}</option>{["Bicycle","Scooter","Motorcycle","Car","Other"].map(v=><option key={v} value={v}>{t(v)}</option>)}</select></label>}
    {steps[step]==="Address"&&<>{field("phone","Delivery contact number",{type:"tel",minLength:7,maxLength:24})}{field("addressLine1","Street address",{minLength:3,maxLength:160})}{field("locality","Locality / neighbourhood",{minLength:2,maxLength:100})}{field("city","City",{minLength:2,maxLength:100})}{field("pinCode","PIN code",{minLength:4,maxLength:12,pattern:"[0-9A-Za-z -]{4,12}"})}</>}

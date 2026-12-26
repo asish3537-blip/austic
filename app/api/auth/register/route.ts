@@ -1,3 +1,4 @@
+import {checkKitchenName,DuplicateName} from "@/lib/unique-menu-names";
 import { emailLoginHash, newEmailCode } from "@/lib/easy-sign-in";
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
@@ -165,6 +166,7 @@ export async function POST(request: Request) {
         const mother = await tx.motherProfile.create({
           data: { userId: created.id, cuisine: input.cuisine!, verificationStatus: "PENDING" },
         });
+        await checkKitchenName(tx,input.city,input.kitchenName!);
         await tx.kitchen.create({
           data: {
             motherId: mother.id,
@@ -245,6 +247,7 @@ export async function POST(request: Request) {
       message: emailSent ? "Check your inbox and confirm your email to sign in." : "Account saved. Request a fresh confirmation email to finish signing up.",
     }, { status: 201 });
   } catch (error) {
+    if(error instanceof DuplicateName)return NextResponse.json({error:error.message},{status:409});
     if (error instanceof AdminAuthError) return NextResponse.json({ error: error.message }, { status: error.status });
     if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
       return NextResponse.json({ error: "That email, phone number or username is already in use. Choose a different username or sign in." }, { status: 409 });
