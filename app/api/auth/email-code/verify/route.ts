@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     });
     if (!user) return NextResponse.json({ error: "That code is incorrect, expired, or already used. Request a new code." }, { status: 401 });
     await createSession(user.id);
-    after(() => sendPendingOrderEmails([user.id]));
+    after(() => sendPendingOrderEmails([user.id],fetch,true));
     return NextResponse.json({ destination: roleHome(user) }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof AdminAuthError) return NextResponse.json({ error: error.message }, { status: error.status });

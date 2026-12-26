@@ -2,7 +2,7 @@ export const ASAP_LIMIT_CM = [30, 25, 20] as const;
 export const ASAP_MAX_GRAMS = 5000;
 export const ASAP_MAX_METERS = 20000;
 export const ASAP_MAX_KM = ASAP_MAX_METERS / 1000;
-export const ASAP_INITIAL_RUPEES = 49;
+export const ASAP_INITIAL_RUPEES = 29;
 export const ASAP_MAX_RUPEES = 299;
 export const ASAP_MIN_METERS = 20;
 

@@ -1,3 +1,6 @@
+import {distanceFare} from "@/lib/delivery-fares";
+import {splitFood} from "@/lib/settlement";
+import {foodOnlyPrice} from "@/lib/menu-price";
 import { approximateDistanceKm } from "@/lib/location-privacy";
 import { weeklyMealSchedule, weeklyPaymentExpired } from "@/lib/weekly-meal-schedule";
 import { mealDeliveryInstant } from "@/lib/marketplace-rules";
@@ -47,11 +50,15 @@ export async function POST(request: Request) {
     if (x.skipWallet && (x.cod || !x.menuIds || x.menuIds.length < 3)) throw new CheckoutError("Choose a weekly online checkout to change wallet use.");
     const paymentDeadlines = weekly ? menus.map(menu => weeklyMealSchedule(mealDeliveryInstant(menu.serviceDate, menu.deliveryTime), kitchen.weeklyCookingLeadMinutes).paymentDueAt) : [];
     if (paymentDeadlines.some(deadline => weeklyPaymentExpired(deadline))) throw new CheckoutError("The payment deadline passed for a selected meal. Choose another day.");
-    const input = { ...(x.cod?{cod:true}:{}), ...(x.skipWallet?{skipWallet:true}:{}), ...(product?{}:{included:menus.map(m=>m.meal.kitchenNet!=null)}),target: product ? `product:${product.id}:${product.version}` : `menus:${menus.map(menu => menu.id).sort().join(",")}:${x.quantity}:${destination.id}`, food: product ? [Number(product.unitPrice) * product.quantity] : menus.map(menu => Number(menu.meal.price) * x.quantity), distanceKm, couponCode: (x.couponCode || "").trim().toUpperCase() };
+    const input = { ...(x.cod?{cod:true}:{}), ...(x.skipWallet?{skipWallet:true}:{}), ...(product?{}:{included:menus.map(m=>m.meal.kitchenNet!=null)}),target: product ? `product:${product.id}:${product.version}` : `menus:${menus.map(menu => menu.id).sort().join(",")}:${x.quantity}:${destination.id}`, food: product ? [Number(product.unitPrice) * product.quantity] : menus.map(menu => foodOnlyPrice(menu.meal) * x.quantity), distanceKm, couponCode: (x.couponCode || "").trim().toUpperCase() };
     const result = await prisma.$transaction(async tx => {
       await lockWallet(tx, user.id);
       const funds = x.cod || x.skipWallet ? {review:false,available:0} : await checkoutFunds(tx, user.id);
       const pricing = await priceCheckout(tx, user.id, input);
+      if(!product&&menus.some((menu,index)=>{
+        const net=menu.meal.kitchenNet==null?splitFood(pricing.food[index]).kitchenNetPaise:Math.round(Number(menu.meal.kitchenNet)*100)*x.quantity;
+        return net<=distanceFare(distanceKm*1000)*50;
+      }))throw new CheckoutError("This serving quantity does not cover the kitchen delivery share. Choose more servings or a closer kitchen.");
       const walletApplied = Math.min(funds.available, pricing.total);
       const quote = await tx.checkoutQuote.create({ data: { customerId: user.id, inputHash: inputHash(input), payload: {...pricing,walletApplied}, expiresAt: new Date(Date.now() + 15 * 60_000) } });
       const offers=await availableCheckoutOffers(tx,user.id,pricing.subtotal,pricing.deliveryFee);

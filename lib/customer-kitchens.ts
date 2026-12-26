@@ -1,3 +1,4 @@
+import {foodOnlyPrice} from "@/lib/menu-price";
 import { approximateDistanceKm } from "@/lib/location-privacy";
 import { weeklyMealSchedule, weeklyPaymentExpired } from "@/lib/weekly-meal-schedule";
 import { isPracticeDeliveryAddress } from "@/lib/practice-delivery-address";
@@ -97,7 +98,7 @@ async function publishedKitchens(city: string | null | undefined, customerPin?: 
     meals: kitchen.menus.filter((menu) => {
       const delivery = mealDeliveryInstant(menu.serviceDate, menu.deliveryTime);
       return (menu.meal.oneTimeOnly || componentsAllowed(menu.mealPeriod,menu.meal.components)) && slotAllowed(menu.mealPeriod,menu.deliveryTime) && (menu.meal.oneTimeOnly || mealPriceAllowed(menu.meal.tier, Number(menu.meal.price),menu.mealPeriod,menu.meal.kitchenNet==null?null:Number(menu.meal.kitchenNet))) && delivery.getTime()>=now.getTime()+30*60000 && delivery <= weekEnd;
-    }).flatMap((menu) => { const meal = { oneTimeOnly:menu.meal.oneTimeOnly, id: menu.meal.id, menuId: menu.id,mealPeriod:menu.mealPeriod, name: menu.meal.name, description:menu.meal.description, category: menu.meal.category, tier: menu.meal.tier, components: menu.meal.components, ingredients: menu.meal.ingredients, allergens: menu.meal.allergens, price: Number(menu.meal.price), serviceDate: menu.serviceDate.toISOString().slice(0, 10), deliveryTime: menu.deliveryTime, servings: menu.stockCount };
+    }).flatMap((menu) => { const meal = { oneTimeOnly:menu.meal.oneTimeOnly, id: menu.meal.id, menuId: menu.id,mealPeriod:menu.mealPeriod, name: menu.meal.name, description:menu.meal.description, category: menu.meal.category, tier: menu.meal.tier, components: menu.meal.components, ingredients: menu.meal.ingredients, allergens: menu.meal.allergens, price: foodOnlyPrice(menu.meal), serviceDate: menu.serviceDate.toISOString().slice(0, 10), deliveryTime: menu.deliveryTime, servings: menu.stockCount };
       const paymentDueAt = weeklyMealSchedule(mealDeliveryInstant(menu.serviceDate, menu.deliveryTime), kitchen.weeklyCookingLeadMinutes).paymentDueAt;
       return [
         ...(menu.stockCount > 0 && (menu.meal.oneTimeOnly || !weeklyPaymentExpired(paymentDueAt, now)) ? [meal] : []),

@@ -1,4 +1,6 @@
 "use client";
+import {OrderChoice} from "@/components/order-choice";
+import "@/components/order-choice.css";
 import {mealSuggestions} from "../lib/meal-suggestions";
 import {PartnerWorkHighlights} from "./partner-work-highlights";
 import {usePartnerOrdersAnchor} from "@/components/customer-orders-shortcut";
@@ -331,8 +333,8 @@ export function MotherWorkspace() {
       <button type="button" className="plan-toggle" aria-expanded={planning} onClick={()=>setPlanning(v=>!v)}><UiText text={planning?"Close planner":"Plan tomorrow’s menu"}/><span>{planning?"−":"→"}</span></button>
       {planning&&<Tomorrow key={localToday} tomorrow={tomorrow} todayMeals={todayMeals} menus={workspace.menus} refresh={refresh} add={()=>addMeal(false,tomorrow)}/>}
       <div className="kitchen-links service-shortcuts">
-        <button className="service-meal" type="button" onClick={()=>addMeal(false)}><AppIcon name="meal"/><UiText text="Add a meal"/></button>
-        <button className="service-weekly" type="button" onClick={()=>addMeal(true)}><AppIcon name="menu"/><UiText text="One-day special"/></button>
+        <button className="service-meal pk-buy" type="button" onClick={()=>addMeal(true)}><OrderChoice publish/></button>
+        <button className="service-weekly pk-plan-choice" type="button" onClick={()=>addMeal(false)}><OrderChoice plan publish/></button>
         <Link className="service-market" href="/mother/marketplace?add=product#product-editor"><AppIcon name="shop"/><UiText text="Paustik Food Store"/></Link>
         <Link className="service-help" href="/help"><AppIcon name="help"/><UiText text="Help & support"/></Link>
       </div>
@@ -387,7 +389,7 @@ export function MotherWorkspace() {
           <MealNameField initial={editing?.name} onTier={suggestMealPrice}/>
           <label><UiText text="Meal description"/><textarea name="description" required minLength={3} maxLength={800} rows={2} defaultValue={editing?.description||[editing?.components.join(", "),editing?.ingredients?.length?"Ingredients: "+editing.ingredients.join(", "):"",editing?.allergens?.length?"Allergens: "+editing.allergens.join(", "):""].filter(Boolean).join(". ")}/><small><UiText text="Describe the food. Include ingredients or allergy information here if needed."/></small></label>
           <div className="workspace-form-row"><label><UiText text="Dish category"/><select name="tier" defaultValue={editing?.tier??"BASE"} onChange={e=>{e.currentTarget.dataset.manual="true";suggestMealPrice(e.currentTarget.form);}}>{Object.entries(MEAL_PRICE_TIERS).map(([value,rule])=><option value={value} key={value}><UiText text={rule.label}/></option>)}</select></label>
-          <label>{editing&&!editing.deliveryIncluded?<UiText text="Price (₹)"/>:menuLang==="hi"?"आपकी कमाई (₹)":menuLang==="or"?"ଆପଣଙ୍କ ଆୟ (₹)":"Your kitchen earns (₹)"}<input onChange={e=>{e.target.dataset.edited="true";setPriceDraft(Number(e.target.value));}} name="price" type="number" min={1} step="1" required defaultValue={editing?.price??69}/>{(!editing||editing.deliveryIncluded)&&<small>{menuLang==="hi"?"डिलीवरी सहित ग्राहक मूल्य":menuLang==="or"?"ଡେଲିଭରି ସହିତ ଗ୍ରାହକ ମୂଲ୍ୟ":"Customer price with delivery"} · ₹{menuPrice(Math.max(1,priceDraft??editing?.price??69))}</small>}<small><UiText text="Breakfast starts at ₹50. Veg lunch and dinner start at ₹49 (₹69 suggested). Non-veg starts at ₹89."/></small></label></div>
+          <label>{editing&&!editing.deliveryIncluded?<UiText text="Price (₹)"/>:menuLang==="hi"?"डिलीवरी से पहले राशि (₹)":menuLang==="or"?"ଡେଲିଭରି ପୂର୍ବରୁ ରାଶି (₹)":"Kitchen amount before delivery (₹)"}<input onChange={e=>{e.target.dataset.edited="true";setPriceDraft(Number(e.target.value));}} name="price" type="number" min={1} step="1" required defaultValue={editing?.price??69}/>{(!editing||editing.deliveryIncluded)&&<small>{menuLang==="hi"?"शुल्क से पहले भोजन मूल्य":menuLang==="or"?"ଶୁଳ୍କ ପୂର୍ବରୁ ଖାଦ୍ୟ ମୂଲ୍ୟ":"Food price before fees"} · ₹{menuPrice(Math.max(1,priceDraft??editing?.price??69),8,0)}</small>}<small>{menuLang==="hi"?"हर डिलीवरी का आधा खर्च आपका है।":menuLang==="or"?"ପ୍ରତି ଡେଲିଭରିର ଅଧା ଖର୍ଚ୍ଚ ଆପଣଙ୍କର।":"Your delivery share starts at ₹14.50 per order. Confirmed group savings reduce it."}</small><small><UiText text="Breakfast starts at ₹50. Veg lunch and dinner start at ₹49 (₹69 suggested). Non-veg starts at ₹89."/></small></label></div>
           <label className="special-meal-choice"><input name="oneTimeOnly" type="checkbox" defaultChecked={editing?.oneTimeOnly??newSpecial}/><UiText text="One-day special · reserve servings for single orders"/></label>
           <h3><UiText text="2. Date and servings"/></h3>
           <div className="workspace-form-row"><label><UiText text="Servings available"/><input name="servings" type="number" min={1} max={200} required defaultValue={editing?.servings??10}/></label><label><UiText text="Serving date"/><input name="serviceDate" type="date" min={localToday} required defaultValue={editing?.serviceDate??(newDate||localToday)} disabled={Boolean(editing)}/></label><label><UiText text="Delivery time (India)"/><input name="deliveryTime" type="time" min="06:00" max="21:00" required defaultValue={editing?.deliveryTime??"12:30"}/></label></div>

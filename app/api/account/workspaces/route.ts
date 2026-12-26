@@ -1,7 +1,9 @@
 import {checkKitchenName,DuplicateName} from "@/lib/unique-menu-names";
 import {randomBytes} from "node:crypto";
 import bcrypt from "bcryptjs";
-import {NextResponse} from "next/server";
+import {applicationReceived} from "@/lib/customer-email-journey";
+import {sendPendingOrderEmails} from "@/lib/order-email";
+import {after,NextResponse} from "next/server";
 import {z} from "zod";
 import {getCurrentUser,roleHome,switchWorkspaceSession} from "@/lib/auth";
 import {prisma} from "@/lib/prisma";
@@ -30,7 +32,7 @@ export async function GET(){
   const ctx=await context();if(!ctx)return response({error:"Sign in to manage your roles."},403);
   const roles=await prisma.user.findMany({where:{OR:[{id:ctx.owner.id},{identityOwnerId:ctx.owner.id}]},select:{role:true,status:true},orderBy:{createdAt:"asc"}});
   const address=await prisma.address.findFirst({where:{userId:ctx.source.id},orderBy:[{isDefault:"desc"},{createdAt:"asc"}],select:{phone:true,addressLine1:true,locality:true,city:true,pinCode:true}});
-  return response({profileId:ctx.owner.id,activeRole:ctx.source.role,roles,verified:Boolean(ctx.owner.emailVerifiedAt),name:ctx.owner.name,defaults:{phone:ctx.owner.phone||ctx.source.deliveryPhone||address?.phone||"",addressLine1:address?.addressLine1||"",locality:address?.locality||"",city:address?.city||"",pinCode:address?.pinCode||""}});
+  return response({email:ctx.owner.emailVerifiedAt?ctx.owner.email:null,profileId:ctx.owner.id,activeRole:ctx.source.role,roles,verified:Boolean(ctx.owner.emailVerifiedAt),name:ctx.owner.name,defaults:{phone:ctx.owner.phone||ctx.source.deliveryPhone||address?.phone||"",addressLine1:address?.addressLine1||"",locality:address?.locality||"",city:address?.city||"",pinCode:address?.pinCode||""}});
  }catch{return serviceUnavailable();}
 }
 export async function POST(request:Request){
@@ -60,10 +62,12 @@ export async function POST(request:Request){
       await checkKitchenName(tx,app.city,app.kitchenName);
       await tx.kitchen.create({data:{motherId:mother.id,name:app.kitchenName,addressLine1:app.addressLine1,locality:app.locality,city:app.city,pinCode:app.pinCode,cuisine:app.cuisine,capacityPerDay:app.capacityPerDay,availableDays:app.availableDays.split(",").map(d=>d.trim()).filter(Boolean),operatingHours:{lunch:app.lunchWindow},verificationStatus:"PENDING",isAcceptingOrders:false}});
     }else await tx.deliveryAgentProfile.create({data:{userId:user.id,vehicleType:app.vehicleType,verificationStatus:"PENDING"}});
+    if(app.role!=="CUSTOMER")await tx.notification.create({data:applicationReceived(user.id)});
     return user;
   });
   if(!target)return response({error:"Apply for this role first."},404);
   if(!availableWorkspace(target))return response({error:"That role is unavailable. Contact support for help."},403);
+  if(target.status==="PENDING")after(()=>sendPendingOrderEmails([target.id],fetch,true));
   if(target.id!==ctx.source.id)await switchWorkspaceSession(ctx.source.id,target.id);
   return response({destination:roleHome(target),status:target.status,role:target.role});
  }catch(error){

@@ -296,7 +296,7 @@ export function SignUpForm({ initialRole = "CUSTOMER", channels = [], asap = fal
         {role !== "CUSTOMER" && <p className="form-note"><UiText text="Your application will be reviewed after email confirmation."/>{role === "MOTHER" && <> <UiText text="Upload your FSSAI certificate in your kitchen workspace for review."/></>}</p>}
         {role === "CUSTOMER" && <details className="signup-email-options" open><summary><UiText text="Email preferences"/></summary>
           <label><input type="checkbox" name="orderEmails" defaultChecked/><span><UiText text="Email me purchase and delivery updates"/></span></label>
-          <label><input type="checkbox" name="offerEmails" defaultChecked/><span><UiText text="Email me Paustik offers"/></span></label>
+          <label><input type="checkbox" name="offerEmails"/><span><UiText text="Email me Paustik offers"/></span></label>
           <small><UiText text="Offers are optional. Change your choices in your profile anytime."/></small>
         </details>}
         <p className="form-note"><Link href="/privacy" target="_blank" rel="noopener noreferrer"><UiText text="Privacy notice"/> ↗</Link></p>

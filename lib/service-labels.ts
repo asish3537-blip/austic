@@ -142,4 +142,66 @@ Object.assign(labels,{
  "Made by mothers. Shared with care. Supporting local kitchens, one meal at a time.":["Made by mothers. Shared with care. Supporting local kitchens, one meal at a time.","माताओं का बना खाना, प्यार के साथ। हर भोजन से स्थानीय किचन का साथ।","ମା’ଙ୍କ ହାତର ରୋଷେଇ, ଯତ୍ନରେ ପରିବେଷିତ। ପ୍ରତି ଭୋଜନରେ ସ୍ଥାନୀୟ ରୋଷେଇଘରକୁ ସହଯୋଗ।"],
  "Support":["Support","सहायता","ସହାୟତା"]
 });
+Object.assign(labels,{
+  "Order a meal": [
+    "Order a meal",
+    "एक बार भोजन मँगाएँ",
+    "ଥରେ ଭୋଜନ ମଗାନ୍ତୁ"
+  ],
+  "Meal plans": [
+    "Meal plans",
+    "भोजन प्लान",
+    "ଭୋଜନ ପ୍ଲାନ୍"
+  ],
+  "Subscribe to a meal plan": [
+    "Subscribe to a meal plan",
+    "भोजन प्लान लें",
+    "ଭୋଜନ ପ୍ଲାନ୍ ନିଅନ୍ତୁ"
+  ],
+  "Add a one-time meal": [
+    "Add a one-time meal",
+    "एक बार का भोजन जोड़ें",
+    "ଥରକ ପାଇଁ ଭୋଜନ ଯୋଡ଼ନ୍ତୁ"
+  ],
+  "Create a meal plan": [
+    "Create a meal plan",
+    "भोजन प्लान बनाएँ",
+    "ଭୋଜନ ପ୍ଲାନ୍ ତିଆରି କରନ୍ତୁ"
+  ],
+  "Add to cart": [
+    "Add to cart",
+    "कार्ट में जोड़ें",
+    "କାର୍ଟରେ ଯୋଡ଼ନ୍ତୁ"
+  ],
+  "Cart": [
+    "Cart",
+    "कार्ट",
+    "କାର୍ଟ"
+  ],
+  "Review item": [
+    "Review item",
+    "वस्तु देखें",
+    "ସାମଗ୍ରୀ ଦେଖନ୍ତୁ"
+  ],
+  "Remove": [
+    "Remove",
+    "हटाएँ",
+    "ହଟାନ୍ତୁ"
+  ],
+  "Email me Paustik offers": [
+    "Email me Paustik offers",
+    "मुझे Paustik के ऑफ़र ईमेल करें",
+    "ମୋତେ Paustik ଅଫର୍ ଇମେଲ୍ କରନ୍ତୁ"
+  ],
+  "Dish details apply to its scheduled dates. Servings and time apply to this date.": [
+    "Dish details apply to its scheduled dates. Servings and time apply to this date.",
+    "व्यंजन का विवरण सभी तारीखों के लिए है। मात्रा और समय केवल इस तारीख के लिए हैं।",
+    "ବ୍ୟଞ୍ଜନ ବିବରଣୀ ସବୁ ତାରିଖ ପାଇଁ। ପରିମାଣ ଓ ସମୟ କେବଳ ଏହି ତାରିଖ ପାଇଁ।"
+  ]
+});
+Object.assign(labels,{
+ "Earned since Monday":["Earned since Monday","सोमवार से कमाई","ସୋମବାରଠାରୁ ଆୟ"],
+ "Paid since Monday":["Paid since Monday","सोमवार से भुगतान","ସୋମବାରଠାରୁ ପୈଠ"],
+ "Platform fee":["Platform fee","प्लेटफ़ॉर्म शुल्क","ପ୍ଲାଟଫର୍ମ ଶୁଳ୍କ"]
+});
 export function serviceLabel(text:string,language:UiLanguage){if(labels[text]?.[0]==="Paustik Food Store")return labels[text][language==="hi"?1:language==="or"?2:0];if(language!=="en"&&Object.hasOwn(journeyCopy,text))return journeyCopy[text][language==="hi"?0:1];return labels[text]?.[language==="hi"?1:language==="or"?2:0];}

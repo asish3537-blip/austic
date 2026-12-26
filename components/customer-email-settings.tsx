@@ -5,6 +5,7 @@ import { UiText } from "@/components/ui-language";
 
 export function CustomerEmailSettings({ initial }: { initial: { orders: boolean; offers: boolean } }) {
   const [settings, setSettings] = useState(initial);
+  const [saved,setSaved]=useState(initial);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [failed, setFailed] = useState(false);
@@ -19,10 +20,10 @@ export function CustomerEmailSettings({ initial }: { initial: { orders: boolean;
         setNotice("");
         try {
           const response = await fetch("/api/notifications?emailPreferences=1", {
-            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(settings),
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({orders:settings.orders, ...(saved.offers===settings.offers?{}:{offers:settings.offers})}),
           });
           if (!response.ok) throw new Error();
-          setNotice("Email preferences saved.");
+          setSaved(settings);setNotice("Email preferences saved.");
         } catch {
           setFailed(true);
           setNotice("Could not save email preferences. Try again.");

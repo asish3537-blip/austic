@@ -55,7 +55,7 @@ export async function POST(request: Request) {
     }
     if (user.role === "ADMIN" || ["SUSPENDED", "REJECTED"].includes(user.status)) return NextResponse.json({ error: "This account is unavailable. Contact support." }, { status: 403 });
     await createSession(user.id);
-    after(() => sendPendingOrderEmails([user.id]));
+    after(() => sendPendingOrderEmails([user.id],fetch,true));
     return NextResponse.json({ destination: roleHome(user) }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof AdminAuthError) return NextResponse.json({ error: error.message }, { status: error.status });

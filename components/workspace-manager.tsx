@@ -11,7 +11,7 @@ import {workspaceRoles,type WorkspaceRole} from "@/lib/role-workspace-policy";
 const labels:Record<WorkspaceRole,string>={CUSTOMER:"Customer",MOTHER:"Mother Kitchen",DELIVERY_AGENT:"ASAP Delivery"};
 const descriptions:Record<WorkspaceRole,string>={CUSTOMER:"Browse meals, products and your orders.",MOTHER:"Set your menu and prices. Earn from completed meal orders after approval.",DELIVERY_AGENT:"Check the fee before accepting. Earn for each completed delivery after approval."};
 type RoleInfo={role:WorkspaceRole;status:string};
-type WorkspaceInfo={profileId:string;activeRole:WorkspaceRole;roles:RoleInfo[];verified:boolean;name:string;defaults:Record<string,string>};
+type WorkspaceInfo={email:string|null;profileId:string;activeRole:WorkspaceRole;roles:RoleInfo[];verified:boolean;name:string;defaults:Record<string,string>};
 export function WorkspaceManager({requestedRole,back}:{requestedRole?:WorkspaceRole;back:string}){
  const {t}=useUiLanguage();
  const [info,setInfo]=useState<WorkspaceInfo|null>(null),[application,setApplication]=useState<WorkspaceRole|null>(null),[pending,setPending]=useState(false),[error,setError]=useState("");
@@ -104,7 +104,7 @@ function WorkspaceApplication({role,info,busy,onBack,onSubmit}:{role:WorkspaceRo
    <div className="auth-wizard-actions"><button className="auth-wizard-back" onClick={onBack}>{t("Back")}</button>
    <button className="button" disabled={!complete||busy} onClick={()=>setStep(steps.length-1)}>{t("Review")} →</button></div>
  </section>;
- return <section className="paustik-role-application auth-guided-flow"><h2>{t(labels[role])}</h2><WizardProgress steps={steps} current={step}/><form key={step} onSubmit={next} className="auth-wizard-form" aria-busy={busy}>
+ return <section className="paustik-role-application auth-guided-flow"><h2>{t(labels[role])}</h2>{info.email&&<label>{t("Email address")}<input type="email" readOnly value={info.email}/></label>}<WizardProgress steps={steps} current={step}/><form key={step} onSubmit={next} className="auth-wizard-form" aria-busy={busy}>
   <h3 className="auth-step-heading">{t(steps[step])}</h3>
   <div className="paustik-role-fields">
    {steps[step]==="Kitchen"&&<>{field("kitchenName","Kitchen name",{minLength:2,maxLength:120})}{field("cuisine","Cooking specialties",{minLength:2,maxLength:80})}{field("capacityPerDay","Meals you can prepare per day",{type:"number",min:1,max:300})}</>}

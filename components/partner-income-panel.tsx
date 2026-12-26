@@ -27,6 +27,8 @@ export function PartnerIncomePanel({ role,compact=false }: { role:"MOTHER"|"DELI
  <summary><UiText text="Payouts & history"/></summary>
  {data&&!error?<><h3><UiText text="Recorded earnings"/></h3><dl>
  <div><dt><UiText text="Today"/> · IST</dt><dd>{incomeMoney(data.todayRecorded)}</dd></div>
+ <div><dt><UiText text="Earned since Monday"/> · IST</dt><dd>{incomeMoney(data.weekEarned)}</dd></div>
+ <div><dt><UiText text="Paid since Monday"/> · IST</dt><dd>{incomeMoney(data.weekPaid)}</dd></div>
  <div><dt><UiText text="Last"/> 7 <UiText text="days"/></dt><dd>{incomeMoney(data.weekRecorded)}</dd></div>
  <div><dt><UiText text="This month"/></dt><dd>{incomeMoney(data.monthRecorded)}</dd></div>
 </dl><h3><UiText text="Payouts & history"/></h3><dl>

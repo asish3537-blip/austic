@@ -28,7 +28,7 @@ import { distanceMeters } from "@/lib/marketplace-rules";
 import { indiaSchoolDate } from "@/lib/scoofoo-rules";
 import { scheduleEntityPush } from "@/lib/web-push";
 import {
-  ASAP_CARRYING_STATES, ASAP_INITIAL_RUPEES, ASAP_MAX_RUPEES, ASAP_MAX_KM,
+  ASAP_CARRYING_STATES, ASAP_MAX_RUPEES, ASAP_MAX_KM,
   ASAP_OFFER_MS, asapDistanceAllowed, asapParcelFits, validTiffinWeight, asapVehicleAllowed
 } from "@/lib/asap-rules";
 
@@ -41,7 +41,9 @@ function checkedPhoto(value?:string) {
   catch {throw new AsapError("Choose a valid JPG, PNG or WebP with the photo picker.",400);}
 }
 
+import {distanceFare} from "@/lib/delivery-fares";
 const create = z.object({
+  expectedFare:z.number().int().positive().optional(),
   action: z.literal("create"),coupon:z.string().trim().toUpperCase().max(40).optional(),discountPaise:z.number().int().nonnegative().default(0), feePaise:z.number().int().optional(), business:z.boolean().optional(), serviceFeePaise:z.literal(ASAP_INTERNAL_FEE_PAISE),
   photo: z.string().max(280000),
   pickupAddressId: z.uuid(),
@@ -58,6 +60,7 @@ const create = z.object({
   cashAtPickup: z.literal(true).optional(),
   cashAtDropoff: z.literal(true).optional()
 });
+const fareRequest=create.pick({pickupAddressId:true,dropoff:true,dropoffArea:true,latitude:true,longitude:true,mapLink:true}).extend({action:z.literal("fare")});
 const change = z.object({ feePaise:z.number().int().optional(),
   action: z.enum(["accept", "decline", "pickup", "deliver", "cancel", "reoffer"]),
   id: z.uuid(), version: z.number().int().positive(),
@@ -72,7 +75,7 @@ class AsapError extends Error {
 const reply = (data: unknown, status = 200) =>
   NextResponse.json(data, { status, headers: {"Cache-Control": "private, no-store"} });
 const senderRole = (role: string) => role === "CUSTOMER" || role === "MOTHER";
-async function resolveDropoff(input: z.infer<typeof create>) {
+async function resolveDropoff(input: z.infer<typeof create>|z.infer<typeof fareRequest>) {
   if (input.latitude !== undefined && input.longitude !== undefined) {
     return {latitude:input.latitude, longitude:input.longitude};
   }
@@ -201,7 +204,7 @@ export async function POST(request: Request) {
   if (blocked) return blocked;
   const user = await getCurrentUser();
   if (!user || user.status !== "ACTIVE") return reply({error:"Sign in with an active Paustik account."}, 401);
-  const parsed = z.discriminatedUnion("action", [create, change,z.object({action:z.literal("availability"),slot:z.enum(["businessAfternoon","businessEvening"]),enabled:z.boolean()})]).safeParse(await request.json().catch(() => null));
+  const parsed = z.discriminatedUnion("action", [create, fareRequest, change,z.object({action:z.literal("availability"),slot:z.enum(["businessAfternoon","businessEvening"]),enabled:z.boolean()})]).safeParse(await request.json().catch(() => null));
   if (!parsed.success) return reply({error:"Check the request details and enter the current six-digit pickup or receiving code."},400);
   const input = parsed.data;
   try {
@@ -215,9 +218,18 @@ export async function POST(request: Request) {
       });
       return reply({changed:true});
     }
+    if(input.action==="fare"){
+      if(!senderRole(user.role))throw new AsapError("Sender account required.",403);
+      const start=await prisma.address.findFirst({where:{id:input.pickupAddressId,userId:user.id},select:{latitude:true,longitude:true}});
+      if(start?.latitude==null||start.longitude==null)throw new AsapError("Choose a saved pickup pin.",400);
+      const pin=await resolveDropoff(input);
+      const meters=distanceMeters({latitude:Number(start.latitude),longitude:Number(start.longitude)},pin);
+      if(!asapDistanceAllowed(meters))throw new AsapError("Check the delivery radius.",400);
+      return reply({fare:distanceFare(meters)});
+    }
     if (input.action === "create") {
       if (!senderRole(user.role)) throw new AsapError("Use a Paustik customer or kitchen account.",403);
-      if(input.business && input.feePaise!==businessFee(ASAP_INITIAL_RUPEES))throw new AsapError("Refresh to review the service fee.");
+
       if(input.business && !businessSlot())throw new AsapError(closedMessage,400);
       if (input.category !== "FOOD" && !input.business) throw new AsapError("New ASAP bookings are for sealed food tiffins only.",400);
       if (Boolean(input.cashAtPickup) === Boolean(input.cashAtDropoff)) {
@@ -238,11 +250,13 @@ export async function POST(request: Request) {
         const start = {latitude:Number(address.latitude),longitude:Number(address.longitude)};
         const meters = distanceMeters(start,dropoffPin);
         if (!asapDistanceAllowed(meters)) throw new AsapError(`Choose a different drop-off within ${ASAP_MAX_KM} km straight-line distance.`,400);
+        const fare=distanceFare(meters);
+        if(input.expectedFare!==fare||input.business&&input.feePaise!==businessFee(fare))throw new AsapError("Distance or fare changed. Review the updated delivery.");
         if(input.coupon && input.coupon!=="PAUSTIK:WALLET")throw new AsapError("Promotional discounts are unavailable for new ASAP deliveries. Use funded Paustik Pay credit.");
         const kind=input.coupon==="PAUSTIK:WALLET"?"wallet":null;
         if(kind&&user.role!=="CUSTOMER")throw new AsapError("Customer account required.",403);
         if(kind)await lockWallet(tx,user.id);
-        const discountPaise=kind?asapCredit(Math.round((await checkoutFunds(tx,user.id)).available*100)):0;
+        const discountPaise=kind?Math.min(fare*100,asapCredit(Math.round((await checkoutFunds(tx,user.id)).available*100))):0;
         if((kind&&!discountPaise)||discountPaise!==input.discountPaise)throw new AsapError("Review your updated delivery credit.");
         const row = await tx.asapShipment.create({data:{discountPaise,status:"FEE_PENDING",serviceFeePaise:ASAP_INTERNAL_FEE_PAISE,
           id:randomUUID(), senderId:user.id, evidence:{create:{reference}},
@@ -251,7 +265,7 @@ export async function POST(request: Request) {
           pickupLatitude:start.latitude,pickupLongitude:start.longitude,
           dropoffLatitude:dropoffPin.latitude,dropoffLongitude:dropoffPin.longitude,
           category:input.category,description:input.description,sizeCm:input.sizeCm??[],grams:input.grams,
-          distanceMeters:Math.round(meters),payoutRupees:ASAP_INITIAL_RUPEES,businessFeePaise:input.business?businessFee(ASAP_INITIAL_RUPEES):0,
+          distanceMeters:Math.round(meters),payoutRupees:fare,businessFeePaise:input.business?businessFee(fare):0,
           cashAtDropoff:input.cashAtDropoff === true,
           offerEndsAt:new Date(Date.now()+ASAP_OFFER_MS), handoverNonce:newHandoverNonce()
         }});

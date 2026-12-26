@@ -6,7 +6,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { rejectCrossOrigin } from "@/lib/http";
 import { sendPendingPush } from "@/lib/web-push";
-import { customerEmailSettings, saveCustomerEmailSettings } from "@/lib/customer-email-journey";
+import { customerForPreferences, customerEmailSettings, saveCustomerEmailSettings } from "@/lib/customer-email-journey";
 import { customerEmailConsentKinds } from "@/lib/customer-email-kinds";
 import { readBoundedBody } from "@/lib/request-body";
 import { z } from "zod";
@@ -20,9 +20,10 @@ const inboxPageSize = 30;
 export async function GET(request: Request) {
   const user = await getCurrentUser(); if (!user || user.status !== "ACTIVE") return NextResponse.json({ error: "Sign in first." }, { status: 403 });
   if (request && new URL(request.url).searchParams.get("emailPreferences") === "1") {
-    if (user.role !== "CUSTOMER") return NextResponse.json({ error: "Customer access required." }, { status: 403 });
-    const { orders } = await customerEmailSettings(user.id);
-    return NextResponse.json({ orders }, { headers: { "Cache-Control": "private, no-store" } });
+    const customerId=await customerForPreferences(user);
+    if (!customerId) return NextResponse.json({ error: "Customer access required." }, { status: 403 });
+    const { orders,offers } = await customerEmailSettings(customerId);
+    return NextResponse.json({ orders,offers }, { headers: { "Cache-Control": "private, no-store" } });
   }
   const params = new URL(request.url).searchParams;
   const summary = params.get("summary")==="1";
@@ -54,11 +55,12 @@ export async function POST(request: Request) {
   const blocked = rejectCrossOrigin(request); if (blocked) return blocked;
   const user = await getCurrentUser(); if (!user || user.status !== "ACTIVE") return NextResponse.json({ error: "Sign in first." }, { status: 403 });
   if (new URL(request.url).searchParams.get("emailPreferences") === "1") {
-    if (user.role !== "CUSTOMER") return NextResponse.json({ error: "Customer access required." }, { status: 403 });
+    const customerId=await customerForPreferences(user);
+    if (!customerId) return NextResponse.json({ error: "Customer access required." }, { status: 403 });
     const raw = await readBoundedBody(request, 512).then(JSON.parse).catch(() => null);
-    const preferences = z.object({ orders: z.boolean(), offers: z.boolean().optional() }).safeParse(raw);
+    const preferences = z.object({ orders: z.boolean().optional(), offers: z.boolean().optional() }).refine(v=>v.orders!==undefined||v.offers!==undefined).safeParse(raw);
     if (!preferences.success) return NextResponse.json({ error: "Choose your email preferences." }, { status: 400 });
-    await saveCustomerEmailSettings(user.id, preferences.data);
+    await saveCustomerEmailSettings(customerId, preferences.data);
     return NextResponse.json({ saved: true }, { headers: { "Cache-Control": "private, no-store" } });
   }
   const body = z.object({ id: z.string().uuid().optional(), all: z.boolean().optional() }).safeParse(await readBoundedBody(request,512).then(JSON.parse).catch(() => null));

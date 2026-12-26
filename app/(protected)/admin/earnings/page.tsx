@@ -16,7 +16,31 @@ export default async function EarningsPage({searchParams}:{searchParams:Promise<
     prisma.payout.findMany({where:{provider:payoutRequestProvider,OR:[{status:{in:["PENDING","APPROVED","PROCESSING"]}},{status:{in:["PAID","FAILED"]},requestedAt:{gte:new Date(weeklyPayoutCutoff().getTime()-30*86400000)}}]},include:{user:{select:{name:true}},destination:{select:{label:true,active:true}},earnings:{select:{id:true}}},orderBy:[{status:"asc"},{requestedAt:"desc"}],take:100}),
     prisma.orderSourceRefund.findMany({include:{payment:{include:{order:{select:{orderNumber:true}}}}},orderBy:{nextCheckAt:"desc"},take:50})
   ]);
-  return <main className="console-page"><div className="console-page-head"><div><span className="eyebrow">Partner income & transaction desk</span><h1>Earnings, forecasts & movement</h1><p>Recorded INR activity and approximate future partner shares, clearly separated.</p></div><div className="console-period">{[7,30,90].map(d=><Link key={d} href={"?days="+d} aria-current={d===days?"page":undefined}>{d} days</Link>)}</div></div><p><Link className="console-text-link" href="/admin/demo-marketplace?tab=profit">Explore clearly labelled demo profit & loss scenarios →</Link></p><section className="console-card"><h2>Delivered orders · Weekly settlement review</h2>
+  const start=weeklyPayoutCutoff();
+  const [paid,shipments]=await Promise.all([
+    prisma.payout.findMany({where:{status:"PAID",currency:"INR",processedAt:{gte:start},user:{email:{not:{endsWith:"@paustik.invalid"}}}},select:{amount:true,user:{select:{role:true}}}}),
+    prisma.asapShipment.findMany({where:{status:"DELIVERED",serviceFeeCapturedAt:{gte:start},serviceFeeRefundedAt:null,sender:{email:{not:{endsWith:"@paustik.invalid"}}}},select:{serviceFeePaise:true,serviceFeeProcessorPaise:true}})
+  ]);
+  const week=data.completedOrders.filter(o=>o.at>=start);
+  const reconciled=week.filter(o=>o.retained!==null);
+  const sum=(values:number[])=>values.reduce((a,b)=>a+Math.round(b*100),0)/100;
+  const payouts=(role:string)=>sum(paid.filter(p=>p.user.role===role).map(p=>Number(p.amount)));
+  const asapGross=shipments.reduce((n,s)=>n+s.serviceFeePaise,0)/100;
+  const asapNet=shipments.some(s=>s.serviceFeeProcessorPaise===null)?null:shipments.reduce((n,s)=>n+s.serviceFeePaise-Number(s.serviceFeeProcessorPaise),0)/100;
+  return <main className="console-page"><div className="console-page-head"><div><span className="eyebrow">Partner income & transaction desk</span><h1>Earnings, forecasts & movement</h1><p>Recorded INR activity and approximate future partner shares, clearly separated.</p></div><div className="console-period">{[7,30,90].map(d=><Link key={d} href={"?days="+d} aria-current={d===days?"page":undefined}>{d} days</Link>)}</div></div><p><Link className="console-text-link" href="/admin/demo-marketplace?tab=profit">Explore clearly labelled demo profit & loss scenarios →</Link></p><section className="console-card">
+    <h2>Paustik earnings · week from {start.toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"})} IST</h2>
+    <div className="console-table-wrap"><table className="console-table"><thead><tr><th>Delivered orders reconciled</th><th>Platform fees</th><th>Kitchen earnings</th><th>Rider earnings</th><th>Group credits</th><th>Paustik retained</th></tr></thead>
+    <tbody><tr><td>{reconciled.length} / {week.length}</td>
+    <td>{money(sum(reconciled.map(o=>o.fee)))}</td>
+    <td>{money(sum(reconciled.map(o=>o.net!)))}</td>
+    <td>{money(sum(reconciled.map(o=>o.rider!)))}</td>
+    <td>{money(sum(reconciled.map(o=>o.groupCredit)))}</td>
+    <td>{money(sum(reconciled.map(o=>o.retained!)))}</td></tr></tbody></table></div>
+    <p>Retained value includes fees once and deducts tax, both partners’ earnings and customer group credits. It excludes processor fees and operating costs. {week.length-reconciled.length} deliveries need payment, refund or earnings review.</p>
+    <p>ASAP platform fees captured this week on completed shipments · {money(asapGross)}. After recorded processing costs · {asapNet===null?"Awaiting processor data":money(asapNet)}. Direct rider cash and unconfirmed business fees excluded.</p>
+    <h3>Transfers marked paid this week</h3>
+    <p>Kitchens {money(payouts("MOTHER"))} · Riders {money(payouts("DELIVERY_AGENT"))}. These transfers can cover prior weeks. They do not reduce retained value again.</p>
+  </section><section className="console-card"><h2>Delivered orders · Weekly settlement review</h2>
    <p>After discounts, tax and both partner earnings, before operating costs. Cash held by riders is included in order value. Missing entries and refunds need review.</p>
    <div className="console-table-wrap"><table className="console-table"><thead><tr><th>Order · IST</th><th>Payment</th><th>Total</th><th>Customer fee</th><th>Kitchen fee</th><th>Kitchen net</th><th>Rider</th><th>Paustik share</th></tr></thead>
    <tbody>{data.completedOrders.map(row=><tr key={row.id}><td>{row.number}<small>{row.at.toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"})}</small></td><td>{row.status}</td><td>{money(row.total)}</td><td>{money(row.fee)}</td><td>{row.commission===null?"—":money(row.commission)}</td><td>{row.net===null?"Review":money(row.net)}</td><td>{row.rider===null?"Review":money(row.rider)}</td><td>{row.retained===null?"Review":money(row.retained)}</td></tr>)}</tbody></table></div>
