@@ -84,3 +84,18 @@ html body .paustik-account-entry .sign-in-method-note {margin:0;max-width:36ch;f
 .paustik-account-entry .entry-earn a:last-child {background:#fff1e7;color:#89331b;border-color:#efc3ad}
 .paustik-account-entry .entry-offers {display:flex;gap:7px;align-items:center;cursor:pointer;color:#234636;font-size:14px}
 .paustik-account-entry .entry-offers input {width:18px;height:18px;min-height:0;accent-color:#216140}
+
+/* Keep password recovery reachable without shrinking the input or submit button. */
+html body .paustik-account-entry .auth-panel a.text-link {
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+html body .paustik-account-entry .auth-panel a.text-link:focus-visible {
+  outline:3px solid #1749a8;
+  outline-offset:2px;
+  border-radius:6px;
+}
