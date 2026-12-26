@@ -205,6 +205,7 @@ Object.assign(labels,{
  "Platform fee":["Platform fee","प्लेटफ़ॉर्म शुल्क","ପ୍ଲାଟଫର୍ମ ଶୁଳ୍କ"]
 });
 Object.assign(labels,{
+ "Single order":["Single order","एक बार का ऑर्डर","ଥରେ ଅର୍ଡର"],
  "Pricing & delivery fees":["Pricing & delivery fees","कीमत और डिलीवरी शुल्क","ମୂଲ୍ୟ ଓ ଡେଲିଭରି ଶୁଳ୍କ"],
  "Choose plan":["Choose plan","प्लान चुनें","ଯୋଜନା ବାଛନ୍ତୁ"],
  "Your cart":["Your cart","आपकी कार्ट","ଆପଣଙ୍କ କାର୍ଟ"],
