@@ -1,5 +1,6 @@
 "use client";
 
+import "./order-choice.css";
 import styles from "./header-language.module.css";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -54,7 +55,18 @@ export function WorkspaceControls({ role, beforeMenu, afterMenu }: { role: AppRo
         <header><h2 id={menuTitle}>{role==="DELIVERY_AGENT"?"ASAP Delivery":role==="MOTHER"?"Paustik Kitchen":"Paustik"}</h2><button type="button" autoFocus onClick={() => menu.current?.close()}><UiText text="Close"/></button></header>
         <nav aria-label={t("App menu")}>
 
-          {appNavigation[role].slice(0,-1).map((item, index) => <Link key={item.href} href={item.href} aria-current={active === index ? "page" : undefined} onClick={() => menu.current?.close()}>
+          {role==="CUSTOMER"&&<div className="pk-menu-tiles">
+            {[
+              ["/customer/dashboard?mode=once#customer-discover","Order food","One-time meals",0],
+              ["/customer/dashboard?mode=subscription#customer-discover","Meal plans","7-day menu",2],
+              ["/customer/marketplace","Paustik Pantry","Pickles, snacks & packaged foods",3],
+            ].map(([href,title,detail,art])=><Link key={href} href={String(href)} onClick={()=>menu.current?.close()}>
+              <span aria-hidden="true" className={"pantry-art art-"+art}/>
+              <span><strong>{t(String(title))}</strong><small>{t(String(detail))}</small></span>
+              <span aria-hidden="true">›</span>
+            </Link>)}
+          </div>}
+          {appNavigation[role].slice(0,-1).map((item, index) => role==="CUSTOMER"&&item.href==="/customer/marketplace"?null:<Link key={item.href} href={item.href} aria-current={active === index ? "page" : undefined} onClick={() => menu.current?.close()}>
             <AppIcon name={item.icon}/><UiText text={role==="CUSTOMER"&&item.label==="Orders"?"My orders":item.label}/>
           </Link>)}
           {role!=="ADMIN"&&<Link href={role==="DELIVERY_AGENT"?"/delivery/dashboard#school-deliveries":"/asap"} onClick={()=>menu.current?.close()}><AppIcon name={role==="DELIVERY_AGENT"?"school":"jobs"}/><UiText text={role==="DELIVERY_AGENT"?"SCOFOO · School pickups":"ASAP Delivery"}/></Link>}

@@ -98,3 +98,247 @@ body .pk-periods button[aria-pressed=true]{background:#00675f!important;color:wh
 body .kitchen-menu-section .pk-periods button[aria-pressed=true]{background:#ffbf51!important;color:#352000!important;border-color:#bf7600!important}
 body .kitchen-menu-section .pk-menu-cart{position:sticky;top:calc(72px + env(safe-area-inset-top));z-index:8;background:#ffbf51!important;color:#352000!important;border-radius:28px;padding:10px 15px;min-height:46px}
 .pk-info summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}
+
+/* Size grids from available space, including within a single kitchen. */
+html body .role-customer .paustik-menu-card .paustik-menu-card-body {
+  display: contents;
+}
+html body .role-customer .paustik-menu-card-body > :not(.paustik-menu-card-title) {
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+html body .role-customer .paustik-menu-card-title {
+  display:flex; align-items:start; flex-wrap:wrap;
+  gap: 5px;
+}
+html body .role-customer .paustik-menu-card-photo .catalog-meal-photo,
+html body .role-customer .paustik-menu-card-photo .catalog-meal-photo img {
+  height: 100%;
+  object-fit: cover;
+}
+html body .role-customer .paustik-menu-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  padding-top: 0;
+  gap: 8px;
+}
+html body .role-customer .paustik-menu-card-actions > :is(label,button,a) {
+  flex: 1 1 118px;
+  min-width: 0;
+  min-height: 44px;
+  white-space: normal;
+}
+html body .role-customer .paustik-menu-card-actions > label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+html body .role-customer .paustik-menu-card-actions label select {
+  width: auto;
+  min-width: 60px;
+}
+html body .role-customer .food-marketplace.market-customer .market-product-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 158px), 1fr));
+  gap: 12px;
+}
+html body .role-customer .catalog-product-card > .catalog-product-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+html body .role-customer .catalog-product-summary > :is(h2,p) {
+  margin: 0;
+  line-height: 1.35;
+}
+html body .role-customer .catalog-product-summary > :is(.paustik-order-action,.catalog-detail-trigger) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  height: auto;
+  white-space: normal;
+  padding: 8px 6px;
+  text-align: center;
+}
+html body .role-customer .catalog-product-summary > .paustik-order-action {
+  margin-top: auto;
+}
+html body .role-app-shell.role-customer :is(.paustik-menu-card-actions,.catalog-product-summary)
+  button.paustik-order-action:not(.paustik-in-cart-action):not(:disabled):not([aria-disabled="true"]) {
+  background: #ffba42 !important;
+  color: #382000 !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+}
+@media (max-width: 767px) {
+  html body .role-customer :is(.pk-cart-dock,.kitchen-menu-section .pk-menu-cart) {
+    position: static;
+    inset: auto;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  /* Reserve one shared space for the floating shortcuts and bottom navigation. */
+  html body .market-workspace.role-customer:has(.customer-ordering-home) {
+    padding-bottom: calc(152px + env(safe-area-inset-bottom, 0px));
+  }
+  html body .role-customer .dashboard-shell.customer-ordering-home {
+    padding-bottom: 0;
+    margin-bottom: 0;
+  }
+}
+
+/* Illustrated covers are decorative. Uploaded profile images stay on profiles. */
+html body .kitchen-discovery .pk-cover.pantry-art,
+html body .pantry-art {
+  display:block;
+  background: #f7e9cb url("/assets/paustik-menu-art.webp") no-repeat;
+  background-size: 204% auto;
+  background-position: 1% 17%;
+}
+html body :is(.pk-cover,.pk-menu-tiles span,.service-market span).pantry-art.art-1 { background-position: 99% 17%; }
+html body :is(.pk-cover,.pk-menu-tiles span,.service-market span).pantry-art.art-2 { background-position: 1% 83%; }
+html body :is(.pk-cover,.pk-menu-tiles span,.service-market span).pantry-art.art-3 { background-position: 99% 99%; }
+html body .kitchen-discovery .kitchen-card-collection,
+html body .kitchen-discovery .kitchen-card-collection .kitchen-view-grid:has(>.pk-kitchen) {
+  width:100%; max-width:100%; min-width:0;
+  overflow:visible !important;
+  scroll-snap-type:none;
+}
+html body .kitchen-discovery .kitchen-card-collection .kitchen-view-grid:has(>.pk-kitchen) {
+  display:grid !important;
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,140px),1fr)) !important;
+  gap:10px; padding:0; margin:0;
+}
+@media(min-width:600px){
+  html body .kitchen-discovery .kitchen-card-collection .kitchen-view-grid:has(>.pk-kitchen) {
+    grid-template-columns:repeat(auto-fill,minmax(188px,1fr)) !important;
+  }
+}
+html body .kitchen-discovery .kitchen-card-collection article.pk-kitchen {
+  min-width:0 !important; margin:0; border-radius:18px !important;
+  border:1px solid var(--pk-edge) !important;
+  background:var(--pk-paper) !important;
+  box-shadow:0 4px 12px #251e1410 !important;
+}
+html body .kitchen-discovery .pk-kitchen .pk-cover.pantry-art {
+  display:block; width:100%; height:auto; aspect-ratio:1.65;
+  border-radius:17px 17px 0 0;
+}
+html body .kitchen-discovery .pk-kitchen .pk-summary {
+  gap:4px; padding:10px; grid-template-columns:minmax(0,1fr);
+  overflow-wrap:anywhere; font-size:.79rem;
+}
+html body .kitchen-discovery .pk-kitchen .pk-summary > strong {
+  font-size:.96rem; line-height:1.22; color:var(--pk-text);
+}
+html body .kitchen-discovery .pk-kitchen .pk-dish {
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+  overflow:hidden; line-height:1.35;
+}
+html body .kitchen-discovery .pk-kitchen .pk-rate {font-size:.76rem;flex-wrap:wrap}
+html body .kitchen-discovery .pk-kitchen .pk-more {min-height:50px;padding-inline:10px 49px;overflow-wrap:anywhere}
+html body .kitchen-discovery .pk-kitchen .pk-save {bottom:3px;right:3px}
+html body .kitchen-discovery .pk-save button {min-width:44px;min-height:44px}
+html body .workspace-menu-panel .pk-menu-tiles {
+  grid-column:1/-1; display:grid; gap:8px; width:100%; min-width:0;
+}
+html body .workspace-menu-panel .pk-menu-tiles > a,
+html body .role-customer .service-shortcuts > a.service-market {
+  display:grid !important; grid-template-columns:48px minmax(0,1fr) auto !important;
+  align-items:center; text-align:start; min-width:0; height:auto !important;
+  padding:8px !important; gap:10px; border-radius:16px;
+  grid-column:1/-1; white-space:normal; overflow-wrap:anywhere;
+}
+html body :is(.pk-menu-tiles,.service-market) .pantry-art {
+  width:48px; height:48px; border-radius:12px;
+}
+html body .pk-menu-tiles .art-0 {background-position:1% 1%}
+html body .workspace-menu-panel .pk-menu-tiles .pantry-art.art-2 {background-position:1% 99%}
+html body :is(.pk-menu-tiles,.service-market) small {
+  display:block; font-size:.8rem; font-weight:500; line-height:1.35; color:inherit;
+}
+html body .role-customer .weekly-subscription-wizard .pk-week {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,222px),1fr));
+  gap:8px; overflow:visible; min-width:0;
+}
+html body .role-customer .weekly-subscription-wizard .pk-week label {
+  display:grid; grid-template-columns:auto minmax(0,1fr);
+  min-width:0; width:auto; height:auto; min-height:52px; gap:10px;
+  padding:12px; align-items:center; white-space:normal; text-align:start;
+}
+html body .role-customer .pk-week .pk-day {display:grid;gap:4px;overflow-wrap:anywhere}
+html body .role-customer .pk-week .pk-day small {font-size:.84rem;line-height:1.4;color:inherit}
+html body .role-customer :is(.kitchen-date-tabs,.subscription-day-tabs,.pk-catalog-links) {
+  display:flex; flex-wrap:wrap; gap:6px; max-width:100%; overflow:visible;
+}
+html body .role-customer .paustik-menu-card-grid {
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,166px),1fr));
+  gap:10px;
+}
+html body .role-customer .paustik-menu-card-grid > article.paustik-menu-card {
+  display:flex !important; flex-direction:column; align-items:stretch;
+  gap:7px; padding:10px !important;
+}
+html body .role-customer .paustik-menu-card-grid .paustik-menu-card-photo {
+  aspect-ratio:1.7; border-radius:12px;
+}
+html body .role-customer .paustik-menu-card-title h3 {font-size:.94rem}
+html body .role-customer .paustik-menu-card-actions > label {flex-wrap:wrap}
+html body .role-customer .paustik-menu-tags {flex-wrap:wrap;white-space:normal}
+html body .role-customer .paustik-menu-card-actions > details {min-width:0;max-width:100%}
+
+/* Mother Kitchen: separate editors, preserve unsaved fields between switches. */
+html body .mother-dashboard .mother-menu-editor :is(#pk-reuse,#pk-create)[hidden] {display:none !important}
+html body .mother-dashboard .pk-editor-choice {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px;
+  padding:5px; border-radius:18px; background:#e5efe9; margin:12px 0;
+}
+html body .mother-dashboard .pk-editor-choice button {
+  min-height:46px; min-width:0; padding:9px; border:0; border-radius:14px;
+  font:inherit; font-weight:650; background:transparent !important;
+  color:#154637 !important; white-space:normal; overflow-wrap:anywhere;
+}
+html body .mother-dashboard .pk-editor-choice button[aria-pressed=true] {
+  background:#07574a !important; color:white !important;
+}
+html body .mother-dashboard .pk-price-guide {grid-column:1/-1; border-top:1px solid #829e9499}
+html body .mother-dashboard .pk-price-guide summary {cursor:pointer; padding:14px 0; min-height:46px}
+html body .mother-dashboard .pk-price-guide small {display:block; margin-bottom:8px; line-height:1.5}
+html body .mother-dashboard .scheduled-meal-list article:is(.pk-once-row,.pk-plan-row) {
+  --row-ink:#172f28; --row-paper:#fffdf7; --row-note:#355447;
+  background:var(--row-paper) !important; border:1px solid #87998980 !important;
+}
+html body .mother-dashboard .scheduled-meal-list article .scheduled-meal-row summary {
+  background:var(--row-paper) !important; color:var(--row-ink) !important;
+  display:grid; grid-template-columns:56px minmax(0,1fr) 14px;
+  gap:10px; padding:10px; border-radius:14px;
+}
+html body .mother-dashboard .scheduled-meal-list article .scheduled-meal-row summary > span,
+html body .mother-dashboard .scheduled-meal-list article .scheduled-meal-row summary > span :is(strong,small,span),
+html body .mother-dashboard .scheduled-meal-list article .scheduled-meal-arrow {
+  color:var(--row-ink) !important; -webkit-text-fill-color:currentColor;
+  text-shadow:none !important; opacity:1 !important; overflow-wrap:anywhere; white-space:normal;
+}
+html body .mother-dashboard .scheduled-meal-list article .scheduled-meal-row summary > span small {
+  color:var(--row-note) !important; line-height:1.5;
+}
+html body .mother-dashboard .scheduled-meal-list article .scheduled-meal-row summary b.pk-price {
+  background:#154638 !important; color:#fff !important; -webkit-text-fill-color:#fff;
+}
+html body .mother-dashboard .scheduled-meal-row summary .catalog-meal-photo {width:56px; height:56px; margin:0}
+html body .mother-dashboard .scheduled-meal-row summary .catalog-meal-photo img {width:100%;height:100%;object-fit:cover}
+[data-theme="dark"] .mother-dashboard .scheduled-meal-list article:is(.pk-once-row,.pk-plan-row) {
+  --row-ink:#fffaf2 !important; --row-note:#d2e8dc !important; --row-paper:#142d27 !important;
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) body:not([data-theme="light"]) .mother-dashboard .scheduled-meal-list article:is(.pk-once-row,.pk-plan-row) {
+    --row-ink:#fffaf2 !important; --row-note:#d2e8dc !important; --row-paper:#142d27 !important;
+  }
+}
+
+html body .role-customer .pk-week label[data-later] {grid-column-start:1}

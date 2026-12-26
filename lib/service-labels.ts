@@ -204,4 +204,13 @@ Object.assign(labels,{
  "Paid since Monday":["Paid since Monday","सोमवार से भुगतान","ସୋମବାରଠାରୁ ପୈଠ"],
  "Platform fee":["Platform fee","प्लेटफ़ॉर्म शुल्क","ପ୍ଲାଟଫର୍ମ ଶୁଳ୍କ"]
 });
+Object.assign(labels,{
+ "Pricing & delivery fees":["Pricing & delivery fees","कीमत और डिलीवरी शुल्क","ମୂଲ୍ୟ ଓ ଡେଲିଭରି ଶୁଳ୍କ"],
+ "Order food":["Order food","खाना ऑर्डर करें","ଖାଦ୍ୟ ଅର୍ଡର କରନ୍ତୁ"],
+ "Paustik Pantry":["Paustik Pantry","पौष्टिक पैंट्री","ପୌଷ୍ଟିକ ପ୍ୟାଣ୍ଟ୍ରି"],
+ "Pickles, snacks & packaged foods":["Pickles, snacks & packaged foods","अचार, नाश्ते और पैक किए हुए खाद्य पदार्थ","ଆଚାର, ଜଳଖିଆ ଓ ପ୍ୟାକେଟ୍ ଖାଦ୍ୟ"],
+ "7-day menu":["7-day menu","७ दिन का मेन्यू","୭ ଦିନର ମେନୁ"],
+ "No menu published":["No menu published","मेन्यू उपलब्ध नहीं है","ମେନୁ ଉପଲବ୍ଧ ନାହିଁ"],
+ "Not enough servings":["Not enough servings","पर्याप्त मात्रा नहीं है","ଯଥେଷ୍ଟ ପରିମାଣ ନାହିଁ"]
+});
 export function serviceLabel(text:string,language:UiLanguage){if(labels[text]?.[0]==="Paustik Food Store")return labels[text][language==="hi"?1:language==="or"?2:0];if(language!=="en"&&Object.hasOwn(journeyCopy,text))return journeyCopy[text][language==="hi"?0:1];return labels[text]?.[language==="hi"?1:language==="or"?2:0];}
