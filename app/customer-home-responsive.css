@@ -363,3 +363,48 @@ html body .notification-center > .updates-panel .notification-sound-controls but
 }
 html body .notification-center > .updates-panel .notification-sound-controls svg {width:18px;height:18px;flex:none;}
 html body .notification-center > .updates-panel .notification-sound-controls small {color:var(--updates-muted)!important;font-size:12px;line-height:1.4;}
+
+/* Fit long translated actions and status text inside their own panel. */
+html body .workspace-state :is(strong,p),
+html body .notification-center .updates-panel :is(.notification-filter-label,.notification-entry-copy,.notification-details),
+html body .order-note-form .order-note-options .order-note-chip,
+html body .customer-orders-shortcut span {
+  min-width:0;
+  overflow-wrap:anywhere;
+  white-space:normal;
+  line-height:1.45;
+}
+html body .notification-center .updates-panel .notification-feed-tabs > button.notification-filter {
+  flex:1 1 8rem;
+  min-height:44px;
+  max-width:100%;
+  height:auto;
+  flex-wrap:wrap;
+}
+html body .notification-center .notification-filter[aria-pressed="true"] .notification-filter-label {
+  box-shadow:0 2px currentColor;
+}
+html body :is(.notification-center,.workspace-state,.service-shortcuts,.order-note-form,.order-notes,.slide-control,.mobile-nav)
+  :is(button,a,select,summary,textarea,input):focus-visible {
+  outline:3px solid #1749a8 !important;
+  outline-offset:2px;
+  box-shadow:0 0 0 2px white !important;
+}
+html body .workspace-state > div {flex:1 1 min(12rem,100%);}
+html body .workspace-state .button {min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere;}
+html body .mobile-nav[open] nav {
+  max-height:calc(100dvh - 6rem - env(safe-area-inset-bottom,0px));
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+
+/* Keep service colours above the shared transparent shortcut rule. */
+html body .role-app-shell :is(.kitchen-links,nav).service-shortcuts > :is(a,button):is(.service-meal.pk-buy,.service-weekly.pk-plan-choice,.service-market):is(:any-link,button,[role=button]) {
+  background:var(--service-fill,#8d3d25) !important;
+  color:var(--service-text,#fff) !important;
+  min-width:0;
+  overflow-wrap:anywhere;
+  text-shadow:none !important;
+}
+.service-shortcuts > .service-meal.pk-buy {--service-fill:#ffba42;--service-text:#382000;}
+.service-shortcuts > .service-weekly.pk-plan-choice {--service-fill:#00675f;}
