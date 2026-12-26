@@ -187,7 +187,7 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
         </button>)}
       </div>
       <div className="subscription-day-heading"><strong>{day?kitchenMenuDate(day,locale):"—"}</strong><span><UiText text="Day {count} of {total}" values={{count:dayIndex+1,total:days.length}}/></span></div>
-      <p className="subscription-step-hint"><UiText text="Select one meal for this date."/> · {quantity} <UiText text="servings"/></p>
+      <p className="subscription-step-hint"><UiText text="Select one meal for this date."/> · {quantity} <UiText text={quantity===1?"serving":"servings"}/></p>
       <fieldset className="kitchen-plan-day subscription-day-options" disabled={busy} tabIndex={0}>
         <legend className="visually-hidden">{day?kitchenMenuDate(day,locale):t("Choose meals")}</legend>
         <div>{dayMenus.map(menu=>{
@@ -228,11 +228,11 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
       {!preview&&!canReserve&&!review.addressId&&<p className="kitchen-plan-notice"><UiText text="Set your delivery pin to confirm delivery before reserving."/></p>}
       {!preview&&readyReview&&delivery?.available&&review.quote&&<p className="kitchen-plan-next"><UiText text={review.quote.amountDue>0?"Next: reserve your meals, then pay from Orders.":"Next: confirm your reservation."}/></p>}
       {!preview&&!review.quote?.cod&&!!review.quote?.amountDue&&<p className="kitchen-plan-notice"><UiText text="Reserved meals are delivered only after payment. Pay in Orders before the deadline."/></p>}
-        <small className="kitchen-plan-terms"><UiText text="Pay or cancel before the deadline shown in Orders. Unpaid reservations expire at the deadline. Eligible refunds are subject to the ₹5 cancellation fee."/></small>
+        <small className="kitchen-plan-terms"><UiText text="Pay within two hours or before the earlier meal deadline. Check Orders for cancellation eligibility. Eligible refunds are subject to the ₹5 cancellation fee."/></small>
       {message&&<div className={"kitchen-plan-message "+(error?"is-error":"")} role={error?"alert":"status"}><p><UiText text={message}/></p>{!error&&<Link href="/customer/orders#order-history"><UiText text="View my orders and plans →"/></Link>}</div>}
       <div className="subscription-step-actions">
         <button type="button" className="button button-quiet" disabled={busy} onClick={()=>navigate(1,days[0]?.[0])}>← <UiText text="Back to meals"/></button>
-        <button type="button" className="button pk-subscribe" disabled={busy||!readyReview||preview||(!canReserve&&!review.addressId)||!delivery?.available||review.savingEmails||!review.quote} onClick={createPlan}><UiText text={preview?"Sample subscription":busy?"Reserving your meals…":"Subscribe to a meal plan"}/>{!busy&&!preview&&review.quote&&<> · {kitchenMoney(review.quote.total)}</>}</button>
+        <button type="button" className="button pk-subscribe" disabled={busy||!readyReview||preview||(!canReserve&&!review.addressId)||!delivery?.available||review.savingEmails||!review.quote} onClick={createPlan}><UiText text={preview?"Sample subscription":busy?"Reserving your meals…":"Reserve meals"}/>{!busy&&!preview&&review.quote&&<> · {kitchenMoney(review.quote.total)}</>}</button>
       </div>
     </div>}
   </div>;

@@ -130,7 +130,7 @@ export async function POST(request: Request) {
           reference: "subscription:" + subscription.id + ":order:" + created.id, description: "Wallet applied to " + created.orderNumber,
         } });
         if(due===0 && sameDay(scheduledFor))await tx.notification.create({ data: { userId: kitchen.mother.userId, emailPending:false,title:due===0?"Weekly meal paid":"Weekly meal reserved · do not prepare", body: created.orderNumber + " · " + parsed.data.quantity + " serving(s) of " + menu.meal.name, kind: "ORDER", entityId: created.id } });
-        createdOrders.push({ id: created.id, orderNumber: created.orderNumber, scheduledFor: scheduledFor.toISOString(), paymentDueAt: paymentDueAt.toISOString(), amountDue: due });
+        createdOrders.push({ id: created.id, orderNumber: created.orderNumber, scheduledFor: scheduledFor.toISOString(), paymentDueAt: new Date(Math.min(paymentDueAt.getTime(), Date.now()+7200000)).toISOString(), amountDue: due });
       }
       await tx.notification.create({data:{userId:user.id,entityId:subscription.id,kind:"MEAL_PLAN",
         ...planConfirmation(createdOrders),emailPending:false}});

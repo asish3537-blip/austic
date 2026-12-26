@@ -35,7 +35,7 @@ export type CustomerKitchen = {
 };
 
 export function kitchenMoney(value: number) {
-  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
+  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 }).format(value);
 }
 
 export function kitchenMenuDate(day: string, locale="en-IN") {

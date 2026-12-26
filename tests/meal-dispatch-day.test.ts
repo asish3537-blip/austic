@@ -1,3 +1,4 @@
+import {kitchenMoney} from "../lib/customer-kitchen-types";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {sameDay,unpaidCutoff} from "../lib/meal-dispatch-day";
@@ -14,4 +15,10 @@ test("cancellation closes at cutoff and after preparation",()=>{
  assert.equal(canSkipMealDay("ORDER_PLACED",at,at),false);
  assert.equal(canSkipMealDay("PREPARING",at,new Date(0)),false);
  assert.equal(mealDayCutoff(new Date(0),at),at);
+});
+test("weekly checkout keeps paise in the fees and payment total",()=>{
+ assert.equal(kitchenMoney(5.45),"₹5.45");
+ assert.equal(kitchenMoney(14.5),"₹14.50");
+ assert.equal(kitchenMoney(622.65),"₹622.65");
+ assert.equal(kitchenMoney(69),"₹69");
 });
