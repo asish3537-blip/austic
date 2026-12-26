@@ -6,7 +6,7 @@ import {appNavigation,activeNavigationIndex,customerBottomNavigation,customerBot
 import {AppIcon} from "@/components/app-icon";
 import {WorkspaceOrdersShortcut} from "@/components/customer-orders-shortcut";
 
-import {UiText} from "@/components/ui-language";
+import {UiText,useUiLanguage} from "@/components/ui-language";
 const subscribe=(fn:()=>void)=>{window.addEventListener("hashchange",fn);window.addEventListener("popstate",fn);return()=>{window.removeEventListener("hashchange",fn);window.removeEventListener("popstate",fn);};};
 function useDockHeight() {
  const ref=useRef<HTMLElement>(null);
@@ -23,11 +23,14 @@ function useDockHeight() {
  return ref;
 }
 function CustomerBottomNavigation(){
+ const {language,t}=useUiLanguage();
+ const daily=language==="hi"?"रोज़":language==="or"?"ଦୈନିକ":"Daily";
+ const weekly=language==="hi"?"साप्ताहिक":language==="or"?"ସାପ୍ତାହିକ":"Weekly";
  const dock=useDockHeight();
  const path=usePathname();
  const mode=useSearchParams().get("mode");
  const active=customerBottomNavigationIndex(path,mode);
- return <nav ref={dock} data-workspace-dock="" className="glass-dock" aria-label="Customer app navigation">{customerBottomNavigation.map((item,index)=><Link key={item.href} href={item.href} aria-current={index===active?"page":undefined}><span aria-hidden="true" className="app-nav-icon"><AppIcon name={item.icon}/></span><span className="app-nav-label"><UiText text={item.label}/></span></Link>)}</nav>;
+ return <nav ref={dock} data-workspace-dock="" className="glass-dock" aria-label="Customer app navigation">{customerBottomNavigation.map((item,index)=><Link key={item.href} href={item.href} aria-label={item.label==="Meals"?t("Daily meals"):item.label==="Plans"?t("Weekly meal plans"):undefined} aria-current={index===active?"page":undefined}><span aria-hidden="true" className="app-nav-icon"><AppIcon name={item.icon}/></span><span className="app-nav-label">{item.label==="Meals"?daily:item.label==="Plans"?weekly:<UiText text={item.label}/>}</span></Link>)}</nav>;
 }
 export function AppBottomNavigation({role}:{role:AppRole}){
  if (role === "ADMIN") return <RoleBottomNavigation role={role}/>;
