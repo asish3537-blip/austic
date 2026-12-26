@@ -1,12 +1,12 @@
-.admin-dashboard .ops-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
-.admin-dashboard .ops-cell,.admin-dashboard .ops-notices{border:1px solid #eadedf;border-radius:18px;padding:clamp(12px,2vw,20px);background:#fff;color:#391a22;box-shadow:0 4px 16px #54132309}
-.admin-dashboard .ops-cell{display:grid;align-content:start;gap:7px;text-decoration:none;overflow-wrap:anywhere}
+.console-page .ops-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+.console-page .ops-cell,.console-page .ops-notices{border:1px solid #eadedf;border-radius:18px;padding:clamp(12px,2vw,20px);background:#fff;color:#391a22;box-shadow:0 4px 16px #54132309}
+.console-page .ops-cell{display:grid;align-content:start;gap:7px;text-decoration:none;overflow-wrap:anywhere}
 .ops-cell span{font-size:.87rem;font-weight:700}.ops-cell strong{font-size:clamp(1.3rem,2vw,2rem);font-variant-numeric:tabular-nums}.ops-cell small{opacity:.85;line-height:1.4}
-.admin-dashboard .ops-cell:last-child{background:linear-gradient(115deg,#83102b,#be1736);color:white}
-.admin-dashboard .ops-cell:hover,.admin-dashboard .ops-cell:focus-visible{outline:2px solid #b21132;outline-offset:2px}
+.console-page .ops-cell:last-child{background:linear-gradient(115deg,#83102b,#be1736);color:white}
+.console-page .ops-cell:hover,.console-page .ops-cell:focus-visible{outline:2px solid #b21132;outline-offset:2px}
 .ops-notices header,.ops-notices>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 0}
 .ops-notices>div{border-top:1px solid #f2e6e6;font-size:.9rem;overflow-wrap:anywhere}
 .ops-notices time{color:#725a62;font-size:.8rem}.ops-notices h2{font-size:1rem;margin:0}.ops-notices a,.ops-notices b{color:#a70e32}
-.admin-dashboard [id]{scroll-margin-top:90px}
-@media(max-width:900px){.admin-dashboard .ops-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
-@media(max-width:340px){.admin-dashboard .ops-grid{grid-template-columns:1fr}}
+.console-page [id]{scroll-margin-top:90px}
+@media(max-width:900px){.console-page .ops-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+@media(max-width:340px){.console-page .ops-grid{grid-template-columns:1fr}}
