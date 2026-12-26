@@ -16,10 +16,11 @@ export function proxy(request: NextRequest) {
     return new NextResponse(null, {status:404, headers:{"Cache-Control":"private, no-store"}});
   }
   const headers = new Headers(request.headers);
+  headers.set("x-paustik-page", path);
   const id = kitchenId(request.nextUrl.pathname.split("/")[3]);
   headers.set("x-pausstik-kitchen", id ?? "");
   headers.set("x-pausstik-admin", request.nextUrl.pathname.startsWith("/admin/") || request.nextUrl.pathname === "/admin" ? "true" : "false");
   return NextResponse.next({ request: { headers } });
 }
 
-export const config = { matcher: ["/app", "/downloads/:path*", "/customer/kitchens/:id", "/admin/:path*"] };
+export const config = { matcher: ["/((?!api/|_next/|.*\\.[^/]+$).*)", "/downloads/:path*", "/customer/kitchens/:id", "/admin/:path*"] };

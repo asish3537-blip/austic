@@ -60,6 +60,7 @@ export function WorkspaceControls({ role, beforeMenu, afterMenu }: { role: AppRo
           {role!=="ADMIN"&&<Link href={role==="DELIVERY_AGENT"?"/delivery/dashboard#school-deliveries":"/asap"} onClick={()=>menu.current?.close()}><AppIcon name={role==="DELIVERY_AGENT"?"school":"jobs"}/><UiText text={role==="DELIVERY_AGENT"?"SCOFOO · School pickups":"ASAP Delivery"}/></Link>}
           {role!=="DELIVERY_AGENT"&&<Link href="/help" onClick={()=>menu.current?.close()}><AppIcon name="help"/><UiText text="Help & support"/></Link>}
           {role==="CUSTOMER" && <Link href="/app-demo" onClick={()=>menu.current?.close()}><AppIcon name="meal"/><UiText text="Practice"/></Link>}
+          {role!=="ADMIN" && <Link href="/account/workspaces" onClick={()=>menu.current?.close()}><AppIcon name="jobs"/><UiText text={role==="CUSTOMER"?"Earn with Paustik":"Switch role"}/></Link>}
           <Link href="/" aria-current={pathname==="/"?"page":undefined} onClick={()=>menu.current?.close()}><AppIcon name="globe"/><UiText text="Website"/></Link>
         </nav>
 

@@ -147,7 +147,8 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
   private void back() {
     if (paymentInProgress) return;
-    if (!screen.equals("home")) home();
+    if (user == null && !practiceMode && screen.equals("Sign in")) finish();
+    else if (!screen.equals("home")) home();
     else finish();
   }
 
@@ -175,7 +176,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
   private String t(String key) {
     JSONObject row = translations.optJSONObject(language);
-    return row == null ? key : row.optString(key, key);
+    return (row == null ? key : row.optString(key, key)).replace("ScooFoo", "SCOFOO");
   }
 
   private static JSONObject j(Object... values) {
@@ -230,7 +231,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     screen = title.equals("Home") ? "home" : title;
     LinearLayout root = new LinearLayout(this);
     root.setOrientation(1);
-    root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xfff5f7f9, 0xffffffff, 0xfff1f4f6}));
+    root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xfffffaf1, 0xfffffefa, 0xffedf6f0}));
     root.setOnApplyWindowInsetsListener(
         (v, i) -> {
           if (Build.VERSION.SDK_INT >= 30) {
@@ -258,11 +259,28 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       Button menu = new Button(this);
       menu.setText(t("Menu"));
       menu.setTag("action:Menu");
+      menu.setTextColor(GREEN);
+      menu.setBackground(shape(0x00000000));
       menu.setAllCaps(false);
       menu.setMinWidth(0);
       menu.setMinimumWidth(0);
       menu.setOnClickListener(v -> homeMenu());
       header.addView(menu);
+    }
+    if (!practiceMode && user != null && Arrays.asList("Home", "Your Mother Kitchen", "Paustik ASAP Delivery").contains(title)) {
+      Button bell = new Button(this);
+      bell.setTag("action:Notifications");
+      bell.setText("🔔");
+      bell.setContentDescription(t("Notifications"));
+      bell.setPadding(0, 0, 0, 0);
+      bell.setBackground(shape(Color.TRANSPARENT));
+      bell.setOnClickListener(v -> {
+        if (busy || paymentInProgress) { info(t("Loading…")); return; }
+        request(() -> api.get("/api/notifications?active=1"), data -> {
+          if (bell.isAttachedToWindow()) showInbox(data, bell);
+        });
+      });
+      header.addView(bell, new LinearLayout.LayoutParams(dp(48), dp(48)));
     }
     Button lang = new Button(this);
     lang.setText(language.equals("or") ? "ଓଡ଼ିଆ" : language.equals("hi") ? "हिन्दी" : "English");
@@ -281,14 +299,21 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
                     })
                 .show());
     lang.setTextColor(GREEN);
-    lang.setBackground(shape(0xffe1ebdd));
+    lang.setBackground(shape(0x00000000));
     header.addView(lang);
     root.addView(header);
     ScrollView scroll = new ScrollView(this);
     scroll.setFillViewport(true);
     body = new LinearLayout(this);
     body.setOrientation(1);
-    body.setPadding(dp(18), dp(12), dp(18), dp(24));
+    body.setPadding(dp(16), dp(8), dp(16), dp(20));
+    final LinearLayout pageBody = body;
+    scroll.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+      int gutter = Math.max(dp(16), (right - left - dp(680)) / 2);
+      if (pageBody.getParent() != null && pageBody.getPaddingLeft() != gutter) {
+        pageBody.setPadding(gutter, dp(8), gutter, dp(20));
+      }
+    });
     LinearLayout content = new LinearLayout(this);
     content.setOrientation(LinearLayout.VERTICAL);
     content.addView(body);
@@ -296,13 +321,12 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     website.setText(t("Explore our website"));
     website.setAllCaps(false);
     website.setOnClickListener(v -> openWebsite());
-    content.addView(website);
+    if (user != null && !BuildConfig.STORE_DISTRIBUTION) content.addView(website);
     scroll.addView(content);
-    logo.setContentDescription(user == null ? t("Explore our website") : t("Back to top"));
+    logo.setContentDescription(t("Back to top"));
     logo.setFocusable(true);
     logo.setOnClickListener(v -> {
-      if (user == null) openWebsite();
-      else scroll.smoothScrollTo(0, 0);
+      scroll.smoothScrollTo(0, 0);
     });
     root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
     if (BuildConfig.TEST_PAYMENTS_ONLY) label("No live payments or real orders", 13, true);
@@ -322,11 +346,11 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       navButton(nav, "Orders", this::orders);
       navButton(nav, "Food shop", this::products);
       navButton(nav, "Account", this::account);
-      if (user == null || role().equals("CUSTOMER")) navButton(nav, "ScooFoo", this::scoofoo);
+      if (user == null || role().equals("CUSTOMER")) navButton(nav, "SCOFOO", this::scoofoo);
     }
     LinearLayout.LayoutParams bar = new LinearLayout.LayoutParams(-1, -2);
     bar.setMargins(dp(8), dp(5), dp(8), dp(9));
-    root.addView(nav, bar);
+    if (user != null || practiceMode) root.addView(nav, bar);
     setContentView(root);
   }
 
@@ -334,20 +358,24 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     Button b = new Button(this);
     b.setText(t(title));
     b.setTag("nav:" + title);
-    b.setTextColor(GREEN);
+    boolean selected = title.equals(screen) || (title.equals("Home") && screen.equals("home"));
+    b.setSelected(selected);
+    b.setTextColor(selected ? RED : GREEN);
     b.setTextSize(12);
     b.setTypeface(font(true));
     String iconName =
         title.equals("Home")
             ? "home"
-            : title.equals("Orders") ? "orders" : title.equals("Food shop") || title.equals("ScooFoo") ? "shop" : "account";
+            : title.equals("Orders") ? "orders" : title.equals("Food shop") || title.equals("SCOFOO") ? "shop" : "account";
     int iconId = getResources().getIdentifier("nav_" + iconName, "drawable", getPackageName());
     if (iconId != 0) {
-      b.setCompoundDrawablesWithIntrinsicBounds(null, getDrawable(iconId), null, null);
+      android.graphics.drawable.Drawable icon = getDrawable(iconId).mutate();
+      icon.setTint(selected ? RED : GREEN);
+      b.setCompoundDrawablesWithIntrinsicBounds(null, icon, null, null);
       b.setCompoundDrawablePadding(dp(3));
     }
     b.setAllCaps(false);
-    b.setBackground(shape(title.equals(screen) || (title.equals("Home") && screen.equals("home")) ? 0xffdbe9d7 : 0x00000000));
+    b.setBackground(shape(0x00000000));
     b.setPadding(dp(1), dp(5), dp(1), dp(5));
     b.setGravity(Gravity.CENTER);
     b.setMinHeight(dp(54));
@@ -379,9 +407,12 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     b.setAllCaps(false);
     b.setMinHeight(dp(48));
     boolean secondary = text.startsWith("Create") || text.startsWith("Cancel") || text.startsWith("Sign out") || text.startsWith("Delete");
-    b.setBackground(shape(secondary ? RED : GREEN));
+    boolean link = secondary || text.equals("Try a practice order") || text.equals("Feature previews");
+    b.setTextColor(secondary ? RED : link ? GREEN : 0xffffffff);
+    b.setBackground(shape(link ? 0x00000000 : GREEN));
+    b.setPadding(dp(12), dp(8), dp(12), dp(8));
     LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
-    p.setMargins(0, dp(7), 0, dp(7));
+    p.setMargins(0, dp(4), 0, dp(4));
     body.addView(b, p);
     b.setOnClickListener(
         v -> {
@@ -475,6 +506,13 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
   private void home() {
     if (busy) return;
+    if (user == null && !practiceMode) { earnRole=null; signIn(); return; }
+    if (user != null && "PENDING".equals(user.optString("status"))) {
+      page("Application under review");
+      button("Switch role", this::roles);
+      button("Account", this::account);
+      return;
+    }
     if (BuildConfig.RIDER_ONLY && !role().equals("DELIVERY_AGENT")) {
       page("Paustik ASAP Delivery sign-in");
       label("Use your existing Paustik delivery-agent account.", 17, false);
@@ -500,7 +538,9 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       label("Find Mother Kitchens, choose your meals and follow your order.", 16, false);
       button("Sign in", () -> signIn());
       button("Create your account", () -> register());
+      button("Try a practice order", this::startPracticeOrder);
     }
+    if (user != null && !practiceMode) button("Earn with Paustik", this::roles);
     if (user != null || practiceMode) {
       EditText search = field("Search kitchens or meals", kitchenSearch, InputType.TYPE_CLASS_TEXT);
       if (!practiceMode) button("Delivery address", () -> address());
@@ -653,23 +693,25 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
         case 1: scoofoo(); break;
         case 2: deliveryInformation(); break;
         case 3: openPaustikPage("mother-guide"); break;
-        case 4: openPaustikPage("join/mother"); break;
+        case 4: roles(); break;
         case 5: openPaustikPage("delivery-guide"); break;
-        case 6: openPaustikPage("join/delivery"); break;
-        case 7:
-          practiceMode = true;
-          kitchenSearch = "";
-          subscriptionMode = false;
-          home();
-          break;
+        case 6: roles(); break;
+        case 7: startPracticeOrder(); break;
       }
     }).show();
+  }
+
+  private void startPracticeOrder() {
+    practiceMode = true;
+    kitchenSearch = "";
+    subscriptionMode = false;
+    home();
   }
 
   private void homeServices() {
     LinearLayout shortcuts = new LinearLayout(this);
     shortcuts.setOrientation(LinearLayout.HORIZONTAL);
-    String[] labels = {t("ASAP Delivery"), "ScooFoo"};
+    String[] labels = {t("ASAP Delivery"), "SCOFOO"};
     for (int i=0; i<labels.length; i++) {
       final boolean parcel = i==0;
       Button shortcut = new Button(this);
@@ -726,7 +768,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   }
 
   private void openWebsite() {
-    openPaustikPage("");
+    if (!BuildConfig.STORE_DISTRIBUTION) openPaustikPage("");
   }
 
   private void openPaustikPage(String path) {
@@ -740,10 +782,11 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
   private void scoofoo() {
     new AlertDialog.Builder(this)
-        .setTitle("ScooFoo by Paustik")
+        .setTitle("SCOFOO by Paustik")
         .setMessage(t("Home-packed tiffins, collected from you and handed to school reception before lunch."))
         .setNegativeButton(t("Close"), null)
-        .setPositiveButton(t("Install ScooFoo now"), (dialog, choice) -> {
+        .setPositiveButton(t(BuildConfig.STORE_DISTRIBUTION ? "School tiffins" : "Install ScooFoo now"), (dialog, choice) -> {
+          if (BuildConfig.STORE_DISTRIBUTION) { openPaustikPage("scoofoo"); return; }
           try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://paustik.in/scoofoo/install")));
           } catch (ActivityNotFoundException error) {
@@ -1124,6 +1167,122 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
         }).show();
   }
 
+  private String earnRole;
+  private android.widget.CheckBox offers;
+
+  private void earnEntry() {
+    offers = new android.widget.CheckBox(this);
+    offers.setText(t("Email me Paustik offers"));
+    offers.setTextColor(GREEN);
+    offers.setChecked(true);
+    body.addView(offers);
+    if (earnRole == null) {
+      label("Earn with Paustik", 17, true);
+      button("Mother Kitchen", () -> { earnRole="MOTHER"; register(); });
+      button("ASAP Delivery", () -> { earnRole="DELIVERY_AGENT"; register(); });
+    } else {
+      label(earnRole.equals("MOTHER") ? "Mother Kitchen" : "ASAP Delivery", 17, true);
+      button("Back", () -> { earnRole=null; signIn(); });
+    }
+  }
+
+  private void afterLogin() {
+    if (earnRole != null && role().equals("CUSTOMER")) roles();
+    else { earnRole=null; home(); }
+  }
+
+  private void roles() {
+    if (user == null) { signIn(); return; }
+    final String requested=earnRole;
+    earnRole=null;
+    page("Choose your role");
+    request(() -> api.get("/api/account/workspaces"), data -> {
+      if (!data.optBoolean("verified")) {
+        info("Verify your email first");
+        button("Account", this::account);
+        return;
+      }
+      JSONArray list=data.getJSONArray("roles");
+      for (String target : new String[]{"CUSTOMER","MOTHER","DELIVERY_AGENT"}) {
+        String status="";
+        for(int i=0;i<list.length();i++){
+          JSONObject row=list.getJSONObject(i);
+          if(target.equals(row.optString("role"))) status=row.optString("status");
+        }
+        boolean kitchen=target.equals("MOTHER"), rider=target.equals("DELIVERY_AGENT");
+        label(kitchen?"Mother Kitchen":rider?"ASAP Delivery":"Customer",20,true);
+        if(kitchen||rider) label(kitchen?"Set your menu and prices. Earn from completed meal orders after approval.":"Check the fee before accepting. Earn for each completed delivery after approval.",15,false);
+        if(target.equals(role())) button("Current role",this::home);
+        else if(status.isEmpty()){
+          if(target.equals(requested)){ partnerForm(target,data); return; }
+          button("Apply",()->partnerForm(target,data));
+        } else if(status.equals("ACTIVE")||status.equals("PENDING"))
+          button(status.equals("ACTIVE")?"Switch role":"View status",()->changeRole(j("action","switch","role",target)));
+        else label("Unavailable",15,false);
+        divider();
+      }
+    });
+  }
+
+  private void changeRole(JSONObject payload) {
+    request(()->api.post("/api/account/workspaces",payload), result->{
+      workspace=null;
+      selectedKitchen=null;
+      selectedMeal=null;
+      user=null;
+      signedInHome();
+    });
+  }
+
+  private void partnerForm(String target,JSONObject data) {
+    boolean kitchen=target.equals("MOTHER"), rider=target.equals("DELIVERY_AGENT");
+    page(kitchen?"Mother Kitchen":rider?"ASAP Delivery":"Customer");
+    if(kitchen||rider) label(kitchen?"Set your menu and prices. Earn from completed meal orders after approval.":"Check the fee before accepting. Earn for each completed delivery after approval.",15,false);
+    JSONObject defaults=data.optJSONObject("defaults");
+    if(defaults==null) defaults=new JSONObject();
+    int text=InputType.TYPE_CLASS_TEXT;
+    EditText name=kitchen||rider?field(kitchen?"Kitchen name":"Delivery partner name",rider?data.optString("name"):"",text):null;
+    String[] vehicles={"Bicycle","Scooter","Motorcycle","Car","Other"};
+    Spinner vehicle=rider?choice("Vehicle type",vehicles):null;
+    EditText cuisine=kitchen?field("Cooking specialties","",text):null;
+    EditText capacity=kitchen?field("Meals you can prepare per day","",InputType.TYPE_CLASS_NUMBER):null;
+    EditText days=kitchen?field("Available lunch days","",text):null;
+    EditText hours=kitchen?field("Lunch service window","",text):null;
+    LinearLayout first=body;
+    LinearLayout address=new LinearLayout(this);
+    address.setOrientation(LinearLayout.VERTICAL);
+    first.addView(address);
+    address.setVisibility(View.GONE);
+    body=address;
+    EditText phone=field("Phone number",defaults.optString("phone"),InputType.TYPE_CLASS_PHONE);
+    EditText street=field("Street address",defaults.optString("addressLine1"),text);
+    EditText area=field("Locality",defaults.optString("locality"),text);
+    EditText cityField=field("City",defaults.optString("city"),text);
+    EditText pin=field("PIN code",defaults.optString("pinCode"),InputType.TYPE_CLASS_NUMBER);
+    button("Submit application",()->{
+      JSONObject app=j("role",target,"phone",inputValue(phone),"addressLine1",inputValue(street),"locality",inputValue(area),"city",inputValue(cityField),"pinCode",inputValue(pin));
+      try {
+        if(kitchen) app.put("kitchenName",inputValue(name)).put("cuisine",inputValue(cuisine)).put("capacityPerDay",inputValue(capacity)).put("availableDays",inputValue(days)).put("lunchWindow",inputValue(hours));
+        if(rider) app.put("deliveryName",inputValue(name)).put("vehicleType",vehicles[vehicle.getSelectedItemPosition()]);
+      } catch(Exception invalid){error(invalid);return;}
+      if(inputValue(phone).length()<7||inputValue(street).length()<3||inputValue(area).length()<2||inputValue(cityField).length()<2||inputValue(pin).length()<4){info("Check your address and phone number.");return;}
+      new AlertDialog.Builder(this).setTitle(t("Submit application")).setMessage((name==null?data.optString("name"):inputValue(name))+"\n"+inputValue(phone)+"\n"+inputValue(street)+", "+inputValue(area)+", "+inputValue(cityField)+" "+inputValue(pin))
+        .setNegativeButton(t("Back"),null).setPositiveButton(t("Submit application"),(dialog,which)->changeRole(j("action","apply","application",app))).show();
+    });
+    body=first;
+    button("Continue",()->{
+      if(name!=null&&inputValue(name).length()<2){name.setError(t("Enter your name"));return;}
+      if(kitchen&&(inputValue(cuisine).length()<2||!inputValue(capacity).matches("[1-9][0-9]{0,2}")||Integer.parseInt(inputValue(capacity))>300||inputValue(days).length()<2||inputValue(hours).length()<3)){info("Check your kitchen details and daily capacity (1–300).");return;}
+      address.setVisibility(View.VISIBLE);
+      phone.requestFocus();
+    });
+    View next=body.getChildAt(body.getChildCount()-1);
+    address.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(b>t)next.setVisibility(View.GONE);});
+    button("Back",this::roles);
+  }
+
+  private String inputValue(EditText edit){return edit.getText().toString().trim();}
+
   private void addGoogleOption() {
     LinearLayout form = body;
     int position = form.getChildCount();
@@ -1146,11 +1305,10 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   private void signIn() {
     if (user != null) { home(); return; }
     accountForm("Sign in");
-    EditText email =
-        field(
-            "Email address",
-            "",
-            InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+    addGoogleOption();
+    label("New here? Google creates your customer account. Already registered? Sign in with the same email.", 14, false);
+    earnEntry();
+    EditText email = field("Username or email", "", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
     EditText password =
         field("Password", "", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
     button(
@@ -1161,7 +1319,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
                     api.post(
                         "/api/auth/login-password",
                         j(
-                            "email",
+                            "identifier",
                             email.getText().toString().trim(),
                             "password",
                             password.getText().toString())),
@@ -1172,10 +1330,9 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
                       () -> api.get("/api/auth/session"),
                       s -> {
                         user = s.getJSONObject("user");
-                        home();
+                        afterLogin();
                       });
                 }));
-    addGoogleOption();
     button("Chat with Paustik", this::accountHelp);
     button("Email me a sign-in code", this::emailCodeSignIn);
     button("Create your account", () -> register());
@@ -1187,7 +1344,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
   private void signedInHome() {
     practiceMode = false;
-    request(() -> api.get("/api/auth/session"), s -> { user = s.getJSONObject("user"); home(); });
+    request(() -> api.get("/api/auth/session"), s -> { user = s.getJSONObject("user"); afterLogin(); });
   }
 
   private void emailCodeSignIn() {
@@ -1207,6 +1364,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   }
 
   private void googleSignIn() {
+    final boolean receiveOffers = offers != null && offers.isChecked();
     request(() -> api.post("/api/auth/google/challenge", j()), challenge -> {
       com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption option =
           new com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(challenge.getString("clientId")).setNonce(challenge.getString("nonce")).build();
@@ -1218,10 +1376,14 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
                 androidx.credentials.Credential credential = result.getCredential();
                 if (!(credential instanceof androidx.credentials.CustomCredential) || !credential.getType().equals(com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL)) { info("Google sign-in could not be verified. Use email instead."); return; }
                 String token = com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(credential.getData()).getIdToken();
-                request(() -> api.post("/api/auth/google/token", j("credential", token)), d -> signedInHome());
+                request(() -> api.post("/api/auth/google/token", j("credential", token, "offerEmails", receiveOffers)), d -> signedInHome());
               } catch (Exception error) { info("Google sign-in could not be completed. Use email instead."); }
             }
-            @Override public void onError(androidx.credentials.exceptions.GetCredentialException error) { info("Google sign-in was cancelled or unavailable. Try email instead."); }
+            @Override public void onError(androidx.credentials.exceptions.GetCredentialException error) { if (error instanceof androidx.credentials.exceptions.GetCredentialCancellationException)
+                info("Google sign-in cancelled. Tap Continue with Google to retry.");
+              else if (error instanceof androidx.credentials.exceptions.NoCredentialException)
+                info("Add a Google account on this device or use email.");
+              else info("Google sign-in unavailable. Update Google Play services or use email."); }
           });
     });
   }
@@ -1244,6 +1406,9 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   private void register() {
     if (user != null) { home(); return; }
     accountForm("Create your account");
+    addGoogleOption();
+    label("New here? Google creates your customer account. Already registered? Sign in with the same email.", 14, false);
+    earnEntry();
     EditText name = field("Your name", "", InputType.TYPE_CLASS_TEXT),
         email =
             field(
@@ -1269,6 +1434,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
                         j(
                             "role",
                             "CUSTOMER",
+                            "offerEmails", offers.isChecked() ? "on" : "off",
                             "name",
                             name.getText().toString(),
                             "email",
@@ -1291,23 +1457,24 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
                   label(d.optString("message"), 17, false);
                   button("Sign in", () -> signIn());
                 }));
-    addGoogleOption();
     button("Chat with Paustik", this::accountHelp);
     button("Privacy & support", () -> help());
   }
 
   private void account() {
     page("Account");
-    button("Explore our website", this::openWebsite);
+    if (!BuildConfig.STORE_DISTRIBUTION) button("Explore our website", this::openWebsite);
     if (user == null) {
       button("Sign in", () -> signIn());
       button("Create your account", () -> register());
+      button("Try a practice order", this::startPracticeOrder);
     } else {
       TextView identity = label("", 18, true);
       identity.setText(user.optString("name") + "\n" + user.optString("email") + "\n" + t(role()));
       identity.setTextColor(0xffffedc4);
       identity.setPadding(dp(20), dp(24), dp(20), dp(24));
       identity.setBackground(shape(0xff1d3431));
+      if (!role().equals("ADMIN")) button("Switch role", this::roles);
       if (role().equals("CUSTOMER")) button("Delivery address", () -> address());
       button(
           "Sign out",
@@ -1427,6 +1594,14 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
           new LocationListener() {
             public void onLocationChanged(Location l) {
               if (gpsListener != this) return;
+              if ("Your Mother Kitchen".equals(screen)) {
+                stopGps();
+                new AlertDialog.Builder(KitchenActivity.this).setTitle(t("Save kitchen pickup pin"))
+                  .setMessage(t("Use your current location for kitchen pickups?"))
+                  .setNegativeButton(t("Cancel"),null)
+                  .setPositiveButton(t("Save"),(dialog,which)->request(()->api.post("/api/mother/kitchen/location",j("latitude",l.getLatitude(),"longitude",l.getLongitude(),"consent",true,"marketplaceRadiusKm",25)),result->mother())).show();
+                return;
+              }
               if (latitudeInput != null && longitudeInput != null) {
                 latitudeInput.setText(String.valueOf(l.getLatitude()));
                 longitudeInput.setText(String.valueOf(l.getLongitude()));
@@ -1487,6 +1662,78 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) gps();
       else info("Location permission was declined. Browsing remains available.");
     }
+  }
+
+  private String inboxTime(String iso) {
+    if (iso.isEmpty()) return "";
+    try {
+      SimpleDateFormat parser = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.US);
+      SimpleDateFormat display = new SimpleDateFormat("d MMM, h:mm a 'IST'", Locale.forLanguageTag(language+"-IN"));
+      display.setTimeZone(TimeZone.getTimeZone("Asia/Kolkata"));
+      return display.format(parser.parse(iso));
+    } catch (ParseException invalid) { return ""; }
+  }
+
+  private void showInbox(JSONObject data, Button bell) {
+    int unread = Math.max(0, data.optInt("unread"));
+    String heading = t("Notifications") + " · " + unread + " " + t("unread");
+    bell.setContentDescription(heading);
+    List<String> rows = new ArrayList<>();
+    List<Runnable> actions = new ArrayList<>();
+    boolean customer = role().equals("CUSTOMER");
+    Runnable workspaceOrders = customer ? this::orders : this::home;
+    for (String key : new String[]{"activeWork", "items"}) {
+      JSONArray list = data.optJSONArray(key);
+      boolean active = key.equals("activeWork");
+      for (int i=0; list!=null && i<list.length(); i++) {
+        JSONObject item = list.optJSONObject(i);
+        if (item == null) continue;
+        String title = item.optString("title");
+        String detail = active ? item.optString("detail") : item.optString("body");
+        String when = inboxTime(item.optString(active ? "scheduledFor" : "createdAt", ""));
+        String href = item.optString("href");
+        StringBuilder row = new StringBuilder();
+        if (active) row.append(t("Active orders")).append(" · ");
+        else if (item.isNull("readAt")) row.append("● ");
+        row.append(t(title));
+        if (!detail.isEmpty()) row.append("\n").append(detail);
+        if (active) {
+          row.append("\n").append(t(item.optString("status").replace('_',' ')));
+          if (!item.isNull("paymentStatus")) row.append(" · ").append(t(item.optString("paymentStatus").replace('_',' ')));
+        }
+        if (!when.isEmpty()) row.append("\n").append(when);
+        rows.add(row.toString());
+        Runnable target = null;
+        if (customer && href.matches("/order-updates/[0-9a-fA-F-]{36}")) {
+          String id = href.substring("/order-updates/".length());
+          target = () -> track(j("id", id));
+        } else if (href.startsWith("/delivery/dashboard#school-deliveries")) target = this::riderSchool;
+        else if (href.equals("/delivery/dashboard#asap-deliveries")) target = this::asapParcels;
+        else if (href.equals("/asap")) target = this::asapMealDelivery;
+        else if (href.equals("/school-tiffins")) target = this::scoofoo;
+        else if (active || href.startsWith("/order-updates/") || href.startsWith("/delivery/dashboard")) target = workspaceOrders;
+        final Runnable destination = target;
+        actions.add(() -> {
+          if (destination != null) destination.run();
+          else new AlertDialog.Builder(this).setTitle(t(title)).setMessage(detail).setPositiveButton(t("OK"),null).show();
+        });
+      }
+    }
+    AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle(heading)
+        .setPositiveButton(t("Orders"), (d, which) -> workspaceOrders.run())
+        .setNegativeButton(t("Close"), null);
+    if (rows.isEmpty()) dialog.setMessage(t(data.isNull("activeWork") ? "Refresh orders" : "No updates"));
+    else dialog.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, rows) {
+      @Override public View getView(int position, View convertView, ViewGroup parent) {
+        TextView row = (TextView) super.getView(position, convertView, parent);
+        row.setSingleLine(false);
+        row.setTextSize(15);
+        row.setPadding(dp(16), dp(12), dp(16), dp(12));
+        row.setLayoutParams(new AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return row;
+      }
+    }, (d, index) -> actions.get(index).run());
+    dialog.show();
   }
 
   private void orders() {
@@ -2134,6 +2381,11 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
           workspace = d;
           JSONObject k = d.optJSONObject("kitchen");
           label(k == null ? "" : k.optString("name"), 23, true);
+          if(k!=null && !k.optBoolean("hasLocation")) button("Add your kitchen pickup pin", this::gps);
+          if(k!=null && k.optBoolean("hasLocation") && k.optBoolean("approved") && k.optBoolean("acceptingOrders"))
+            button("Publish weekly menu",()->new AlertDialog.Builder(this).setTitle(t("Publish weekly menu"))
+              .setMessage(t("Publish all upcoming draft meals?")).setNegativeButton(t("Cancel"),null)
+              .setPositiveButton(t("Publish"),(dialog,which)->request(()->api.post("/api/mother/menu/publish",j()),result->mother())).show());
           if (k != null && !k.optBoolean("approved"))
             label("Your kitchen is awaiting approval. You can save drafts.", 16, false);
           label(t("Recorded earnings") + ": " + money(d.optDouble("earningsRecorded")), 20, true);
@@ -2575,7 +2827,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
         : money(offer.optDouble(parcel ? "payoutRupees" : "estimatedPay"))
             + (parcel ? " · cash at pickup" : " estimated");
     riderOfferDialog = new AlertDialog.Builder(this)
-        .setTitle(school ? "ScooFoo school pickup" : parcel ? "New ASAP package" : offer.optString("service", "Meal delivery"))
+        .setTitle(school ? "SCOFOO school pickup" : parcel ? "New ASAP package" : offer.optString("service", "Meal delivery"))
         .setMessage(pickup + "\n→ " + dropoff + "\n" + pay)
         .setPositiveButton("Accept", (dialog, which) -> respondToRiderOffer(offer, source, true))
         .setNegativeButton("Decline", (dialog, which) -> respondToRiderOffer(offer, source, false))
