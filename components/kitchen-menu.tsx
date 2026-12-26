@@ -1,4 +1,5 @@
 "use client";
+import {MealLayout} from "./meal-layout";
 
 import {CatalogDetail} from "@/components/catalog-detail";
 import {CatalogMealFacts} from "@/components/catalog-meal";
@@ -44,7 +45,7 @@ export function KitchenMenu({ meals, sample, canOrder,kitchenId,kitchenName,init
     return <button type="button" className="button meal-add paustik-order-action" disabled={!cart?.ready||meal.servings<1||cart.lines.length>=50} onClick={()=>{
       cart?.add({kind:"meal",id:meal.menuId!,name:meal.name,kitchen:kitchenName,kitchenId,tier:meal.tier,serviceDate:meal.serviceDate,deliveryTime:meal.deliveryTime,price:meal.price,quantity:1,min:1,max:Math.min(8,meal.servings)});
       close?.();
-    }}><UiText text={meal.servings<1?"Sold out":"+ Add to order"}/></button>;
+    }}><UiText text={meal.servings<1?"Sold out":"Add to cart"}/></button>;
   }
   return <section className="kitchen-menu-section" aria-labelledby="kitchen-menu-heading">
     <div className="pk-periods" role="group" aria-label={t("Meal period")}>
@@ -64,6 +65,7 @@ export function KitchenMenu({ meals, sample, canOrder,kitchenId,kitchenName,init
     {(query || diet !== "all" || period !== "ALL") && <button type="button" className="button button-small" onClick={resetFilters}><UiText text="Clear filters"/></button>}
     <div className="kitchen-date-tabs" role="group" aria-label={t("Menu delivery date")}>{days.map((day) => <button key={day} type="button" aria-pressed={activeDay === day} onClick={() => setSelectedDay(day)}>{kitchenMenuDate(day,locale)}</button>)}</div>
     <p className="kitchen-result-count" role="status">{dayMeals.length} <UiText text={dayMeals.length === 1 ? "meal" : "meals"}/>{" "}<UiText text={"for"}/>{" "}{activeDay ? kitchenMenuDate(activeDay,locale) : t("this week")}</p>
+    {dayMeals.length>0&&<MealLayout/>}
     {dayMeals.length > 0 ? <div className="paustik-menu-card-grid">{dayMeals.map((meal) => <CustomerMealCard meal={meal} locale={locale} sample={sample} inCart={isAdded(meal)} key={meal.menuId ?? meal.id}>
       <CatalogDetail title={t(meal.name)}>{close=><>
         <CatalogMealFacts meal={meal} locale={locale} sample={sample}/>

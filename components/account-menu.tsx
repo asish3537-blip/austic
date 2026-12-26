@@ -6,9 +6,39 @@ import {KitchenAvatar} from "@/components/kitchen-avatar";
 import {UiText,useUiLanguage} from "@/components/ui-language";
 import {SignOutButton} from "@/components/sign-out-button";
 export function AccountMenu({name,role}:{name:string;role:string}){
- const {t}=useUiLanguage();
+ const {t,language}=useUiLanguage();
+ const local=(en:string,hi:string,or:string)=>language==="hi"?hi:language==="or"?or:en;
+ const settings=local("Profile & settings","प्रोफ़ाइल और सेटिंग्स","ପ୍ରୋଫାଇଲ୍ ଓ ସେଟିଂସ୍");
  const [profile,setProfile]=useState({name,avatarImage:null as string|null}),[open,setOpen]=useState(false);const ref=useRef<HTMLDivElement>(null),button=useRef<HTMLButtonElement>(null),id=useId();
  useEffect(()=>{const c=new AbortController();fetch("/api/account/profile",{cache:"no-store",signal:c.signal}).then(r=>r.ok?r.json():null).then(d=>{if(d?.profile)setProfile(d.profile);}).catch(()=>{});const update=(e:Event)=>{const p=(e as CustomEvent).detail;if(p){c.abort();setProfile(p);}};window.addEventListener("paustik-profile-updated",update);return()=>{c.abort();window.removeEventListener("paustik-profile-updated",update);};},[]);
  useEffect(()=>{if(!open)return;const outside=(e:Event)=>{if(e.target instanceof Node&&!ref.current?.contains(e.target))setOpen(false);};const key=(e:KeyboardEvent)=>{if(e.key==="Escape"){setOpen(false);button.current?.focus();}};document.addEventListener("pointerdown",outside);document.addEventListener("focusin",outside);document.addEventListener("keydown",key);return()=>{document.removeEventListener("pointerdown",outside);document.removeEventListener("focusin",outside);document.removeEventListener("keydown",key);};},[open]);
- return <div className="account-menu" ref={ref}><button className="account-trigger" ref={button} type="button" aria-label={t("Open your profile")} aria-expanded={open} aria-controls={id} onClick={()=>setOpen(!open)}><KitchenAvatar name={profile.name} image={profile.avatarImage??undefined}/><span><small><UiText text="My account"/></small><strong>{profile.name.split(" ")[0]}</strong></span><span aria-hidden="true">⌄</span></button>{open&&<section className="account-popover" id={id} aria-label="Your profile and settings"><div className="account-menu-person"><KitchenAvatar name={profile.name} image={profile.avatarImage??undefined}/><div><strong>{profile.name}</strong><small>{role==="DELIVERY_AGENT"?"ASAP Delivery Partner":role==="MOTHER"?"Paustik Kitchen":role.toLowerCase().replaceAll("_"," ")}</small></div></div><nav aria-label="Account links" onClick={e=>{if(e.target instanceof Element&&e.target.closest("a"))setOpen(false);}}><Link href="/account/settings#profile"><UiText text="My profile"/> →</Link>{role!=="ADMIN"&&<Link href="/account/workspaces"><UiText text="Switch role"/> →</Link>}{role==="CUSTOMER"&&<><Link href="/customer/orders#order-history"><UiText text="Orders & history"/> →</Link><Link href="/customer/bulk"><UiText text="Bulk meal bookings"/> →</Link></>}{role==="MOTHER"&&<><Link href="/mother/bulk"><UiText text="Bulk bookings"/> →</Link><Link href="/mother/quality"><UiText text="Quality & evidence"/> →</Link></>}{["CUSTOMER","MOTHER"].includes(role)&&<Link href="/asap"><UiText text="ASAP Delivery"/></Link>}{role==="DELIVERY_AGENT"?<Link href="/delivery/dashboard#school-deliveries">SCOFOO · School pickups →</Link>:role==="ADMIN"?<Link href="/school-tiffins">SCOFOO →</Link>:null}{role==="ADMIN"&&<Link href="/school-desk"><UiText text="School reception desk"/> →</Link>}<Link href="/account/settings"><UiText text="Settings"/> →</Link>{role==="CUSTOMER"&&<Link href="/account/settings#email-preferences"><UiText text="Email preferences"/> →</Link>}<Link href="/install"><UiText text="Download Paustik"/> →</Link><Link href="/help"><UiText text="Help"/> →</Link><Link href="/feedback">App feedback →</Link><AppUpdateControl/></nav><SignOutButton/></section>}</div>;
+ return <div className="account-menu" ref={ref}><button className="account-trigger" ref={button} type="button" aria-label={t("Open your profile")} aria-expanded={open} aria-controls={id} onClick={()=>setOpen(!open)}><KitchenAvatar name={profile.name} image={profile.avatarImage??undefined}/><span><small><UiText text="My account"/></small><strong>{profile.name.split(" ")[0]}</strong></span><span aria-hidden="true">⌄</span></button>
+ {open&&<section className="account-popover" id={id} aria-label={t("My account")}>
+   <nav aria-label={t("My account")} onClick={e=>{if(e.target instanceof Element&&e.target.closest("a"))setOpen(false);}}>
+     <Link href="/account/settings" className="account-menu-person">
+       <KitchenAvatar name={profile.name} image={profile.avatarImage??undefined}/>
+       <div><strong>{profile.name}</strong><small>{settings}</small></div>
+       <span aria-hidden="true">›</span>
+     </Link>
+     {role==="CUSTOMER"&&<Link href="/customer/orders#order-history"><UiText text="Orders & history"/></Link>}
+     {role==="MOTHER"&&<Link href="/mother/bulk"><UiText text="Bulk bookings"/></Link>}
+     {role==="DELIVERY_AGENT"&&<Link href="/delivery/dashboard#school-deliveries">SCOFOO · {local("School pickups","स्कूल पिकअप","ସ୍କୁଲ୍ ପିକଅପ୍")}</Link>}
+     {role==="ADMIN"&&<Link href="/school-desk"><UiText text="School reception desk"/></Link>}
+     {role!=="ADMIN"&&<Link href="/account/workspaces"><UiText text="Switch role"/></Link>}
+     <Link href="/help"><UiText text="Help"/></Link>
+     <details className="account-extras">
+       <summary>{local("More options","अन्य विकल्प","ଅଧିକ ବିକଳ୍ପ")}</summary>
+       {role==="CUSTOMER"&&<Link href="/customer/bulk"><UiText text="Bulk meal bookings"/></Link>}
+       {role==="MOTHER"&&<Link href="/mother/quality"><UiText text="Quality & evidence"/></Link>}
+       {["CUSTOMER","MOTHER"].includes(role)&&<Link href="/asap"><UiText text="ASAP Delivery"/></Link>}
+       {role==="ADMIN"&&<Link href="/school-tiffins">SCOFOO</Link>}
+       {role==="CUSTOMER"&&<Link href="/account/settings#email-preferences"><UiText text="Email preferences"/></Link>}
+       <Link href="/feedback">{local("Feedback","सुझाव","ମତାମତ")}</Link>
+       <Link href="/install">{local("Download Paustik","Paustik डाउनलोड करें","Paustik ଡାଉନଲୋଡ୍ କରନ୍ତୁ")}</Link>
+       <AppUpdateControl/>
+     </details>
+   </nav>
+   <SignOutButton/>
+ </section>}
+ </div>;
 }

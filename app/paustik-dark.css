@@ -219,3 +219,61 @@ html body:has(.customer-quick-tools) :is(.subscription-step-actions,.paustik-ord
     outline:2px solid #187969; outline-offset:0; border-radius:10px;
   }
 }
+
+/* Use the same control on the kitchen menu, plan chooser and discovery. */
+html body .role-customer .meal-view {display:flex;gap:4px;margin:6px 0 10px auto;width:fit-content;padding:3px;border-radius:16px;background:#fffdf5e8}
+html body .role-customer .meal-view button {min-width:56px;min-height:44px;padding:4px 12px;border:0;border-radius:13px;background:transparent;color:#164939;cursor:pointer;font-size:14px}
+html body .role-customer .meal-view button[aria-pressed=true] {background:#105145;color:#fff}
+html body .role-customer :is(.paustik-menu-card-grid:has(>.compact-dish),fieldset.subscription-day-options.compact-plan > div) {
+ display:grid !important;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(136px,calc(50% - 5px))),1fr)) !important;
+ gap:10px !important;align-items:stretch
+}
+@media(min-width:640px){
+ html body .role-customer :is(.paustik-menu-card-grid:has(>.compact-dish),fieldset.subscription-day-options.compact-plan > div) {grid-template-columns:repeat(auto-fill,minmax(min(100%,174px),1fr)) !important}
+}
+html body .role-customer .paustik-menu-card-grid article.compact-dish {
+ position:relative;display:flex!important;flex-direction:column;gap:6px!important;padding:8px!important;min-width:0;min-height:0!important;border-radius:18px;isolation:isolate
+}
+html body .role-customer .compact-dish :is(.paustik-menu-card-photo,.catalog-meal-photo,.catalog-meal-photo img) {height:86px!important;min-height:0!important;width:100%;object-fit:cover;aspect-ratio:auto!important;overflow:hidden;border-radius:12px}
+html body .role-customer .compact-dish .catalog-meal-photo span {font-size:11px;line-height:1.3;padding:3px 6px}
+html body .role-customer .compact-dish .paustik-menu-card-body {display:flex!important;flex:1;flex-direction:column;gap:5px;min-width:0;padding:0}
+html body .role-customer .compact-dish .paustik-menu-card-title {display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+html body .role-customer .compact-dish .paustik-menu-card-title h3 {font-size:15px;line-height:1.28;overflow-wrap:anywhere;margin:0}
+html body .role-customer .compact-dish .paustik-menu-card-title strong {font-size:15px;padding:3px 6px!important;border-radius:8px}
+html body .role-customer .compact-dish .paustik-menu-card-body>small {font-size:12px}
+html body .role-customer .compact-dish .paustik-menu-tags span {font-size:12px;padding:2px 5px}
+html body .role-customer .compact-dish .paustik-menu-card-actions {position:static!important;display:flex!important;flex-direction:column;gap:0;margin-top:auto}
+html body .role-customer .compact-dish .paustik-menu-card-body {position:static!important}
+html body .role-customer .compact-dish .paustik-menu-card-actions>.catalog-detail-trigger {
+ position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+ background:transparent!important;color:transparent!important;-webkit-text-fill-color:transparent!important;cursor:pointer;
+ border:none!important;box-shadow:none!important;z-index:1;opacity:1;transform:none!important
+}
+html body .role-customer .compact-dish .paustik-menu-card-actions>:is(.paustik-order-action,a) {
+ position:relative;z-index:2;width:100%;padding:6px;min-height:44px;line-height:1.25;font-size:14px;box-sizing:border-box
+}
+html body .role-customer fieldset.subscription-day-options.compact-plan .catalog-plan-option {
+ display:grid!important;grid-template-columns:44px minmax(0,1fr)!important;gap:0;padding:0;overflow-wrap:anywhere
+}
+html body .role-customer fieldset.subscription-day-options.compact-plan .catalog-plan-option>label {
+ display:grid!important;grid-template-columns:1fr;place-items:center;padding:0;min-width:44px;align-self:stretch;cursor:pointer
+}
+html body .role-customer .compact-plan .catalog-plan-option input {margin:0;width:19px;height:19px;accent-color:#116556}
+html body .role-customer .compact-plan .catalog-plan-option button.catalog-detail-trigger {
+ display:flex!important;flex-direction:column;align-items:flex-start;text-align:left;width:100%!important;height:auto!important;
+ min-width:0;gap:5px;border:0!important;background:transparent!important;box-shadow:none!important;
+ padding:10px 6px 10px 0;color:var(--card-ink)!important;white-space:normal;line-height:1.35;font-size:14px
+}
+html body .role-customer .compact-plan .catalog-plan-option .catalog-detail-trigger small {display:block;color:var(--card-note)!important;font-size:12px;line-height:1.4}
+html body .role-customer :is(.kitchen-menu-section,.kitchen-discovery,.kitchen-plan-selection):has(.meal-view[data-list=true]) :is(.paustik-menu-card-grid,fieldset.subscription-day-options.compact-plan > div) {grid-template-columns:minmax(0,1fr)!important}
+html body .role-customer .meal-view[data-list=true] ~ :is(.paustik-menu-card-grid,.paustik-kitchen-meal-groups,.compact-plan)>div:not(.paustik-menu-card-body) {min-width:0}
+html body .role-customer .meal-view[data-list=true] ~ fieldset.subscription-day-options.compact-plan > div {grid-template-columns:minmax(0,1fr)!important}
+html body .role-customer .meal-view[data-list=true] ~ .compact-plan .catalog-plan-option button.catalog-detail-trigger {flex-direction:row;justify-content:space-between;align-items:center}
+html body .role-customer :is(.kitchen-menu-section,.kitchen-discovery):has(.meal-view[data-list=true]) article.compact-dish {flex-direction:row;align-items:center}
+html body .role-customer :is(.kitchen-menu-section,.kitchen-discovery):has(.meal-view[data-list=true]) article.compact-dish .paustik-menu-card-photo {flex:0 0 32%;max-width:130px}
+
+html body .role-app-shell.role-customer .compact-dish .paustik-menu-card-actions {min-height:0!important;height:auto!important;flex:0 0 auto!important;justify-content:flex-end}
+html body .role-app-shell.role-customer .compact-dish .paustik-menu-card-actions>:is(.paustik-order-action,a) {height:auto!important;min-height:44px!important;flex:0 0 auto!important;padding:7px 6px!important;line-height:1.3!important}
+html body .role-app-shell.role-customer .meal-view button {background:#fffdf5!important;color:#164939!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;transition:none!important;text-shadow:none!important;line-height:1.2!important;min-height:44px!important}
+html body .role-app-shell.role-customer .meal-view button[aria-pressed=true] {background:#105145!important;color:white!important}
+html body .role-customer .compact-dish .catalog-detail-trigger:focus-visible {outline:3px solid #2564b4!important;outline-offset:-3px!important}

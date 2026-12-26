@@ -7,10 +7,10 @@ import {PartnerWorkHighlights} from "../components/partner-work-highlights";
 
 const order=(id:string,status:string,day:number)=>({id,orderNumber:"P-"+id,items:["1 × Dal rice"],customer:"Customer",status,scheduledFor:`2026-12-${day}T07:00:00.000Z`});
 const rider=(id:string,deliveryStatus:string,day:number,orderStatus="CONFIRMED")=>({deliveryId:id,orderNumber:"P-"+id,items:["1 × Meal"],deliveryStatus,orderStatus,scheduledFor:`2026-12-${day}T07:00:00.000Z`});
-test("kitchen highlights use open orders, nearest schedule, at most three, without mutating the input",()=>{
- const orders=[order("late","CONFIRMED",25),order("closed","DELIVERED",21),order("ready","READY_FOR_PICKUP",22),order("next","CONFIRMED",23),order("third","PREPARING",24)];
+test("kitchen highlights use open orders, nearest schedule, at most five, without mutating the input",()=>{
+ const orders=[order("late","CONFIRMED",25),order("closed","DELIVERED",21),order("ready","READY_FOR_PICKUP",22),order("next","CONFIRMED",23),order("third","PREPARING",24),order("fifth","CONFIRMED",26),order("sixth","CONFIRMED",27)];
  const selected=kitchenWorkHighlights(orders);
- assert.deepEqual(selected.map(x=>x.id),["ready","next","third"]);
+ assert.deepEqual(selected.map(x=>x.id),["ready","next","third","late","fifth"]);
  assert.equal(orders[0].id,"late");
  const html=renderToStaticMarkup(<PartnerWorkHighlights role="MOTHER" highlights={selected}/>);
  assert.match(html,/Latest orders/);
@@ -19,8 +19,8 @@ test("kitchen highlights use open orders, nearest schedule, at most three, witho
  assert.match(html,/#order-ready/);
  assert.match(html,/IST/);
  assert.match(html,/Next update/);
- assert.equal(html.match(/aria-roledescription="slide"/g)?.length,3);
- assert.doesNotMatch(html,/P-closed|P-late/);
+ assert.equal(html.match(/aria-roledescription="slide"/g)?.length,5);
+ assert.doesNotMatch(html,/P-closed|P-sixth/);
 });
 test("rider highlights prioritize current delivery, then scheduled work; duplicate and terminal jobs are excluded",()=>{
  const jobs=riderWorkHighlights([rider("accepted","ACCEPTED",23),rider("riding","OUT_FOR_DELIVERY",22),rider("failed","FAILED",21)],[rider("riding","PLANNED",22),rider("planned","PLANNED",24)]);

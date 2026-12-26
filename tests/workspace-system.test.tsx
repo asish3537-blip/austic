@@ -23,7 +23,9 @@ test("shared milestones display recorded timestamps only and identify current or
  const events=[{status:"ORDER_PLACED",at:"2026-12-21T10:00:00Z"}];
  const html=renderToStaticMarkup(<OrderMilestoneList status="PREPARING" events={events}/>);
  assert.equal((html.match(/aria-current="step"/g)||[]).length,1);
- assert.equal((html.match(/<time /g)||[]).length,1);
+ assert.doesNotMatch(html,/<time /,"Never label an earlier booking time as preparation");
+ const preparing=renderToStaticMarkup(<OrderMilestoneList status="PREPARING" events={[...events,{status:"PREPARING",at:"2026-12-21T11:00:00Z"}]}/>);
+ assert.match(preparing,/dateTime="2026-12-21T11:00:00Z"/i);
  const cancelled=renderToStaticMarkup(<OrderMilestoneList status="CANCELLED" events={events}/>);
  assert.match(cancelled,/Order cancelled/);assert.match(cancelled,/data-state="stopped"/);assert.doesNotMatch(cancelled,/aria-current="step"/);
 });

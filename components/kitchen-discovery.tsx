@@ -1,9 +1,12 @@
 "use client";
+import "./order-choice.css";
+import {CatalogDetail} from "./catalog-detail";
+import {CatalogMealFacts} from "./catalog-meal";
+import {MealLayout} from "./meal-layout";
 
 import {useOfferWords} from "./coupon-shelf";
 import {useCustomerCart} from "@/components/customer-cart-provider";
 import {CustomerMealCard} from "@/components/customer-meal-card";
-import "./order-choice.css";
 import {WeeklyPlanPicker} from "./weekly-plan-picker";
 
 import { KitchenAvatar } from "@/components/kitchen-avatar";
@@ -132,7 +135,7 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
       <p>{t(!available ? "Kitchen availability is temporarily unavailable" : !hasDeliveryPin ? "Check if Paustik operates in your area" : coverageUnavailable ? "Delivery is not operational at this location yet" : "No single meals available for this address right now.")}</p>
       <Link className="text-link" href="/account/settings#delivery-address">{t("Check delivery address")} →</Link>
       {activeFilters && kitchens.length > 0 && <button type="button" className="plain-button" onClick={clearFilters}>{t("Clear filters")}</button>}
-    </div> : showMeals ? <><p className="kitchen-result-count" role="status">{mealRows.length} <UiText text="meals"/></p><div className="paustik-kitchen-meal-groups">{results.filter(k=>mealRows.some(row=>row.kitchen.id===k.id)).map(kitchen=><section className="paustik-kitchen-meal-group" key={kitchen.id}>
+    </div> : showMeals ? <><p className="kitchen-result-count" role="status">{mealRows.length} <UiText text="meals"/></p><MealLayout/><div className="paustik-kitchen-meal-groups">{results.filter(k=>mealRows.some(row=>row.kitchen.id===k.id)).map(kitchen=><section className="paustik-kitchen-meal-group" key={kitchen.id}>
       <header className="paustik-menu-kitchen-heading"><KitchenAvatar name={kitchen.motherName} image={kitchen.profileImage} kind={kitchen.imageKind}/><div><h3>{kitchen.name} <span className="paustik-menu-approved"><UiText text="Approved kitchen"/></span></h3><p>{kitchen.distanceKm!=null?kitchen.distanceKm+" km":kitchen.locality}{kitchen.rating>0?" · ★ "+kitchen.rating.toFixed(1):" · "+t("New kitchen")}</p>{(!hasDeliveryPin||kitchen.canDeliver!==true)&&<small className="checkout-delivery-note"><UiText text="Check delivery at checkout"/></small>}</div><FavoriteKitchenButton kitchenId={kitchen.id} initiallySaved={Boolean(kitchen.isFavorite)} compact/><button type="button" className="plain-button" onClick={()=>setSelectedKitchenId(kitchen.id)}>{t("View details")}</button></header>
       <div className="paustik-menu-card-grid">{mealRows.filter(row=>row.kitchen.id===kitchen.id).map(({meal})=>{
         const limit=Math.min(8,meal.servings);
@@ -141,12 +144,14 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
         const href="/customer/kitchens/"+encodeURIComponent(kitchen.id)+"?"+new URLSearchParams(canBook?{mode:"once",meal:meal.menuId!}:{mode:"once",day:meal.serviceDate}).toString()+"#kitchen-menu";
         const line=cart?.lines.find(line=>line.kind==="meal"&&line.id===meal.menuId);
         return <CustomerMealCard key={meal.menuId??meal.id+":"+meal.mealPeriod} meal={meal} locale={locale} inCart={Boolean(line)}>
-          <details><summary>{t("Ingredients & allergens")}</summary>
-          <p>{meal.components.join(", ")}</p><small>{t("Portions vary by kitchen. Confirm with the kitchen if needed.")}</small>
-          <p>{t("Ingredients")} · {meal.ingredients?.join(", ")||t("Not provided")}</p>
-          <p>{t("Allergens")} · {meal.allergens?.join(", ")||t("Not provided")}</p></details>
+          <CatalogDetail title={t(meal.name)}>{close=><>
+            <CatalogMealFacts meal={meal} locale={locale} sample={false}/>
           {canBook&&cart&&!line&&<label className="pk-quantity"><span>{t("Servings")}</span><select aria-label={t("Servings")+" · "+meal.name} value={count} onChange={e=>{const value=Number(e.target.value);setQuantities(prev=>({...prev,[meal.menuId!]:value}));}}>{Array.from({length:limit},(_,i)=><option key={i} value={i+1}>{i+1}</option>)}</select><output aria-live="polite">{kitchenMoney(meal.price*count)}</output></label>}
-          {canBook&&cart?(line?<Link className="button paustik-order-action paustik-in-cart-action" href="/customer/cart">{line.quantity} × {kitchenMoney(line.price)} · {t("Cart")}</Link>:<button type="button" className="button paustik-order-action" disabled={!cart.ready||cart.lines.length>=50} onClick={()=>cart.add({kind:"meal",id:meal.menuId!,name:meal.name,kitchen:kitchen.name,kitchenId:kitchen.id,tier:meal.tier,serviceDate:meal.serviceDate,deliveryTime:meal.deliveryTime,price:meal.price,quantity:count,min:1,max:limit})}>{t("Add to cart")}</button>):<Link className="text-link" href={href}>{t("View menu →")}</Link>}
+            <div className="meal-add-bar">
+          {canBook&&cart?(line?<Link className="button paustik-order-action paustik-in-cart-action" href="/customer/cart">{line.quantity} × {kitchenMoney(line.price)} · {t("Cart")}</Link>:<button type="button" className="button paustik-order-action" disabled={!cart.ready||cart.lines.length>=50} onClick={()=>{cart.add({kind:"meal",id:meal.menuId!,name:meal.name,kitchen:kitchen.name,kitchenId:kitchen.id,tier:meal.tier,serviceDate:meal.serviceDate,deliveryTime:meal.deliveryTime,price:meal.price,quantity:count,min:1,max:limit});close()}}>{t("Add to cart")}</button>):<Link className="text-link" href={href}>{t("View menu →")}</Link>}
+            </div>
+          </>}</CatalogDetail>
+          {canBook&&cart?(line?<Link className="button paustik-order-action paustik-in-cart-action" href="/customer/cart">{line.quantity} × {kitchenMoney(line.price)} · {t("Cart")}</Link>:<button type="button" className="button paustik-order-action" disabled={!cart.ready||cart.lines.length>=50} onClick={()=>cart.add({kind:"meal",id:meal.menuId!,name:meal.name,kitchen:kitchen.name,kitchenId:kitchen.id,tier:meal.tier,serviceDate:meal.serviceDate,deliveryTime:meal.deliveryTime,price:meal.price,quantity:count,min:1,max:limit})}>{t("Add to cart")}{count>1?" × "+count:""}</button>):<Link className="text-link" href={href}>{t("View menu →")}</Link>}
         </CustomerMealCard>;
       })}</div>
     </section>)}</div></>:planKitchen?<section className="kitchen-subscription-section">

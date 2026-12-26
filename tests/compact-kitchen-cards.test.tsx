@@ -9,15 +9,15 @@ import {KitchenDetailsDialog,kitchenMenuHighlights,kitchenMenuHref} from "../com
 import type {CustomerKitchen,KitchenMeal} from "../lib/customer-kitchen-types";
 const meal:KitchenMeal={id:"dal",menuId:"actual-menu",name:"Dal rice",category:"VEGETARIAN",tier:"BASE",components:[],price:79,serviceDate:"2026-12-22",deliveryTime:"12:30",servings:2,oneTimeOnly:true};
 const kitchen:CustomerKitchen={id:"real-kitchen",name:"Mother Kitchen",motherName:"Cook Name",city:"City",locality:"Locality",cuisine:"Odia",rating:4.8,canDeliver:true,meals:[meal]};
-test("live kitchen cards are compact, open a details dialog, retain save and offer Grid/Slide views",()=>{
+test("live kitchen cards are compact, link to the menu, retain save and use the grid by default",()=>{
  const html=renderToStaticMarkup(<AppRouterContext.Provider value={{} as AppRouterInstance}><KitchenDiscovery kitchens={[kitchen,{...kitchen,id:"other",name:"Other Kitchen"}]} sampleKitchens={[]} hasDeliveryPin={false} deliveryArea="" available/></AppRouterContext.Provider>);
- assert.equal(html.match(/class="kitchen-result-card/g)?.length,2);
+ assert.equal(html.match(/class="pk-kitchen"/g)?.length,2);
  assert.match(html,/kitchen-compact-collection kitchen-view-grid/);
- assert.match(html,/aria-haspopup="dialog"/);
- assert.match(html,/View details/);
+ assert.match(html,/href="\/customer\/kitchens\/real-kitchen\?mode=once#kitchen-menu"/);
+ assert.match(html,/View menu/);
  assert.match(html,/favorite-kitchen-compact/);
  assert.match(html,/aria-label="♡ Save this mother"/);
- assert.match(html,/Grid/);assert.match(html,/Slide/);
+ assert.doesNotMatch(html,/kitchen-view-slide/);
  assert.match(html,/Browse only/);
  assert.ok(html.indexOf("kitchen-compact-collection")<html.indexOf("pk-area"));
 });

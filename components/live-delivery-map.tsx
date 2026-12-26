@@ -5,20 +5,20 @@ import type { Map as LeafletMap, Marker, Polyline, LatLngBoundsLiteral } from "l
 import { UiText, useUiLanguage } from "./ui-language";
 
 type Point = { latitude: number; longitude: number };
-type MapView = { map: LeafletMap; rider: Marker; dropoff: Marker; line: Polyline };
+type MapView = { map: LeafletMap; rider: Marker | null; dropoff: Marker; line: Polyline };
 const tiles = process.env.NEXT_PUBLIC_TRACKING_TILES || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const position = (point: Point): [number, number] => [point.latitude, point.longitude];
 
 function fitMap(view: MapView) {
-  const bounds = [view.rider, view.dropoff].map(marker => {
+  const bounds = [view.rider, view.dropoff].filter((m):m is Marker=>!!m&&view.map.hasLayer(m)).map(marker => {
     const { lat, lng } = marker.getLatLng();
     return [lat, lng] as [number, number];
   }) as LatLngBoundsLiteral;
-  if (view.map.hasLayer(view.dropoff)) view.map.fitBounds(bounds, { padding: [35, 45], maxZoom: 17 });
-  else view.map.setView(view.rider.getLatLng(), 16);
+  if (bounds.length>1) view.map.fitBounds(bounds, { padding: [35, 45], maxZoom: 17 });
+  else if(bounds.length) view.map.setView(bounds[0], 16);
 }
 
-export function LiveDeliveryMap({ rider, dropoff, destinationLabel = "Drop-off" }: { rider: Point; dropoff: Point | null; destinationLabel?: string }) {
+export function LiveDeliveryMap({ rider, dropoff, destinationLabel = "Drop-off" }: ({rider:Point;dropoff:Point|null}|{rider:null;dropoff:Point}) & {destinationLabel?:string}) {
   const { t } = useUiLanguage();
   const canvas = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<MapView | null>(null);
@@ -34,10 +34,10 @@ export function LiveDeliveryMap({ rider, dropoff, destinationLabel = "Drop-off" 
       const initial = latest.current;
       map = L.map(canvas.current, { zoomControl: false, scrollWheelZoom: false, minZoom: 8, maxZoom: 19 });
       L.tileLayer(tiles, { attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors', referrerPolicy: "origin" }).addTo(map);
-      const rider = L.marker(position(initial.rider), { icon: L.divIcon({ className: "live-map-dot live-map-rider", iconSize: [18, 18] }) }).addTo(map);
-      const dropoff = L.marker(position(initial.dropoff ?? initial.rider), { icon: L.divIcon({ className: "live-map-dot live-map-home", iconSize: [18, 18] }) });
+      const rider = initial.rider ? L.marker(position(initial.rider), { icon: L.divIcon({ className: "live-map-dot live-map-rider", iconSize: [18, 18] }) }).addTo(map) : null;
+      const dropoff = L.marker(position(initial.dropoff ?? initial.rider!), { icon: L.divIcon({ className: "live-map-dot live-map-home", iconSize: [18, 18] }) });
       if (initial.dropoff) dropoff.addTo(map);
-      const line = L.polyline(initial.dropoff ? [position(initial.rider), position(initial.dropoff)] : [], { color: "#ac3634", weight: 3, dashArray: "6 8" }).addTo(map);
+      const line = L.polyline(initial.dropoff && initial.rider ? [position(initial.rider), position(initial.dropoff)] : [], { color: "#ac3634", weight: 3, dashArray: "6 8" }).addTo(map);
       const next = { map, rider, dropoff, line };
       fitMap(next);
       setView(next);
@@ -47,17 +47,17 @@ export function LiveDeliveryMap({ rider, dropoff, destinationLabel = "Drop-off" 
 
   useEffect(() => {
     if (!view) return;
-    view.rider.setLatLng(position(rider));
+    if(rider)view.rider?.setLatLng(position(rider));
     if (dropoff) view.dropoff.setLatLng(position(dropoff)).addTo(view.map);
     else view.dropoff.remove();
-    view.line.setLatLngs(dropoff ? [position(rider), position(dropoff)] : []);
+    view.line.setLatLngs(dropoff && rider ? [position(rider), position(dropoff)] : []);
     const bounds=view.map.getBounds();
-    if(!bounds.contains(view.rider.getLatLng())||(dropoff&&!bounds.contains(view.dropoff.getLatLng())))fitMap(view);
+    if((view.rider&&!bounds.contains(view.rider.getLatLng()))||(dropoff&&!bounds.contains(view.dropoff.getLatLng())))fitMap(view);
   }, [rider, dropoff, view]);
 
   return <div className="live-delivery-map">
     <div className="live-delivery-map-canvas" style={{position:"relative",minHeight:230,width:"100%",isolation:"isolate"}}>
-      <div className="live-delivery-map-surface" style={{height:240,width:"100%"}} ref={canvas} role="region" aria-label={t("Live delivery map")}/>
+      <div className="live-delivery-map-surface" style={{height:240,width:"100%"}} ref={canvas} role="region" aria-label={t(rider?"Live delivery map":destinationLabel)}/>
       {view && <div className="live-map-zoom">
         <button type="button" aria-label={t("Zoom in")} onClick={() => view.map.zoomIn()}>+</button>
         <button type="button" aria-label={t("Zoom out")} onClick={() => view.map.zoomOut()}>−</button>
@@ -65,7 +65,7 @@ export function LiveDeliveryMap({ rider, dropoff, destinationLabel = "Drop-off" 
       </div>}
     </div>
     {unavailable ? <small><UiText text="Map unavailable. Order updates are still available."/></small> : <div className="live-map-key">
-      <span><i className="live-map-rider" aria-hidden="true"/><UiText text="Rider"/></span>
+      {rider&&<span><i className="live-map-rider" aria-hidden="true"/><UiText text="Rider"/></span>}
       {dropoff && <span><i className="live-map-home" aria-hidden="true"/><UiText text={destinationLabel}/></span>}
     </div>}
   </div>;
