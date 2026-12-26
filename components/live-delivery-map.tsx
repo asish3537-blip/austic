@@ -14,7 +14,7 @@ function fitMap(view: MapView) {
     const { lat, lng } = marker.getLatLng();
     return [lat, lng] as [number, number];
   }) as LatLngBoundsLiteral;
-  if (bounds.length>1) view.map.fitBounds(bounds, { padding: [35, 45], maxZoom: 17 });
+  if (bounds.length>1) view.map.fitBounds(bounds, { paddingTopLeft:[30,76],paddingBottomRight:[30,38], maxZoom: 17 });
   else if(bounds.length) view.map.setView(bounds[0], 16);
 }
 
@@ -57,7 +57,7 @@ export function LiveDeliveryMap({ rider, dropoff, destinationLabel = "Drop-off" 
 
   return <div className="live-delivery-map">
     <div className="live-delivery-map-canvas" style={{position:"relative",minHeight:230,width:"100%",isolation:"isolate"}}>
-      <div className="live-delivery-map-surface" style={{height:240,width:"100%"}} ref={canvas} role="region" aria-label={t(rider?"Live delivery map":destinationLabel)}/>
+      <div className="live-delivery-map-surface" style={{height:"100%",width:"100%"}} ref={canvas} role="region" aria-label={t(rider?"Live delivery map":destinationLabel)}/>
       {view && <div className="live-map-zoom">
         <button type="button" aria-label={t("Zoom in")} onClick={() => view.map.zoomIn()}>+</button>
         <button type="button" aria-label={t("Zoom out")} onClick={() => view.map.zoomOut()}>−</button>
