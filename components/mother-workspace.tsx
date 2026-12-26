@@ -335,7 +335,11 @@ export function MotherWorkspace() {
       <div className="kitchen-links service-shortcuts">
         <button className="service-meal pk-buy" type="button" onClick={()=>addMeal(true)}><OrderChoice publish/></button>
         <button className="service-weekly pk-plan-choice" type="button" onClick={()=>addMeal(false)}><OrderChoice plan publish/></button>
-        <Link className="service-market" href="/mother/marketplace?add=product#product-editor"><AppIcon name="shop"/><UiText text="Paustik Food Store"/></Link>
+        <a className="service-weekly pk-plan-choice" href="#repeat-dish" onClick={()=>{
+          const panel=document.querySelector<HTMLDetailsElement>("#repeat-dish details");
+          if(panel){panel.open=true;panel.querySelector("summary")?.focus();}
+        }}><UiText text="Manage meal plans"/></a>
+        <Link className="service-market pk-product-add" href="/mother/marketplace?add=product#product-editor"><AppIcon name="shop"/><UiText text="Add homemade product"/></Link>
         <Link className="service-help" href="/help"><AppIcon name="help"/><UiText text="Help & support"/></Link>
       </div>
     </section>
@@ -376,8 +380,8 @@ export function MotherWorkspace() {
           : !workspace.kitchen.hasLocation ? "Drafts only · Add your kitchen pickup pin"
           : !workspace.kitchen.acceptingOrders ? "Drafts only · Kitchen is not accepting orders"
           : "Ready to publish · Customers can order after you save"}/></p>
-        <SavedMealScheduler onSaved={refresh} revision={workspace.menus.length}/>
-        {editing&&<p className="mother-gate-note"><UiText text="Dish details apply to its scheduled dates. Servings and time apply to this date."/></p>}
+        <div id="repeat-dish"><SavedMealScheduler onSaved={refresh} revision={workspace.menus.length}/></div>
+        {editing&&<p className="mother-gate-note"><strong>{editing.serviceDate} · </strong><UiText text="Dish details apply to its scheduled dates. Servings and time apply to this date."/></p>}
         <form className="workspace-form mother-simple-menu-form" key={editing?.id || "new-meal-"+newMealVersion} onSubmit={saveMenu}>
           <h3><UiText text="1. Meal and price"/></h3>
           <label><UiText text="Meal type"/><select name="mealPeriod" defaultValue={editing?.mealPeriod??"LUNCH"} onChange={e=>{
@@ -405,13 +409,13 @@ export function MotherWorkspace() {
     <section className="dashboard-card mother-menu-list">
       <div className="workspace-section-heading"><div><span className="eyebrow"><UiText text="Your kitchen"/></span><h2 id="scheduled-menu"><UiText text="Scheduled meals"/></h2></div><span className="customer-count">{visibleMenus.length}</span></div>
       <div className="mother-menu-date-controls"><label><UiText text="Serving date"/><input type="date" value={menuDate} onChange={e=>{setMenuDate(e.target.value);setAllDates(false);}}/></label><button type="button" aria-pressed={allDates} onClick={()=>setAllDates(v=>!v)}><UiText text={allDates?"Show selected day":"Show all scheduled dates"}/></button></div>
-      {visibleMenus.length ? <div className="workspace-menu-list scheduled-meal-list">{visibleMenus.map((item) => <article key={item.id}>
+      {visibleMenus.length ? <div className="workspace-menu-list scheduled-meal-list">{visibleMenus.map((item) => <article className={item.oneTimeOnly?"pk-once-row":"pk-plan-row"} key={item.id}>
         <details className="scheduled-meal-row">
           <summary><MealCatalogPhoto tier={item.tier} name={item.name}/>
-            <span><strong><UiText text={item.name}/></strong><small>{money(item.price,"INR")} · {item.deliveryTime} · {item.servings} <UiText text="left"/></small><small>{dateLabel(item.serviceDate)} · <UiText text={item.oneTimeOnly?"One-day special":item.mealPeriod??"LUNCH"}/> · <UiText text={!item.isPublished?"Draft":!workspace.kitchen.acceptingOrders||!item.isAvailable?"Unavailable":item.servings<=0?"Sold out":"Live"}/></small></span>
+            <span><strong><UiText text={item.name}/></strong><small><b className="pk-price">{money(item.price,"INR")}</b> · {item.deliveryTime} · {item.servings} <UiText text="left"/></small><small>{dateLabel(item.serviceDate)} · <UiText text={item.oneTimeOnly?"One-day special":item.mealPeriod??"LUNCH"}/> · <UiText text={!item.isPublished?"Draft":!workspace.kitchen.acceptingOrders||!item.isAvailable?"Unavailable":item.servings<=0?"Sold out":"Live"}/></small></span>
             <b className="scheduled-meal-arrow" aria-hidden="true">›</b>
           </summary>
-          <div className="workspace-record-actions"><button type="button" onClick={()=>editMeal(item)}><UiText text="Edit"/></button><button type="button" onClick={()=>removeMenu(item)} disabled={busyId===item.id}><UiText text="Remove"/></button></div>
+          <div className="workspace-record-actions pk-menu-tools"><button type="button" onClick={()=>editMeal(item)}><UiText text="Edit"/></button><button type="button" onClick={()=>removeMenu(item)} disabled={busyId===item.id}><UiText text="Remove"/></button></div>
         </details>
       </article>)}</div> : <div className="customer-empty-state"><strong><UiText text="Your menu is empty"/></strong><span><UiText text="Add a meal and choose its date, servings and price to build the weekly menu."/></span></div>}
     </section>

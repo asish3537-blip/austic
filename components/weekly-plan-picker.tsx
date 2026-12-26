@@ -76,11 +76,16 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
       const eligible=options.filter(menu=>menu.servings>=quantity);
       return saved??(eligible.length===1?eligible[0]:undefined);
     });
+    setSelected(picks.flatMap(menu=>menu?[menu.menuId]:[]));
     if(picks.every(Boolean)){
-      setSelected(picks.map(menu=>menu!.menuId));
       navigate(2);
-    }else navigate(1,remaining[0]??days[0]?.[0]);
+    }else navigate(1,days[picks.findIndex(m=>!m)][0]);
   }
+  const matchingMeals=chosenToday?.mealId?days.flatMap(([date,options])=>{
+    if(!remaining.includes(date))return [];
+    const match=options.find(m=>m.mealId===chosenToday.mealId&&m.servings>=quantity);
+    return match?[match]:[];
+  }):[];
   function nextMeal(){
     if(!chosenToday)return;
     if(dayIndex<days.length-1){navigate(1,days[dayIndex+1][0]);return;}
@@ -116,7 +121,11 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
     {step===0&&<div className="subscription-step-panel">
       <h3 ref={heading} tabIndex={-1}><UiText text="Choose your delivery dates"/></h3>
       <div className="kitchen-plan-period">
-        <label><UiText text="Subscription meal period"/><select value={period} disabled={busy} onChange={e=>{setPeriod(e.target.value);setDates([]);setSelected([]);setMessage("");}}><option value="BREAKFAST">{t("Breakfast")}</option><option value="LUNCH">{t("Lunch")}</option><option value="DINNER">{t("Dinner")}</option></select></label>
+        <div className="pk-periods" role="group" aria-label={t("Meal period")}>
+          {["BREAKFAST","LUNCH","DINNER"].map((p,index)=><button key={p} type="button" aria-pressed={period===p} disabled={busy} onClick={()=>{
+            if(p!==period){setPeriod(p);setDates([]);setSelected([]);setMessage("");}
+          }}>{t(["Breakfast","Lunch","Dinner"][index])}</button>)}
+        </div>
         <label><UiText text="Servings per day"/><select value={quantity} disabled={busy} onChange={event=>{
           const count=Number(event.target.value);
           setQuantity(count);
@@ -173,7 +182,12 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
           </div>;
         })}</div>
       </fieldset>
-      <p className="subscription-selection-summary" role="status">{chosen.length} / {days.length} <UiText text="meals chosen"/> · <strong>{kitchenMoney(totals.meals)}</strong> <UiText text="food subtotal"/></p>
+      {matchingMeals.length>0&&<button className="pk-fill" type="button" disabled={busy} onClick={()=>{
+          setSelected([...chosenIds,...matchingMeals.map(m=>m.menuId)]);
+          const next=remaining.find(date=>!matchingMeals.some(m=>m.serviceDate===date));
+          navigate(next?1:2,next);
+        }}><UiText text="Repeat on available dates"/> (+{matchingMeals.length})</button>}
+        <p className="subscription-selection-summary" role="status">{chosen.length} / {days.length} <UiText text="meals chosen"/> · <strong>{kitchenMoney(totals.meals)}</strong> <UiText text="food subtotal"/></p>
       <div className="subscription-step-actions">
         <button type="button" className="button button-quiet" disabled={busy} onClick={()=>dayIndex>0?navigate(1,days[dayIndex-1][0]):navigate(0)}>← <UiText text={dayIndex>0?"Previous day":"Back to dates"}/></button>
         <button type="button" className="button" disabled={!chosenToday||busy} onClick={nextMeal}><UiText text={dayIndex<days.length-1?"Next day":readyReview?"Review plan":"Choose remaining meals"}/> →</button>
@@ -186,14 +200,15 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
       <details className="subscription-review-meals" open>
         <summary><strong><UiText text="Selected meals"/></strong><span>{chosen.length} <UiText text="days"/> ⌄</span></summary>
         <ul className="kitchen-plan-chosen">{chosen.map((menu,index)=><li key={menu.menuId}><span><strong>{kitchenMenuDate(menu.serviceDate,locale)}</strong><small>{quantity} × {t(menu.name)} · {menu.deliveryTime} IST</small>
-        <details><summary>{t("Ingredients & allergens")}</summary><p>{menu.components?.join(", ")}</p><p>{t("Ingredients")} · {menu.ingredients?.join(", ")||t("Not provided")}</p><p>{t("Allergens")} · {menu.allergens?.join(", ")||t("Not provided")}</p></details>
+        <details><summary>{t("Ingredients & allergens")}</summary><p>{menu.components?.join(", ")}</p><small>{t("Portions vary by kitchen. Confirm with the kitchen if needed.")}</small><p>{t("Ingredients")} · {menu.ingredients?.join(", ")||t("Not provided")}</p><p>{t("Allergens")} · {menu.allergens?.join(", ")||t("Not provided")}</p></details>
         {review.quote?.platformFees&&<small>{t("Platform fee")} {kitchenMoney(review.quote.platformFees[index])} · {t("Delivery")} {kitchenMoney(review.quote.delivery?.[index]??0)}</small>}{review.quote?.paymentDeadlines?.[index]&&<small><UiText text="Pay before"/> <UiDate value={review.quote.paymentDeadlines[index]}/></small>}</span><b>{kitchenMoney(menu.price*quantity)}</b></li>)}</ul>
       </details>
       {preview?<><dl className="kitchen-plan-totals"><div><dt><UiText text="Meals"/></dt><dd>{kitchenMoney(totals.meals)}</dd></div><div><dt><UiText text="Delivery"/></dt><dd>{kitchenMoney(totals.delivery)}</dd></div><div className="kitchen-plan-total"><dt><UiText text="Total before wallet credit"/></dt><dd>{kitchenMoney(totals.total)}</dd></div></dl><p className="kitchen-plan-payment"><UiText text="Preview total only. No booking or payment is created."/></p></>:readyReview&&<fieldset disabled={busy} className="subscription-quote-fields"><CheckoutReview review={review} foodSubtotal={totals.meals} compact/></fieldset>}
       {!preview&&<p className="kitchen-plan-notice" role="status">{t(delivery?.message??"Checking delivery partners…")}</p>}
-      {!preview&&!canReserve&&!review.addressId&&<p className="kitchen-plan-notice"><UiText text="Set your delivery pin above to confirm delivery before reserving."/></p>}
+      {!preview&&!canReserve&&!review.addressId&&<p className="kitchen-plan-notice"><UiText text="Set your delivery pin to confirm delivery before reserving."/></p>}
       {!preview&&readyReview&&delivery?.available&&review.quote&&<p className="kitchen-plan-next"><UiText text={review.quote.amountDue>0?"Next: reserve your meals, then pay from Orders.":"Next: confirm your reservation."}/></p>}
-      <small className="kitchen-plan-terms"><UiText text="Pay or cancel before the deadline shown in Orders. Unpaid reservations expire at the deadline. Eligible refunds are subject to the ₹5 cancellation fee."/></small>
+      {!preview&&!review.quote?.cod&&!!review.quote?.amountDue&&<p className="kitchen-plan-notice"><UiText text="Reserved meals are delivered only after payment. Pay in Orders before the deadline."/></p>}
+        <small className="kitchen-plan-terms"><UiText text="Pay or cancel before the deadline shown in Orders. Unpaid reservations expire at the deadline. Eligible refunds are subject to the ₹5 cancellation fee."/></small>
       {message&&<div className={"kitchen-plan-message "+(error?"is-error":"")} role={error?"alert":"status"}><p><UiText text={message}/></p>{!error&&<Link href="/customer/orders#order-history"><UiText text="View my orders and plans →"/></Link>}</div>}
       <div className="subscription-step-actions">
         <button type="button" className="button button-quiet" disabled={busy} onClick={()=>navigate(1,days[0]?.[0])}>← <UiText text="Back to meals"/></button>

@@ -5,8 +5,96 @@ body .service-shortcuts .pk-buy,body .service-shortcuts .pk-plan-choice,body .pk
 body .service-shortcuts .pk-plan-choice,body .pk-subscribe{background:#00675f!important;color:white!important}
 body :is(.pk-buy,.pk-plan-choice) svg{flex:none;color:inherit!important}
 body :is(.pk-buy,.pk-plan-choice,.pk-subscribe):focus-visible{outline:3px solid #1749a8;outline-offset:3px;box-shadow:0 0 0 3px white}
-body .kitchen-compact-tile .kitchen-result-main{display:flex!important;align-items:center;gap:10px;text-align:start;padding:10px 48px 10px 10px!important;min-height:0!important}
-body .kitchen-compact-tile .kitchen-result-main>:first-child{width:58px!important;height:58px!important;flex:0 0 58px;overflow:hidden;border-radius:14px}
-body .kitchen-compact-tile .kitchen-compact-copy{min-width:0;padding:0!important;overflow-wrap:anywhere}
 .pk-catalog-links{display:flex;flex-wrap:wrap;gap:8px;margin-block:12px}
 .pk-catalog-links a,.pk-catalog-links button{min-height:44px}
+
+.pk-kitchen-select,body .paustik-menu-kitchen-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px;min-width:0}
+.pk-kitchen-select label,.paustik-menu-kitchen-heading>div:nth-child(2){flex:1 1 140px;min-width:0}
+.pk-kitchen-select select{width:100%;min-height:44px;display:block;font:inherit}
+.pk-kitchen-select>:first-child,body .paustik-menu-kitchen-heading>:first-child{height:48px!important;width:48px!important;flex:0 0 48px;overflow:hidden;border-radius:14px}
+body .favorite-kitchen-compact button{min-height:44px;min-width:44px;font-size:22px;padding:4px}
+body .kitchen-order-modes .pk-buy,body .pk-product-add,body .paustik-menu-card-grid button.paustik-order-action,body .catalog-product-card button.paustik-order-action{background:#ffba42!important;color:#382000!important;text-shadow:none!important}
+body .kitchen-order-modes .pk-plan-choice{background:#00675f!important;color:#fff!important}
+body .kitchen-order-modes a{display:inline-flex;align-items:center;gap:6px;min-height:46px;white-space:normal}
+body .pk-kitchen-select button,body .pk-catalog-links button{min-height:44px}
+body .pk-kitchen-select label small{display:block;margin-top:4px}
+
+/* Keep the cart in reach across the meal and product lists. */
+.pk-cart-dock{position:sticky;top:calc(72px + env(safe-area-inset-top));z-index:12;display:flex;justify-content:center;pointer-events:none;margin:8px auto 14px}
+body .pk-cart-dock a{pointer-events:auto;display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:8px 16px;border-radius:28px;color:#352000!important;background:#ffbf51!important;box-shadow:0 6px 20px #59360029;border:1px solid #cb8214;text-decoration:none;font-weight:750;line-height:1.35;font-variant-numeric:tabular-nums}
+.pk-cart-dock b{display:inline-grid;place-items:center;min-width:26px;min-height:26px;background:#352000;color:white;border-radius:18px;padding:0 5px}
+.pk-cart-dock svg,.service-shortcuts svg{flex-shrink:0}
+body :is(.pk-shop-card,.paustik-menu-card,.pk-kitchen,.pk-kitchen-select,.pk-plan-row,.pk-once-row,.subscription-day-options .catalog-plan-option){
+ --pk-paper:#fff;--pk-soft:#fff7e8;--pk-edge:#e9dfcc;--pk-text:#302820;--pk-note:#64574b;
+ min-width:0;overflow-wrap:anywhere;border-radius:20px!important;border:1px solid var(--pk-edge)!important;
+ background:linear-gradient(125deg,var(--pk-paper) 45%,var(--pk-soft))!important;color:var(--pk-text)!important;box-shadow:0 5px 18px #35250d0c!important
+}
+body :is(.pk-plan-row,.pk-kitchen-select,.subscription-day-options .catalog-plan-option){--pk-soft:#e8f7f2;--pk-edge:#c2e3d9}
+body :is(.pk-plan-row,.pk-once-row){padding:10px 12px!important;border-inline-start:4px solid #ec9b16!important}
+body .scheduled-meal-list .pk-plan-row{border-inline-start-color:#008278!important}
+body .scheduled-meal-list .scheduled-meal-row summary{align-items:center;gap:12px;min-height:64px;cursor:pointer}
+body .scheduled-meal-list summary>span{min-width:0;display:grid;gap:5px}
+body .scheduled-meal-list summary small,.pk-shop-card .catalog-kitchen{color:var(--pk-note)!important;line-height:1.45}
+body .paustik-menu-card-grid .paustik-menu-card{display:grid!important;grid-template-columns:clamp(64px,20%,90px) minmax(0,1fr)!important;align-items:start;gap:12px;padding:12px!important}
+body .paustik-menu-card .paustik-menu-card-photo{width:100%!important;aspect-ratio:1;height:auto!important;min-height:0!important;border-radius:15px;overflow:hidden}
+body .paustik-menu-card-photo img{width:100%;height:100%;object-fit:cover}
+body .paustik-menu-card .paustik-menu-card-body{min-width:0;padding:0!important;display:grid;gap:9px}
+body .paustik-menu-card-title{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+body :is(.paustik-menu-card-title h3,.pk-shop-card h2,.scheduled-meal-row summary strong){color:var(--pk-text)!important;line-height:1.3;font-size:1.04rem;margin:0;letter-spacing:-.015em}
+body :is(.pk-price,.paustik-menu-card-title>strong,.pk-shop-card .catalog-product-summary p strong){display:inline-block;color:var(--pk-text)!important;background:var(--pk-soft);font-weight:800;font-variant-numeric:tabular-nums;border:1px solid var(--pk-edge);border-radius:10px;padding:3px 8px;white-space:nowrap}
+body .paustik-menu-tags{display:flex;flex-wrap:wrap;gap:5px}
+body .paustik-menu-tags span{color:var(--pk-note)!important;background:var(--pk-paper)!important;padding:4px 8px;border-radius:10px;border:1px solid var(--pk-edge)}
+body .paustik-menu-card-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+body :is(.pk-menu-tools,.paustik-menu-card-actions,.saved-meal-scheduler,.pk-shop-card,.subscription-step-panel) :is(button,select,.button){min-height:44px;white-space:normal;max-width:100%;height:auto}
+body :is(.paustik-menu-card,.pk-shop-card) .paustik-in-cart-action,body .pk-fill,body .subscription-step-actions .button:not(.button-quiet){background:#00675f!important;color:#fff!important;border-radius:14px;padding:10px 14px;font-weight:700}
+body .pk-fill{min-height:46px;border:0;cursor:pointer}
+body .subscription-day-options .catalog-plan-option:has(input:checked){outline:2px solid #168578;outline-offset:-2px}
+#repeat-dish,.scheduled-meal-list,.pk-cart-dock+*{scroll-margin-top:150px}
+body :is(.pk-cart-dock,.paustik-menu-card,.pk-shop-card,.scheduled-meal-list,.weekly-subscription-wizard) :focus-visible{outline:3px solid #347cdb!important;outline-offset:3px}
+@media(max-width:400px){
+ body .paustik-menu-card-grid .paustik-menu-card{grid-template-columns:62px minmax(0,1fr)!important}
+ body .paustik-menu-card .paustik-menu-card-body{display:contents}
+ body .paustik-menu-card-body>:not(.paustik-menu-card-title){grid-column:1/-1}
+}
+[data-theme="dark"] :is(.pk-shop-card,.paustik-menu-card,.pk-kitchen,.pk-kitchen-select,.pk-plan-row,.pk-once-row,.subscription-day-options .catalog-plan-option){--pk-paper:#182422!important;--pk-soft:#223330!important;--pk-edge:#435751!important;--pk-text:#fff9ed!important;--pk-note:#d0ddd9!important}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) body:not([data-theme="light"]) :is(.pk-shop-card,.paustik-menu-card,.pk-kitchen,.pk-kitchen-select,.pk-plan-row,.pk-once-row,.subscription-day-options .catalog-plan-option){--pk-paper:#182422!important;--pk-soft:#223330!important;--pk-edge:#435751!important;--pk-text:#fff9ed!important;--pk-note:#d0ddd9!important}}
+
+/* Give the image its own row. Only text below it carries status or actions. */
+body .kitchen-card-collection .kitchen-compact-collection:has(>.pk-kitchen){gap:12px!important;align-items:stretch!important}
+body .kitchen-card-collection .kitchen-view-grid:has(>.pk-kitchen){display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,158px),1fr))!important}
+body .kitchen-card-collection .kitchen-view-slide:has(>.pk-kitchen){display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;scroll-snap-type:x proximity}
+body .kitchen-view-slide>.pk-kitchen{flex:0 0 min(78%,270px)!important;scroll-snap-align:start}
+body .kitchen-card-collection article.pk-kitchen{position:relative;display:flex!important;flex-direction:column;padding:0!important;width:auto!important;max-width:none!important;overflow:visible;isolation:isolate}
+body article.pk-kitchen .pk-open{display:flex!important;flex-direction:column;align-items:stretch;flex:1;width:100%;height:auto!important;text-align:start;padding:0!important;gap:0;border:none!important;background:transparent!important;color:var(--pk-text)!important;font:inherit;white-space:normal;box-shadow:none;cursor:pointer;text-decoration:none;border-radius:19px}
+body .pk-kitchen .pk-cover{position:relative;display:grid;place-items:center;width:100%;height:clamp(108px,29vw,148px);overflow:hidden;border-radius:19px 19px 0 0;background:linear-gradient(125deg,#cbe5d7,#fbefd2);color:#165549;font-size:1.8rem;font-weight:800}
+body .pk-kitchen .pk-cover img{display:block;position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover!important;object-position:center;border-radius:0!important;padding:0!important}
+body .pk-kitchen .pk-cover.pk-logo img{object-fit:contain!important;padding:8px!important;box-sizing:border-box;background:#fff}
+body .pk-kitchen .pk-summary{display:grid;align-content:start;gap:6px;flex:1;padding:12px 11px 6px;font-size:.82rem;line-height:1.35;color:var(--pk-note)!important}
+body .pk-summary>strong{color:var(--pk-text)!important;font-size:1rem;line-height:1.25;overflow-wrap:anywhere}
+body .pk-kitchen .pk-rate{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;font-variant-numeric:tabular-nums}
+body .pk-rate b{color:#155243!important;background:#def4e8;padding:4px 7px;border-radius:9px;font-size:.75rem}
+body .pk-rate strong{color:var(--pk-text)!important;font-size:.95rem}
+body .pk-kitchen .pk-more{display:flex;align-items:center;min-height:50px;padding:4px 52px 4px 11px;font-size:.84rem;font-weight:750;border-top:1px solid var(--pk-edge);color:var(--pk-text)!important}
+body .pk-kitchen .pk-save{position:absolute;bottom:4px;right:5px;z-index:1}
+body .pk-save .favorite-kitchen-compact button{border-radius:50%!important;background:var(--pk-paper)!important;border:1px solid var(--pk-edge)!important;color:var(--pk-text)!important;display:grid;place-items:center;width:44px!important;height:44px!important}
+body .pk-save .favorite-kitchen-compact button[aria-pressed=true]{background:#ffe2df!important;color:#9f2238!important}
+.pk-open:focus-visible,.pk-save button:focus-visible{outline:3px solid #347cdb!important;outline-offset:2px}
+@media(min-width:760px){body .kitchen-card-collection .kitchen-view-grid:has(>.pk-kitchen){grid-template-columns:repeat(auto-fill,minmax(216px,1fr))!important}}
+
+body .kitchen-detail .pk-menu-name{display:flex;align-items:center;gap:12px;padding-block:8px}
+body .pk-menu-name .kitchen-avatar{width:46px!important;height:46px!important;flex:0 0 46px;border-radius:14px;overflow:hidden}
+body .pk-menu-name .kitchen-avatar img{width:100%;height:100%;object-fit:cover}
+body .pk-menu-name .kitchen-avatar.logo img{object-fit:contain}
+body .pk-menu-name h1{flex:1;min-width:0;font-size:1.22rem;overflow-wrap:anywhere;margin:0}
+body .kitchen-detail nav.pk-mode-tabs{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:6px 2px;margin:0 0 14px;scroll-margin-top:120px}
+body .kitchen-detail .pk-mode-tabs a{display:flex!important;align-items:center;justify-content:center;gap:8px;line-height:1.3;min-height:62px;flex-wrap:wrap;padding:8px;border-radius:18px;border:1px solid #ffffffaa;font-weight:750;text-decoration:none;text-align:center;box-shadow:inset 0 1px 1px #ffffff9c,0 5px 12px #27362919;backdrop-filter:blur(12px)}
+body .kitchen-detail nav.pk-mode-tabs a.pk-buy{background:linear-gradient(145deg,#ffe0a3ed,#ffb632f7)!important;color:#402303!important}
+body .kitchen-detail nav.pk-mode-tabs a.pk-plan-choice{background:linear-gradient(145deg,#08796ff7,#00534df7)!important;color:white!important}
+body .pk-mode-tabs [aria-current=page]{outline:2px solid currentColor;outline-offset:-5px}
+body .pk-mode-tabs a:focus-visible{outline:3px solid #3681db;outline-offset:2px}
+body .pk-periods{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1;width:100%;margin-bottom:10px}
+body .pk-periods button{flex:1 0 auto;padding:7px 9px;min-height:44px;border-radius:14px;font:inherit;font-size:.9rem;background:#f0f7f4!important;color:#194c45!important;border:1px solid #bad9d0!important}
+body .pk-periods button[aria-pressed=true]{background:#00675f!important;color:white!important;font-weight:750}
+body .kitchen-menu-section .pk-periods button[aria-pressed=true]{background:#ffbf51!important;color:#352000!important;border-color:#bf7600!important}
+body .kitchen-menu-section .pk-menu-cart{position:sticky;top:calc(72px + env(safe-area-inset-top));z-index:8;background:#ffbf51!important;color:#352000!important;border-radius:28px;padding:10px 15px;min-height:46px}
+.pk-info summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700}

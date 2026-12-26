@@ -21,7 +21,8 @@ export function CustomerCartProvider({userId,children}:{userId:string;children:R
 export function CustomerCartButton(){
  const cart=useCustomerCart();
  if(!cart)return null;
- return <Link className="paustik-header-cart" href="/customer/cart" aria-label={"Cart, "+cart.lines.length+" items"}>
-  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 3h2l3 12h12l3-9H5"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg><span className="visually-hidden"><UiText text="Cart"/></span>{cart.lines.length>0&&<span className="paustik-cart-count">{cart.lines.length}</span>}
+ const count=cart.lines.reduce((sum,line)=>sum+line.quantity,0);
+ return <Link className="paustik-header-cart" href="/customer/cart">
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 3h2l3 12h12l3-9H5"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg><span className="visually-hidden"><UiText text="Cart"/></span><span aria-live="polite" aria-atomic="true">{count>0&&<span className="paustik-cart-count">{count}</span>}</span>
  </Link>;
 }

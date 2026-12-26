@@ -1,3 +1,4 @@
+import {accountLanguage,languagePreferenceKind} from "@/lib/account-language";
 import {checkKitchenName,DuplicateName} from "@/lib/unique-menu-names";
 import { emailLoginHash, newEmailCode } from "@/lib/easy-sign-in";
 import { createHash, createHmac, randomBytes } from "node:crypto";
@@ -144,6 +145,8 @@ export async function POST(request: Request) {
           passwordHash, role: input.role, status,
         },
       });
+      const language=accountLanguage((body as {language?:unknown}).language);
+      await tx.notification.create({data:{userId:created.id,kind:languagePreferenceKind,title:"Account language",body:language,emailPending:false,readAt:new Date()}});
       await tx.address.create({
         data: {
           userId: created.id,

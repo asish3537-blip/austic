@@ -215,7 +215,7 @@ export function SignUpForm({ initialRole = "CUSTOMER", channels = [], asap = fal
       }
       const response = await fetch("/api/auth/register", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...payload, role, verificationMode: "code" }),
+        body: JSON.stringify({ ...payload, role, language: document.documentElement.lang.split("-")[0], verificationMode: "code" }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Could not create your account.");
