@@ -43,8 +43,8 @@ test("all real kitchen cards precede postcode checks; no delivery pin means brow
  assert.match(html,/Check postcode &amp; location/);
  assert.match(html,/Postal PIN code/);
  assert.doesNotMatch(html,/Add to cart/);
- assert.match(html,/<option value="once">Order a Meal/);
- assert.match(html,/<option value="subscription">Meal Plans/);
+ assert.match(html,/<option value="once">Daily meals/);
+ assert.match(html,/<option value="subscription">Weekly meal plans/);
  assert.match(html,/Meal period/);
 });
 test("explicit order modes remain available and unverified location never offers direct meal checkout",()=>{
