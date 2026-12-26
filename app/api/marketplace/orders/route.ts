@@ -1,3 +1,4 @@
+import {sameDay} from "@/lib/meal-dispatch-day";
 import {receiptNotice} from "@/lib/meal-email-policy";
 import {sharedMealSnapshot} from "@/lib/delivery-fares";
 import {foodOnlyPrice} from "@/lib/menu-price";
@@ -113,7 +114,7 @@ export async function POST(request: Request) {
         },
       });
       if (walletUsed > 0) await tx.walletLedgerEntry.create({ data: { userId: user.id, orderId: created.id, direction: "DEBIT", amount: walletUsed, reference: "order:" + created.id, description: "Wallet applied to " + created.orderNumber } });
-      await tx.notification.create({
+      if(amountDue===0 && sameDay(scheduledFor))await tx.notification.create({
         data: { userId: menu.kitchen.mother.userId, emailPending:false, title: amountDue===0?"New paid meal order":"Reserved · do not prepare until paid", body: orderNumber + " · " + parsed.data.quantity + " serving(s) of " + menu.meal.name, kind: "ORDER", entityId: created.id },
       });
       if(walletUsed>0 && amountDue===0)await tx.notification.create({data:receiptNotice(user.id,created.id,"MEAL_WALLET")});

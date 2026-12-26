@@ -1,3 +1,4 @@
+import {serviceDay} from "@/lib/meal-dispatch-day";
 import {linkedOrderParties} from "@/lib/workspace-order-eligibility";
 import {randomUUID} from "node:crypto";
 import {prisma} from "./prisma";
@@ -24,8 +25,8 @@ export async function reserveDelivery(orderId:string,agentId:string,userId:strin
   const parties=await linkedOrderParties(userId,tx);
   const now=Date.now();
   const order=await tx.order.findFirst({where:{id:orderId,...parties.orderFilter,...fulfilmentFilter,
-   status:{in:["ORDER_PLACED","CONFIRMED","PREPARING","READY_FOR_PICKUP"]},bulkDeliveryRequest:null,
-   scheduledFor:{gte:new Date(now-3600000),lte:new Date(now+7*86400000)},
+   status:{in:["CONFIRMED","PREPARING","READY_FOR_PICKUP"]},bulkDeliveryRequest:null,
+   scheduledFor:serviceDay(now),
    orderNumber:{not:{startsWith:"TEST-LIFE-"}},courierDeclines:{none:{agentId}}},
    include:{delivery:true,kitchen:true,address:true,items:true}});
   if(!agent||!order||!courierCovers(agent,order.kitchen))throw new DispatchError("This offer is no longer available in your pickup area.");
@@ -106,7 +107,7 @@ export async function remindMealParticipants(now = new Date()) {
     alerts.push({userId:customerId,kind:"PAYMENT",title:"Payment still due",body:"Open your order to review the unpaid balance for "+time(order.scheduledFor)+"."});
    } else if (canFulfil(order)) {
     alerts.push({userId:customerId,kind:"ORDER",title:paidMealReminderTitle,emailPending:false,body:order.kitchen.name+" · Scheduled for "+time(order.scheduledFor)+". Open your order for the latest status."});
-    if (order.mother.user.status === "ACTIVE") alerts.push({userId:order.mother.user.id,kind:"ORDER",title:"Upcoming meal preparation",body:"This order is due at "+time(order.scheduledFor)+". Check your kitchen queue and mark it ready after packing."});
+    if (order.scheduledFor<serviceDay().lt && order.mother.user.status === "ACTIVE") alerts.push({userId:order.mother.user.id,kind:"ORDER",title:"Upcoming meal preparation",body:"This order is due at "+time(order.scheduledFor)+". Check your kitchen queue and mark it ready after packing."});
    }
    const notified:string[]=[];
    for (const alert of alerts) {

@@ -1,3 +1,5 @@
+import {fulfilmentFilter} from "@/lib/cod";
+import {serviceDay} from "@/lib/meal-dispatch-day";
 import {NextResponse} from "next/server";
 import {z} from "zod";
 import {getCurrentUser} from "@/lib/auth";
@@ -7,7 +9,7 @@ import {courierCovers} from "@/lib/courier-area";
 import {DispatchError,lockCourier} from "@/lib/delivery-batches";
 import {canDeclineDeliveryOffer} from "@/lib/delivery-offer-response";
 export const runtime="nodejs";
-const schema=z.object({orderId:z.string().uuid()});
+const schema=z.object({reopen:z.boolean().optional(),orderId:z.string().uuid()});
 export async function POST(request:Request) {
   const blocked=rejectCrossOrigin(request);if(blocked)return blocked;
   const user=await getCurrentUser();
@@ -20,6 +22,14 @@ export async function POST(request:Request) {
     await prisma.$transaction(async tx=>{
       await lockCourier(tx,agent.id);
       const key={agentId:agent.id,orderId:parsed.data.orderId};
+      if(parsed.data.reopen){
+        const open=await tx.order.findFirst({where:{id:key.orderId,...fulfilmentFilter,scheduledFor:serviceDay(),
+          status:{in:["CONFIRMED","PREPARING","READY_FOR_PICKUP"]},bulkDeliveryRequest:null,
+          AND:[{OR:[{delivery:null},{delivery:{agentId:null,acceptedAt:null,status:"ASSIGNED"}}]}]},include:{kitchen:true}});
+        if(!agent.isAvailable||!open||!courierCovers(agent,open.kitchen)) throw new DispatchError("This offer is no longer available in your area.");
+        await tx.courierOfferDecline.deleteMany({where:key});
+        return;
+      }
       if(await tx.courierOfferDecline.findUnique({where:{agentId_orderId:key}}))return;
       const order=await tx.order.findUnique({where:{id:parsed.data.orderId},include:{kitchen:true,delivery:true,bulkDeliveryRequest:{select:{id:true}}}});
       if(!order||order.delivery?.acceptedAt||order.orderNumber.startsWith("TEST-LIFE-")||!canDeclineDeliveryOffer({orderStatus:order.status,deliveryStatus:order.delivery?.status??null,agentId:order.delivery?.agentId??null,bulk:Boolean(order.bulkDeliveryRequest),offeredHere:order.delivery?.agentId===agent.id||courierCovers(agent,order.kitchen)},agent.id))throw new DispatchError("This offer is no longer available. Accepted deliveries cannot be declined here.");
@@ -31,7 +41,7 @@ export async function POST(request:Request) {
       await tx.courierOfferDecline.create({data:key});
       await tx.notification.updateMany({where:{userId:user.id,entityId:order.id,kind:"DELIVERY",title:{in:["Nearby delivery ready for pickup","New upcoming delivery nearby"]}},data:{readAt:new Date(),emailPending:false}});
     });
-    return NextResponse.json({declined:true});
+    return NextResponse.json({declined:!parsed.data.reopen});
   }catch(error){
     if(error instanceof DispatchError)return NextResponse.json({error:error.message},{status:409});
     console.error("Courier offer response failed",error instanceof Error?error.name:"unknown");return serviceUnavailable();

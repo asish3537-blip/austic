@@ -1,3 +1,4 @@
+import {sameDay} from "@/lib/meal-dispatch-day";
 import {receiptNotice} from "@/lib/meal-email-policy";
 import {planConfirmation} from "@/lib/plan-confirmation";
 import {sharedMealSnapshot} from "@/lib/delivery-fares";
@@ -128,7 +129,7 @@ export async function POST(request: Request) {
           userId: user.id, orderId: created.id, subscriptionId: subscription.id, direction: "DEBIT", amount: walletUsed,
           reference: "subscription:" + subscription.id + ":order:" + created.id, description: "Wallet applied to " + created.orderNumber,
         } });
-        await tx.notification.create({ data: { userId: kitchen.mother.userId, emailPending:false,title:due===0?"Weekly meal paid":"Weekly meal reserved · do not prepare", body: created.orderNumber + " · " + parsed.data.quantity + " serving(s) of " + menu.meal.name, kind: "ORDER", entityId: created.id } });
+        if(due===0 && sameDay(scheduledFor))await tx.notification.create({ data: { userId: kitchen.mother.userId, emailPending:false,title:due===0?"Weekly meal paid":"Weekly meal reserved · do not prepare", body: created.orderNumber + " · " + parsed.data.quantity + " serving(s) of " + menu.meal.name, kind: "ORDER", entityId: created.id } });
         createdOrders.push({ id: created.id, orderNumber: created.orderNumber, scheduledFor: scheduledFor.toISOString(), paymentDueAt: paymentDueAt.toISOString(), amountDue: due });
       }
       await tx.notification.create({data:{userId:user.id,entityId:subscription.id,kind:"MEAL_PLAN",

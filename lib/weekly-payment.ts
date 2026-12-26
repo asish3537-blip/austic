@@ -1,3 +1,4 @@
+import {sameDay} from "@/lib/meal-dispatch-day";
 import {receiptNotice} from "@/lib/meal-email-policy";
 import { expireWeeklyMeal } from "@/lib/weekly-meal-deadlines";
 import { weeklyPaymentExpired } from "@/lib/weekly-meal-schedule";
@@ -164,7 +165,7 @@ export async function recordWeeklyReceipt(providerOrderId:string,paymentId:strin
       await tx.paymentLedgerEntry.create({data:{paymentId:row.id,orderId:row.orderId,category:"CUSTOMER_CHARGE",amount:row.amount,currency:"INR",reference:"razorpay-weekly:"+paymentId,metadata:{weeklyPaymentId:group.id,providerOrderId,paymentMode:mode,refundPending:orderClosed}}});
       if(orderClosed)await queueFullWeeklyRefund(tx,{...row,weeklyPayment:{...group,providerPaymentId:paymentId}});
       else if(mode==="live")fulfilmentOrderIds.push(row.orderId);
-      if(!orderClosed)await tx.notification.create({data:{userId:row.order.mother.userId,entityId:row.orderId,kind:"ORDER",title:"Weekly meal paid",
+      if(!orderClosed && sameDay(row.order.scheduledFor))await tx.notification.create({data:{userId:row.order.mother.userId,entityId:row.orderId,kind:"ORDER",title:"Weekly meal paid",
         body:row.order.orderNumber+" is paid. Check your kitchen queue for the scheduled meal.",emailPending:false}});
       if(orderClosed)await tx.notification.create({data:{
         userId:matched.subscription.customerId,entityId:row.orderId,kind:"PAYMENT",title:"Weekly payment refund queued",
