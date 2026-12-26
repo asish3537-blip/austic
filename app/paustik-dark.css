@@ -118,3 +118,29 @@ html:has(.role-app-shell) {scroll-padding-block:90px calc(155px + env(safe-area-
 html body .role-app-shell :is(.workspace-form,.kitchen-filters,.paustik-menu-card-actions,.kitchen-plan-period,.checkout-panel) :is(select,textarea,input,button,summary) {
   scroll-margin-block:8px;
 }
+
+html body .role-app-shell.role-customer .paustik-menu-card-actions > details :is(summary,small,p) {
+  color:var(--card-ink) !important; -webkit-text-fill-color:currentColor !important;
+  transition:none !important; opacity:1 !important;
+}
+html body .role-app-shell.role-customer .paustik-menu-card .paustik-menu-card-actions label.pk-quantity select {
+  width:68px !important; min-width:60px; max-width:100%; height:44px; padding:4px 6px;
+}
+
+/* Group the floating tools above the dock instead of stacking them over totals.
+   The dashboard already reserves clearance for the last card. */
+html body:has(.customer-ordering-home):has(.workspace-utilities)::after {height:0}
+@media(max-width:900px) {
+  html body:has(.role-app-shell) .workspace-utilities:not(:has(.pausstik-chat-panel)) {
+    grid-auto-flow:column; align-items:center; gap:8px;
+  }
+  html body:has(.customer-ordering-home):not(:has(.cart-dock,.checkout-sticky)) .customer-orders-shortcut {
+    bottom:var(--paustik-rail-bottom);
+  }
+  html body:has(.role-app-shell) :is(.workspace-form-row,.kitchen-diet-select,.pk-kitchen-select,.discovery-more-filters) label {
+    min-width:0; max-width:100%; white-space:normal; overflow-wrap:anywhere;
+  }
+  html body .role-app-shell :is(.workspace-form,.pk-kitchen-select,.kitchen-filters,.kitchen-plan-period) select {
+    box-sizing:border-box; max-width:100%; text-overflow:ellipsis; font-size:16px;
+  }
+}
