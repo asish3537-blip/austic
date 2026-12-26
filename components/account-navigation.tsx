@@ -1,6 +1,6 @@
 "use client";
 
-import {CustomerCartButton,CustomerCartProvider} from "@/components/customer-cart-provider";
+import {CustomerCartProvider} from "@/components/customer-cart-provider";
 import {CustomerOrdersShortcut} from "@/components/customer-orders-shortcut";
 import {AppBottomNavigation} from "@/components/app-bottom-navigation";
 import { usePathname,useSelectedLayoutSegments } from "next/navigation";
@@ -19,7 +19,7 @@ export function AccountNavigation({ name, role }: Account) {
     <div className="account-navigation-shell">
       <header className="customer-app-header compact-app-row">
         <WorkspaceControls role={role}
-          beforeMenu={<>{role==="CUSTOMER"&&<CustomerCartButton/>}<AppNotificationLink /></>}
+          beforeMenu={<AppNotificationLink />}
           afterMenu={<AccountMenu name={name} role={role} />}
         />
       </header>

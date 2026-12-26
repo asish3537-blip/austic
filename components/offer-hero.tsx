@@ -33,6 +33,8 @@ export function OfferHero({offer,extra,kitchen,newKitchen,order,notice,hasPin,av
   {title:w("For you","आपके लिए","ଆପଣଙ୍କ ପାଇଁ"),content:priority.first==="order"?orderCard:priority.first==="address"?addressCard:priority.first==="offer"?offerCard:browseCard},
   {title:w("Nearby kitchens","पास की रसोई","ନିକଟସ୍ଥ ରୋଷେଇଘର"),content:recommended},
   {title:w("Latest","नया","ନୂଆ"),content:priority.latest==="notice"?noticeCard:priority.latest==="offer"?offerCard:priority.latest==="kitchen"&&newKitchen?kitchenCard(newKitchen,w("New nearby","पास में नया","ପାଖରେ ନୂଆ")):storeCard},
+   {title:w("Daily meals","आज का खाना","ଦୈନିକ ଭୋଜନ"),content:<section className="live-meal-offer pk-plan"><h2><UiText text="Daily meals"/></h2><p>{w("Choose a meal and delivery time for one day.","एक दिन के लिए खाना और डिलीवरी का समय चुनें।","ଗୋଟିଏ ଦିନ ପାଇଁ ଭୋଜନ ଓ ଡେଲିଭରି ସମୟ ବାଛନ୍ତୁ।")}</p><Link href="/customer/dashboard?mode=once#customer-discover">{w("Browse meals","खाना देखें","ଭୋଜନ ଦେଖନ୍ତୁ")} →</Link></section>},
+  {title:w("Weekly meal plans","साप्ताहिक भोजन योजना","ସାପ୍ତାହିକ ଭୋଜନ ଯୋଜନା"),content:<section className="live-meal-offer pk-order"><h2><UiText text="Weekly meal plans"/></h2><p>{w("Pick dates and choose a meal for each day.","तारीखें चुनें और हर दिन का खाना तय करें।","ତାରିଖ ବାଛି ପ୍ରତିଦିନ ପାଇଁ ଭୋଜନ ବାଛନ୍ତୁ।")}</p><Link href="/customer/dashboard?mode=subscription#customer-discover">{w("Plan my week","योजना बनाएं","ଯୋଜନା କରନ୍ତୁ")} →</Link></section>},
  ]}/>
  <details className="voucher-drawer"><summary>{w("View coupons & vouchers","कूपन और वाउचर देखें","କୁପନ୍ ଓ ଭାଉଚର୍ ଦେଖନ୍ତୁ")}{!!extra?.length&&<b>{extra.length}</b>}</summary>
  {first&&<p>{w("First delivery saving is automatic.","पहली डिलीवरी की छूट अपने आप लगती है।","ପ୍ରଥମ ଡେଲିଭରି ଛାଡ଼ ସ୍ୱୟଂଚାଳିତ।")}</p>}
