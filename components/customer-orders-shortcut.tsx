@@ -1,5 +1,6 @@
 "use client";
 
+import {CustomerCartButton} from "./customer-cart-provider";
 import {NotificationCenter} from "@/components/notification-center";
 import { useEffect } from "react";
 import type {AppRole} from "@/lib/app-navigation";
@@ -26,7 +27,7 @@ export function usePartnerOrdersAnchor(role:PartnerRole,ready:boolean){
 
 // The shortcut lives outside page-specific shells so it works from every
 // signed-in customer route, including the public service/help screens.
-export function CustomerOrdersShortcut(){return <WorkspaceOrdersShortcut role="CUSTOMER"/>;}
+export function CustomerOrdersShortcut(){return <div className="customer-quick-tools"><WorkspaceOrdersShortcut role="CUSTOMER"/><CustomerCartButton/></div>;}
 
 export function WorkspaceOrdersShortcut({role}:{role:Exclude<AppRole,"ADMIN">}){
   return <NotificationCenter ordersOnly initialView="active" fallbackOrdersHref={role==="CUSTOMER"?ordersUrl:partnerOrdersUrls[role]} key={role}/>;

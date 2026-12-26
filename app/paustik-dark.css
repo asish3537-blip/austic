@@ -144,3 +144,78 @@ html body:has(.customer-ordering-home):has(.workspace-utilities)::after {height:
     box-sizing:border-box; max-width:100%; text-overflow:ellipsis; font-size:16px;
   }
 }
+
+/* One state on the row, with the radio and information action inside. */
+html body .role-customer fieldset.subscription-day-options,
+html body .role-customer fieldset.subscription-day-options > div {
+  border:0 !important; background:transparent !important; box-shadow:none !important;
+  min-width:0; padding:0 !important;
+}
+html body .role-customer fieldset.subscription-day-options > div {display:grid;gap:8px}
+html body .role-customer .subscription-day-options .catalog-plan-option {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px;
+  padding:4px 6px 4px 0; border-radius:16px; border:1px solid #92a99e !important;
+  outline:none !important; box-shadow:none !important; min-width:0;
+}
+html body .role-customer .subscription-day-options .catalog-plan-option:has(input:checked) {
+  border-color:#147363 !important; background:#e7f6ed !important;
+}
+html[data-theme="dark"] body .role-customer .subscription-day-options .catalog-plan-option:has(input:checked) {
+  border-color:#86e5ca !important; background:#23483e !important;
+}
+html body .role-customer .subscription-day-options .catalog-plan-option > label {
+  border:0 !important; box-shadow:none !important; outline:none !important;
+  background:transparent !important; min-width:0; padding:7px 6px 7px 9px; margin:0;
+  color:var(--card-ink) !important; overflow-wrap:anywhere; min-height:44px;
+}
+html body .role-customer .catalog-plan-option > label :is(strong,b,small) {color:var(--card-ink) !important;opacity:1}
+html body .role-customer .subscription-day-options .catalog-detail-trigger {min-width:44px;min-height:44px}
+html body .role-customer .subscription-day-options .catalog-plan-option:has(input:focus-visible) {outline:3px solid #2870c5 !important;outline-offset:2px}
+@media(max-width:420px){
+  html body .role-customer .subscription-day-options .catalog-plan-option > label {
+    display:grid; grid-template-columns:20px minmax(0,1fr); gap:4px;
+  }
+  html body .role-customer .catalog-plan-option > label > b {grid-column:2;text-align:start}
+}
+/* Customer-only actions stay beside Top and Help, outside the cart and checkout bars. */
+html body:has(.customer-quick-tools) .workspace-utilities:not(:has(.pausstik-chat-panel)) {
+  grid-auto-flow:column; gap:8px; align-items:center;
+}
+html body .customer-quick-tools {--edge:max(12px,env(safe-area-inset-right));--lift:var(--paustik-rail-bottom,16px)}
+body:has(.cart-dock) .customer-quick-tools {--lift:calc(182px + env(safe-area-inset-bottom))}
+body:has(.checkout-sticky) .customer-quick-tools {--lift:calc(156px + env(safe-area-inset-bottom))}
+html body .customer-quick-tools .customer-orders-shortcut,
+html body .customer-quick-tools .paustik-header-cart {
+  position:fixed !important; inset:auto calc(var(--edge) + 104px) var(--lift) auto !important;
+  z-index:86; display:inline-flex !important; align-items:center; justify-content:center;
+  box-sizing:border-box; width:46px; height:46px; min-width:46px; min-height:46px;
+  border-radius:50%; padding:0; margin:0; background:#fffdf7 !important; color:#104438 !important;
+  box-shadow:0 3px 12px #17372e24;border:1px solid #afc5b7;
+}
+html body .customer-quick-tools .customer-orders-shortcut {
+  right:calc(var(--edge) + 158px) !important; width:auto; max-width:calc(100vw - 184px);
+  padding:6px 12px; border-radius:24px; color:#fff !important; background:#104438 !important;
+}
+html body .customer-quick-tools .notification-orders-shortcut>.updates-panel {
+  left:auto;right:var(--edge);bottom:calc(var(--lift) + 56px);
+}
+html body .customer-quick-tools .paustik-cart-count {
+  position:absolute;right:-4px;top:-4px;min-width:19px;min-height:19px;background:#a52138;color:white;border-radius:99px;
+}
+html body:has(.pausstik-chat-panel,dialog[open],.notification-header .updates-panel) .customer-quick-tools {visibility:hidden}
+html body:has(.customer-quick-tools) .role-customer {padding-bottom:calc(136px + env(safe-area-inset-bottom))}
+html body:has(.customer-quick-tools) :is(.subscription-step-actions,.paustik-order-action) {scroll-margin-bottom:180px}
+@media(max-width:315px){
+  html body .customer-quick-tools .customer-orders-shortcut span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+}
+
+/* The compact header shows one language code over a transparent native picker. */
+@media(max-width:650px) {
+  html body [data-language-code] .language-selector select:not([multiple]) {
+    opacity:0 !important; width:44px !important; min-width:44px !important; height:44px !important;
+  }
+  html body [data-language-code] .language-selector::after {content:none !important}
+  html body [data-language-code]:has(select:focus-visible) {
+    outline:2px solid #187969; outline-offset:0; border-radius:10px;
+  }
+}
