@@ -342,6 +342,23 @@ export function MotherWorkspace() {
       </div>
       <button type="button" className="plan-toggle" aria-expanded={planning} onClick={()=>setPlanning(v=>!v)}><UiText text={planning?"Close planner":"Plan tomorrow’s menu"}/><span>{planning?"−":"→"}</span></button>
       {planning&&<Tomorrow key={localToday} tomorrow={tomorrow} todayMeals={todayMeals} menus={workspace.menus} refresh={refresh} add={()=>addMeal(false,tomorrow)}/>}
+      <details className="dashboard-card week-preview" id="lunch-preview">
+        <summary><UiText text="Preview a seven-day lunch menu"/></summary>
+        <p><UiText text="Example only. Nothing here is published or available to order."/></p>
+        {[
+          ["Dalma, rice and saga bhaja","Egg curry, rice and salad"],
+          ["Paneer bhurji with roti","Chicken curry with rice"],
+          ["Chana masala with jeera rice","Fish curry with rice"],
+          ["Vegetable khichdi with curd","Egg bhurji with roti"],
+          ["Rajma chawal with salad","Chicken pulao with raita"],
+          ["Palak paneer with roti","Fish besara with rice"],
+          ["Mushroom masala with rice","Chicken kasha with roti"]
+        ].map(([veg,other],index)=>{
+          const day=new Date(Date.parse(tomorrow)+index*86400000).toISOString().slice(0,10);
+          return <article key={day}><strong>{dateLabel(day)} · 12:30 IST</strong>
+            <p><UiText text="Vegetarian"/> · {veg}</p><p><UiText text="Non-vegetarian"/> · {other}</p></article>;
+        })}
+      </details>
       <div className="kitchen-links service-shortcuts">
         <button className="service-meal pk-buy" type="button" onClick={()=>addMeal(true)}><OrderChoice publish/></button>
         <button className="service-weekly pk-plan-choice" type="button" onClick={()=>addMeal(false)}><OrderChoice plan publish/></button>

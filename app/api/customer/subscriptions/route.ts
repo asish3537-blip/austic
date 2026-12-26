@@ -8,7 +8,7 @@ import { deliveryPhone } from "@/lib/order-calling";
 import { checkWalletQuote, CheckoutError, priceCheckout, previousCheckout, redeemCoupon, saveCheckout } from "@/lib/checkout-pricing";
 import {hasOnlineCourier,NO_COURIER_MESSAGE} from "@/lib/delivery-availability";
 import {slotAllowed,componentsAllowed,DELIVERY_WINDOW_POLICY} from "@/lib/service-windows";
-import { scheduleCourierOffers } from "@/lib/courier-offers";
+import {planConfirmation} from "@/lib/plan-alerts";
 import { scheduleEntityPush } from "@/lib/web-push";
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
@@ -126,18 +126,17 @@ export async function POST(request: Request) {
           userId: user.id, orderId: created.id, subscriptionId: subscription.id, direction: "DEBIT", amount: walletUsed,
           reference: "subscription:" + subscription.id + ":order:" + created.id, description: "Wallet applied to " + created.orderNumber,
         } });
-        if (due > 0) await tx.notification.create({ data: { userId: user.id, title:"Payment due for weekly meal", body: "₹" + due.toFixed(2) + " remains due for " + created.orderNumber + ". Pay before " + paymentDueAt.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST to keep this reservation.", kind: "PAYMENT", entityId: created.id } });
-        await tx.notification.create({ data: { userId: kitchen.mother.userId, title: "Weekly meal reserved", body: created.orderNumber + " · " + parsed.data.quantity + " serving(s) of " + menu.meal.name, kind: "ORDER", entityId: created.id } });
-        await tx.notification.create({ data: { userId: user.id, title: "Meal day reserved", body: created.orderNumber + " has been reserved. Awaiting kitchen confirmation. " + (due === 0 ? "Covered by wallet credit." : "Payment pending."), kind: "ORDER", entityId: created.id } });
         createdOrders.push({ id: created.id, orderNumber: created.orderNumber, scheduledFor: scheduledFor.toISOString(), paymentDueAt: paymentDueAt.toISOString(), amountDue: due });
       }
+      // One customer inbox item for the plan. Daily fulfillment still uses the individual order IDs.
+      await tx.notification.create({data:{userId:user.id,entityId:subscription.id,kind:"MEAL_PLAN",
+        ...planConfirmation(createdOrders),emailPending:false}});
       await redeemCoupon(tx, user.id, pricing, createdOrders.map(order => order.id));
       const response = { subscriptionId: subscription.id, orders: createdOrders };
       await saveCheckout(tx, user.id, parsed.data.quoteId, parsed.data, response);
       return response;
     });
-    scheduleEntityPush(result.orders.map(order => order.id));
-    scheduleCourierOffers(result.orders.map(order => order.id));
+    scheduleEntityPush([result.subscriptionId]);
     return NextResponse.json({ created: true, ...result, message: "Your one-week plan is saved for " + sorted.length + " delivery days. Renew manually next week; no automatic payment is scheduled." }, { status: 201 });
   } catch (error) {
     if (error instanceof CheckoutError) return NextResponse.json({ error: error.message }, { status: 409 });

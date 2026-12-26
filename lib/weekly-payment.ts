@@ -163,13 +163,21 @@ export async function recordWeeklyReceipt(providerOrderId:string,paymentId:strin
       await tx.paymentLedgerEntry.create({data:{paymentId:row.id,orderId:row.orderId,category:"CUSTOMER_CHARGE",amount:row.amount,currency:"INR",reference:"razorpay-weekly:"+paymentId,metadata:{weeklyPaymentId:group.id,providerOrderId,paymentMode:mode,refundPending:orderClosed}}});
       if(orderClosed)await queueFullWeeklyRefund(tx,{...row,weeklyPayment:{...group,providerPaymentId:paymentId}});
       else if(mode==="live")fulfilmentOrderIds.push(row.orderId);
-      await tx.notification.createMany({data:[
-        {userId:matched.subscription.customerId,entityId:row.orderId,kind:"PAYMENT",title:orderClosed?"Weekly payment refund queued":"Weekly meal payment received",
-          body:orderClosed?"A refund to the original payment method was queued for "+row.order.orderNumber+".":"Payment confirmed for "+row.order.orderNumber+"."},
-        ...(!orderClosed?[{userId:row.order.mother.userId,entityId:row.orderId,kind:"ORDER" as const,title:"Weekly meal paid",
-          body:row.order.orderNumber+" is paid. Check your kitchen queue for the scheduled meal."}]:[]),
-      ]});
+      if(orderClosed)await tx.notification.create({data:{
+        userId:matched.subscription.customerId,entityId:row.orderId,kind:"PAYMENT",title:"Weekly payment refund queued",
+        body:"A refund to the original payment method was queued for "+row.order.orderNumber+"."
+      }});
       await tx.orderEvent.create({data:{orderId:row.orderId,status:expired?"CANCELLED":row.order.status,detail:orderClosed?"Weekly payment arrived after closure. A refund to the original payment method was queued.":"Razorpay weekly payment allocated to this meal."}});
+    }
+    // Retain one confirmation. Render the live payment status when the customer opens it.
+    if(!group.supersededAt && !refundPending){
+      const updated=await tx.notification.updateMany({
+        where:{userId:matched.subscription.customerId,entityId:group.subscriptionId,kind:"MEAL_PLAN"},
+        data:{title:"Your meal plan is subscribed",body:"Payment received. View your selected meals and delivery dates."}
+      });
+      if(!updated.count)await tx.notification.create({data:{userId:matched.subscription.customerId,
+        entityId:group.subscriptionId,kind:"MEAL_PLAN",title:"Your meal plan is subscribed",
+        body:"Payment received. View your selected meals and delivery dates.",emailPending:false}});
     }
     return {receipt:{paid:true,refundPending},affectedOrderIds:mode==="live"?group.payments.map(row=>row.orderId):[],fulfilmentOrderIds};
   });

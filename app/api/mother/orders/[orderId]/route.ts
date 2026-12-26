@@ -1,3 +1,4 @@
+import {planDue} from "@/lib/plan-alerts";
 import { closeFinishedMealPlans } from "@/lib/meal-plan-lifecycle";
 import { reconcileOrderRefund } from "@/lib/order-source-refund";
 import { razorpayConfig } from "@/lib/razorpay";
@@ -34,6 +35,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ order
     if (!mother) return NextResponse.json({ error: "Mother profile not found." }, { status: 404 });
     const order = await prisma.order.findFirst({ where: { id: orderId, motherId: mother.id }, include: { customer: { select: { id: true } }, items: true } });
     if (!order) return NextResponse.json({ error: "Order not found." }, { status: 404 });
+    if(order.subscriptionId && parsed.data.status!=="CANCELLED" && !planDue(order.scheduledFor))
+      return NextResponse.json({error:"This meal opens on its delivery date, four hours before delivery."},{status:409});
     if(!isCashOrder(order.policySnapshot)&&paymentBlocksPreparation(parsed.data.status,order.paymentStatus))return NextResponse.json({error:"Payment is still pending. Start preparation after payment confirmation."},{status:409});
     const transitions: Record<string, string[]> = {
       ORDER_PLACED: ["CONFIRMED", "CANCELLED"],

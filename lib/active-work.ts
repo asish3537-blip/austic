@@ -1,3 +1,4 @@
+import {partnerPlanScope} from "@/lib/plan-alerts";
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { isCashOrder } from "@/lib/cod";
@@ -21,10 +22,10 @@ export async function loadActiveWork(user:{id:string;role:string}):Promise<Activ
   const now=new Date();
   const [orders,parcels,school]=await Promise.all([
     prisma.order.findMany({
-      where:{...orderScope,status:{notIn:["DELIVERED","CANCELLED","FAILED"]},
+      where:{...orderScope,...(!customer?{AND:partnerPlanScope(now)}:{}),status:{notIn:["DELIVERED","CANCELLED","FAILED"]},
         ...(rider?{delivery:{agentId:agent!.id,status:{notIn:["DELIVERED","CANCELLED","FAILED"]}}}:{})},
-      orderBy:[{scheduledFor:"asc"},{id:"asc"}],take:8,
-      select:{id:true,orderNumber:true,status:true,paymentStatus:true,policySnapshot:true,scheduledFor:true,productRequest:{select:{id:true}},
+      orderBy:[{scheduledFor:"asc"},{id:"asc"}],take:customer?56:8,
+      select:{id:true,subscriptionId:true,orderNumber:true,status:true,paymentStatus:true,policySnapshot:true,scheduledFor:true,productRequest:{select:{id:true}},
         kitchen:{select:{name:true}},items:{select:{mealName:true,quantity:true}},delivery:{select:{id:true,status:true,acceptedAt:true}}},
     }),
     mother?[]:prisma.asapShipment.findMany({
@@ -39,7 +40,14 @@ export async function loadActiveWork(user:{id:string;role:string}):Promise<Activ
     }),
   ]);
   return [
-    ...orders.map(order=>{
+    ...orders.filter((order,i)=>!customer||!order.subscriptionId||orders.findIndex(o=>o.subscriptionId===order.subscriptionId)===i).slice(0,8).map(order=>{
+      if(customer&&order.subscriptionId){
+        const days=orders.filter(o=>o.subscriptionId===order.subscriptionId);
+        return {id:order.subscriptionId,title:order.kitchen.name+" · Meal plan",
+          detail:days.length+" · "+order.items.map(item=>item.mealName).join(", "),
+          status:order.status,scheduledFor:order.scheduledFor.toISOString(),
+          href:"/customer/orders?plans=1#plan-"+order.subscriptionId};
+      }
       const pendingOffer=rider&&order.delivery?.status==="ASSIGNED"&&!order.delivery.acceptedAt;
       const target=pendingOffer?notificationTarget("DELIVERY_AGENT",{...order,offeredToRider:true}):null;
       return {

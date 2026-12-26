@@ -1,3 +1,4 @@
+import {partnerPlanScope} from "@/lib/plan-alerts";
 import {checkMealName,lockMenu,DuplicateName} from "@/lib/unique-menu-names";
 import { MAX_COOKING_LEAD_MINUTES } from "@/lib/weekly-meal-schedule";
 import {menuPrice} from "@/lib/menu-price";
@@ -57,7 +58,7 @@ export async function GET() {
         include: { meal: true, cycle: { select: { status: true } } },
       }),
       prisma.order.findMany({
-        where: { motherId: mother.id, status: { notIn: ["DELIVERED", "CANCELLED", "FAILED"] } },
+        where: { motherId: mother.id, AND:partnerPlanScope(), status: { notIn: ["DELIVERED", "CANCELLED", "FAILED"] } },
         orderBy: { orderedAt: "asc" },
         take: 30,
         include: { customer: { select: { name: true } }, items: { select: { mealName: true, quantity: true } }, delivery: { select: { status: true, trackingReference: true } } },

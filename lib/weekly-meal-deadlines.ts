@@ -1,10 +1,12 @@
+import {planWindow} from "./plan-alerts";
+import {scheduleCourierOffers} from "./courier-offers";
 import { closeFinishedMealPlans } from "@/lib/meal-plan-lifecycle";
 import type { Prisma } from "@/app/generated/prisma/client";
 import { lockWallet } from "@/lib/marketplace-rules";
 import { prisma } from "@/lib/prisma";
 import { restoreUnpreparedCapacity } from "@/lib/restore-capacity";
 import { sendPendingPush } from "@/lib/web-push";
-import { WEEKLY_PAYMENT_LEAD_HOURS, weeklyPaymentExpired } from "@/lib/weekly-meal-schedule";
+import { weeklyPaymentExpired } from "@/lib/weekly-meal-schedule";
 
 const activeReservation = {
   status: { in: ["ORDER_PLACED", "CONFIRMED", "ASSIGNED_TO_MOTHER"] },
@@ -57,7 +59,6 @@ export async function expireWeeklyMeal(tx: Prisma.TransactionClient, orderId: st
   if (order.subscriptionId) await closeFinishedMealPlans(tx, now, order.subscriptionId);
   await tx.notification.createMany({ data: [
     { userId: order.customerId, entityId: orderId, kind: "ORDER", title: "Weekly meal reservation expired", body: "Payment was not confirmed by the deadline for " + order.orderNumber + ". Other meal days are unchanged." },
-    { userId: order.mother.userId, entityId: orderId, kind: "ORDER", title: "Unpaid weekly meal released", body: order.orderNumber + " will not be prepared as a subscription meal." },
   ] });
   return true;
 }
@@ -77,7 +78,6 @@ export async function processWeeklyMealDeadlines(now = new Date(), customerId?: 
     if (changed) {
       expired++;
       recipients.add(candidate.customerId);
-      recipients.add(candidate.mother.userId);
     }
   }
 
@@ -92,47 +92,49 @@ export async function processWeeklyMealDeadlines(now = new Date(), customerId?: 
     for (const candidate of reminders) {
       const shouldNotify = await prisma.$transaction(async tx => {
         await lockWallet(tx, candidate.customerId);
-        const order = await tx.order.findFirst({ where: { id: candidate.id, ...activeReservation }, select: { weeklyPaymentDueAt: true, orderNumber: true } });
+        const order = await tx.order.findFirst({ where: { id: candidate.id, ...activeReservation }, select: { weeklyPaymentDueAt: true, orderNumber: true, scheduledFor:true } });
         if (!order?.weeklyPaymentDueAt || weeklyPaymentExpired(order.weeklyPaymentDueAt, now)) return false;
         const notification = { userId: candidate.customerId, entityId: candidate.id, kind: "PAYMENT", title: deadlineReminder };
         const existing = await tx.notification.findFirst({ where: notification, select: { readAt: true } });
         if (existing) return existing.readAt === null;
         await tx.notification.create({ data: {
           ...notification, emailPending: false,
-          body: "Pay for " + order.orderNumber + " by " + deadlineText(order.weeklyPaymentDueAt) + " in Orders. Unpaid days are released at the deadline.",
+          body: "Pay for your "+deadlineText(order.scheduledFor)+" meal in Orders by "+deadlineText(order.weeklyPaymentDueAt)+". Otherwise only this meal will be cancelled.",
         } });
         return true;
       });
       if (shouldNotify) recipients.add(candidate.customerId);
     }
-    const fourHours = WEEKLY_PAYMENT_LEAD_HOURS * 3_600_000;
-    const cookingSoon = await prisma.order.findMany({
-      where: {
-        status: { in: ["ORDER_PLACED", "CONFIRMED", "ASSIGNED_TO_MOTHER"] },
-        paymentStatus: "CAPTURED", orderNumber: { not: { startsWith: "TEST-LIFE-" } },
-        weeklyPaymentDueAt: { gt: new Date(now.getTime()-fourHours), lte: new Date(now.getTime()-fourHours+30*60_000) },
-      },
-      select: { id: true, customerId: true, mother: { select: { userId: true } } }, take: 75,
+    const window=planWindow(now);
+    const due = await prisma.order.findMany({
+      where:{subscriptionId:{not:null},paymentStatus:"CAPTURED",orderNumber:{not:{startsWith:"TEST-LIFE-"}},
+        status:{in:["ORDER_PLACED","CONFIRMED","ASSIGNED_TO_MOTHER","PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED"]},
+        scheduledFor:{...window,gt:now},customer:{status:"ACTIVE",email:{not:{endsWith:"@paustik.invalid"}}}},
+      select:{id:true,customerId:true,policySnapshot:true,mother:{select:{userId:true}},delivery:{select:{agentId:true}}},
+      orderBy:{scheduledFor:"asc"},
     });
-    for (const candidate of cookingSoon) {
-      const userId = candidate.mother.userId;
-      const shouldNotify = await prisma.$transaction(async tx => {
-        await lockWallet(tx, candidate.customerId);
-        const order = await tx.order.findFirst({
-          where: { id: candidate.id, paymentStatus: "CAPTURED", status: { in: ["ORDER_PLACED", "CONFIRMED", "ASSIGNED_TO_MOTHER"] } },
-          select: { weeklyPaymentDueAt: true, orderNumber: true },
+    const offers=due.filter(day=>!day.delivery?.agentId && !(day.policySnapshot&&typeof day.policySnapshot==="object"&&"testRecord" in day.policySnapshot&&day.policySnapshot.testRecord===true)).map(day=>day.id);
+    if(offers.length)scheduleCourierOffers(offers);
+    for(const day of due){
+      const userId=day.mother.userId;
+      const sent=await prisma.$transaction(async tx=>{
+        await lockWallet(tx,day.customerId);
+        const order=await tx.order.findFirst({
+          where:{id:day.id,paymentStatus:"CAPTURED",scheduledFor:{...window,gt:now},
+            status:{in:["ORDER_PLACED","CONFIRMED","ASSIGNED_TO_MOTHER"]},mother:{user:{status:"ACTIVE"}}},
+          select:{scheduledFor:true,policySnapshot:true,items:{select:{mealName:true,quantity:true}}}
         });
-        if (!order?.weeklyPaymentDueAt) return false;
-        const notification = { userId, entityId: candidate.id, kind: "ORDER", title: "Paid weekly meal due for cooking" };
-        const existing = await tx.notification.findFirst({ where: notification, select: { readAt: true } });
-        if (existing) return existing.readAt === null;
-        await tx.notification.create({ data: {
-          ...notification, emailPending: false,
-          body: order.orderNumber + " is paid. Cooking is planned for " + deadlineText(new Date(order.weeklyPaymentDueAt.getTime()+fourHours)) + ".",
-        } });
+        if(!order)return false;
+        const snapshot=order.policySnapshot;
+        if(snapshot&&typeof snapshot==="object"&&"testRecord" in snapshot&&snapshot.testRecord===true)return false;
+        const cooking=snapshot&&typeof snapshot==="object"&&"cookingAt" in snapshot&&typeof snapshot.cookingAt==="string"?Date.parse(snapshot.cookingAt):NaN;
+        const key={userId,entityId:day.id,kind:"ORDER",title:"Today's scheduled meal"};
+        if(await tx.notification.findFirst({where:key,select:{id:true}}))return false;
+        const start=Number.isFinite(cooking)&&cooking>now.getTime()?"Start cooking at "+deadlineText(new Date(cooking)):"Start cooking now";
+        await tx.notification.create({data:{...key,emailPending:false,body:order.items.map(item=>item.quantity+" × "+item.mealName).join(", ")+". "+start+". Delivery: "+deadlineText(order.scheduledFor)+"."}});
         return true;
       });
-      if (shouldNotify) recipients.add(userId);
+      if(sent)recipients.add(userId);
     }
   }
   if (recipients.size) {

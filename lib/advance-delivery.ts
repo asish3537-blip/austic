@@ -1,3 +1,4 @@
+import {partnerPlanScope} from "@/lib/plan-alerts";
 import {linkedOrderParties} from "@/lib/workspace-order-eligibility";
 import {randomUUID} from "node:crypto";
 import {prisma} from "./prisma";
@@ -23,7 +24,7 @@ export async function reserveDelivery(orderId:string,agentId:string,userId:strin
   const agent=await tx.deliveryAgentProfile.findFirst({where:{id:agentId,userId,isAvailable:true,verificationStatus:"APPROVED",user:{status:"ACTIVE"}}});
   const parties=await linkedOrderParties(userId,tx);
   const now=Date.now();
-  const order=await tx.order.findFirst({where:{id:orderId,...parties.orderFilter,...fulfilmentFilter,
+  const order=await tx.order.findFirst({where:{id:orderId,...parties.orderFilter,...fulfilmentFilter,AND:partnerPlanScope(new Date(now)),
    status:{in:["ORDER_PLACED","CONFIRMED","PREPARING","READY_FOR_PICKUP"]},bulkDeliveryRequest:null,
    scheduledFor:{gte:new Date(now-3600000),lte:new Date(now+7*86400000)},
    orderNumber:{not:{startsWith:"TEST-LIFE-"}},courierDeclines:{none:{agentId}}},
@@ -51,7 +52,7 @@ export async function reserveDelivery(orderId:string,agentId:string,userId:strin
 export async function remindRiders(now=new Date()){
  const eligible = {acceptedAt:{not:null},agentId:{not:null},
   status:{in:["ASSIGNED","ACCEPTED","GOING_TO_PICKUP","PICKED_UP","OUT_FOR_DELIVERY"]},
-  order:{...fulfilmentFilter,orderNumber:{not:{startsWith:"TEST-LIFE-"}},status:{notIn:["CANCELLED","FAILED","DELIVERED"]},
+  order:{...fulfilmentFilter,subscriptionId:null,orderNumber:{not:{startsWith:"TEST-LIFE-"}},status:{notIn:["CANCELLED","FAILED","DELIVERED"]},
    scheduledFor:upcomingWindow(now)}} satisfies Prisma.DeliveryWhereInput;
  const due=await prisma.delivery.findMany({where:eligible,
   select:{id:true,agentId:true,orderId:true,agent:{select:{userId:true}}}});
@@ -97,7 +98,7 @@ export async function remindMealParticipants(now = new Date()) {
    await lockWallet(tx,customerId);
    const order = await tx.order.findFirst({
     where:{id, ...matching, status:{in:[...matching.status.in]}},
-    select:{paymentStatus:true,policySnapshot:true,scheduledFor:true,kitchen:{select:{name:true}},mother:{select:{user:{select:{id:true,status:true}}}},
+    select:{subscriptionId:true,paymentStatus:true,policySnapshot:true,scheduledFor:true,kitchen:{select:{name:true}},mother:{select:{user:{select:{id:true,status:true}}}},
      payments:{where:{status:"PENDING",amount:{gt:0}},select:{id:true}}},
    });
    if (!order || (order.policySnapshot && typeof order.policySnapshot === "object" && "testRecord" in order.policySnapshot && order.policySnapshot.testRecord === true)) return [];
@@ -106,7 +107,7 @@ export async function remindMealParticipants(now = new Date()) {
     alerts.push({userId:customerId,kind:"PAYMENT",title:"Payment still due",body:"Open your order to review the unpaid balance for "+time(order.scheduledFor)+"."});
    } else if (canFulfil(order)) {
     alerts.push({userId:customerId,kind:"ORDER",title:paidMealReminderTitle,emailPending:order.paymentStatus==="CAPTURED",body:order.kitchen.name+" · Scheduled for "+time(order.scheduledFor)+". Open your order for the latest status."});
-    if (order.mother.user.status === "ACTIVE") alerts.push({userId:order.mother.user.id,kind:"ORDER",title:"Upcoming meal preparation",body:"This order is due at "+time(order.scheduledFor)+". Check your kitchen queue and mark it ready after packing."});
+    if (!order.subscriptionId && order.mother.user.status === "ACTIVE") alerts.push({userId:order.mother.user.id,kind:"ORDER",title:"Upcoming meal preparation",body:"This order is due at "+time(order.scheduledFor)+". Check your kitchen queue and mark it ready after packing."});
    }
    const notified:string[]=[];
    for (const alert of alerts) {
