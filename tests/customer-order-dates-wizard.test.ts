@@ -68,7 +68,7 @@ test("dedicated checkout shows selected items and exact quoted bill before confi
  assert.match(review,/Remaining payable/);
 });
 
-test("stock can be added before delivery verification, but checkout retains server restrictions",()=>{
+test("out-of-area stock is browse-only and checkout retains server restrictions",()=>{
  const meal=readFileSync("components/kitchen-menu.tsx","utf8");
  const product=readFileSync("components/food-marketplace.tsx","utf8");
  const quote=readFileSync("app/api/checkout/quote/route.ts","utf8");
@@ -76,7 +76,9 @@ test("stock can be added before delivery verification, but checkout retains serv
  const css=readFileSync("app/customer-home-responsive.css","utf8");
  assert.match(meal,/disabled=\{!cart\?\.ready\|\|meal\.servings<1/);
  assert.match(product,/const available=p\.stock>=p\.minQuantity;/);
- assert.match(product,/Check delivery at checkout/);
+ assert.match(meal,/if\(sample\|\|!meal.menuId\|\|!canOrder\)return null/);
+ assert.match(product,/disabled=\{!deliveryReady\|\|!available/);
+ assert.match(product,/Delivery unavailable/);
  assert.match(quote,/DELIVERY_ADDRESS_UNAVAILABLE/);
  assert.match(checkout,/line\.kind==="meal"&&!delivery\?\.available/);
  assert.match(css,/\.workspace-orders-tab \{display:none!important/);

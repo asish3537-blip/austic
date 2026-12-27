@@ -8,6 +8,13 @@ import {orderExperienceCopy} from "@/lib/order-experience-copy";
 import {usabilityTranslations} from "@/lib/usability-translations";
 export type UiLanguage = "en" | "hi" | "or";
 export const uiTranslations: Record<string, [string, string]> = {
+"1 kitchen available":["1 रसोई उपलब्ध","୧ ରୋଷେଇଘର ଉପଲବ୍ଧ"],
+"Check postcode & location":["पिन कोड और स्थान जाँचें","ପିନ୍ କୋଡ୍ ଓ ସ୍ଥାନ ଯାଞ୍ଚ କରନ୍ତୁ"],
+"Marketplace could not load.":["उत्पाद लोड नहीं हो सके।", "ସାମଗ୍ରୀ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ।"],
+"No meals match these filters":["इन फ़िल्टर से कोई भोजन नहीं मिला", "ଏହି ଫିଲ୍ଟରରେ କୌଣସି ଭୋଜନ ମିଳିଲା ନାହିଁ"],
+"View more":["और देखें", "ଅଧିକ ଦେଖନ୍ତୁ"],
+"Delivery unavailable":["डिलीवरी उपलब्ध नहीं", "ଡେଲିଭରି ଉପଲବ୍ଧ ନାହିଁ"],
+"Outside delivery range":["डिलीवरी क्षेत्र से बाहर", "ଡେଲିଭରି ଅଞ୍ଚଳ ବାହାରେ"],
 "Notify me":["मुझे सूचित करें","ମୋତେ ଜଣାନ୍ତୁ"],
 "Remove alert":["अलर्ट हटाएँ","ସୂଚନା ହଟାନ୍ତୁ"],
 "Alert on. We’ll notify you here when a kitchen starts accepting orders.":["अलर्ट चालू है। किसी रसोई के ऑर्डर लेने पर हम आपको यहाँ बताएँगे।","ସୂଚନା ଚାଲୁ ଅଛି। କୌଣସି ରୋଷେଇଘର ଅର୍ଡର ନେବା ଆରମ୍ଭ କଲେ ଏଠାରେ ଜଣାଇବୁ।"],

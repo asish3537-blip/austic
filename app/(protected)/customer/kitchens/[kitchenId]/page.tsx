@@ -28,7 +28,7 @@ export default async function KitchenPage({ params, searchParams }: { params: Pr
     if (!kitchen) notFound();
   } else {
     try {
-      const discovery = await loadCustomerKitchenDiscovery(user.id);
+      const discovery = await loadCustomerKitchenDiscovery(user.id,true,/^[0-9a-f-]{36}$/i.test(kitchenId)?kitchenId:undefined);
       kitchen = discovery.kitchens.find((item) => item.id === kitchenId);
       hasDeliveryPin = discovery.hasDeliveryPin;
     } catch (error) {
@@ -57,6 +57,7 @@ export default async function KitchenPage({ params, searchParams }: { params: Pr
       <h1>{kitchen.name}</h1>
       {!sample&&<FavoriteKitchenButton kitchenId={kitchen.id} initiallySaved={Boolean(kitchen.isFavorite)} compact/>}
     </header>
+    {!sample&&(!hasDeliveryPin||kitchen.canDeliver!==true)&&<aside className="menu-first-location menu-location-warn"><strong><UiText text={hasDeliveryPin?"Outside delivery range":"Check postcode & location"}/></strong><p><UiText text="You can still explore menus and prices."/></p><Link href="/account/settings#delivery-address"><UiText text="Update delivery location"/> →</Link></aside>}
     <nav id={subscription?"kitchen-subscription":"kitchen-menu"} className="kitchen-order-modes pk-mode-tabs">
       <Link className="pk-buy" aria-current={subscription?undefined:"page"} href={`/customer/kitchens/${encodeURIComponent(kitchen.id)}?mode=once#kitchen-menu`}><OrderChoice menu/></Link>
       <Link className="pk-plan-choice" aria-current={subscription?"page":undefined} href={`/customer/kitchens/${encodeURIComponent(kitchen.id)}?mode=subscription#kitchen-subscription`}><OrderChoice menu plan/></Link>
@@ -64,10 +65,10 @@ export default async function KitchenPage({ params, searchParams }: { params: Pr
     {subscription ? <>
     <section className="kitchen-subscription-section" aria-labelledby="kitchen-subscription-title">
       <h2 className="visually-hidden" id="kitchen-subscription-title"><UiText text="Weekly plans"/></h2>
-      <WeeklyPlanPicker key={kitchen.id+":"+(renewalRequested?renew:"new")} kitchenName={kitchen.name} preview={sample} canReserve={hasDeliveryPin&&kitchen.canDeliver!==false} menus={planMenus} renewalRequested={renewalRequested} renewal={renewal}/>
+      <WeeklyPlanPicker key={kitchen.id+":"+(renewalRequested?renew:"new")} kitchenName={kitchen.name} preview={sample} canReserve={hasDeliveryPin&&kitchen.canDeliver===true} menus={planMenus} renewalRequested={renewalRequested} renewal={renewal}/>
     </section>
 
-    </> : !showReserve?<p role="status"><UiText text="No daily meals available. Check weekly plans."/></p>:<KitchenMenu kitchenId={kitchen.id} kitchenName={kitchen.name} key={kitchen.id+query+(meal??"")+(day??"")} initialQuery={query} initialMenuId={typeof meal==="string"?meal:undefined} initialDay={typeof day==="string"?day:undefined} meals={sample?kitchen.meals:reserveMeals} sample={sample} canOrder={hasDeliveryPin&&kitchen.canDeliver!==false} />}
+    </> : !showReserve?<p role="status"><UiText text="No daily meals available. Check weekly plans."/></p>:<KitchenMenu kitchenId={kitchen.id} kitchenName={kitchen.name} key={kitchen.id+query+(meal??"")+(day??"")} initialQuery={query} initialMenuId={typeof meal==="string"?meal:undefined} initialDay={typeof day==="string"?day:undefined} meals={sample?kitchen.meals:reserveMeals} sample={sample} canOrder={hasDeliveryPin&&kitchen.canDeliver===true} />}
     {!sample&&<Link className="text-link" href={"/customer/marketplace?kitchen="+encodeURIComponent(kitchen.id)}><UiText text="Paustik Pantry"/> →</Link>}
     {subscription && !sample && <CustomerDeliveryPin initialPinned={hasDeliveryPin} />}
     <div className="kitchen-delivery-strip"><span><strong><UiText text={"Neighbourhood delivery"}/></strong><UiText text={sample ? "Delivery eligibility is confirmed for real kitchens using your saved pin." : hasDeliveryPin ? kitchen.canDeliver===false ? "Your saved pin is outside the 25 km delivery area. You can browse; update your location before booking." : `This kitchen serves your pin within its ${kitchen.marketplaceRadiusKm} km area.` : "Add your delivery pin to confirm this kitchen can reach you."}/></span><span><strong><UiText text={"Clear daily pricing"}/></strong><UiText text={"Meal price + distance-based delivery, shown before booking"}/></span></div>

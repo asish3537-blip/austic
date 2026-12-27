@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {renderToStaticMarkup} from "react-dom/server";
+import {CustomerMenuHome} from "../components/customer-menu-home";
+import {CustomerMealCard} from "../components/customer-meal-card";
+import {canBrowseOrder,homeMealRows} from "../lib/customer-menu-home";
+import type {CustomerKitchen,KitchenMeal} from "../lib/customer-kitchen-types";
+
+const meal:KitchenMeal={id:"meal",menuId:"menu",name:"Dal rice",category:"VEGETARIAN",tier:"BASE",components:[],price:69,serviceDate:"2026-12-28",deliveryTime:"12:30",mealPeriod:"LUNCH",servings:2,oneTimeOnly:true};
+const local:CustomerKitchen={id:"local",name:"Local Kitchen",motherName:"Cook",locality:"Kesura",city:"Bhubaneswar",rating:4.6,cuisine:"Odia",canDeliver:true,meals:[meal]};
+const distant:CustomerKitchen={...local,id:"distant",name:"Distant Kitchen",city:"Cuttack",canDeliver:false,meals:[{...meal,menuId:"remote-menu",name:"Paneer lunch"}]};
+const defaults={kitchens:[local,distant],available:true,hasPin:true,deliveryArea:"Kesura",areaOperational:true,initialMode:"all",initialQuery:"",initialDiet:"all"};
+test("menu home presents location first, filters, hero, real meals, then Pantry",()=>{
+ const html=renderToStaticMarkup(<CustomerMenuHome {...defaults}><div>TEST HERO</div></CustomerMenuHome>);
+ assert.ok(html.indexOf("Kitchens near you")<html.indexOf("Search kitchens or meals"));
+ assert.ok(html.indexOf("Search kitchens or meals")<html.indexOf("TEST HERO"));
+ assert.ok(html.indexOf("TEST HERO")<html.indexOf("Dal rice"));
+ assert.ok(html.indexOf("Dal rice")<html.indexOf('id="home-pantry-title"'));
+ assert.match(html,/1 kitchen available/);assert.match(html,/Daily meals/);assert.match(html,/Weekly meal plans/);
+ assert.match(html,/meal-period-badge/);assert.match(html,/paustik-menu-outside/);
+});
+test("out-of-range and no-pin menus remain visible without an add or reserve control",()=>{
+ const remote=renderToStaticMarkup(<CustomerMenuHome {...defaults} kitchens={[distant]} areaOperational={false}/>);
+ assert.match(remote,/Outside delivery range/);assert.match(remote,/Paneer lunch/);
+ assert.match(remote,/Delivery unavailable/);assert.doesNotMatch(remote,/Add to cart|Choose plan/);
+ const unpinned=renderToStaticMarkup(<CustomerMenuHome {...defaults} hasPin={false}/>);
+ assert.match(unpinned,/Dal rice/);assert.doesNotMatch(unpinned,/Add to cart|Choose plan/);
+ assert.equal(canBrowseOrder(local,false),false);assert.equal(canBrowseOrder({...local,canDeliver:undefined},true),false);
+});
+test("published stock is deduplicated by meal type and nearest date, not manufactured",()=>{
+ const duplicate={...meal,menuId:"future",serviceDate:"2026-12-29"};
+ const weekly={...meal,menuId:"plan",oneTimeOnly:false};
+ const rows=homeMealRows([distant,{...local,meals:[duplicate,weekly,meal,{...meal,menuId:"sold",name:"Sold",servings:0}]}],true);
+ assert.deepEqual(rows.map(r=>r.meal.menuId),["plan","menu","remote-menu"]);
+ assert.equal(homeMealRows([{...local,meals:[{...meal,menuId:undefined}]}],true).length,0);
+});
+test("sold-out and out-of-area status stay distinct",()=>{
+ assert.match(renderToStaticMarkup(<CustomerMealCard meal={{...meal,servings:0}} locale="en-IN" unavailable>Details</CustomerMealCard>),/Sold out/);
+});

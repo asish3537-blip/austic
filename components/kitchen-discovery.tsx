@@ -130,7 +130,7 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
       <Link href="/customer/cart"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2 3h3l3 12h11l3-9H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
       <span aria-live="polite" aria-atomic="true"><b>{cart.lines.reduce((n,l)=>n+l.quantity,0)}</b> {t("Review cart")} · {kitchenMoney(cart.lines.reduce((n,l)=>n+l.price*l.quantity,0))}</span> →</Link>
     </aside>}
-    {showMeals&&mealRows.length>0&&browseOnly&&<p className="form-note"><UiText text="Add meals to your cart and confirm delivery at checkout."/> <Link className="text-link" href="/account/settings#delivery-address">{t("Check delivery address")} →</Link></p>}
+    {showMeals&&mealRows.length>0&&browseOnly&&<p className="form-note"><UiText text="You can still explore menus and prices."/> <Link className="text-link" href="/account/settings#delivery-address">{t("Check delivery address")} →</Link></p>}
     {showMeals && !mealRows.length ? <div className="discovery-empty-inline" role="status">
       <p>{t(!available ? "Kitchen availability is temporarily unavailable" : !hasDeliveryPin ? "Check if Paustik operates in your area" : coverageUnavailable ? "Delivery is not operational at this location yet" : "No single meals available for this address right now.")}</p>
       <Link className="text-link" href="/account/settings#delivery-address">{t("Check delivery address")} →</Link>
@@ -140,10 +140,10 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
       <div className="paustik-menu-card-grid">{mealRows.filter(row=>row.kitchen.id===kitchen.id).map(({meal})=>{
         const limit=Math.min(8,meal.servings);
         const count=Math.min(limit,quantities[meal.menuId??""]??1);
-        const canBook=meal.servings>0&&!!meal.menuId;
+        const canBook=hasDeliveryPin&&kitchen.canDeliver===true&&meal.servings>0&&!!meal.menuId;
         const href="/customer/kitchens/"+encodeURIComponent(kitchen.id)+"?"+new URLSearchParams(canBook?{mode:"once",meal:meal.menuId!}:{mode:"once",day:meal.serviceDate}).toString()+"#kitchen-menu";
         const line=cart?.lines.find(line=>line.kind==="meal"&&line.id===meal.menuId);
-        return <CustomerMealCard key={meal.menuId??meal.id+":"+meal.mealPeriod} meal={meal} locale={locale} inCart={Boolean(line)}>
+        return <CustomerMealCard key={meal.menuId??meal.id+":"+meal.mealPeriod} meal={meal} locale={locale} unavailable={!hasDeliveryPin||kitchen.canDeliver!==true} inCart={Boolean(line)}>
           <CatalogDetail title={t(meal.name)}>{close=><>
             <CatalogMealFacts meal={meal} locale={locale} sample={false}/>
           {canBook&&cart&&!line&&<label className="pk-quantity"><span>{t("Servings")}</span><select aria-label={t("Servings")+" · "+meal.name} value={count} onChange={e=>{const value=Number(e.target.value);setQuantities(prev=>({...prev,[meal.menuId!]:value}));}}>{Array.from({length:limit},(_,i)=><option key={i} value={i+1}>{i+1}</option>)}</select><output aria-live="polite">{kitchenMoney(meal.price*count)}</output></label>}
@@ -167,7 +167,7 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
         <button type="button" className="plain-button" onClick={()=>setSelectedKitchenId(planKitchen.id)}>{t("View details")}</button>
       </div>
       <WeeklyPlanPicker key={planKitchen.id} kitchenName={planKitchen.name}
-        canReserve={hasDeliveryPin&&planKitchen.canDeliver!==false}
+        canReserve={hasDeliveryPin&&planKitchen.canDeliver===true}
         menus={planKitchen.meals.filter(m=>!m.oneTimeOnly&&m.menuId).map(m=>({...m,mealId:m.id,menuId:m.menuId!}))}/>
     </section>:results.length>0?<><div className="kitchen-collection-heading"><p className="kitchen-result-count" role="status">{browseOnly?words("Browse only","केवल देखें","କେବଳ ଦେଖନ୍ତୁ")+" · "+results.length:t("{count} kitchens available",{count:results.length})}</p></div><KitchenCardCollection view="grid" count={results.length}>{results.map(k=><KitchenCard key={k.id} kitchen={k} sample={previewOnly} onSelect={previewOnly?onPreviewSelect:kitchen=>setSelectedKitchenId(kitchen.id)} mode={mode} browseOnly={browseOnly}/>)}</KitchenCardCollection></>:<div className="discovery-empty-inline" role="status"><p>{t(!available?"Kitchen availability is temporarily unavailable":activeFilters&&kitchens.length?"No kitchens match these filters":coverageUnavailable?"Delivery is not operational at this location yet":"No published meals in this area yet.")}</p><p>{t(!available?"Refresh this page to retry. Your existing orders are still available in Orders.":kitchens.length?"Try fewer filters or a different meal period.":"Check your delivery address, try another area or return when new menus are published.")}</p><a className="text-link" href={previewOnly?"/browse":"/account/settings#delivery-address"}>{t(previewOnly?"Browse kitchens":"Check postcode & location")} →</a>{activeFilters&&kitchens.length>0&&<button type="button" className="plain-button" onClick={clearFilters}>{t("Clear filters")}</button>}</div>}
     {sampleKitchens.length>0&&(!kitchens.length||!activeFilters||mode!=="all")&&<section className="pk-practice"><h3>{words("Practice kitchens","अभ्यास रसोई","ଅଭ୍ୟାସ ରୋଷେଇଘର")}</h3><p>{t("Sample kitchens, menus and subscription prices. No orders are created.")}</p><KitchenCardCollection view="grid" count={sampleKitchens.length}>{sampleKitchens.map(k=><KitchenCard key={k.id} kitchen={k} sample mode={mode}/>)}</KitchenCardCollection></section>}

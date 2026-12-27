@@ -31,15 +31,15 @@ export function KitchenMenu({ meals, sample, canOrder,kitchenId,kitchenName,init
   const selectedId=selected?.menuId;
   // The old ?meal= handoff opened a specific selection; preserve it without changing checkout.
   useEffect(()=>{
-    if(!ready||!add||!selectedId||!selected)return;
+    if(!canOrder||!ready||!add||!selectedId||!selected)return;
     if(cart?.lines.some(line=>line.kind==="meal"&&line.id===selectedId))return;
     add({kind:"meal",id:selectedId,name:selected.name,kitchen:kitchenName,kitchenId,tier:selected.tier,mealPeriod:selected.mealPeriod,serviceDate:selected.serviceDate,deliveryTime:selected.deliveryTime,price:selected.price,quantity:1,min:1,max:Math.min(8,selected.servings)});
     // The cart updates after adding; don't re-add an item removed after mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[ready,selectedId]);
+  },[ready,selectedId,canOrder]);
   function isAdded(meal:KitchenMeal){return Boolean(cart?.lines.some(line=>lineKey(line)==="meal:"+meal.menuId));}
   function addButton(meal:KitchenMeal,close?:()=>void){
-    if(sample||!meal.menuId)return null;
+    if(sample||!meal.menuId||!canOrder)return null;
     const same=isAdded(meal);
     if(same)return <Link href="/customer/cart" className="button paustik-order-action paustik-in-cart-action"><UiText text="✓ In cart"/></Link>;
     return <button type="button" className="button meal-add paustik-order-action" disabled={!cart?.ready||meal.servings<1||cart.lines.length>=50} onClick={()=>{
@@ -58,7 +58,7 @@ export function KitchenMenu({ meals, sample, canOrder,kitchenId,kitchenName,init
       }}>{t(["All","Breakfast","Lunch","Dinner"][index])}</button>)}
     </div>
     <div className="kitchen-section-heading"><div><h2 id="kitchen-menu-heading"><UiText text="Order food"/></h2></div><label className="kitchen-diet-select"><UiText text="Meal preference"/><select value={diet} onChange={(event) => setDiet(event.target.value)}><option value="all"><UiText text={"All meals"}/></option><option value="veg"><UiText text={"Vegetarian"}/></option><option value="nonveg"><UiText text={"Non-vegetarian"}/></option></select></label></div>
-    {!sample&&!canOrder&&<p className="form-note"><UiText text="Add meals to your cart and confirm delivery at checkout."/> <Link href="/account/settings#delivery-address"><UiText text="Delivery address"/> →</Link></p>}
+    {!sample&&!canOrder&&<p className="form-note"><UiText text="You can still explore menus and prices."/> <Link href="/account/settings#delivery-address"><UiText text="Delivery address"/> →</Link></p>}
     {!sample&&cart&&cart.lines.length>0&&<Link href="/customer/cart" className="paustik-cart-summary pk-menu-cart" aria-live="polite"><UiText text="View cart"/> <span className="paustik-cart-count">{cart.lines.reduce((n,l)=>n+l.quantity,0)}</span></Link>}
     {initialQuery&&<p className="repeat-review-note"><UiText text="Review current price, menu dates and availability before confirming. Your previous order will not be copied automatically."/></p>}
     <label className="menu-search"><UiText text="Search meals"/><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={t("Search meals")}/></label>
@@ -66,7 +66,7 @@ export function KitchenMenu({ meals, sample, canOrder,kitchenId,kitchenName,init
     <div className="kitchen-date-tabs" role="group" aria-label={t("Menu delivery date")}>{days.map((day) => <button key={day} type="button" aria-pressed={activeDay === day} onClick={() => setSelectedDay(day)}>{kitchenMenuDate(day,locale)}</button>)}</div>
     <p className="kitchen-result-count" role="status">{dayMeals.length} <UiText text={dayMeals.length === 1 ? "meal" : "meals"}/>{" "}<UiText text={"for"}/>{" "}{activeDay ? kitchenMenuDate(activeDay,locale) : t("this week")}</p>
     {dayMeals.length>0&&<MealLayout/>}
-    {dayMeals.length > 0 ? <div className="paustik-menu-card-grid">{dayMeals.map((meal) => <CustomerMealCard meal={meal} locale={locale} sample={sample} inCart={isAdded(meal)} key={meal.menuId ?? meal.id}>
+    {dayMeals.length > 0 ? <div className="paustik-menu-card-grid">{dayMeals.map((meal) => <CustomerMealCard meal={meal} locale={locale} sample={sample} unavailable={!sample&&!canOrder} inCart={isAdded(meal)} key={meal.menuId ?? meal.id}>
       <CatalogDetail title={t(meal.name)}>{close=><>
         <CatalogMealFacts meal={meal} locale={locale} sample={sample}/>
         <div className="meal-add-bar">{addButton(meal,close)}</div>

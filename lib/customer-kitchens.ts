@@ -41,7 +41,7 @@ export function sampleCustomerKitchens(now = new Date()): CustomerKitchen[] {
   }));
 }
 
-export async function loadCustomerKitchenDiscovery(customerId: string) {
+export async function loadCustomerKitchenDiscovery(customerId: string, browseOutsideCity = false, requestedKitchenId?:string) {
   if (isLocalAuthMode()) return { kitchens: [] as CustomerKitchen[], hasDeliveryPin: false, deliveryArea: "", deliveryLabel: "", deliveryCity: "", cityHasKitchens: null, areaOperational: null, postalCode: "", available: true };
 
   const [address, favorites] = await Promise.all([
@@ -65,10 +65,15 @@ export async function loadCustomerKitchenDiscovery(customerId: string) {
     : [];
   const cityHasKitchens = kitchens.length > 0 ? true : customerPin && deliveryCity ? activeKitchens.length > 0 : null;
   const areaOperational = customerPin ? kitchens.some(k => k.canDeliver) || activeKitchens.some(k => distanceMeters(customerPin, { latitude: Number(k.latitude), longitude: Number(k.longitude) }) <= CUSTOMER_DELIVERY_RADIUS_METERS) : null;
-  return { kitchens, hasDeliveryPin: Boolean(customerPin), deliveryLabel: savedAddress?.label.trim() ?? "", deliveryArea: savedAddress ? [savedAddress.locality, savedAddress.city].filter(Boolean).join(", ") : "", deliveryCity, postalCode: savedAddress?.pinCode ?? "", cityHasKitchens, areaOperational, available: true };
+  // Keep coverage based on local kitchens only. The fallback is a strictly browse-only catalogue.
+  const localIds=new Set(kitchens.map(k=>k.id));
+  const browse = browseOutsideCity && deliveryCity && (!kitchens.some(k=>customerPin&&k.canDeliver) || (requestedKitchenId&&!localIds.has(requestedKitchenId)))
+    ? (await publishedKitchens(undefined,undefined,favoriteIds,requestedKitchenId,12)).filter(k=>!localIds.has(k.id)).map(k=>({...k,canDeliver:false,distanceKm:undefined}))
+    : [];
+  return { kitchens:[...kitchens,...browse], hasDeliveryPin: Boolean(customerPin), deliveryLabel: savedAddress?.label.trim() ?? "", deliveryArea: savedAddress ? [savedAddress.locality, savedAddress.city].filter(Boolean).join(", ") : "", deliveryCity, postalCode: savedAddress?.pinCode ?? "", cityHasKitchens, areaOperational, available: true };
 }
 
-async function publishedKitchens(city: string | null | undefined, customerPin?: { latitude: number; longitude: number }, favoriteIds = new Set<string>()) {
+async function publishedKitchens(city: string | null | undefined, customerPin?: { latitude: number; longitude: number }, favoriteIds = new Set<string>(), requestedKitchenId?:string, limit?:number) {
   const now = new Date();
   const today = new Date(indiaDate(now)+"T00:00:00.000Z");
   const weekEnd = new Date(now.getTime() + 7 * 24 * 60 * 60_000);
@@ -76,11 +81,13 @@ async function publishedKitchens(city: string | null | undefined, customerPin?: 
   const rows = await prisma.kitchen.findMany({
     where: {
       verificationStatus: "APPROVED", isAcceptingOrders: true, mother: { user: { status: "ACTIVE" } },
+      ...(requestedKitchenId?{id:requestedKitchenId}:{}),
       // Match the order APIs' city rule, then check each kitchen's actual service radius.
       ...(city ? { city: { contains: city.trim(), mode: "insensitive" as const } } : {}),
       latitude: { not: null }, longitude: { not: null }, menus: { some: menuWhere },
     },
     orderBy: [{ mother: { rating: "desc" } }, { name: "asc" }],
+    ...(limit?{take:limit}:{}),
     select: {
       id: true, createdAt: true, name: true, locality: true, city: true, cuisine: true, weeklyCookingLeadMinutes: true, operatingHours: true, latitude: true, longitude: true, marketplaceRadiusMeters: true,
       mother: { select: { rating: true, user: { select: { name: true } } } },
@@ -93,7 +100,7 @@ async function publishedKitchens(city: string | null | undefined, customerPin?: 
     profileImage: readKitchenBranding(kitchen.operatingHours)?.image, imageKind: readKitchenBranding(kitchen.operatingHours)?.kind,
     cuisine: kitchen.cuisine, rating: Number(kitchen.mother.rating), isFavorite: favoriteIds.has(kitchen.id),
     marketplaceRadiusKm: CUSTOMER_DELIVERY_RADIUS_METERS / 1000,
-    canDeliver: !customerPin || distanceMeters(customerPin,{latitude:Number(kitchen.latitude),longitude:Number(kitchen.longitude)})<=CUSTOMER_DELIVERY_RADIUS_METERS,
+    canDeliver: Boolean(customerPin && city && distanceMeters(customerPin,{latitude:Number(kitchen.latitude),longitude:Number(kitchen.longitude)})<=CUSTOMER_DELIVERY_RADIUS_METERS),
     distanceKm: customerPin ? approximateDistanceKm(distanceMeters(customerPin, { latitude: Number(kitchen.latitude), longitude: Number(kitchen.longitude) }) / 1000) : undefined,
     meals: kitchen.menus.filter((menu) => {
       const delivery = mealDeliveryInstant(menu.serviceDate, menu.deliveryTime);

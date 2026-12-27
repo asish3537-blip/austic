@@ -9,11 +9,11 @@ import {loadCustomerKitchenDiscovery} from "@/lib/customer-kitchens";
 export const dynamic="force-dynamic";
 const headers={"Cache-Control":"private, no-store"};
 const addressInput=z.object({name:z.string().trim().min(2).max(100),phone:z.string().trim().regex(/^\+?[0-9 ()-]{7,24}$/),addressLine1:z.string().trim().min(3).max(160),locality:z.string().trim().min(2).max(100),city:z.string().trim().min(2).max(100),pinCode:z.string().trim().regex(/^[0-9A-Za-z -]{4,12}$/),latitude:z.number().min(-90).max(90).nullable(),longitude:z.number().min(-180).max(180).nullable()}).refine(x=>(x.latitude===null)===(x.longitude===null));
-export async function GET(){
+export async function GET(request:Request){
  const u=await getCurrentUser();if(!u||u.status!=="ACTIVE")return NextResponse.json({error:"Sign in with an active Paustik account."},{status:403,headers});
  if(u.role!=="CUSTOMER")return NextResponse.json({user:{name:u.name,role:u.role,email:u.email},kitchens:[],orders:[]},{headers});
  try{const [discovery,address,orders]=await Promise.all([
-  loadCustomerKitchenDiscovery(u.id),
+  loadCustomerKitchenDiscovery(u.id,new URL(request.url).searchParams.get("browse")==="1"),
   prisma.address.findFirst({where:{userId:u.id},orderBy:[{isDefault:"desc"},{createdAt:"asc"}],select:{recipientName:true,phone:true,addressLine1:true,locality:true,city:true,pinCode:true,latitude:true,longitude:true}}),
   prisma.order.findMany({where:{customerId:u.id},orderBy:{orderedAt:"desc"},take:50,select:{id:true,orderNumber:true,status:true,paymentStatus:true,scheduledFor:true,orderedAt:true,weeklyPaymentDueAt:true,policySnapshot:true,totalAmount:true,currency:true,kitchen:{select:{id:true,name:true}},items:{select:{mealName:true,quantity:true}},payments:{where:{status:"PENDING"},select:{amount:true}}}}),
  ]);return NextResponse.json({user:{name:u.name,email:u.email,role:u.role},...discovery,address,orders:orders.map(({policySnapshot,orderedAt,weeklyPaymentDueAt,...o})=>({...o,
