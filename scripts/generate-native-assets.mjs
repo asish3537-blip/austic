@@ -14,6 +14,10 @@ await fs.writeFile(assets+'/review-demo.json',JSON.stringify(PILOT_KITCHENS.map(
 await fs.copyFile('public/assets/paustik-green-k-wordmark.png',assets+'/paustik-logo.png');
 await fs.copyFile('public/icons/pausstik-app-512.png','android/app/src/main/res/drawable-nodpi/pausstik.png');
 for(const name of ['egg','paneer','chicken','desi-chicken','mutton','mushroom'])await fs.copyFile('public/assets/pilot-'+name+'-curry.jpg',assets+'/food/'+name+'.jpg');
+await fs.copyFile('lib/meal-illustrations.json',assets+'/food/meal-illustrations.json');
+for(const {file} of JSON.parse(await fs.readFile('lib/meal-illustrations.json','utf8')))await fs.copyFile('public/assets/meal-illustrations/'+file,assets+'/food/'+file);
+await fs.copyFile('public/assets/home-one-day-v2.webp',assets+'/food/default.webp');
+await fs.copyFile('public/assets/sonali-sattu-illustration-v1.webp',assets+'/food/sattu.webp');
 await fs.copyFile('public/assets/pilot-photo-credits.json',assets+'/photo-credits.json');
 let source=await fs.readFile('android/app/src/main/java/in/paustik/mobile/KitchenActivity.java','utf8');
 for(let i=0;i<8;i++)source=source.replace(/("(?:\\.|[^"\\])*")\s*\+\s*("(?:\\.|[^"\\])*")/g,(_,a,b)=>{try{return JSON.stringify(JSON.parse(a)+JSON.parse(b));}catch{return a+" + "+b;}});

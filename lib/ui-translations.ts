@@ -2753,6 +2753,7 @@ Object.assign(uiTranslations,{
   "नमूना उपलब्धता",
   "ନମୁନା ଉପଲବ୍ଧତା"
  ],
+ "{count} serving left": ["{count} परोस बाकी","{count} ପରିବେଷଣ ବାକି"],
  "{count} servings left": [
   "{count} परोस बाकी",
   "{count} ପରିବେଷଣ ବାକି"
