@@ -337,30 +337,33 @@ html[data-theme=dark] body .role-customer .customer-ordering-home .menu-location
 
 /* Separate, compact service tiles; no surrounding card. */
 html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts {
- background:transparent;box-shadow:none;padding:0;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;
+ background:transparent;box-shadow:none;padding:0;gap:8px;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:1fr;
 }
 html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>:is(a,button) {
  --shortcut-start:#f4e4d6;--shortcut-end:#f5f0d9;--shortcut-ink:#60362b;
  background:linear-gradient(145deg,var(--shortcut-start),var(--shortcut-end))!important;
- color:var(--shortcut-ink)!important;border-radius:14px;min-height:88px;padding:8px 5px;gap:4px;font-size:clamp(12px,2.8vw,14px);font-weight:650;overflow-wrap:normal;box-shadow:0 2px 8px #2423180a;
+ color:var(--shortcut-ink)!important;grid-column:span 2;border-radius:14px;min-height:88px;padding:8px 5px;gap:4px;font-size:clamp(12px,2.8vw,14px);font-weight:650;overflow-wrap:normal;box-shadow:0 2px 8px #2423180a;
 }
 html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>.dashboard-cart-link {--shortcut-start:#d8efe2;--shortcut-end:#eef3df;--shortcut-ink:#164e3b}
 html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>.pk-shortcut-coupon {--shortcut-start:#f5dce2;--shortcut-end:#f5e9df;--shortcut-ink:#812e43}
 html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>.customer-pay-summary {--shortcut-start:#e1e8f8;--shortcut-end:#eee3f3;--shortcut-ink:#483d76}
-html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>.pk-shortcut-earn {--shortcut-start:#f6e2b8;--shortcut-end:#f9efda;--shortcut-ink:#6a4917}
 html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>.pk-shortcut-location {--shortcut-start:#d6eeef;--shortcut-end:#e6efdf;--shortcut-ink:#23534b}
 html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts .customer-pay-summary :is(strong,small) {color:inherit!important;font-size:inherit;line-height:1.15}
 html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts .customer-pay-summary small {font-size:11px}
 html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts .customer-pay-summary .summary-amount {font-size:14px}
 html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>:is(a,button):hover {filter:brightness(.97)}
 html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>:is(a,button):focus-visible {outline:2px solid currentColor;outline-offset:2px}
-@media(min-width:900px){html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}}
+html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>:is(a,button):nth-child(n+4) {grid-column:span 3}
+html body .role-customer .pk-lower-shortcuts .paustik-earn-strip {width:100%;min-width:0;box-sizing:border-box;margin:8px 0 0;gap:10px;}
+html body .role-customer .pk-lower-shortcuts .paustik-earn-strip > svg {flex:none;}
+html body .role-customer .pk-lower-shortcuts .paustik-earn-strip > span:nth-child(2) {min-width:0;overflow-wrap:anywhere;}
+html body .role-customer .pk-lower-shortcuts .paustik-earn-strip small {font-size:13px;line-height:1.35;}
+@media(min-width:900px){html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>:is(a,button){grid-column:span 1}html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>:is(a,button):nth-child(n+4){grid-column:span 1}}
 html[data-theme=dark] body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts {background:transparent}
 html[data-theme=dark] body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>.pk-shortcut-pantry {--shortcut-start:#49362c;--shortcut-end:#3a3629;--shortcut-ink:#ffe3bf}
 html[data-theme=dark] body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>.dashboard-cart-link {--shortcut-start:#224a3b;--shortcut-end:#313d2b;--shortcut-ink:#d4f2df}
 html[data-theme=dark] body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>.pk-shortcut-coupon {--shortcut-start:#54303c;--shortcut-end:#432c32;--shortcut-ink:#ffd7df}
 html[data-theme=dark] body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>.customer-pay-summary {--shortcut-start:#363954;--shortcut-end:#42324c;--shortcut-ink:#e7ddff}
-html[data-theme=dark] body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>.pk-shortcut-earn {--shortcut-start:#514229;--shortcut-end:#3d3626;--shortcut-ink:#ffe6ae}
 html[data-theme=dark] body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>.pk-shortcut-location {--shortcut-start:#214347;--shortcut-end:#293d32;--shortcut-ink:#d5f1ec}
 html body .role-customer .customer-ordering-home #customer-area-check {
  scroll-margin-top:88px;background:linear-gradient(110deg,#fffaf56b,#d2ede34d);padding:12px 14px;border:0;border-radius:16px;box-shadow:none;
