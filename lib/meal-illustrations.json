@@ -1,0 +1,14 @@
+[
+  {"file":"chicken-burger.webp","pattern":"(?:chicken|चिकन|ଚିକେନ).*(?:burger|बर्गर|ବର୍ଗର)|(?:burger|बर्गर|ବର୍ଗର).*(?:chicken|चिकन|ଚିକେନ)","diet":"chicken"},
+  {"file":"chicken-sandwich.webp","pattern":"(?:chicken|चिकन|ଚିକେନ).*(?:sandwich|सैंडविच|ସାଣ୍ଡୱିଚ)|(?:sandwich|सैंडविच|ସାଣ୍ଡୱିଚ).*(?:chicken|चिकन|ଚିକେନ)","diet":"chicken"},
+  {"file":"chicken-biryani.webp","pattern":"(?:chicken|चिकन|ଚିକେନ).*(?:biryani|biriyani|बिरयानी|ବିରିୟାନି)|(?:biryani|biriyani|बिरयानी|ବିରିୟାନି).*(?:chicken|चिकन|ଚିକେନ)","diet":"chicken"},
+  {"file":"veg-burger.webp","pattern":"burger|बर्गर|ବର୍ଗର","diet":"veg"},
+  {"file":"veg-sandwich.webp","pattern":"sandwich|सैंडविच|सैंडविच|ସାଣ୍ଡୱିଚ","diet":"veg"},
+  {"file":"upma.webp","pattern":"upma|उपमा|ଉପମା","diet":"veg"},
+  {"file":"chuda-santula.webp","pattern":"(?:chuda|chuda|ଚୁଡ଼ା|ଚୁଡା).*(?:santula|santoola|ସନ୍ତୁଳା)|(?:santula|santoola|ସନ୍ତୁଳା).*(?:chuda|ଚୁଡ଼ା|ଚୁଡା)","diet":"veg"},
+  {"file":"sattu-drink.webp","pattern":"(?:sattu|सत्तू|ଛତୁଆ).*(?:drink|sharbat|sherbet|shake|ଶରବତ|शरबत)|(?:drink|sharbat|sherbet|shake|ଶରବତ|शरबत).*(?:sattu|सत्तू|ଛତୁଆ)","diet":"veg"},
+  {"file":"lime-drink.webp","pattern":"lemonade|nimbu pani|lime (?:water|soda|drink|juice)|lemon (?:water|soda|drink|juice)|नींबू पानी|ଲେମ୍ବୁ ପାଣି","diet":"veg"},
+  {"file":"dosa.webp","pattern":"dosa|दोसा|डोसा|ଦୋସା","diet":"veg"},
+  {"file":"idli.webp","pattern":"idli|idly|इडली|ଇଡଲି|ଇଡ଼ଲି","diet":"veg"},
+  {"file":"poha.webp","pattern":"\\bpoha\\b|पोहा|ପୋହା","diet":"veg"}
+]

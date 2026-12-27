@@ -13,7 +13,7 @@ export function CustomerMealCard({meal,locale,sample=false,inCart=false,unavaila
   const soldOut=!sample&&meal.servings<1;
   return <article className={"paustik-menu-card compact-dish"+(soldOut?" paustik-menu-sold-out":"")+(unavailable?" paustik-menu-outside":"")+(inCart?" paustik-menu-in-cart":"")}>
     <div className="paustik-menu-card-photo">
-      <MealCatalogPhoto tier={meal.tier} name={meal.name} mealPeriod={meal.mealPeriod}/>
+      <MealCatalogPhoto tier={meal.tier} name={meal.name} mealPeriod={meal.mealPeriod} category={meal.category}/>
       {unavailable&&!soldOut&&<span className="paustik-menu-unavailable"><UiText text="Delivery unavailable"/></span>}
       {soldOut&&<span className="paustik-menu-unavailable"><UiText text="Sold out"/></span>}
     </div>
@@ -21,7 +21,7 @@ export function CustomerMealCard({meal,locale,sample=false,inCart=false,unavaila
       <div className="paustik-menu-card-title"><h3><UiText text={meal.name}/></h3><strong>{kitchenMoney(meal.price)}</strong></div>
       <small>{kitchenMenuDate(meal.serviceDate,locale)} · {meal.deliveryTime} IST</small>
       <div className="paustik-menu-tags"><span><UiText text={mealCategoryLabel(meal.category)}/></span>
-        {!soldOut && <span>{sample?<UiText text="Sample availability"/>:<UiText text={meal.servings+" servings left"}/>}</span>}
+        {!soldOut && <span>{sample?<UiText text="Sample availability"/>:<UiText text={meal.servings===1?"{count} serving left":"{count} servings left"} values={{count:meal.servings}}/>}</span>}
       </div>
       <div className="paustik-menu-card-actions">{children}</div>
     </div>

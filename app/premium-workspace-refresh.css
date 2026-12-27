@@ -380,3 +380,7 @@ html body .role-customer .customer-ordering-home #customer-area-check .postcode-
 html body .role-customer .customer-ordering-home #customer-area-check .postcode-controls input {border:1px solid #6c927866;border-radius:12px;padding:10px 12px;background:#fffdf7a8;color:#184836;box-sizing:border-box}
 html[data-theme=dark] body .role-customer .customer-ordering-home #customer-area-check .postcode-controls input {background:#283f36;color:#f0f7ef;border-color:#61836b}
 @media(max-width:520px){html body .role-customer .customer-ordering-home #customer-area-check .postcode-controls{grid-template-columns:minmax(0,1fr)}html body .role-customer .customer-ordering-home #customer-area-check .postcode-controls button{width:100%;justify-content:center}}
+
+/* Smaller image-menu footprint; preserve readable labels and 44px targets. */
+html body .role-customer .pk-image-menu>button>span {max-height:76px;}
+@media(max-width:600px){html body .role-customer .pk-image-menu>button>span{max-height:56px;}}

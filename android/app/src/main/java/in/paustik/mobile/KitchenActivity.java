@@ -1154,14 +1154,37 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
           });
   }
 
+  private JSONArray mealIllustrationRules;
+  private String mealIllustrationAsset(JSONObject meal) {
+    String title=java.text.Normalizer.normalize(meal.optString("name"),java.text.Normalizer.Form.NFKC).toLowerCase(Locale.ROOT);
+    String tier=meal.optString("tier","BASE"),category=meal.optString("category");
+    boolean plant="VEGETARIAN".equals(category)||"VEGAN".equals(category);
+    boolean meatName=java.util.regex.Pattern.compile("chicken|mutton|egg|fish|prawn|seafood|non[ -]?veg|चिकन|अंडा|ମାଛ|ଚିକେନ|ଅଣ୍ଡା").matcher(title).find();
+    boolean meatTier=java.util.Arrays.asList("EGG","CHICKEN","DESI_CHICKEN","MUTTON","SEAFOOD").contains(tier);
+    boolean veg=!meatName&&!meatTier&&!"NON_VEGETARIAN".equals(category)&&(plant||java.util.Arrays.asList("BASE","CHEESE","MUSHROOM").contains(tier)||java.util.regex.Pattern.compile("\\b(?:veg|vegetarian|vegan|paneer|cheese)\\b").matcher(title).find());
+    try {
+      if(mealIllustrationRules==null)mealIllustrationRules=new JSONArray(assetText("food/meal-illustrations.json"));
+      for(int i=0;i<mealIllustrationRules.length();i++){
+        JSONObject rule=mealIllustrationRules.getJSONObject(i);
+        if(!java.util.regex.Pattern.compile(rule.getString("pattern"),java.util.regex.Pattern.CASE_INSENSITIVE|java.util.regex.Pattern.UNICODE_CASE).matcher(title).find())continue;
+        if("chicken".equals(rule.optString("diet"))&&(plant||java.util.Arrays.asList("EGG","MUTTON","SEAFOOD").contains(tier)))continue;
+        if("veg".equals(rule.optString("diet"))&&!veg)continue;
+        return "food/"+rule.getString("file");
+      }
+    }catch(Exception ignored){}
+    if(java.util.regex.Pattern.compile("\\bsattu\\b|सत्तू|ଛତୁଆ").matcher(title).find()&&!java.util.regex.Pattern.compile("drink|sharbat|sherbet|shake|शरबत|ଶରବତ").matcher(title).find())return "food/sattu.webp";
+    if((plant&&meatTier)||"BASE".equals(tier)||"SEAFOOD".equals(tier))return "food/default.webp";
+    String name=tier.toLowerCase(Locale.ROOT);
+    if("cheese".equals(name))name="paneer";else if("desi_chicken".equals(name))name="desi-chicken";
+    return "food/"+name+".jpg";
+  }
+
   private void foodImage(JSONObject meal) { foodImage(meal,false); }
   private void foodImage(JSONObject meal,boolean unavailable) { foodImage(body,meal,unavailable,155); }
   private void foodImage(LinearLayout parent,JSONObject meal,boolean unavailable,int height) {
-    String tier = meal.optString("tier", "BASE").toLowerCase(Locale.US);
-    String name =
-        tier.equals("cheese") ? "paneer" : tier.equals("desi_chicken") ? "desi-chicken" : tier;
     try {
-      InputStream in = getAssets().open("food/" + name + ".jpg");
+      InputStream in;
+      try{in=getAssets().open(mealIllustrationAsset(meal));}catch(Exception missing){in=getAssets().open("food/default.webp");}
       ImageView view = new ImageView(this);
       view.setImageBitmap(BitmapFactory.decodeStream(in));
       in.close();
