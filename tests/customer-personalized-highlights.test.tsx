@@ -29,8 +29,10 @@ test("priority uses active orders, address settings, eligible offer and unread a
  assert.deepEqual(highlightPriority({order:null,hasPin:true,offer,notice:null,newKitchen:null}),{first:"offer",latest:"store"});
  const {recommended,newKitchen}=selectCustomerHighlightKitchens([favorite,recent],"all","once");
  const html=renderToStaticMarkup(<OfferHero order={order} offer={offer} extra={[]} kitchen={recommended} newKitchen={newKitchen} notice={notice} hasPin available mode="once"/>);
- assert.equal(html.match(/aria-roledescription="slide"/g)?.length,5);
+ assert.equal(html.match(/aria-roledescription="slide"/g)?.length,6);
  assert.match(html,/Chicken biryani combo/);
+ assert.ok(html.indexOf("Paustik Pay")<html.indexOf("Chicken biryani combo"));
+ assert.match(html,/View coupons &amp; vouchers/);
  assert.doesNotMatch(html,/P-1/);
  assert.match(html,/My saved kitchen/);
  assert.match(html,/New neighbourhood available/);

@@ -10,13 +10,16 @@ const meal:KitchenMeal={id:"meal",menuId:"menu",name:"Dal rice",category:"VEGETA
 const local:CustomerKitchen={id:"local",name:"Local Kitchen",motherName:"Cook",locality:"Kesura",city:"Bhubaneswar",rating:4.6,cuisine:"Odia",canDeliver:true,meals:[meal]};
 const distant:CustomerKitchen={...local,id:"distant",name:"Distant Kitchen",city:"Cuttack",canDeliver:false,meals:[{...meal,menuId:"remote-menu",name:"Paneer lunch"}]};
 const defaults={kitchens:[local,distant],available:true,hasPin:true,deliveryArea:"Kesura",areaOperational:true,initialMode:"all",initialQuery:"",initialDiet:"all"};
-test("menu home presents location first, filters, hero, real meals, then Pantry",()=>{
+test("menu home presents the greeting hero first, location, two filter rails, real meals, then Pantry",()=>{
  const html=renderToStaticMarkup(<CustomerMenuHome {...defaults}><div>TEST HERO</div></CustomerMenuHome>);
- assert.ok(html.indexOf("Kitchens near you")<html.indexOf("Search kitchens or meals"));
- assert.ok(html.indexOf("Search kitchens or meals")<html.indexOf("TEST HERO"));
+ assert.ok(html.indexOf("TEST HERO")<html.indexOf("Kitchens near you"));
+ assert.ok(html.indexOf("Kitchens near you")<html.indexOf("menu-chip-rail"));
+ assert.equal((html.match(/class="menu-chip-rail"/g)||[]).length,2);
+ assert.doesNotMatch(html,/type="search"/);
+ assert.match(html,/More filters/);assert.match(html,/Any delivery/);
  assert.ok(html.indexOf("TEST HERO")<html.indexOf("Dal rice"));
  assert.ok(html.indexOf("Dal rice")<html.indexOf('id="home-pantry-title"'));
- assert.match(html,/1 kitchen available/);assert.match(html,/Daily meals/);assert.match(html,/Weekly meal plans/);
+ assert.match(html,/1 kitchen available/);assert.match(html,/Daily meals/);assert.match(html,/Weekly plans/);
  assert.match(html,/meal-period-badge/);assert.match(html,/paustik-menu-outside/);
 });
 test("out-of-range and no-pin menus remain visible without an add or reserve control",()=>{

@@ -42,7 +42,8 @@ test("dashboard-specific order style overrides nested glass surfaces, flexes sec
   const layout=readFileSync("app/layout.tsx","utf8");
   const dashboard=readFileSync("app/(protected)/customer/dashboard/page.tsx","utf8");
   assert.ok(layout.indexOf("./customer-active-orders.css")>layout.indexOf("./paustik-shared-glass.css"));
-  assert.match(dashboard,/<CustomerActiveOrder/);
+  assert.doesNotMatch(dashboard,/<CustomerActiveOrder/);
+  assert.match(dashboard,/<OfferHero/);
   assert.match(css,/\.customer-discovery-home \.customer-order-status \{[\s\S]*?background:transparent !important/);
   assert.match(css,/data-stage="ready"/);
   assert.match(css,/\.order-notes\[open\]/);
