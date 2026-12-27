@@ -1,3 +1,4 @@
+import {WorkspaceFeedbackLink} from "@/components/workspace-feedback";
 import {CustomerCartButton} from "@/components/customer-cart-provider";
 import {OrderChoice} from "@/components/order-choice";
 import "@/components/order-choice.css";
@@ -64,5 +65,6 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
 
 
   <KitchenAreaCheck always available={discovery.available} hasDeliveryPin={discovery.hasDeliveryPin} hasDeliverableKitchen={canDeliver} areaOperational={discovery.areaOperational} deliveryArea={discovery.deliveryArea}/>
+ <WorkspaceFeedbackLink/>
  </main>;
 }

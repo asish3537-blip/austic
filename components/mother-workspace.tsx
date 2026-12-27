@@ -19,6 +19,7 @@ import {PartnerIncomePanel} from "@/components/partner-income-panel";
 import {MEAL_PRICE_TIERS,suggestedKitchenPrice} from "@/lib/marketplace-rules";
 import {indiaDate,slotAllowed} from "@/lib/service-windows";
 import {AppIcon} from "@/components/app-icon";
+import {WeeklyMenuRepeat} from "@/components/weekly-menu-repeat";
 import {SavedMealScheduler} from "@/components/saved-meal-scheduler";
 import {MotherLicenceReminder} from "@/components/mother-dashboard-welcome";
 import {OrderMilestonesPanel} from "@/components/order-milestones";
@@ -398,6 +399,7 @@ export function MotherWorkspace() {
           <button type="button" aria-pressed={!reuse} aria-controls="pk-create" onClick={()=>{setReuse(false);if(location.hash==="#repeat-dish")history.replaceState(history.state,"","#weekly-menu");}}><UiText text={editing?"Update meal":"Add a meal"}/></button>
           <button type="button" aria-pressed={reuse} aria-controls="pk-reuse" onClick={()=>{setReuse(true);history.replaceState(history.state,"","#repeat-dish");}}><UiText text="Reuse a saved dish"/></button>
         </div>
+        <WeeklyMenuRepeat onSaved={refresh}/>
         <div id="pk-reuse" hidden={!reuse}><SavedMealScheduler onSaved={refresh} revision={workspace.menus.length}/></div>
         <div id="pk-create" hidden={reuse}>
         {editing&&<p className="mother-gate-note"><strong>{editing.serviceDate} · </strong><UiText text="Dish details apply to its scheduled dates. Servings and time apply to this date."/></p>}

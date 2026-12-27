@@ -401,6 +401,7 @@ model DeliveryAgentProfile {
   updatedAt           DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
   user                User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   deliveries          Delivery[]
+  riderFavourites     RiderFavourite[]
   offerDeclines       CourierOfferDecline[]
   earnings            Earning[]
 
@@ -802,10 +803,27 @@ model Delivery {
   updatedAt             DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
   order                 Order                 @relation(fields: [orderId], references: [id], onDelete: Cascade)
   agent                 DeliveryAgentProfile? @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  riderFavourites       RiderFavourite[]
 
   @@index([agentId, status, assignedAt])
   @@index([status, assignedAt])
   @@map("deliveries")
+  @@schema("paustik_marketplace")
+}
+
+model RiderFavourite {
+  agentId String @map("agent_id") @db.Uuid
+  kind String
+  targetId String @map("target_id") @db.Uuid
+  deliveryId String @map("delivery_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  agent DeliveryAgentProfile @relation(fields:[agentId],references:[id],onDelete:Cascade)
+  delivery Delivery @relation(fields:[deliveryId],references:[id],onDelete:Cascade)
+
+  @@id([agentId,kind,targetId])
+  @@index([deliveryId])
+  @@index([agentId,createdAt(sort: Desc)])
+  @@map("rider_favourites")
   @@schema("paustik_marketplace")
 }
 

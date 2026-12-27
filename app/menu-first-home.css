@@ -229,3 +229,36 @@ html body .role-app-shell.role-customer .meal-view button:focus-visible{
 @media(prefers-reduced-transparency:reduce){
   html body .role-app-shell.role-customer .meal-view button[aria-pressed=true]{background:#f6fbf5!important;backdrop-filter:none}
 }
+
+/* Repeat, private favourites and feedback — quiet glass, shared by all roles. */
+.pk-repeat-week{margin:.7rem 0;display:grid;gap:.5rem}
+.pk-repeat-week>button{justify-self:start;min-height:44px}
+.pk-repeat-week>div{padding:.75rem;border-radius:16px;background:rgba(255,255,255,.62);display:grid;gap:.55rem}
+.pk-repeat-week p,.pk-rider-favourites p,.pk-partner-feedback p,.pk-workspace-feedback p{font-size:.82rem;line-height:1.45;color:var(--muted,#655b56);margin:0}
+.pk-rider-favourites,.pk-partner-feedback{padding:1rem;margin-top:1rem;min-width:0;border-radius:20px;background:rgba(255,255,255,.72)}
+.pk-rider-favourites h2,.pk-partner-feedback h2,.pk-workspace-feedback h2{font-size:1.04rem;margin:0;line-height:1.35}
+.pk-rider-favourites h3{font-size:.9rem;margin:.85rem 0 .4rem}
+.pk-favourite-tabs,.pk-favourite-buttons,.pk-favourite-pagination{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.pk-favourite-tabs{margin:.65rem 0}
+.pk-favourite-tabs button,.pk-favourite-heart,html body .role-customer main .favorite-kitchen-action button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;color:#6d4848;border:1px solid rgba(112,75,75,.14);background:rgba(255,255,255,.65);backdrop-filter:blur(10px);border-radius:999px;font:inherit;font-size:.77rem;font-weight:600;padding:6px 10px;cursor:pointer;box-shadow:0 2px 7px rgba(70,35,35,.04)}
+.pk-favourite-heart[aria-pressed="true"],html body .role-customer main .favorite-kitchen-action button[aria-pressed="true"]{color:#c12d42;background:rgba(255,235,239,.75);border-color:transparent}
+.pk-favourite-tabs button[aria-pressed="true"]{color:#973340;background:rgba(255,230,232,.8);border-color:transparent}
+.pk-favourite-heart:disabled,.pk-favourite-pagination button:disabled{opacity:.55;cursor:default}
+.pk-favourite-heart svg,.favorite-kitchen-action svg{flex-shrink:0}
+html body .role-customer main .favorite-kitchen-compact button{min-width:44px;width:44px;padding:0;min-height:44px}
+.pk-favourite-list{list-style:none;margin:.4rem 0 .8rem;padding:0}
+.pk-favourite-list li{display:flex;gap:.6rem;justify-content:space-between;align-items:center;padding:.65rem 0;border-bottom:1px solid rgba(110,80,65,.12)}
+.pk-favourite-list li:last-child{border-bottom:0}
+.pk-favourite-list li>div{min-width:0}
+.pk-favourite-list strong,.pk-favourite-list small{display:block;overflow-wrap:anywhere}
+.pk-favourite-list strong{font-size:.87rem}
+.pk-favourite-list small{font-size:.75rem;color:var(--muted,#655b56);margin-top:3px}
+.pk-favourite-list li.pk-favourite-job{flex-direction:column;align-items:flex-start}
+.pk-feedback-score{flex-shrink:0;font-size:.83rem;color:#9b3b3b;font-weight:650}
+.pk-workspace-feedback{margin:1rem 0;display:flex;gap:.6rem;justify-content:space-between;align-items:center;padding:.75rem 0;border-top:1px solid rgba(110,80,65,.15)}
+.pk-workspace-feedback a{flex-shrink:0;min-height:44px}
+.pk-reorder-action{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:.6rem 0}
+.pk-reorder-action small{font-size:.75rem;color:var(--muted,#655b56)}
+.pk-reorder-action a{min-height:44px}
+.pk-saved-feedback p{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:360px){.pk-workspace-feedback{align-items:flex-start;flex-direction:column}.pk-favourite-heart{padding:6px 8px}}

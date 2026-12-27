@@ -1,3 +1,4 @@
+import {PartnerFeedback} from "@/components/workspace-feedback";
 import Link from "next/link";
 import { AppIcon } from "@/components/app-icon";
 
@@ -18,5 +19,6 @@ export default async function MotherDashboardPage() {
     </Link>
     
     <KitchenBrandingEditor ownerName={user.name} />
+  <PartnerFeedback userId={user.id} role="MOTHER"/>
   </main>;
 }
