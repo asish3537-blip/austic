@@ -1,3 +1,4 @@
+import {walletDisplayAmounts} from "@/lib/pilot-wallet-policy";
 import {heldWallet} from "@/lib/asap-credit";
 import {coinAccount} from "@/lib/coin-account";
 import { NextResponse } from "next/server";
@@ -29,7 +30,10 @@ export async function GET(request:Request) {
       coinAccount(tx,user.id),heldWallet(tx,user.id),
       tx.payment.findFirst({where:{provider:"razorpay",status:{in:["CAPTURED","REFUNDED","PARTIALLY_REFUNDED"]},order:{customerId:user.id},OR:[{idempotencyKey:{startsWith:"razorpay:test:"}},{idempotencyKey:{startsWith:"razorpay:order_"}}]},select:{id:true}}),
     ]), { isolationLevel: "RepeatableRead" });
-    return NextResponse.json({ currency: "INR", held,balance:Math.max(0,Math.round((balance-held)*100)/100),coins,testHistory:Boolean(starter||priorTest||Number(topups._sum.amount)>0),next:entries.length>20?entries[19].id:null, pilot: { enabled: Boolean(depositConfig()), topUpRemaining: Math.max(0, PILOT_TOPUP_LIMIT - Number(topups._sum.amount ?? 0)), topUpLimit: PILOT_TOPUP_LIMIT }, entries: entries.slice(0,20).map((entry) => ({
+    const testHistory = Boolean(starter || priorTest || Number(topups._sum.amount) > 0);
+    const pilotEnabled = Boolean(depositConfig());
+    const amounts = walletDisplayAmounts(request.headers.get("user-agent"), balance, held, testHistory && !pilotEnabled);
+    return NextResponse.json({ currency: "INR", ...amounts,coins,testHistory,next:entries.length>20?entries[19].id:null, pilot: { enabled: pilotEnabled, topUpRemaining: Math.max(0, PILOT_TOPUP_LIMIT - Number(topups._sum.amount ?? 0)), topUpLimit: PILOT_TOPUP_LIMIT }, entries: entries.slice(0,20).map((entry) => ({
       id: entry.id, direction: entry.direction, amount: Number(entry.amount), description: entry.description,
       createdAt: entry.createdAt.toISOString(), orderId: entry.orderId,
     })) }, { headers: { "Cache-Control": "private, no-store" } });
