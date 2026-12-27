@@ -4,6 +4,7 @@ import {usePathname,useSearchParams} from "next/navigation";
 import {Suspense,useEffect,useRef,useState,useSyncExternalStore} from "react";
 import {appNavigation,activeNavigationIndex,customerBottomNavigation,customerBottomNavigationIndex,type AppRole} from "@/lib/app-navigation";
 import {AppIcon} from "@/components/app-icon";
+import {AsapWordmark} from "@/components/asap-delivery-brand";
 import {WorkspaceOrdersShortcut} from "@/components/customer-orders-shortcut";
 
 import {UiText,useUiLanguage} from "@/components/ui-language";
@@ -30,7 +31,7 @@ function CustomerBottomNavigation(){
  const path=usePathname();
  const mode=useSearchParams().get("mode");
  const active=customerBottomNavigationIndex(path,mode);
- return <nav ref={dock} data-workspace-dock="" className="glass-dock" aria-label="Customer app navigation">{customerBottomNavigation.map((item,index)=><Link key={item.href} href={item.href} aria-label={item.label==="Meals"?t("Daily meals"):item.label==="Plans"?t("Weekly meal plans"):undefined} aria-current={index===active?"page":undefined}><span aria-hidden="true" className="app-nav-icon"><AppIcon name={item.icon}/></span><span className="app-nav-label">{item.label==="Meals"?daily:item.label==="Plans"?weekly:<UiText text={item.label}/>}</span></Link>)}</nav>;
+ return <nav ref={dock} data-workspace-dock="" className="glass-dock" aria-label="Customer app navigation">{customerBottomNavigation.map((item,index)=><Link key={item.href} href={item.href} aria-label={item.label==="Meals"?t("Daily meals"):item.label==="Plans"?t("Weekly meal plans"):t(item.label)} aria-current={index===active?"page":undefined}><span aria-hidden="true" className="app-nav-icon">{item.label==="ASAP Delivery"?<AsapWordmark/>:<AppIcon name={item.icon}/>}</span><span className="app-nav-label">{item.label==="Meals"?daily:item.label==="Plans"?weekly:item.label==="ASAP Delivery"?"ASAP":<UiText text={item.label}/>}</span></Link>)}</nav>;
 }
 export function AppBottomNavigation({role}:{role:AppRole}){
  if (role === "ADMIN") return <RoleBottomNavigation role={role}/>;

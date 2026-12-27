@@ -7,7 +7,9 @@ import {CustomerHomeShortcuts} from "../components/customer-home-shortcuts";
 const source=(path:string)=>readFileSync(path,"utf8");
 test("home welcome precedes five shortcuts and distinct discovery filters",()=>{
  const page=source("app/(protected)/customer/dashboard/page.tsx");
- assert.ok(page.indexOf("<OfferHero")<page.indexOf("<CustomerHomeShortcuts"));
+ assert.match(page,/shortcuts=\{<CustomerHomeShortcuts/);
+ const home=source("components/customer-menu-home.tsx");
+ assert.ok(home.indexOf("<HomePantry")<home.indexOf("{shortcuts&&"));
  const shortcuts=renderToStaticMarkup(<CustomerHomeShortcuts offer={null} extra={[]}/>);
  for(const name of ["Paustik Pantry","Coupons &amp; vouchers","Paustik Pay","Earn with Paustik"])assert.ok(shortcuts.includes(name));
  const css=source("app/premium-workspace-refresh.css");
