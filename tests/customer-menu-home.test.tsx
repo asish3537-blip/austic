@@ -22,6 +22,7 @@ test("menu home presents the greeting hero first, location, two filter rails, re
  assert.ok(html.indexOf("Explore meals")<html.indexOf("Order a meal for today"));
  assert.ok(html.indexOf('id="home-pantry-title"')<html.indexOf("LOWER SHORTCUTS"));
  assert.match(html,/Previous items/);assert.match(html,/Next items/);
+ assert.match(html,/pk-meal-carousel/);assert.doesNotMatch(html,/class="meal-view"/);
  assert.match(html,/1 kitchen available/);assert.match(html,/Daily meals/);assert.match(html,/Weekly plans/);
  assert.match(html,/meal-period-badge/);assert.match(html,/paustik-menu-outside/);
 });
