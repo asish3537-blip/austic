@@ -27,6 +27,12 @@ export async function GET(request: Request) {
     return NextResponse.json({ orders,offers }, { headers: { "Cache-Control": "private, no-store" } });
   }
   const params = new URL(request.url).searchParams;
+  const ordersHref=user.role==="MOTHER"?"/mother/dashboard#incoming-orders":user.role==="DELIVERY_AGENT"?"/delivery/dashboard#delivery-route":user.role==="ADMIN"?"/admin/orders":"/customer/orders";
+  // Orders-only retrieval does not load, mark or deliver any notifications.
+  if(params.get("ordersOnly")==="1"){
+    const activeWork=await loadActiveWork(user,true).catch(()=>null);
+    return NextResponse.json({activeWork,ordersHref},{status:activeWork===null?503:200,headers:{"Cache-Control":"private, no-store"}});
+  }
   const summary = params.get("summary")==="1";
   const inbox = { userId:user.id, kind:{notIn:hiddenKinds} };
   const cursorId = params.get("before");
@@ -47,7 +53,7 @@ export async function GET(request: Request) {
   const items=page.slice(0,inboxPageSize);
   const nextCursor=page.length>inboxPageSize ? items.at(-1)?.id : null;
   if (!cursor) after(async () => {await Promise.allSettled([sendPendingPush([user.id]),sendPendingOrderEmails([user.id])]);});
-  const ordersHref=user.role==="MOTHER"?"/mother/dashboard#incoming-orders":user.role==="DELIVERY_AGENT"?"/delivery/dashboard#delivery-route":user.role==="ADMIN"?"/admin/orders":"/customer/orders";
+
   const destinations=summary?new Map():await notificationDestinations(user,items);
   const planIds=user.role==="CUSTOMER"&&!summary?items.flatMap(n=>n.kind==="MEAL_PLAN"&&n.entityId&&uuidPattern.test(n.entityId)?[n.entityId]:[]):[];
   const plans=planIds.length?await prisma.subscription.findMany({

@@ -26,7 +26,7 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
  const pantryVisible=(mode==="all"||mode==="pantry")&&period==="ALL"&&delivery==="all";
  const clear=()=>{setMode("all");setQuery("");setDiet("all");setPeriod("ALL");setSort("nearest");setMaxPrice(0);setDelivery("all");setLimit(12);};
  const status=!available?"Delivery availability unavailable":!hasPin?"Check postcode & location":nearby.length?(nearby.length===1?"1 kitchen available":"{count} kitchens available"):areaOperational===false?"Outside delivery range":"No nearby meal menus available right now";
- const chip=(value:string,label:string,current:string,change:(v:string)=>void)=><button type="button" key={value} aria-pressed={current===value} onClick={()=>{change(value);setLimit(12);}}>{t(label)}</button>;
+ const chip=(value:string,label:string,current:string,change:(v:string)=>void,group="order")=><button data-filter-group={group} data-filter-value={value} type="button" key={value} aria-pressed={current===value} onClick={()=>{change(value);setLimit(12);}}>{t(label)}</button>;
  return <div className="menu-first-home" id="customer-discover">
   {children}
   <section className="menu-first-location" aria-labelledby="menu-first-location-title">
@@ -34,15 +34,15 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
    <Link className="menu-location-link" href="/account/settings#delivery-address">{t(hasPin?"Change":"Set address")} →</Link>
    {available&&!nearby.length&&<p className="menu-location-description">{t("You can still explore menus and prices.")}</p>}
   </section>
-  <section className="menu-first-controls" aria-label={t("Filters")}>
-   <div className="menu-chip-rail" role="group" aria-label={t("Order type")}>
+  <section id="customer-discover-filters" className="menu-first-controls" aria-label={t("Filters")}>
+   <div className="menu-chip-rail" tabIndex={0} role="group" aria-label={t("Order type")}>
     {["all","once","subscription","pantry"].map((v,i)=>chip(v,["All","Daily meals","Weekly plans","Paustik Pantry"][i],mode,v=>{setMode(v);if(v==="pantry"){setPeriod("ALL");setDelivery("all");}}))}
-    {mode!=="pantry"&&<><span className="menu-chip-divider" aria-hidden="true"/>{["ALL","BREAKFAST","LUNCH","DINNER"].map((v,i)=>chip(v,["All meals","Breakfast","Lunch","Dinner"][i],period,setPeriod))}</>}
+    {mode!=="pantry"&&<><span className="menu-chip-divider" aria-hidden="true"/>{["ALL","BREAKFAST","LUNCH","DINNER"].map((v,i)=>chip(v,["All meals","Breakfast","Lunch","Dinner"][i],period,setPeriod,"period"))}</>}
    </div>
-   <div className="menu-chip-rail" role="group" aria-label={t("Meal preference")}>
+   <div className="menu-chip-rail" tabIndex={0} role="group" aria-label={t("Meal preference")}>
     <button type="button" className="menu-more-chip" aria-controls="menu-more-filters" aria-expanded={moreOpen} onClick={()=>{if(moreFilters.current){moreFilters.current.open=!moreFilters.current.open;if(moreFilters.current.open)moreFilters.current.scrollIntoView({block:"nearest"});}}}>{t("More filters")} +</button>
-    {["all","vegetarian","non-vegetarian"].map((v,i)=>chip(v,["Any diet","Vegetarian","Non-vegetarian"][i],diet,setDiet))}
-    {mode!=="pantry"&&<><span className="menu-chip-divider" aria-hidden="true"/>{["all","available","unavailable"].map((v,i)=>chip(v,["Any delivery","Delivery available","Delivery unavailable"][i],delivery,setDelivery))}</>}
+    {["all","vegetarian","non-vegetarian"].map((v,i)=>chip(v,["Any diet","Vegetarian","Non-vegetarian"][i],diet,setDiet,"diet"))}
+    {mode!=="pantry"&&<><span className="menu-chip-divider" aria-hidden="true"/>{["all","available","unavailable"].map((v,i)=>chip(v,["Any delivery","Delivery available","Delivery unavailable"][i],delivery,setDelivery,"delivery"))}</>}
    </div>
    {query&&<div className="menu-search-context"><span>{t("Search")}: {query}</span><button type="button" onClick={()=>{setQuery("");setLimit(12);}}>{t("Clear")}</button></div>}
    <details className="menu-first-more" id="menu-more-filters" ref={moreFilters} onToggle={e=>setMoreOpen(e.currentTarget.open)}><summary className="visually-hidden">{t("More filters")}</summary><div>
@@ -51,7 +51,7 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
     <button type="button" onClick={clear}>{t("Clear filters")}</button><button type="button" onClick={()=>{if(moreFilters.current)moreFilters.current.open=false;}}>{t("Close")}</button>
    </div></details>
   </section>
-  {mode!=="pantry"&&<section className="kitchen-discovery menu-first-results" aria-labelledby="menu-first-results-title">
+  {mode!=="pantry"&&<section id="customer-meal-results" className="kitchen-discovery menu-first-results" aria-labelledby="menu-first-results-title">
    <div className="menu-first-heading"><h2 id="menu-first-results-title">{t(mode==="subscription"?"Weekly meal plans":mode==="once"?"Daily meals":"Explore meals")}</h2><MealLayout/></div>
    {rows.length===0?<p role="status">{t(!available?"Kitchen availability is temporarily unavailable":kitchens.length?"No meals match these filters":"No published meals yet")} <button type="button" className="plain-button" onClick={clear}>{t("Clear filters")}</button></p>:
     <div className="paustik-menu-card-grid">{rows.slice(0,limit).map(({kitchen,meal})=>{

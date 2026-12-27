@@ -43,7 +43,7 @@ const nextAction: Record<string, { status: string; label: string }> = {
   OUT_FOR_DELIVERY: { status: "DELIVERED", label: "Confirm delivered" },
 };
 
-export function DeliveryWorkspace() {
+export function DeliveryWorkspace({name=""}:{name?:string}={}) {
   const greet=useOrderGreeting();
   const {language}=useUiLanguage();
   const copy=(en:string,hi:string,or:string)=>language==="hi"?hi:language==="or"?or:en;
@@ -335,10 +335,13 @@ export function DeliveryWorkspace() {
   }
 
   if (loading) return <WorkspaceState kind="loading" title="Loading delivery board…"/>;
-  return <div className="delivery-workspace"><ManualRefreshButton label="Refresh jobs" refresh={async()=>{seen.current.clear();await refresh();}}/>{message && <p className="workspace-message" role="status"><UiText text={message}/></p>}
+  return <div className="delivery-workspace">
+    {jobs.userScope&&<PartnerWorkHighlights role="DELIVERY_AGENT" name={name} active={jobs.assigned.length} reopenCount={jobs.declined?.filter(d=>d.available).length??0} highlights={riderWorkHighlights(jobs.assigned,jobs.planned??[])} available={jobs.available.length} upcoming={jobs.upcoming.length}/>}
+    <nav className="pk-partner-shortcuts" aria-label="ASAP Delivery"><a href="#available-jobs"><AppIcon name="jobs"/><UiText text="Available deliveries"/></a><a href="#delivery-route"><AppIcon name="route"/><UiText text="Assigned deliveries"/></a><a href="#asap-deliveries"><AppIcon name="meal"/><UiText text="Home tiffins"/></a><a href="#school-deliveries"><AppIcon name="school"/>SCOFOO</a><a href="#rider-income"><AppIcon name="pay"/><UiText text="Earnings"/></a><a href="#rider-feedback"><AppIcon name="people"/><UiText text="Feedback"/></a></nav>
+    <ManualRefreshButton label="Refresh jobs" refresh={async()=>{seen.current.clear();await refresh();}}/>{message && <p className="workspace-message" role="status"><UiText text={message}/></p>}
     <section className="courier-status-bar"><div><span className="courier-online-dot" data-online={jobs.area?.online?"true":"false"}/><strong><UiText text={areaBusy?"Updating…":jobs.area?.online?"Online":"Offline"}/></strong><small>{(jobs.area?.hasPin || jobs.area?.pin)?<>{jobs.area.city} · <UiText text="Pickup search · {count} km" values={{count:jobs.area.radiusKm}}/></>:copy("Save a pickup area in Settings.","सेटिंग्स में पिकअप क्षेत्र सहेजें।","ସେଟିଂସ୍‌ରେ ପିକ୍‌ଅପ୍ ଅଞ୍ଚଳ ସେଭ୍ କରନ୍ତୁ।")}</small></div><div className="courier-status-actions">{jobs.area?.online?<button type="button" className="button button-small" disabled={areaBusy} onClick={()=>void availability(false)}><UiText text="Go offline"/></button>:(jobs.area?.hasPin || jobs.area?.pin)?<button type="button" className="button button-small" disabled={areaBusy} onClick={()=>void availability(true)}>{copy("Go online","ऑनलाइन जाएँ","ଅନ୍‌ଲାଇନ୍ ହୁଅନ୍ତୁ")}</button>:null}<Link href="/account/settings#delivery-preferences"><UiText text="Settings"/> →</Link></div>{areaMessage&&<p role="status"><UiText text={areaMessage}/></p>}</section>
     <DeliveryChimeControl chime={chime}/>
-    {jobs.userScope&&<PartnerWorkHighlights role="DELIVERY_AGENT" reopenCount={jobs.declined?.filter(d=>d.available).length??0} highlights={riderWorkHighlights(jobs.assigned,jobs.planned??[])} available={jobs.available.length} upcoming={jobs.upcoming.length}/>}
+
     {!!jobs.planned?.length&&<section className="dashboard-card">
       <h2>{copy("My planned deliveries","मेरी तय डिलीवरी","ମୋ ଯୋଜିତ ଡେଲିଭରି")} · {jobs.planned.length}</h2>
       <div className="workspace-record-list">{jobs.planned.map(job=><article id={"job-"+job.deliveryId} key={job.deliveryId}>
@@ -351,7 +354,7 @@ export function DeliveryWorkspace() {
     </section>}
     {reminders.map(j=><p key={j.deliveryId} role="status" className="workspace-message">🔔 {copy("Delivery reminder","डिलीवरी अनुस्मारक","ଡେଲିଭରି ସ୍ମାରକ")} · {j.dropoff} · {time(j.scheduledFor)}</p>)}
     <label className="delivery-gps-preference"><input type="checkbox" checked={autoResume} onChange={event => toggleAutoResume(event.target.checked)}/><UiText text="Resume previously allowed GPS sharing for active deliveries"/></label>
-    <PartnerIncomePanel role="DELIVERY_AGENT" compact/><section className="delivery-jobs-grid" id="delivery-jobs" tabIndex={-1} aria-label={copy("Delivery orders","डिलीवरी ऑर्डर","ଡେଲିଭରି ଅର୍ଡର")}>
+    <div id="rider-income"><PartnerIncomePanel role="DELIVERY_AGENT" compact/></div><section className="delivery-jobs-grid" id="delivery-jobs" tabIndex={-1} aria-label={copy("Delivery orders","डिलीवरी ऑर्डर","ଡେଲିଭରି ଅର୍ଡର")}>
       <article className="dashboard-card">
         <div className="workspace-section-heading"><div><span className="eyebrow"><UiText text="Your route"/></span><h2 id="delivery-route"><UiText text="Assigned deliveries"/></h2></div><span className="customer-count">{jobs.assigned.length}</span></div>
         {jobs.assigned.length ? <div className="workspace-record-list">{jobs.assigned.map((job) => {

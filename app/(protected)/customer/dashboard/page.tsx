@@ -1,6 +1,5 @@
 import {WorkspaceFeedbackLink} from "@/components/workspace-feedback";
-import {CustomerCartButton} from "@/components/customer-cart-provider";
-import {OrderChoice} from "@/components/order-choice";
+import {CustomerHomeShortcuts} from "@/components/customer-home-shortcuts";
 import "@/components/order-choice.css";
 import {isCashOrder} from "@/lib/cod";
 import {KitchenSamples} from "@/components/market-highlights";
@@ -39,18 +38,10 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
  const canDeliver = discovery.hasDeliveryPin && discovery.kitchens.some(kitchen => kitchen.canDeliver === true);
  return <main className="dashboard-shell customer-dashboard customer-discovery-home customer-ordering-home">
   {params.preview==="practice"?<KitchenDiscovery kitchens={[]} sampleKitchens={sampleCustomerKitchens()} hasDeliveryPin={false} deliveryArea="" available={true}/>:<CustomerMenuHome key={JSON.stringify([mode,query,diet])} kitchens={discovery.kitchens} hasPin={discovery.hasDeliveryPin} available={discovery.available} areaOperational={discovery.areaOperational} deliveryArea={discovery.deliveryArea} initialMode={mode} initialQuery={query} initialDiet={diet}>
-  <OfferHero greeting={firstName?{text:greeting,name:firstName}:{text:"Your neighbourhood",name:""}} kitchen={recommended} newKitchen={newKitchen} order={nextOrder?{id:nextOrder.id,items:nextOrder.items,status:nextOrder.status,kitchenName:nextOrder.kitchen.name,scheduledFor:nextOrder.scheduledFor.toISOString(),href:(nextOrder.productRequest?"/customer/purchases#order-":"/customer/orders#order-")+nextOrder.id,paymentDue:!isCashOrder(nextOrder.policySnapshot)&&nextOrder.paymentStatus==="PENDING"}:null} notice={notice?{title:notice.title,createdAt:notice.createdAt.toISOString()}:null} available={discovery.available} hasPin={discovery.hasDeliveryPin} mode={mode} offer={offer.status==="fulfilled"?offer.value:null} extra={extra.status==="fulfilled"?extra.value:null}/>
+  <OfferHero greeting={firstName?{text:greeting,name:firstName}:{text:"Your neighbourhood",name:""}} kitchen={recommended} newKitchen={newKitchen} order={nextOrder?{id:nextOrder.id,items:nextOrder.items,status:nextOrder.status,kitchenName:nextOrder.kitchen.name,scheduledFor:nextOrder.scheduledFor.toISOString(),href:(nextOrder.productRequest?"/customer/purchases#order-":"/customer/orders#order-")+nextOrder.id,paymentDue:!isCashOrder(nextOrder.policySnapshot)&&nextOrder.paymentStatus==="PENDING"}:null} notice={notice?{title:notice.title,createdAt:notice.createdAt.toISOString()}:null} available={discovery.available} hasPin={discovery.hasDeliveryPin} mode={mode} offer={offer.status==="fulfilled"?offer.value:null} />
+  <CustomerHomeShortcuts offer={offer.status==="fulfilled"?offer.value:null} extra={extra.status==="fulfilled"?extra.value:null}/>
   </CustomerMenuHome>}
     <section className="storefront-entry customer-service-shortcuts">
-    <div className="pantry-cart-row">
-      <Link className="service-market service-shortcut-link" href="/customer/marketplace"><span className="pantry-art art-3" aria-hidden="true"/><span><UiText text="Paustik Pantry"/><small><UiText text="Pickles, snacks & packaged foods"/></small></span><span className="service-shortcut-arrow" aria-hidden="true">→</span></Link>
-      <CustomerCartButton dashboard/>
-    </div>
-    <nav className="service-shortcuts" aria-label="Choose how to order">
-      <Link className="service-meal pk-buy" href="/customer/dashboard?mode=once#customer-discover" aria-current={mode==="once"?"page":undefined}><OrderChoice dashboard/></Link>
-      <Link className="service-weekly pk-plan-choice" href="/customer/dashboard?mode=subscription#customer-discover" aria-current={mode==="subscription"?"page":undefined}><OrderChoice plan/></Link>
-    </nav>
-    <Link className="paustik-earn-strip" href="/account/workspaces"><AppIcon name="pay"/><span><strong><UiText text="Earn with Paustik"/></strong><small><UiText text="Cook at home or deliver nearby"/></small></span><span aria-hidden="true">→</span></Link>
     <Link className="asap-strip" href="/asap"><AsapWordmark/><span><strong>ASAP Delivery</strong><small><UiText text="Send a tiffin to a home or school"/></small></span><b>→</b></Link>
     <Link className="customer-delivery-location" href="/account/settings#delivery-address">
       <AppIcon name="route"/>

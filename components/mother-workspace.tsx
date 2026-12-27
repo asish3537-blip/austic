@@ -87,7 +87,7 @@ function MealNameField({initial,onTier}:{initial?:string;onTier:(form:HTMLFormEl
   </div>;
 }
 
-export function MotherWorkspace() {
+export function MotherWorkspace({name=""}:{name?:string}={}) {
   const greet=useOrderGreeting();
   const router=useRouter();
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
@@ -310,7 +310,12 @@ export function MotherWorkspace() {
     else byDate.set(date,[order]);
   }
   const deliveryDays = [...byDate.entries()].sort(([a],[b])=>a.localeCompare(b));
-  return <div className="mother-workspace">    {message && <p className="workspace-message" role="status"><UiText text={message}/></p>}
+  return <div className="mother-workspace">
+    <PartnerWorkHighlights role="MOTHER" name={name} kitchenName={workspace.kitchen.name} todayCount={todayMeals.filter(m=>m.isPublished&&m.isAvailable).length} prepCount={toPrepare} pending={workspace.orders.filter(o=>o.status==="ORDER_PLACED"&&(o.cod||o.paymentStatus==="CAPTURED")).length} kitchenAlert={!workspace.kitchen.approved?"Waiting for Paustik approval":!workspace.kitchen.hasLocation?"Add your kitchen pickup pin":""} highlights={kitchenWorkHighlights(workspace.orders.filter(o=>o.cod||o.paymentStatus==="CAPTURED"))}/>
+    <nav className="pk-partner-shortcuts" aria-label="Kitchen tools">
+      <a href="#weekly-menu"><AppIcon name="menu"/><UiText text="Manage menu"/></a><a href="#repeat-week"><AppIcon name="calendar"/><UiText text="Repeat weekly menu"/></a><a href="#incoming-orders"><AppIcon name="orders"/><UiText text="Today’s orders"/></a><a href="#incoming-orders"><AppIcon name="calendar"/><UiText text="Upcoming orders"/></a><a href="#kitchen-income"><AppIcon name="pay"/><UiText text="Earnings"/></a><a href="#partner-feedback"><AppIcon name="people"/><UiText text="Feedback"/></a>
+    </nav>
+    {message && <p className="workspace-message" role="status"><UiText text={message}/></p>}
     {problem && <p className="workspace-message is-error" role="alert"><UiText text={problem}/></p>}
     {!workspace.kitchen.approved&&<aside className="mother-approval-banner"><strong><UiText text="Waiting for Paustik approval"/></strong><span><UiText text="You can add meals and products as drafts while we review your kitchen."/></span><Link href="/mother/quality"><UiText text="View application status"/> →</Link></aside>}
     {(!workspace.kitchen.hasLocation || workspace.menus.length===0 || !workspace.kitchen.hasFssai) && <section className="dashboard-card">
@@ -323,20 +328,9 @@ export function MotherWorkspace() {
       </div>
     </section>}
     <MotherLicenceReminder kitchenId={workspace.kitchen.id} hasFssai={workspace.kitchen.hasFssai} fssaiReview={workspace.kitchen.fssaiReview}/>
-        <section className="kitchen-today">
-      <header className="kitchen-overview-heading">
-        <div><h1>{workspace.kitchen.name}</h1><p>{dateLabel(localToday)} · Paustik Kitchen</p></div>
-        <ManualRefreshButton refresh={async()=>{await refresh();router.refresh();}}/>
-      </header>
+    <section className="kitchen-today">
+      <header className="kitchen-overview-heading"><ManualRefreshButton refresh={async()=>{await refresh();router.refresh();}}/></header>
       <div className="kitchen-overview-grid">
-      <div className="kitchen-overview-column">
-      <div className="kitchen-focus">
-        <small><UiText text="Today’s kitchen"/></small>
-        <strong>{toPrepare ? <>{toPrepare} <UiText text={toPrepare===1?"meal to prepare":"meals to prepare"}/></> : <UiText text="No meals waiting for prep"/>}</strong>
-        <a href="#incoming-orders"><UiText text="View open orders"/> · {workspace.orders.length}<span>→</span></a>
-      </div>
-      <PartnerWorkHighlights role="MOTHER" todayCount={todayMeals.filter(m=>m.isPublished&&m.isAvailable).length} prepCount={toPrepare} highlights={kitchenWorkHighlights(workspace.orders.filter(o=>o.cod||o.paymentStatus==="CAPTURED"))}/>
-      </div>
       <div className="kitchen-menu-column">
       <div className="kitchen-label"><h2><UiText text="Today’s menu"/></h2><a href="#scheduled-menu"><UiText text="Edit menu"/></a></div>
       {todayMeals.length ? <div className="glass-dishes">{todayMeals.map(item=><button key={item.id} type="button" onClick={()=>editMeal(item)}>
@@ -381,7 +375,7 @@ export function MotherWorkspace() {
           {cancelOrder?.id===order.id&&<CancellationForm orderNumber={order.orderNumber} kitchen busy={busyId===order.id} description="Choose a reason for cancelling this meal. Eligible paid value will return to the customer." onClose={()=>setCancelOrder(null)} onConfirm={(reason,note)=>void updateOrder(order,"CANCELLED",reason,note)}/>}
         </article>)}</div></details>)}</div> : <div className="customer-empty-state"><strong><UiText text="No open orders yet"/></strong><span><UiText text="New customer orders will appear here for you to accept and prepare."/></span></div>}
       </article>
-    <PartnerIncomePanel role="MOTHER" compact/>
+    <div id="kitchen-income"><PartnerIncomePanel role="MOTHER" compact/></div>
     <section className="mother-work-grid" id="mother-orders">
       <article className="dashboard-card mother-menu-editor">
         <div className="workspace-section-heading">

@@ -8,7 +8,7 @@ import {weeklyRepeatDates,mapWeeklySlot} from "@/lib/weekly-menu-repeat";
 import {slotAllowed,componentsAllowed} from "@/lib/service-windows";
 import {mealPriceAllowed} from "@/lib/marketplace-rules";
 class ScheduleError extends Error{}
-const input=z.object({cycleId:z.string().uuid(),target:z.iso.date(),servings:z.number().int().min(1).max(200)});
+const input=z.object({cycleId:z.string().uuid(),target:z.iso.date(),servings:z.number().int().min(1).max(200),publish:z.boolean().default(false)});
 export async function GET(){
  const user=await getCurrentUser();if(!user||user.role!=="MOTHER"||user.status!=="ACTIVE")return NextResponse.json({error:"Mother access required."},{status:403});
  try{
@@ -38,12 +38,14 @@ export async function POST(request:Request){
    const keys=new Set<string>();
    for(const p of planned){const key=JSON.stringify([nameKey(p.name),p.serviceDate.toISOString(),p.mealPeriod]);if(keys.has(key))throw new ScheduleError("The source week contains duplicate meal names for the same slot.");keys.add(key);}
    // Lock shared with the single-dish scheduler; never copy existing bookings or stock.
-   const published=kitchen.mother.verificationStatus==="APPROVED"&&kitchen.verificationStatus==="APPROVED"&&kitchen.isAcceptingOrders&&kitchen.latitude!==null&&kitchen.longitude!==null;
+   const ready=kitchen.mother.verificationStatus==="APPROVED"&&kitchen.verificationStatus==="APPROVED"&&kitchen.isAcceptingOrders&&kitchen.latitude!==null&&kitchen.longitude!==null;
+   if(x.publish&&!ready)throw new ScheduleError("Your kitchen is not ready to publish. Save a draft instead.");
+   const published=x.publish&&ready;
    const cycle=await tx.menuCycle.upsert({where:{kitchenId_startsOn_endsOn:{kitchenId:kitchen.id,startsOn:dates[0],endsOn:dates[6]}},create:{kitchenId:kitchen.id,name:"Week of "+x.target,startsOn:dates[0],endsOn:dates[6],status:published?"PUBLISHED":"DRAFT",publishedAt:published?new Date():null},update:{status:published?"PUBLISHED":"DRAFT",publishedAt:published?new Date():null}});
    await tx.menu.createMany({data:planned.map(({mealId,serviceDate,mealPeriod,deliveryTime})=>({kitchenId:kitchen.id,cycleId:cycle.id,mealId,serviceDate,mealPeriod,deliveryTime,stockCount:x.servings,isAvailable:published}))});
    if(published)await tx.meal.updateMany({where:{id:{in:planned.map(p=>p.mealId)},kitchenId:kitchen.id},data:{isAvailable:true}});
    return {count:planned.length,published};
   },{timeout:20000});
-  return NextResponse.json({...result,message:result.count+" meal slots repeated. "+(result.published?"Your new week is live.":"Saved as draft pending kitchen readiness.")},{status:201});
+  return NextResponse.json({...result,message:result.count+" meal slots repeated. "+(result.published?"Your new week is live.":"Saved as draft. Review and publish when ready.")},{status:201});
  }catch(e){if(e instanceof ScheduleError||e instanceof DuplicateName)return NextResponse.json({error:e.message},{status:409});console.error("Weekly menu repeat failed",e instanceof Error?e.name:"");return serviceUnavailable();}
 }

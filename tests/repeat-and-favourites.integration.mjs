@@ -41,9 +41,11 @@ test("weekly menu and private rider favourites respect ownership, stock and disp
   assert.equal((await post(repeat,{...payload,target:date(plus(target,1))})).status,409);
   const results=await Promise.all([post(repeat,payload),post(repeat,payload)]);assert.deepEqual(results.map(r=>r.status).sort(),[201,409]);
   const copied=await db.menu.findMany({where:{kitchenId:kitchen.id,serviceDate:{gte:target}},orderBy:{serviceDate:"asc"}});
-  assert.deepEqual(copied.map(r=>[date(r.serviceDate),r.stockCount,r.deliveryTime,r.isAvailable]),[[date(target),12,"08:00",true],[date(plus(target,6)),12,"19:00",true]]);
+  assert.deepEqual(copied.map(r=>[date(r.serviceDate),r.stockCount,r.deliveryTime,r.isAvailable]),[[date(target),12,"08:00",false],[date(plus(target,6)),12,"19:00",false]]);
   assert.equal(await db.menu.count({where:{cycleId:cycle.id,stockCount:0}}),2);
+  const published=await post(repeat,{...payload,target:date(plus(target,14)),publish:true});assert.equal(published.status,201);assert.equal((await published.json()).published,true);
   await db.kitchen.update({where:{id:kitchen.id},data:{isAcceptingOrders:false}});
+  assert.equal((await post(repeat,{...payload,target:date(plus(target,7)),publish:true})).status,409);
   const draft=await post(repeat,{...payload,target:date(plus(target,7))});assert.equal(draft.status,201);assert.equal((await draft.json()).published,false);
   assert.equal(await db.menu.count({where:{kitchenId:kitchen.id,serviceDate:{gte:plus(target,7)},isAvailable:false,stockCount:12}}),2);
   const createOrder=async(agentId,status)=>db.order.create({data:{orderNumber:"FIX-"+randomUUID(),customerId:customer.id,motherId:profile.id,kitchenId:kitchen.id,addressId:address.id,scheduledFor:today,subtotal:159,totalAmount:159,status,paymentStatus:"CAPTURED",delivery:{create:{agentId,status:status==="DELIVERED"?"DELIVERED":"ASSIGNED",deliveredAt:status==="DELIVERED"?today:null}},items:{create:{mealId:meal.id,mealName:meal.name,quantity:1,unitPrice:159,lineTotal:159}}},include:{delivery:true}});

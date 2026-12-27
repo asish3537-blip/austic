@@ -28,20 +28,19 @@ test("priority uses active orders, address settings, eligible offer and unread a
  assert.deepEqual(highlightPriority({order:null,hasPin:false,offer,notice:null,newKitchen:null}),{first:"address",latest:"offer"});
  assert.deepEqual(highlightPriority({order:null,hasPin:true,offer,notice:null,newKitchen:null}),{first:"offer",latest:"store"});
  const {recommended,newKitchen}=selectCustomerHighlightKitchens([favorite,recent],"all","once");
- const html=renderToStaticMarkup(<OfferHero greeting={{text:"Good afternoon, {name}",name:"Asish"}} order={order} offer={offer} extra={[]} kitchen={recommended} newKitchen={newKitchen} notice={notice} hasPin available mode="once"/>);
- assert.equal(html.match(/aria-roledescription="slide"/g)?.length,6);
+ const html=renderToStaticMarkup(<OfferHero greeting={{text:"Good afternoon, {name}",name:"Asish"}} order={order} offer={offer} kitchen={recommended} newKitchen={newKitchen} notice={notice} hasPin available mode="once"/>);
+ assert.equal(html.match(/aria-roledescription="slide"/g)?.length,5);
  assert.match(html,/Chicken biryani combo/);
- assert.ok(html.indexOf("Good afternoon, Asish")<html.indexOf("Welcome to your customer space."));
- assert.ok(html.indexOf("Welcome to your customer space.")<html.indexOf("Paustik Pay"));
- assert.ok(html.indexOf("Paustik Pay")<html.indexOf("Chicken biryani combo"));
- assert.match(html,/customer-welcome-note/);
- assert.match(html,/View coupons &amp; vouchers/);
+ assert.ok(html.indexOf("Good afternoon, Asish")<html.indexOf("Welcome to Paustik."));
+ assert.ok(html.indexOf("Welcome to Paustik.")<html.indexOf("Chicken biryani combo"));
+ assert.doesNotMatch(html,/Paustik Pay|View coupons &amp; vouchers/);
+ assert.match(html,/pk-video-hero/);
  assert.doesNotMatch(html,/P-1/);
  assert.match(html,/My saved kitchen/);
  assert.match(html,/New neighbourhood available/);
  assert.match(html,/\/customer\/orders#order-order/);
- assert.match(html,/mode=once#customer-discover/);
- assert.match(html,/mode=subscription#customer-discover/);
+ assert.match(html,/#customer-discover-filters/);
+
  assert.match(html,/Next update/);
  assert.match(html,/Previous update/);
 });
