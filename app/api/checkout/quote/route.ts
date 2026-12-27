@@ -14,8 +14,9 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { rejectCrossOrigin, serviceUnavailable } from "@/lib/http";
-import { CUSTOMER_DELIVERY_RADIUS_METERS, lockWallet } from "@/lib/marketplace-rules";
-import { customerDeliveryDistance } from "@/lib/customer-service-area";
+import { lockWallet } from "@/lib/marketplace-rules";
+import { hasOnlineCourier, NO_COURIER_MESSAGE } from "@/lib/delivery-availability";
+import { customerDeliveryDistance, kitchenDeliveryRadius } from "@/lib/customer-service-area";
 import { CheckoutError, inputHash, priceCheckout } from "@/lib/checkout-pricing";
 import {availableCheckoutOffers} from "@/lib/checkout-offers";
 
@@ -45,9 +46,10 @@ export async function POST(request: Request) {
     if (!kitchen || kitchen.latitude === null || kitchen.longitude === null) throw new CheckoutError("Choose an available kitchen with a pickup pin.");
     if (x.menuIds && (menus.length !== x.menuIds.length || menus.some(menu => menu.kitchenId !== kitchen.id))) throw new CheckoutError("Choose available menus from one kitchen.");
     const distance = customerDeliveryDistance(destination,kitchen);
-    if (distance === null || !Number.isFinite(distance) || distance > CUSTOMER_DELIVERY_RADIUS_METERS) {
+    if (distance === null || !Number.isFinite(distance) || distance > kitchenDeliveryRadius(kitchen)) {
       return NextResponse.json({ error: "Delivery is unavailable to this address for the selected kitchen.", code: "DELIVERY_ADDRESS_UNAVAILABLE" }, { status: 409 });
     }
+    if (!await hasOnlineCourier(kitchen,destination)) return NextResponse.json({error:NO_COURIER_MESSAGE,code:"DELIVERY_ADDRESS_UNAVAILABLE"},{status:409});
     const distanceKm = distance / 1000;
     if (x.skipWallet && x.cod) throw new CheckoutError("Choose an online checkout to change wallet use.");
     const paymentDeadlines = weekly ? menus.map(menu => weeklyMealSchedule(mealDeliveryInstant(menu.serviceDate, menu.deliveryTime), kitchen.weeklyCookingLeadMinutes).paymentDueAt) : [];

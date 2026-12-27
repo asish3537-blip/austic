@@ -15,7 +15,7 @@ export async function GET(req:Request){
  if(!id||!/^[0-9a-f-]{36}$/i.test(id))return NextResponse.json({error:"Choose a menu."},{status:400});
  try{
   const [menu, address] = await Promise.all([
-    prisma.menu.findUnique({where:{id},select:{isAvailable:true,kitchen:{select:{city:true,latitude:true,longitude:true,isAcceptingOrders:true,verificationStatus:true}}}}),
+    prisma.menu.findUnique({where:{id},select:{isAvailable:true,kitchen:{select:{city:true,latitude:true,longitude:true,marketplaceRadiusMeters:true,isAcceptingOrders:true,verificationStatus:true}}}}),
     prisma.address.findFirst({ where: { userId: user.id, id: addressId }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }], select: { city: true, latitude: true, longitude: true } }),
   ]);
   if(!menu||!menu.isAvailable||!menu.kitchen.isAcceptingOrders||menu.kitchen.verificationStatus!=="APPROVED")return NextResponse.json({available:false,message:"This menu is currently unavailable."},{headers:{"Cache-Control":"private, no-store"}});
@@ -23,7 +23,7 @@ export async function GET(req:Request){
     return NextResponse.json({ available: false, message: "Add a delivery address with a map pin to check availability." }, { headers });
   }
   const inRange = withinCustomerDeliveryArea(address, menu.kitchen);
-  const available = inRange && await hasOnlineCourier(menu.kitchen);
+  const available = inRange && await hasOnlineCourier(menu.kitchen,address);
   return NextResponse.json({ available, message: available ? "Delivery available" : inRange ? "Currently no delivery agents are online for this kitchen." : "Delivery unavailable for this kitchen and address" }, { headers });
  }catch{return NextResponse.json({error:"Could not check delivery availability. Please refresh."},{status:503});}
 }

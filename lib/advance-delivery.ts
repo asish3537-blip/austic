@@ -3,7 +3,7 @@ import {linkedOrderParties} from "@/lib/workspace-order-eligibility";
 import {randomUUID} from "node:crypto";
 import {prisma} from "./prisma";
 import {lockWallet} from "./marketplace-rules";
-import {courierCovers} from "./courier-area";
+import {courierCoversTrip} from "./courier-area";
 import {fulfilmentFilter, isCashOrder} from "./cod";
 import {MEAL_DELIVERY_REMINDER_MINUTES} from "./service-windows";
 import {batchProblem,type DispatchSettings} from "./dispatch-rules";
@@ -29,8 +29,9 @@ export async function reserveDelivery(orderId:string,agentId:string,userId:strin
    scheduledFor:serviceDay(now),
    orderNumber:{not:{startsWith:"TEST-LIFE-"}},courierDeclines:{none:{agentId}}},
    include:{delivery:true,kitchen:true,address:true,items:true}});
-  if(!agent||!order||!courierCovers(agent,order.kitchen))throw new DispatchError("This offer is no longer available in your pickup area.");
+  if(!agent||!order)throw new DispatchError("This offer is no longer available.");
   if(order.delivery?.agentId===agentId && order.delivery.acceptedAt)return;
+  if(!courierCoversTrip(agent,order.kitchen,order.address))throw new DispatchError("This offer is outside your delivery area.");
   if(order.delivery)throw new DispatchError("The offer changed. Refresh your jobs.");
   const at=order.scheduledFor.getTime(),windowMs=policy.batchWindowMinutes*60000;
   if(at<=now+3600000 && await tx.asapShipment.findFirst({where:{courierId:agentId,businessFeePaise:{gt:0},status:{in:["ACCEPTED","PICKED_UP"]}},select:{id:true}}))throw new DispatchError("Finish your business delivery before reserving this pickup.");

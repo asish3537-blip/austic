@@ -44,3 +44,20 @@ test("pilot PIN references are approximate local points, never an allowlist",()=
  assert.equal(postcodeReferencePoint("751024"),null);
  assert(withinCustomerDeliveryArea(badagada,{latitude:badagada.latitude+.01,longitude:badagada.longitude,pinCode:"751024"} as typeof badagada));
 });
+
+import { courierCoversTrip } from "../lib/courier-area";
+test("configured kitchen coverage is enforced symmetrically, with 25km hard cap",()=>{
+ const local={...kitchen,marketplaceRadiusMeters:5000};
+ assert(withinCustomerDeliveryArea(local,north(4.99,"751002")));
+ assert(!withinCustomerDeliveryArea(north(5.01,"751002"),local));
+ assert(!withinCustomerDeliveryArea({...kitchen,marketplaceRadiusMeters:99999},north(25.01,"751002")));
+});
+test("rider must cover both pickup and delivery trip, with no offline or missing-pin matches",()=>{
+ const agent={isAvailable:true,serviceCity:"Fixture",serviceLatitude:kitchen.latitude,serviceLongitude:kitchen.longitude,serviceRadiusMeters:5000};
+ assert(courierCoversTrip(agent,kitchen,north(4.99,"751002")));
+ assert(!courierCoversTrip(agent,kitchen,north(5.01,"751002")));
+ assert(!courierCoversTrip(agent,north(5.01,"751002"),north(6,"751002")));
+ assert(!courierCoversTrip({...agent,isAvailable:false},kitchen,north(1,"751002")));
+ assert(!courierCoversTrip(agent,kitchen,{latitude:null,longitude:0}));
+ assert(!courierCoversTrip({...agent,serviceRadiusMeters:26000},kitchen,north(1,"751002")));
+});

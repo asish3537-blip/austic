@@ -1,6 +1,6 @@
 import { CUSTOMER_DELIVERY_RADIUS_METERS, distanceMeters } from "./marketplace-rules";
 
-export type DeliveryPoint = { latitude: unknown; longitude: unknown };
+export type DeliveryPoint = { latitude: unknown; longitude: unknown; marketplaceRadiusMeters?: number };
 
 export function deliveryPoint(value: DeliveryPoint | null | undefined) {
   if (value?.latitude == null || value.longitude == null || value.latitude === "" || value.longitude === "") return null;
@@ -15,9 +15,14 @@ export function customerDeliveryDistance(first: DeliveryPoint, second: DeliveryP
   return a && b ? distanceMeters(a, b) : null;
 }
 
+export function kitchenDeliveryRadius(kitchen: Pick<DeliveryPoint,"marketplaceRadiusMeters">) {
+  const radius = kitchen.marketplaceRadiusMeters ?? CUSTOMER_DELIVERY_RADIUS_METERS;
+  return Number.isFinite(radius) ? Math.max(5000, Math.min(radius, CUSTOMER_DELIVERY_RADIUS_METERS)) : 5000;
+}
+
 export function withinCustomerDeliveryArea(first: DeliveryPoint, second: DeliveryPoint) {
   const distance = customerDeliveryDistance(first, second);
-  return distance !== null && Number.isFinite(distance) && distance <= CUSTOMER_DELIVERY_RADIUS_METERS;
+  return distance !== null && Number.isFinite(distance) && distance <= Math.min(kitchenDeliveryRadius(first), kitchenDeliveryRadius(second));
 }
 
 // DB prefilter only. Every result must still pass the exact spherical distance check.

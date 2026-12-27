@@ -30,3 +30,13 @@ test("an upcoming job opens the rider dashboard without exposing private details
  await work;
  assert.deepEqual(result,["ASAP Delivery · Upcoming delivery","/delivery/dashboard"]);
 });
+
+test("nearby alert opens authenticated order tracking and rejects malformed links",async()=>{
+ const handlers=new Map();let url="",opened="",work:Promise<unknown>=Promise.resolve();
+ const self={location:{origin:"https://paustik.example"},addEventListener:(type:string,fn:unknown)=>handlers.set(type,fn),registration:{showNotification:async(_title:string,options:{data:{url:string}})=>{url=options.data.url;}},clients:{matchAll:async()=>[],openWindow:async(target:string)=>{opened=target;}}};
+ vm.runInNewContext(fs.readFileSync("public/sw.js","utf8"),{self,URL,Response});
+ const path="/order-updates/2dc88d77-cc7f-4d13-a579-c060370a2928";
+ handlers.get("push")({data:{json:()=>({event:"delivery-nearby",url:path})},waitUntil:(p:Promise<unknown>)=>{work=p;}});await work;assert.equal(url,path);
+ handlers.get("notificationclick")({notification:{close(){},data:{url}},waitUntil:(p:Promise<unknown>)=>{work=p;}});await work;assert.equal(opened,"https://paustik.example"+path);
+ handlers.get("notificationclick")({notification:{close(){},data:{url:path+"?redirect=https://evil.test"}},waitUntil:(p:Promise<unknown>)=>{work=p;}});await work;assert.equal(opened,"https://paustik.example/notifications");
+});

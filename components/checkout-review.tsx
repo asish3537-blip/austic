@@ -134,7 +134,7 @@ function CheckoutBill({ quote: q, weekly }: { quote: CheckoutQuote; weekly: bool
       <div><dt><UiText text="Food subtotal" /></dt><dd>{incomeMoney(q.subtotal)}</dd></div>
       <div>
         <dt>{q.feeRule?.method==="SHARED_5KM_V1"&&q.deliveryFee>0?words("Your half of delivery","डिलीवरी का आपका आधा हिस्सा","ଡେଲିଭରିରେ ଆପଣଙ୍କ ଅଧା ଅଂଶ"):q.feeRule?.included && q.deliveryFee === 0 ? words("Delivery included", "डिलीवरी शामिल है", "ଡେଲିଭରି ସାମିଲ ଅଛି") : q.feeRule?.firstDeliveryFree && q.deliveryFee===0 ? <UiText text="ASAP Delivery · first delivery free" /> : <UiText text="ASAP Delivery · {distance} km estimate" values={{ distance: q.distanceKm.toFixed(1) }} />}</dt>
-        <dd>{incomeMoney(q.deliveryFee)}</dd>
+        <dd>{incomeMoney(q.deliveryFee)}{q.feeRule?.method==="SHARED_5KM_V1"&&<small> · {q.distanceKm.toFixed(1)} km</small>}</dd>
       </div>
       {q.charges && <>
         <div><dt><UiText text="Platform fee"/></dt><dd>{incomeMoney(q.charges.platform)}</dd></div>

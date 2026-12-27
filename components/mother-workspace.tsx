@@ -132,7 +132,7 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not load your kitchen workspace.");
       setWorkspace(data);
-      setMarketplaceRadiusKm(25);
+      setMarketplaceRadiusKm(data.kitchen.marketplaceRadiusKm);
       setProblem("");
     } catch (error) {
       setProblem(error instanceof Error ? error.message : "Could not load your kitchen workspace.");
@@ -200,6 +200,16 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
     }
   }
 
+  async function saveRadius() {
+    setBusyId("radius");
+    try {
+      const response=await fetch("/api/mother/kitchen/location",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({marketplaceRadiusKm})});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.error||"Could not save the delivery radius.");
+      setMessage(data.message); await refresh();
+    } catch(error){setMessage(error instanceof Error?error.message:"Could not save the delivery radius.");}
+    finally{setBusyId("");}
+  }
   async function pinKitchen() {
     setBusyId("location");
     setMessage("Paustik uses your kitchen pin to check courier arrival. It is shared with the assigned courier for orders.");
@@ -450,7 +460,7 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
 
     <WeeklyCookingSetting minutes={workspace.kitchen.weeklyCookingLeadMinutes}/>
     <section className="mother-location-panel">
-      <div><span className="eyebrow"><UiText text="Kitchen location"/></span><h2><UiText text={workspace.kitchen.hasLocation ? "Kitchen pin saved" : "Add your kitchen pickup pin"}/></h2><p><UiText text="Customers within 25 km can order when delivery is available. Use your pickup code for handover; GPS is optional."/></p><label className="mother-radius-setting"><UiText text="Customer delivery area"/><select value={marketplaceRadiusKm} onChange={(event) => setMarketplaceRadiusKm(Number(event.target.value))}>{[25].map((radius) => <option key={radius} value={radius}>{radius} <UiText text="km"/></option>)}</select></label></div>
+      <div><span className="eyebrow"><UiText text="Kitchen location"/></span><h2><UiText text={workspace.kitchen.hasLocation ? "Kitchen pin saved" : "Add your kitchen pickup pin"}/></h2><p><UiText text="Choose your delivery radius from 5 to 25 km. Customers can order only when delivery is available."/></p><label className="mother-radius-setting"><UiText text="Customer delivery area"/><select value={marketplaceRadiusKm} onChange={(event) => setMarketplaceRadiusKm(Number(event.target.value))}>{Array.from({length:21},(_,i)=>i+5).map((radius) => <option key={radius} value={radius}>{radius} <UiText text="km"/></option>)}</select></label><button className="button button-small" type="button" disabled={!!busyId||marketplaceRadiusKm===workspace.kitchen.marketplaceRadiusKm} onClick={saveRadius}><UiText text="Save delivery radius"/></button></div>
       <button className="button button-small" type="button" onClick={pinKitchen} disabled={busyId === "location"}><UiText text={busyId === "location" ? "Waiting for GPS…" : workspace.kitchen.hasLocation ? "Refresh kitchen pin" : "Use this device location"}/></button>
     </section><nav className="mother-shortcuts" aria-label="Kitchen tools"><a href="#weekly-menu" onClick={()=>setReuse(false)}><UiText text="Add / update meals ↓"/></a><Link href="/mother/marketplace#product-requests"><UiText text="Product requests →"/></Link><Link href="/mother/marketplace"><UiText text="Sell homemade products →"/></Link><Link href="/mother/bulk"><UiText text="Bulk bookings →"/></Link><Link href="/mother/quality"><UiText text="Photos, FSSAI & inspections →"/></Link><Link href="/mother-guide"><UiText text="Start your Mother Kitchen"/> →</Link></nav></details>
   </div>;

@@ -1,7 +1,7 @@
 import {productPhotoFingerprint} from "@/lib/food-photo-verification";
 import {hasProductPhoto} from "@/lib/product-photo";
 import {onlineCouriers} from "@/lib/delivery-availability";
-import {courierCovers} from "@/lib/courier-offers";
+import {courierCoversTrip} from "@/lib/courier-area";
 import {createHash} from "node:crypto";
 import {prisma} from "@/lib/prisma";
 import {CUSTOMER_DELIVERY_RADIUS_METERS} from "@/lib/marketplace-rules";
@@ -28,11 +28,11 @@ export async function getProductCatalog(userId:string,includeBrowse=false,addres
  if(!address)return {products:await browse(),needsPin:true};
  const city=address.city.trim(),location=await customerDiscoveryLocation(address),pin=location?.point,needsPin=location?.basis!=="saved_pin";
  const [products,agents]=await Promise.all([
-  prisma.foodProduct.findMany({where:{isActive:true,meal:{kitchen:pin?customerDeliveryBounds(pin):{city:{contains:city,mode:"insensitive"}}}},include:productInclude,orderBy:{createdAt:"desc"},take:100}),onlineCouriers()
+  prisma.foodProduct.findMany({where:{isActive:true,meal:{kitchen:pin?{OR:[customerDeliveryBounds(pin),{city:{contains:city,mode:"insensitive"}}]}:{city:{contains:city,mode:"insensitive"}}}},include:productInclude,orderBy:{createdAt:"desc"},take:100}),onlineCouriers()
  ]);
- const local=products.filter(p=>(pin?withinCustomerDeliveryArea(pin,p.meal.kitchen):p.meal.kitchen.city.trim().toLowerCase()===city.toLowerCase())&&availableProduct(p)).map(p=>{
+ const local=products.filter(p=>((pin&&withinCustomerDeliveryArea(pin,p.meal.kitchen))||p.meal.kitchen.city.trim().toLowerCase()===city.toLowerCase())&&availableProduct(p)).map(p=>{
   const eligibility=catalogueDeliveryEligibility(location,p.meal.kitchen);
-  const serviceable=eligibility.canDeliver, courierOnline=agents.some(a=>courierCovers(a,p.meal.kitchen));
+  const serviceable=eligibility.canDeliver, courierOnline=!!pin&&agents.some(a=>courierCoversTrip(a,p.meal.kitchen,pin));
   return {...productView(p),serviceable,postcodeEligible:eligibility.postcodeEligible,courierOnline,deliveryAvailable:serviceable&&courierOnline};
  });
  return {needsPin,deliveryArea:[address.locality,city].filter(Boolean).join(", "),products:local.length?local:await browse()};

@@ -7,7 +7,7 @@ import { rejectCrossOrigin, serviceUnavailable } from "@/lib/http";
 import { loadDispatchPolicy } from "@/lib/dispatch-policy";
 import { loadEstimatePolicy, orderDistance } from "@/lib/partner-income";
 import { estimateShares,batchPay } from "@/lib/earnings-estimates";
-import { courierCovers } from "@/lib/courier-offers";
+import { courierCoversTrip } from "@/lib/courier-area";
 import { batchRoute, MAX_BATCH_ORDERS } from "@/lib/dispatch-rules";
 import { assertBatchCapacity, deliveryStop, DispatchError, lockCourier } from "@/lib/delivery-batches";
 
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     const result = await prisma.$transaction(async tx => {
       await lockCourier(tx, agent.id);
       const candidates = await tx.delivery.findMany({ where: { id: { in: parsed.data.deliveryIds } }, include: { order: { include: { kitchen: true, address: true, items: true, bulkDeliveryRequest: true } } } });
-      if (candidates.length !== new Set(parsed.data.deliveryIds).size || candidates.some(delivery => delivery.agentId || delivery.status !== "ASSIGNED" || delivery.order.status !== "READY_FOR_PICKUP" || !canFulfil(delivery.order) || delivery.order.bulkDeliveryRequest || !courierCovers(agent, delivery.order.kitchen))) throw new DispatchError("One job is unavailable or needs an arranged bulk vehicle.");
+      if (candidates.length !== new Set(parsed.data.deliveryIds).size || candidates.some(delivery => delivery.agentId || delivery.status !== "ASSIGNED" || delivery.order.status !== "READY_FOR_PICKUP" || !canFulfil(delivery.order) || delivery.order.bulkDeliveryRequest || !courierCoversTrip(agent, delivery.order.kitchen,delivery.order.address))) throw new DispatchError("One job is unavailable or needs an arranged bulk vehicle.");
       if(await tx.courierOfferDecline.count({where:{agentId:agent.id,orderId:{in:candidates.map(d=>d.orderId)}}}))throw new DispatchError("You declined one of these offers. Refresh your jobs.");
       const active = await assertBatchCapacity(tx, agent.id, candidates, agent.mealCapacity, policy);
       const all = [...active, ...candidates];

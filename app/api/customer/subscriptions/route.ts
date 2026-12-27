@@ -19,8 +19,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { rejectCrossOrigin, serviceUnavailable } from "@/lib/http";
-import { customerDeliveryDistance } from "@/lib/customer-service-area";
-import { CUSTOMER_DELIVERY_RADIUS_METERS, CANCELLATION_CUTOFF_HOURS, CANCELLATION_OPERATION_FEE_INR, lockWallet, mealDeliveryInstant, mealPriceAllowed } from "@/lib/marketplace-rules";
+import { customerDeliveryDistance, kitchenDeliveryRadius } from "@/lib/customer-service-area";
+import { CANCELLATION_CUTOFF_HOURS, CANCELLATION_OPERATION_FEE_INR, lockWallet, mealDeliveryInstant, mealPriceAllowed } from "@/lib/marketplace-rules";
 import { prisma } from "@/lib/prisma";
 import { checkoutFunds } from "@/lib/pilot-wallet";
 
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "This kitchen is not ready to accept a weekly plan." }, { status: 409 });
     }
     const distance = customerDeliveryDistance(address,kitchen);
-    if (distance === null || !Number.isFinite(distance) || distance > CUSTOMER_DELIVERY_RADIUS_METERS) return NextResponse.json({ error: "This kitchen is outside its " + (CUSTOMER_DELIVERY_RADIUS_METERS / 1000).toFixed(1) + " km neighbourhood delivery area." }, { status: 409 });
+    if (distance === null || !Number.isFinite(distance) || distance > kitchenDeliveryRadius(kitchen)) return NextResponse.json({ error: "This kitchen is outside its " + (kitchenDeliveryRadius(kitchen) / 1000).toFixed(1) + " km neighbourhood delivery area." }, { status: 409 });
     if(new Set(menus.map(m=>m.mealPeriod)).size!==1)return NextResponse.json({error:"Choose one meal period per plan. Create separate breakfast, lunch or dinner plans."},{status:400});
     const sorted = [...menus].sort((a, b) => a.serviceDate.getTime() - b.serviceDate.getTime());
     if (new Set(sorted.map((menu) => menu.serviceDate.toISOString().slice(0, 10))).size !== sorted.length) return NextResponse.json({ error: "Choose one meal on each selected day." }, { status: 400 });
@@ -85,7 +85,7 @@ export async function POST(request: Request) {
       const pricing = await priceCheckout(tx, user.id, { ...(skipWallet?{skipWallet:true}:{}), included:sorted.map(m=>m.meal.kitchenNet!=null),target: "menus:" + sorted.map(m => m.id).sort().join(",") + ":" + parsed.data.quantity + ":" + address.id, food: sorted.map(m => foodOnlyPrice(m.meal) * parsed.data.quantity), distanceKm: distance / 1000, couponCode: parsed.data.couponCode }, parsed.data.quoteId);
       if(pricing.platformFee>0 && !parsed.data.quoteId) throw new CheckoutError("Review the total with the platform fee before confirming.");
       const total = pricing.total;
-      if(!await hasOnlineCourier(kitchen,tx))throw new Error("NO_COURIER");
+      if(!await hasOnlineCourier(kitchen,address,tx))throw new Error("NO_COURIER");
       const funds = skipWallet ? {available:0} : await checkoutFunds(tx, user.id);
       checkWalletQuote(pricing,funds.available,parsed.data.quoteId);
       let remainingWallet = funds.available;

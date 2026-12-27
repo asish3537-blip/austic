@@ -4,7 +4,7 @@ export const MAX_COURIER_RADIUS_KM = 25;
 export type CourierArea = { isAvailable: boolean; serviceCity: string | null; serviceLatitude: unknown; serviceLongitude: unknown; serviceRadiusMeters: number };
 
 export function courierPin(area: CourierArea) {
-  if (area.serviceLatitude == null || area.serviceLongitude == null) return null;
+  if (area.serviceLatitude == null || area.serviceLongitude == null || area.serviceLatitude === "" || area.serviceLongitude === "") return null;
   const latitude = Number(area.serviceLatitude), longitude = Number(area.serviceLongitude);
   return Number.isFinite(latitude) && Math.abs(latitude) <= 90 && Number.isFinite(longitude) && Math.abs(longitude) <= 180 ? { latitude, longitude } : null;
 }
@@ -28,4 +28,12 @@ export function courierKitchenBounds(area: CourierArea) {
   if (west < -180) return { latitude, OR: [{ longitude: { gte: west + 360 } }, { longitude: { lte: east } }] };
   if (east > 180) return { latitude, OR: [{ longitude: { gte: west } }, { longitude: { lte: east - 360 } }] };
   return { latitude, longitude: { gte: west, lte: east } };
+}
+
+// A rider's chosen limit applies separately to pickup proximity and the trip.
+export function courierCoversTrip(area: CourierArea, kitchen: {city:string;latitude:unknown;longitude:unknown}, destination:{latitude:unknown;longitude:unknown}) {
+  if(!courierCovers(area,kitchen)) return false;
+  const pickup=courierPin({...area,serviceLatitude:kitchen.latitude,serviceLongitude:kitchen.longitude});
+  const dropoff=courierPin({...area,serviceLatitude:destination.latitude,serviceLongitude:destination.longitude});
+  return !!pickup&&!!dropoff&&distanceMeters(pickup,dropoff)<=area.serviceRadiusMeters;
 }
