@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import {useRef,useState,type ReactNode} from "react";
+import {useEffect,useRef,useState,type ReactNode} from "react";
 import {HeroFoodVideo} from "./hero-food-video";
 import {useOfferWords} from "./coupon-shelf";
 
@@ -13,7 +13,9 @@ export function MarketSlides({children,slides,greeting,video=false,service="food
   {title:titles[2],content:<section className="live-meal-offer pk-pantry"><h2>{titles[2]}</h2><p>{w("Sattu, pickles and sweets","सत्तू, अचार और मिठाइयाँ","ଛତୁଆ, ଆଚାର ଓ ମିଠା")}</p><Link href="/customer/marketplace">{w("Visit food shop","दुकान देखें","ଦୋକାନ ଦେଖନ୍ତୁ")} →</Link></section>},
  ];
  const current=Math.min(slide,cards.length-1);
- function go(i:number){const el=track.current;if(!el)return;const index=Math.max(0,Math.min(i,cards.length-1));el.scrollTo({left:index*el.clientWidth,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});}
+ // On rotation or viewport changes, keep the current slide snapped to its exact position.
+ useEffect(()=>{const el=track.current;if(!el)return;let previousWidth=el.clientWidth;const observer=new ResizeObserver(()=>{if(previousWidth===el.clientWidth)return;previousWidth=el.clientWidth;const first=el.children[0] as HTMLElement|undefined,target=el.children[current] as HTMLElement|undefined;if(first&&target)el.scrollTo({left:target.offsetLeft-first.offsetLeft,behavior:"instant"});});observer.observe(el);return()=>observer.disconnect();},[current]);
+ function go(i:number){const el=track.current;if(!el)return;const index=Math.max(0,Math.min(i,cards.length-1));const first=el.children[0] as HTMLElement|undefined,target=el.children[index] as HTMLElement|undefined;if(!first||!target)return;el.scrollTo({left:target.offsetLeft-first.offsetLeft,behavior:"instant"});}
  return <div className={"pk-slider"+(slides?" pk-personalized":"")+(greeting?" pk-has-greeting":"")+(video?" pk-video-hero":"")} role="region" aria-label={w("Latest for you","आपके लिए नया","ଆପଣଙ୍କ ପାଇଁ ନୂଆ")} aria-roledescription="carousel">
  {video&&<HeroFoodVideo service={service}/>}
  {greeting&&<header className="customer-home-greeting">{greeting}</header>}

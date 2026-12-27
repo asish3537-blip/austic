@@ -14,6 +14,7 @@ import {AppIcon} from "@/components/app-icon";
 import {useRouter} from "next/navigation";
 import {useCustomerCart} from "@/components/customer-cart-provider";
 import {CatalogDetail} from "@/components/catalog-detail";
+import {HomeCarousel} from "./home-carousel";
 type Product={photoVerified?:boolean;hasImage?:boolean;serviceable?:boolean;deliveryAvailable?:boolean;id:string;name:string;kitchenId?:string;description:string|null;category:string;diet:string;price:number;unitLabel:string;stock:number;minQuantity:number;mode:string;prepMinutes:number;storage:string;shelfLifeHours:number;readyUntil?:string;published:boolean;active:boolean;updatedAt:string;ingredients:string[];allergens:string[];kitchen:string;locality:string;city:string};
 type RequestRow={productId:string;id:string;quantity:number;status:string;version:number;scheduledFor:string;expiresAt:string;unitPrice:string;deliveryFee:string;history:{role:string;action:string;at:string;deliveryAt:string}[];snapshot:{directCheckout?:boolean;name:string;unit:string;ingredients?:string[];allergens?:string[];storage?:string;shelfLifeHours?:number;readyUntil?:string};product:{unitLabel:string;meal:{name:string;kitchen:{name:string}}};customer:{name:string};order:{orderNumber:string;status:string}|null};
 const money=(n:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(n);
@@ -106,8 +107,7 @@ export function HomePantry({query,diet,maxPrice,sort}:{query:string;diet:string;
  },[attempt]);
  const shown=products.filter(p=>[p.name,p.kitchen,p.locality,p.description??""].join(" ").toLowerCase().includes(query.trim().toLowerCase())&&(!maxPrice||p.price<=maxPrice)&&(diet==="all"||(diet==="vegetarian"?p.diet!=="NON_VEGETARIAN":p.diet==="NON_VEGETARIAN"))).sort((a,b)=>Number(b.serviceable===true&&b.deliveryAvailable===true)-Number(a.serviceable===true&&a.deliveryAvailable===true)||(sort==="price"?a.price-b.price:0));
  return <section className="menu-first-pantry" aria-labelledby="home-pantry-title">
-  <div className="menu-first-heading"><div><h2 id="home-pantry-title">{t("Paustik Pantry")}</h2><p>{t("Pickles, snacks & packaged foods")}</p></div><Link href="/customer/marketplace">{t("View more")} →</Link></div>
-  {loading?<p role="status">{t("Loading…")}</p>:error?<p role="alert">{t("Marketplace could not load.")} <button type="button" className="plain-button" onClick={()=>{setLoading(true);setAttempt(n=>n+1);}}>{t("Refresh")}</button></p>:shown.length?<div className="menu-pantry-rail" aria-label={t("Paustik Pantry")} tabIndex={0}>{shown.slice(0,12).map(p=><CustomerProductCard key={p.id} product={p} addressId=""/>)}</div>:<p role="status">{t("No products match your filters.")}</p>}
+  <HomeCarousel id="home-pantry" title="Paustik Pantry" headingClass="pk-shelf-banner pk-pantry-banner" subtitle="Pickles, snacks & packaged foods" action={<Link href="/customer/marketplace">{t("View more")} →</Link>} count={loading||error?0:shown.length} empty={loading?<p role="status">{t("Loading…")}</p>:error?<p role="alert">{t("Marketplace could not load.")} <button type="button" className="plain-button" onClick={()=>{setLoading(true);setAttempt(n=>n+1);}}>{t("Refresh")}</button></p>:<p role="status">{t("No products match your filters.")}</p>}>{shown.map(p=><CustomerProductCard key={p.id} product={p} addressId=""/>)}</HomeCarousel>
  </section>;
 }
 

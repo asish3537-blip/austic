@@ -6,10 +6,13 @@ test("Mother menu and orders anchors select different tabs on the same route",()
 test("courier route selection and compact navigation labels remain role-specific",()=>{assert.equal(activeNavigationIndex("DELIVERY_AGENT","/delivery/dashboard","#delivery-route"),1);assert.equal(activeNavigationIndex("MOTHER","/customer/wallet"),-1);assert.deepEqual(appNavigation.CUSTOMER.map(i=>i.label),["Home","Orders","Paustik Pay","Food shop","Website"]);});
 test("food detail routes stay highlighted in Food shop without selecting unrelated pages",()=>{assert.equal(activeNavigationIndex("CUSTOMER","/customer/marketplace/products/example"),3);assert.equal(activeNavigationIndex("CUSTOMER","/notifications"),-1);});
 test("customer dock uses the approved destinations and marks the current meal mode",()=>{
-  assert.deepEqual(customerBottomNavigation.map(item=>item.label),["Home","Meals","Plans","Help","Website"]);
+  assert.deepEqual(customerBottomNavigation.map(item=>item.label),["Home","Meals","Plans","Paustik Pay","ASAP Delivery"]);
   assert.equal(customerBottomNavigationIndex("/customer/dashboard","once"),1);
   assert.equal(customerBottomNavigationIndex("/customer/dashboard","subscription"),2);
   assert.equal(customerBottomNavigationIndex("/customer/orders",null),-1);
+  assert.equal(customerBottomNavigationIndex("/customer/wallet",null),3);
+  assert.equal(customerBottomNavigationIndex("/asap",null),4);
+  assert.equal(customerBottomNavigationIndex("/help",null),-1);
   for(const language of ["hi","or"] as const)for(const item of customerBottomNavigation)assert.notEqual(translated(item.label,language),item.label);
 });
 test("every customer navigation destination is translated in Hindi and Odia",()=>{for(const language of ["hi","or"] as const)for(const item of appNavigation.CUSTOMER)assert.notEqual(translated(item.label,language),item.label);});

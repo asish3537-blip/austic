@@ -44,6 +44,6 @@ export function HeroFoodVideo({service="food",clips:customClips,showControl=true
    <Image src={poster} alt="" fill priority sizes="100vw"/>
    {motion&&!failed&&<video key={clips[index]} ref={video} src={clips[index]} className={playing||userPaused?"is-playing":""} autoPlay={!userPaused} muted playsInline loop={clips.length===1} preload="auto" poster={poster} onPlaying={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>advance()} onError={()=>advance(true)}/>}
   </div>
-  {showControl&&motion&&!failed&&<button className="hero-video-toggle" type="button" onClick={toggle} aria-pressed={playing} title={t(playing?"Pause background":"Play background")}><span aria-hidden="true">{playing?"Ⅱ":"▶"}</span><span className="visually-hidden"><UiText text={playing?"Pause background":"Play background"}/></span></button>}
+  {showControl&&motion&&!failed&&<button className="hero-video-toggle" type="button" onClick={toggle} aria-pressed={playing} title={t(playing?"Pause background":"Play background")}><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">{playing?<><rect x="7" y="5" width="4" height="14" rx="1"/><rect x="13" y="5" width="4" height="14" rx="1"/></>:<path d="M8 5.5v13l11-6.5z"/>}</svg><span className="visually-hidden"><UiText text={playing?"Pause background":"Play background"}/></span></button>}
  </>;
 }

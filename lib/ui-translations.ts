@@ -3921,3 +3921,12 @@ Object.assign(uiTranslations,{
  "Save repeated week as draft":["दोहराया सप्ताह ड्राफ़्ट में सहेजें","ପୁନରାବୃତ୍ତ ସପ୍ତାହ ଡ୍ରାଫ୍ଟ ଭାବେ ସଞ୍ଚୟ"],
  "Orders could not load.":["ऑर्डर लोड नहीं हो सके।","ଅର୍ଡର ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ।"]
 });
+
+Object.assign(uiTranslations,{
+ "Previous items":["पिछले विकल्प","ପୂର୍ବ ବିକଳ୍ପ"],
+ "Next items":["अगले विकल्प","ପର ବିକଳ୍ପ"],
+ "Order a meal for today":["आज का भोजन मँगाएँ","ଆଜିର ଭୋଜନ ମଗାନ୍ତୁ"],
+ "No meals available today":["आज भोजन उपलब्ध नहीं है","ଆଜି ଭୋଜନ ଉପଲବ୍ଧ ନାହିଁ"],
+ "3, 5 or 7 days":["3, 5 या 7 दिन","୩, ୫ କିମ୍ବା ୭ ଦିନ"],
+ "No weekly plans match these filters":["इन फ़िल्टर से कोई साप्ताहिक योजना नहीं मिली","ଏହି ଫିଲ୍ଟରରେ ସାପ୍ତାହିକ ଯୋଜନା ମିଳିଲା ନାହିଁ"],
+});
