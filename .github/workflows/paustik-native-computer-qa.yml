@@ -1,4 +1,4 @@
-name: Paustik native Android computer QA
+name: Paustik native Android test installer
 on:
   push:
     branches: ["codex/paustik-native-computer-qa"]
@@ -25,17 +25,36 @@ jobs:
           gradle-version: '8.13'
       - name: Generate native assets
         run: npm exec --yes --package=tsx@4.20.6 -- tsx scripts/generate-native-assets.mjs
-      - name: Run mock-driven native QA tests; never sign or publish an APK
+      - name: Run native v3 test suite and assemble the separate test-only package
         run: |
           set -euo pipefail
           if ! test -d "$ANDROID_HOME/platforms/android-36" || ! test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"; then
             sdkmanager "platforms;android-36" "build-tools;36.0.0"
           fi
-          gradle --no-daemon --project-dir android :app:testQaUnitTest --info
+          gradle --no-daemon --project-dir android :app:testV3nativeUnitTest :app:assembleV3native --info
+      - name: Verify native launcher, isolated application ID and APK signature
+        run: |
+          set -euo pipefail
+          mkdir -p qa-apk
+          apk=android/app/build/outputs/apk/v3native/app-v3native.apk
+          test -f "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" > qa-apk/apk-badging.txt
+          grep -F "name='in.paustik.mobile.v3native' versionCode='33' versionName='3.0.0-test'" qa-apk/apk-badging.txt
+          grep -F "launchable-activity: name='in.paustik.mobile.KitchenActivity'" qa-apk/apk-badging.txt
+          ! grep -q "launchable-activity: name='com.google.androidbrowserhelper" qa-apk/apk-badging.txt
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk" > qa-apk/apk-signature.txt
+          cp "$apk" qa-apk/Paustik-3.0.0-Native-Test-33.apk
+          (cd qa-apk && sha256sum Paustik-3.0.0-Native-Test-33.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: Paustik-3.0.0-Native-Test-33
+          path: qa-apk/
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: Paustik-native-computer-QA
-          path: android/app/build/test-results/testQaUnitTest/
+          path: android/app/build/test-results/testV3nativeUnitTest/
           if-no-files-found: warn
           retention-days: 7

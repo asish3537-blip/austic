@@ -62,9 +62,28 @@ android {
             matchingFallbacks = ['release']
             buildConfigField 'boolean', 'TEST_PAYMENTS_ONLY', 'true'
         }
+        // Side-by-side test only: use the bundled native activity, not a browser/TWA.
+        v3native {
+            initWith qa
+            applicationIdSuffix ".v3native"
+            manifestPlaceholders = [appLabel: "Paustik 3.0 Native Test"]
+            signingConfig signingConfigs.debug
+            minifyEnabled false
+            shrinkResources false
+            matchingFallbacks = ['qa', 'release']
+            buildConfigField 'boolean', 'TEST_PAYMENTS_ONLY', 'true'
+        }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
     testOptions { unitTests.includeAndroidResources = true }
+}
+androidComponents {
+    onVariants(selector().withBuildType("v3native")) { variant ->
+        variant.outputs.each { output ->
+            output.versionCode.set(33)
+            output.versionName.set("3.0.0-test")
+        }
+    }
 }
 dependencies {
     debugImplementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
