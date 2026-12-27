@@ -1,4 +1,4 @@
-import {androidDownload,androidVersion,webVersion} from "@/lib/android-download";
+import {androidDownload,androidVersion,webVersion,androidTestDownload,androidTestVersion,androidTestBuild} from "@/lib/android-download";
 import {cookies} from "next/headers";
 import Image from "next/image";
 import Link from "next/link";
@@ -66,8 +66,11 @@ export async function EditorialHome(){
        <Image src="/assets/paustik-green-k-wordmark.png" alt="Paustik" width={150} height={70}/>
        <h3><UiText text="Scan to get the app."/></h3>
        <Image className="pocket-qr" src="/assets/app-install-qr.png" width={180} height={180} alt="paustik.in/install" unoptimized/>
+       <p><UiText text="Android test installer"/> {androidTestVersion} · <UiText text="Build"/> {androidTestBuild}</p>
+       <a className="button" href={androidTestDownload} download><UiText text="Download {version} Test APK" values={{version:androidTestVersion}}/> ↓</a>
+       <p><UiText text="Testing only. Installs separately; avoid real orders and payments."/></p>
        <p><UiText text="Android installer"/> {androidVersion} · <UiText text="Web release"/> {webVersion}</p>
-       <a className="button" href={androidDownload} download><UiText text="Download Android app"/> ↓</a>
+       <a className="button" href={androidDownload} download><UiText text="Download official Android app"/> ↓</a>
        <Link href="/install"><UiText text="Install Paustik app"/> →</Link></div>
      </div>
    </section>}

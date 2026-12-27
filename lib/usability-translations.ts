@@ -1,4 +1,10 @@
 export const usabilityTranslations:Record<string,[string,string]>={
+ "Android test installer":["Android टेस्ट इंस्टॉलर","Android ପରୀକ୍ଷଣ ଇନଷ୍ଟଲର୍"],
+ "Build":["बिल्ड","ବିଲ୍ଡ"],
+ "Download {version} Test APK":["{version} टेस्ट APK डाउनलोड करें","{version} ପରୀକ୍ଷଣ APK ଡାଉନଲୋଡ୍ କରନ୍ତୁ"],
+ "View {version} Test APK":["{version} टेस्ट APK देखें","{version} ପରୀକ୍ଷଣ APK ଦେଖନ୍ତୁ"],
+ "Download official Android app":["आधिकारिक Android ऐप डाउनलोड करें","ଅଫିସିଆଲ୍ Android ଆପ୍ ଡାଉନଲୋଡ୍ କରନ୍ତୁ"],
+ "Testing only. Installs separately; avoid real orders and payments.":["केवल परीक्षण के लिए। अलग से इंस्टॉल होता है; वास्तविक ऑर्डर और भुगतान न करें।","କେବଳ ପରୀକ୍ଷଣ ପାଇଁ। ଅଲଗା ଇନଷ୍ଟଲ୍ ହୁଏ; ପ୍ରକୃତ ଅର୍ଡର୍ ଓ ଦେୟ କରନ୍ତୁ ନାହିଁ।"],
  "Start pickup navigation":["पिकअप का रास्ता शुरू करें", "ପିକଅପ୍ ନାଭିଗେସନ୍ ଆରମ୍ଭ କରନ୍ତୁ"],
  "Start delivery navigation":["डिलीवरी का रास्ता शुरू करें", "ଡେଲିଭରି ନାଭିଗେସନ୍ ଆରମ୍ଭ କରନ୍ତୁ"],
  "Share your live position with this kitchen during pickup only.":["केवल पिकअप के दौरान इस किचन के साथ अपना लाइव स्थान साझा करें।", "କେବଳ ପିକଅପ୍ ସମୟରେ ଏହି ରୋଷେଇଘର ସହ ଲାଇଭ୍ ସ୍ଥାନ ଅଂଶୀଦାର କରନ୍ତୁ।"],

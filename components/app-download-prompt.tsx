@@ -1,6 +1,6 @@
 "use client";
 import {isPaustikAndroidReferrer} from "@/lib/app-display-mode";
-import { androidDownload } from "@/lib/android-download";
+import { androidDownload, androidTestVersion } from "@/lib/android-download";
 
 
 import {PwaInstallButton} from "@/components/pwa-runtime";
@@ -120,6 +120,6 @@ export function AppDownloadPrompt(){
  return <dialog ref={dialog} className="app-download-prompt" aria-labelledby="app-download-prompt-title" aria-describedby="app-download-description">
   <button className="app-download-close notification-dismiss" type="button" aria-label={copy.close} onClick={()=>dialog.current?.close()}>×</button>
   <div className="app-download-phone" aria-hidden="true"><div className="app-download-phone-screen"><span className="app-download-phone-name">Paustik</span><div className="app-download-phone-food"/><span>Made with care.</span><span>Delivered with love.</span></div></div>
-  <div className="app-download-copy"><h2 id="app-download-prompt-title">{copy.title}</h2><p id="app-download-description">{copy.body}</p><PwaInstallButton/><a className="app-download-link" href={androidDownload} download><UiText text="Download Paustik for Android"/> <span aria-hidden="true">↓</span></a><small><UiText text="Separate installation"/></small></div>
+  <div className="app-download-copy"><h2 id="app-download-prompt-title">{copy.title}</h2><p id="app-download-description">{copy.body}</p><PwaInstallButton/><a className="app-download-link" href={androidDownload} download><UiText text="Download official Android app"/> <span aria-hidden="true">↓</span></a><small><UiText text="Separate installation"/></small><small><a className="app-download-link" href="/install#android-test-download"><UiText text="View {version} Test APK" values={{version:androidTestVersion}}/> <span aria-hidden="true">→</span></a></small></div>
  </dialog>;
 }
