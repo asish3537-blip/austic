@@ -1,0 +1,96 @@
+name: Paustik isolated computer QA
+on:
+  push:
+    branches: ["codex/paustik-isolated-computer-qa"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  web-qa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: test
+          POSTGRES_DB: paustik_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5557:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://test@127.0.0.1:5557/paustik_test
+      PAUSTIK_LOCAL_POSTGRES: "true"
+      AUTH_SECRET: isolated-computer-qa-only-fixture-not-a-production-secret
+      CI: "true"
+      TZ: Asia/Kolkata
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+      - name: Generate client and validate schema (local only)
+        run: |
+          set -euo pipefail
+          npm run db:generate
+          npm run db:validate
+      - name: Apply migrations to disposable loopback database
+        id: migrations
+        run: |
+          set -euo pipefail
+          test "$DATABASE_URL" = 'postgresql://test@127.0.0.1:5557/paustik_test'
+          test "$PAUSTIK_LOCAL_POSTGRES" = true
+          test -z "${VERCEL:-}"
+          test -z "${DIRECT_URL:-}${DATABASE_URL_UNPOOLED:-}"
+          npm run db:migrate:deploy
+      - name: TypeScript check
+        if: "${{ always() && steps.migrations.outcome == 'success' }}"
+        run: npm run typecheck
+      - name: Offline unit, SSR and regression checks
+        if: "${{ always() && steps.migrations.outcome == 'success' }}"
+        run: |
+          set -euo pipefail
+          mkdir -p qa-results
+          NODE_ENV=test node --import tsx --import ./tests/css-loader.mjs --test --test-concurrency=4 --test-reporter=spec tests/*.test.ts tests/*.test.tsx tests/*.test.mjs scripts/customer-kitchen-journey.test.tsx 2>&1 | tee qa-results/unit-and-ssr.txt
+      - name: Disposable PostgreSQL integration tests
+        if: "${{ always() && steps.migrations.outcome == 'success' }}"
+        run: |
+          set -euo pipefail
+          mkdir -p qa-results
+          test "$DATABASE_URL" = 'postgresql://test@127.0.0.1:5557/paustik_test'
+          NODE_ENV=test node --import tsx --test --test-concurrency=1 tests/*.integration.ts tests/*.integration.mjs 2>&1 | tee qa-results/postgres-integration.txt
+      - name: Install Chromium test runner
+        if: "${{ always() && steps.migrations.outcome == 'success' }}"
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.57.0
+          npx playwright install chromium
+      - name: Local browser smoke (no real sign-in or transaction)
+        if: "${{ always() && steps.migrations.outcome == 'success' }}"
+        run: |
+          set -euo pipefail
+          mkdir -p qa-results
+          npm run dev -- --hostname 127.0.0.1 --port 4173 > qa-results/dev-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl --fail --silent --max-time 10 'http://127.0.0.1:4173/sign-in' -o /dev/null; then break; fi
+            sleep 2
+          done
+          node .github/paustik-browser-qa.mjs | tee qa-results/browser-checks.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Paustik-computer-QA-report
+          path: qa-results/
+          if-no-files-found: warn
+          retention-days: 7
