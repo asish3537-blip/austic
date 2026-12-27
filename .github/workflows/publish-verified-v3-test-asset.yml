@@ -1,0 +1,34 @@
+name: Stage the verified Paustik 3.0.0 test APK for website review
+on:
+  push:
+    branches: ["codex/paustik-v3-linux-test"]
+    paths: [".github/workflows/publish-verified-v3-test-asset.yml"]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: codex/paustik-v3-test-download
+      - uses: actions/download-artifact@v4
+        with:
+          name: Paustik-3.0.0-Test-32
+          run-id: 52142177088
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/paustik-apk
+      - name: Verify exact previously checked APK and stage only that file
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="$RUNNER_TEMP/paustik-apk/Paustik-3.0.0-Test-32.apk"
+          echo "340fabd34d2b4cef621174191b40f4058bbe8b1375ac0db1dd9329593b098132  $apk" | sha256sum -c -
+          cp "$apk" public/downloads/Paustik-3.0.0-Test-32.apk
+          git add -- public/downloads/Paustik-3.0.0-Test-32.apk
+          if git diff --cached --quiet; then exit 0; fi
+          test "$(git diff --cached --name-only)" = "public/downloads/Paustik-3.0.0-Test-32.apk"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Stage verified isolated Paustik 3.0.0 test APK'
+          git push origin HEAD:refs/heads/codex/paustik-v3-test-download
