@@ -15,9 +15,9 @@ export function CustomerHomeShortcuts({offer,extra}:{offer:{id:string;headline:s
   <CustomerCartButton dashboard/>
   <button className="pk-shortcut-coupon" type="button" onClick={()=>dialog.current?.showModal()}><AppIcon name="orders"/><strong><UiText text="Coupons & vouchers"/></strong></button>
   <CustomerPaySummary/>
-  <Link className="pk-shortcut-earn" href="/account/workspaces"><AppIcon name="people"/><strong><UiText text="Earn with Paustik"/></strong></Link>
   <a className="pk-shortcut-location" href="#customer-area-check"><AppIcon name="route"/><strong><UiText text="Check delivery location"/></strong></a>
  </nav>
+ <Link className="paustik-earn-strip" href="/account/workspaces"><AppIcon name="pay"/><span><strong><UiText text="Earn with Paustik"/></strong><small><UiText text="Cook at home or deliver nearby"/></small></span><span aria-hidden="true">→</span></Link>
  <dialog ref={dialog} className="pk-coupon-dialog" aria-labelledby="pk-coupon-title">
   <header><h2 id="pk-coupon-title"><UiText text="Coupons & vouchers"/></h2><button type="button" aria-label={t("Close")} onClick={()=>dialog.current?.close()}>×</button></header>
   {offer&&<p>{offer.text}</p>}
