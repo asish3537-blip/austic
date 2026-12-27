@@ -163,3 +163,69 @@ html body .role-customer .menu-first-results .compact-dish .paustik-menu-card-ac
 html body .role-customer .menu-first-results .compact-dish .paustik-menu-card-actions > .catalog-detail-trigger {margin:0;padding:0}
 html body .role-customer .menu-first-pantry {margin:0;padding:6px 0}
 html body .role-customer .menu-pantry-rail .catalog-product-summary {margin:0;justify-content:flex-start}
+
+/* One uninterrupted welcome artwork. The greeting, its note, Pay and the
+   coupon action are foreground content, not a separately coloured header. */
+html body .role-customer .customer-ordering-home .meal-promos .pk-slider.pk-has-greeting {
+  background:linear-gradient(104deg,rgba(91,27,35,.97),rgba(91,27,35,.88) 53%,rgba(91,27,35,.58)),url('/assets/home-meal-plans-v2.webp') center 53% / cover no-repeat;
+  border-radius:15px;box-shadow:0 3px 12px #51252014
+}
+html body .role-customer .customer-ordering-home .meal-promos .pk-has-greeting .customer-home-greeting {
+  background:transparent;position:relative;inset:auto;z-index:1;margin:0;padding:10px 13px 0;pointer-events:auto
+}
+html body .role-customer .customer-ordering-home .meal-promos .pk-has-greeting .customer-home-greeting h1 {
+  margin:0;color:#fff;line-height:1.27;font-size:clamp(20px,3vw,26px);white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere
+}
+html body .role-customer .customer-ordering-home .meal-promos .pk-has-greeting .customer-welcome-note {
+  margin:3px 0 0;font-size:13px;line-height:1.42;color:#fff8ed;max-width:36rem;overflow-wrap:anywhere
+}
+html body .role-customer .customer-ordering-home .meal-promos .pk-has-greeting .pk-track .pk-slide .live-meal-offer {
+  background:transparent!important;padding:2px 13px 44px;min-height:0;gap:2px;align-content:start
+}
+html body .role-customer .customer-ordering-home .meal-promos .pk-has-greeting .pk-wallet-slide .customer-pay-summary {
+  min-height:44px;gap:7px;padding:0
+}
+html body .role-customer .customer-ordering-home .meal-promos .pk-has-greeting .pk-wallet-slide .voucher-drawer > summary {
+  min-height:44px;padding:0;font-size:13px
+}
+html body .role-customer .customer-ordering-home .meal-promos .pk-has-greeting .pk-carousel-controls {
+  background:linear-gradient(0deg,#32151a65,transparent)
+}
+@media(min-width:600px){
+  html body .role-customer .customer-ordering-home .meal-promos .pk-has-greeting .pk-wallet-slide:not(:has(.voucher-drawer[open])){
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:0 20px
+  }
+  html body .role-customer .customer-ordering-home .meal-promos .pk-has-greeting .pk-wallet-slide .customer-pay-summary {max-width:440px}
+}
+@media(prefers-reduced-transparency:reduce){
+  html body .role-customer .customer-ordering-home .meal-promos .pk-slider.pk-has-greeting {background:#64252b}
+}
+
+/* Retain horizontal touch/trackpad/keyboard scrolling without a visible bar. */
+html body .role-customer :is(.menu-chip-rail,.kitchen-menu-section .pk-periods,.kitchen-menu-section .kitchen-date-tabs){
+  overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;padding-bottom:2px
+}
+html body .role-customer :is(.menu-chip-rail,.kitchen-menu-section .pk-periods,.kitchen-menu-section .kitchen-date-tabs)::-webkit-scrollbar{
+  display:none;width:0;height:0
+}
+
+/* The selected layout is a single light glass chip, not green nested boxes. */
+html body .role-app-shell.role-customer .meal-view{
+  display:flex;align-items:center;gap:3px;padding:0;margin:0 0 0 auto;
+  max-width:100%;border:0;border-radius:12px;box-shadow:none;background:transparent!important
+}
+html body .role-app-shell.role-customer .meal-view button{
+  flex:0 0 auto;min-height:44px!important;min-width:56px;padding:4px 10px;
+  font-size:13px;line-height:1.2;border:0!important;border-radius:12px!important;box-shadow:none!important;
+  background:transparent!important;color:#365348!important;-webkit-text-fill-color:currentColor!important;font-weight:500
+}
+html body .role-app-shell.role-customer .meal-view button[aria-pressed=true]{
+  background:rgba(255,255,255,.68)!important;color:#174b3b!important;
+  -webkit-text-fill-color:currentColor!important;font-weight:750;backdrop-filter:blur(8px)
+}
+html body .role-app-shell.role-customer .meal-view button:focus-visible{
+  outline:2px solid #97292e!important;outline-offset:-2px
+}
+@media(prefers-reduced-transparency:reduce){
+  html body .role-app-shell.role-customer .meal-view button[aria-pressed=true]{background:#f6fbf5!important;backdrop-filter:none}
+}

@@ -37,7 +37,7 @@ export function OfferHero({offer,extra,kitchen,newKitchen,order,notice,hasPin,av
  </details>
  </section>;
  return <div className="meal-promos">
- <MarketSlides greeting={greeting&&<h1><UiText text={greeting.text} values={{name:greeting.name}}/></h1>} slides={[
+ <MarketSlides greeting={greeting&&<><h1><UiText text={greeting.text} values={{name:greeting.name}}/></h1><p className="customer-welcome-note">{w("Welcome to your customer space. Order your favourite meals from nearby kitchens.","आपके ग्राहक क्षेत्र में स्वागत है। पास की रसोई से अपना पसंदीदा खाना मंगाएँ।","ଆପଣଙ୍କ ଗ୍ରାହକ ସ୍ଥାନକୁ ସ୍ୱାଗତ। ନିକଟସ୍ଥ ରୋଷେଇଘରରୁ ଆପଣଙ୍କ ପସନ୍ଦର ଭୋଜନ ଅର୍ଡର କରନ୍ତୁ।")}</p></>} slides={[
   {title:"Paustik Pay",content:walletCard},
   {title:w("For you","आपके लिए","ଆପଣଙ୍କ ପାଇଁ"),content:priority.first==="order"?orderCard:priority.first==="address"?addressCard:recommended},
   ...(priority.first==="order"||priority.first==="address"?[{title:w("Nearby kitchens","पास की रसोई","ନିକଟସ୍ଥ ରୋଷେଇଘର"),content:recommended}]:[]),
