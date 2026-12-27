@@ -246,3 +246,18 @@ html body .customer-home-utility-row .workspace-utilities .pausstik-chat-panel {
 html body:has(.customer-home-utility-row) .role-customer {padding-bottom:calc(var(--paustik-dock-height,70px) + 24px + env(safe-area-inset-bottom));}
 html body:has(.customer-home-utility-row) #customer-discover-filters {scroll-margin-top:calc(var(--paustik-home-header-height,116px) + 8px);}
 html body:has(.customer-home-utility-row) .pk-home-carousel {scroll-margin-top:calc(var(--paustik-home-header-height,116px) + 8px);}
+
+/* Match Cart's circular control, with a stronger arrow and shared alignment. */
+html body .workspace-utilities .go-to-top {
+ display:inline-flex;align-items:center;justify-content:center;flex:none;width:46px;height:46px;
+ min-width:46px;min-height:46px;box-sizing:border-box;border-radius:50%;padding:0;
+ background:#fffdf7!important;color:#104438!important;border:1px solid #afc5b7;
+ box-shadow:0 2px 9px #112e2733;text-decoration:none;
+}
+html body .workspace-utilities .go-to-top svg {display:block;flex:none;width:24px;height:24px;}
+html body .customer-home-utility-row .workspace-utilities .pausstik-assistant-launcher {
+ display:inline-flex;align-items:center;justify-content:center;width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;box-sizing:border-box;padding:1px!important;vertical-align:middle;
+}
+html body .customer-home-utility-row .workspace-utilities .pausstik-assistant {display:flex;align-items:center;}
+html body .customer-home-utility-row .workspace-utilities .pausstik-assistant-launcher .paustik-help-portrait {width:40px;height:40px;}
+html body .customer-home-utility-row .workspace-utilities:has(.pausstik-chat-panel) :is(.go-to-top,.pausstik-assistant-launcher) {display:none;}
