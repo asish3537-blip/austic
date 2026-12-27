@@ -1,14 +1,15 @@
+import {checkRefundEvent} from "@/lib/order-source-refund";
 import {recordDispute} from "@/lib/dispute-review";
 import {recordAsapFeeReceipt} from "@/lib/asap-service-payment";
 import {confirmDeposit} from "@/lib/test-deposit";
 import { readBoundedBody, RequestTooLarge } from "@/lib/request-body";
 import { NextResponse } from "next/server";
-import { validRazorpaySignature, recordRazorpayReceipt } from "@/lib/razorpay";
+import { validRazorpaySignature, recordRazorpayReceipt, recordKnownReceipt } from "@/lib/razorpay";
 import { recordWeeklyReceipt } from "@/lib/weekly-payment";
 
 export async function POST(request: Request) {
-  const weeklyOnly = new URL(request.url).searchParams.get("flow") === "weekly";
-  const secret = weeklyOnly ? process.env.RAZORPAY_WEEKLY_WEBHOOK_SECRET : process.env.RAZORPAY_WEBHOOK_SECRET;
+  const weeklyEndpoint = new URL(request.url).searchParams.get("flow") === "weekly";
+  const secret = weeklyEndpoint ? process.env.RAZORPAY_WEEKLY_WEBHOOK_SECRET : process.env.RAZORPAY_WEBHOOK_SECRET;
   if (!secret) return NextResponse.json({ error: "Webhook setup pending." }, { status: 503 });
   let raw: string;
   try { raw = await readBoundedBody(request, 100_000); }
@@ -20,11 +21,21 @@ export async function POST(request: Request) {
       await recordDispute(event.payload?.dispute?.entity);
       return NextResponse.json({received:true});
     }
+    if(["refund.processed","refund.failed"].includes(event.event)){
+      const refund=event.payload?.refund?.entity;
+      await checkRefundEvent(refund?.id,refund?.payment_id);
+      return NextResponse.json({received:true});
+    }
     if (!["payment.captured","payment.authorized"].includes(event.event)) return NextResponse.json({ received: true });
     const payment = event.payload?.payment?.entity;
     if (!/^order_[A-Za-z0-9]+$/.test(payment?.order_id) || !/^pay_[A-Za-z0-9]+$/.test(payment?.id)) return NextResponse.json({ error: "Invalid payment event." }, { status: 400 });
-    if (weeklyOnly) {
-      const result = await recordWeeklyReceipt(payment.order_id,payment.id);
+    if (weeklyEndpoint) {
+      // The existing merchant endpoint receives all captures. Preserve its
+      // dedicated secret and never route these events into pilot deposits.
+      const weekly = await recordWeeklyReceipt(payment.order_id,payment.id);
+      const result = weekly ?? (event.event==="payment.captured"
+        ? await recordKnownReceipt(payment.order_id,payment.id) ?? await recordAsapFeeReceipt(payment.order_id,payment.id)
+        : null);
       if (event.event==="payment.captured" && result && !result.paid) return NextResponse.json({ error: "Capture not confirmed yet." }, { status: 503 });
       return NextResponse.json({ received: true });
     }

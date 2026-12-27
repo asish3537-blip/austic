@@ -22,12 +22,19 @@ export async function razorpayRequest(path: string, data?: unknown, refundKey?: 
   return response.json();
 }
 export async function recordRazorpayReceipt(providerOrderId: string, paymentId: string) {
+  const result=await recordKnownReceipt(providerOrderId,paymentId);
+  if(!result) throw new Error("Unknown payment order.");
+  return result;
+}
+
+// A shared merchant webhook may receive captures for unrelated products.
+export async function recordKnownReceipt(providerOrderId:string,paymentId:string) {
   const config=razorpayConfig();if(!config)throw new Error("Razorpay is not configured.");
   const mode=razorpayMode(config.id);
   let matched = await prisma.payment.findUnique({ where: { idempotencyKey: razorpayOrderReference(mode,providerOrderId) }, include: { order: true } });
   if(!matched&&mode==="test")matched=await prisma.payment.findUnique({where:{idempotencyKey:"razorpay:"+providerOrderId},include:{order:true}});
   const row=matched;
-  if (!row) throw new Error("Unknown payment order.");
+  if (!row) return null;
   const remote = await razorpayRequest("payments/" + encodeURIComponent(paymentId));
   if (remote.id !== paymentId || remote.order_id !== providerOrderId || remote.currency !== "INR" || remote.amount !== Number(row.amount.mul(100).toFixed(0))) throw new Error("Payment details do not match this order.");
   if (remote.status !== "captured" || remote.captured !== true) return { paid: false };

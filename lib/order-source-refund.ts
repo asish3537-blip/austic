@@ -40,10 +40,21 @@ export async function queueFullSourceRefund(tx:Prisma.TransactionClient,payment:
   return true;
 }
 
-export async function reconcileOrderRefund(paymentId: string) {
+// Signed callbacks are only wake-ups for an already submitted refund.
+// Never initiate a new provider refund from a webhook.
+export async function checkRefundEvent(id:unknown,providerPaymentId:unknown){
+  if(typeof id!=="string"||!/^rfnd_[A-Za-z0-9]+$/.test(id)||
+    typeof providerPaymentId!=="string"||!/^pay_[A-Za-z0-9]+$/.test(providerPaymentId))throw Error("Invalid refund reference");
+  const row=await prisma.orderSourceRefund.findUnique({where:{providerRefundId:id}});
+  if(!row||row.status!=="PENDING")return;
+  if(row.providerPaymentId!==providerPaymentId)throw Error("Refund payment mismatch");
+  await reconcileOrderRefund(row.paymentId,id);
+}
+
+export async function reconcileOrderRefund(paymentId: string, eventId?:string) {
   const now = new Date();
   const claimed = await prisma.orderSourceRefund.updateMany({
-    where: { paymentId, status: "PENDING", nextCheckAt: { lte: now } },
+    where: { paymentId, status: "PENDING", ...(eventId ? {providerRefundId:eventId} : {nextCheckAt:{lte:now}}) },
     data: { nextCheckAt: new Date(now.getTime() + 5 * 60_000) },
   });
   if (!claimed.count) return;
@@ -60,6 +71,7 @@ export async function reconcileOrderRefund(paymentId: string) {
   }
   const path = "payments/" + refund.providerPaymentId;
   let remote;
+  if(eventId && eventId!==refund.providerRefundId)throw Error("Refund reference changed");
   if (refund.providerRefundId) {
     remote = await razorpayRequest(path + "/refunds/" + refund.providerRefundId);
   } else {
@@ -94,7 +106,7 @@ export async function reconcileOrderRefund(paymentId: string) {
       }
     }
   }
-  if (!/^rfnd_[A-Za-z0-9]+$/.test(remote.id) || remote.payment_id !== refund.providerPaymentId
+  if ((refund.providerRefundId && remote.id!==refund.providerRefundId) || !/^rfnd_[A-Za-z0-9]+$/.test(remote.id) || remote.payment_id !== refund.providerPaymentId
     || remote.amount !== refund.amountPaise || remote.currency !== "INR" || remote.receipt !== paymentId
     || !["pending", "processed", "failed"].includes(remote.status)) {
     throw new Error("Razorpay refund response does not match the cancellation.");
