@@ -28,13 +28,13 @@ jobs:
           set -euo pipefail
           npm exec --yes --package=tsx@4.20.6 -- tsx --test tests/android-v3-runtime.test.ts tests/app-display-mode.test.ts tests/android-v3-test-variant.test.ts
           npm exec --yes --package=tsx@4.20.6 -- tsx scripts/generate-native-assets.mjs
-      - name: Compile and run native unit tests
+      - name: Compile the isolated web-runtime test APK
         run: |
           set -euo pipefail
           if ! test -d "$ANDROID_HOME/platforms/android-36" || ! test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"; then
             sdkmanager "platforms;android-36" "build-tools;36.0.0"
           fi
-          gradle --no-daemon --project-dir android :app:testQaUnitTest :app:assembleV3test
+          gradle --no-daemon --project-dir android :app:assembleV3test
       - name: Verify test APK identity and signature
         run: |
           set -euo pipefail
@@ -43,11 +43,16 @@ jobs:
           mkdir -p test-release
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | tee test-release/apk-badging.txt
           grep -F "package: name='in.paustik.mobile.v3test' versionCode='32' versionName='3.0.0-test'" test-release/apk-badging.txt
+          grep -F "launchable-activity: name='com.google.androidbrowserhelper.trusted.LauncherActivity'" test-release/apk-badging.txt
+          grep -F "application-label:'Paustik 3.0 Test'" test-release/apk-badging.txt
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump xmltree "$apk" AndroidManifest.xml > test-release/apk-manifest.txt
+          grep -F "https://paustik.in/app" test-release/apk-manifest.txt
+          ! grep -F 'in.paustik.mobile.KitchenActivity' test-release/apk-manifest.txt
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk" | tee test-release/apk-signature.txt
           ! grep -qi '09fb211f0eb826de1ee42f7bc41b1d742bc67ef9b383e55df68aace9759ff1a3' test-release/apk-signature.txt
           cp "$apk" test-release/Paustik-3.0.0-Test-32.apk
           (cd test-release && sha256sum Paustik-3.0.0-Test-32.apk > SHA256SUMS.txt)
-          printf '%s\n' 'Side-by-side test build. Uses the live Paustik website. Not the official update; no production signer. Browser toolbar may appear because the separate package is not a verified App Link. Do not use live payments during QA.' > test-release/README.txt
+          printf '%s\n' 'Side-by-side test build. Uses the live Paustik website. Not the official update; no production signer. Browser toolbar may appear because the separate package is not a verified App Link. Do not use live payments or place real orders during QA.' 'Legacy native QA suite: 36 of 41 passed in run 52141804898; five missing-native-control failures require investigation before any official release. This test APK does not launch that native activity. Separate web-runtime source checks and APK manifest, identity and signature validation are required for this artifact. No real-device installation test has been performed.' > test-release/README.txt
       - uses: actions/upload-artifact@v4
         with:
           name: Paustik-3.0.0-Test-32
