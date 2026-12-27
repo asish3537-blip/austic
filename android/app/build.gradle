@@ -53,6 +53,17 @@ android {
             buildConfigField 'boolean', 'STORE_DISTRIBUTION', 'true'
             matchingFallbacks = ['release']
         }
+        v3test {
+            initWith website
+            applicationIdSuffix '.v3test'
+            versionNameSuffix '-test'
+            manifestPlaceholders = [appLabel: 'Paustik 3.0 Test']
+            signingConfig signingConfigs.debug
+            minifyEnabled false
+            shrinkResources false
+            matchingFallbacks = ['website', 'release']
+            buildConfigField 'boolean', 'TEST_PAYMENTS_ONLY', 'true'
+        }
         qa {
             initWith release
             applicationIdSuffix ".qa"
@@ -69,6 +80,7 @@ android {
 dependencies {
     debugImplementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
     websiteImplementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+    v3testImplementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
     implementation 'androidx.credentials:credentials:1.5.0'
     implementation 'androidx.credentials:credentials-play-services-auth:1.5.0'
     implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
