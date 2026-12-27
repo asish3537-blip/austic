@@ -9,11 +9,12 @@ type MenuPreview = {
   mealPeriod?: string; oneTimeOnly?: boolean;
 };
 
-export function CustomerMealCard({meal,locale,sample=false,inCart=false,children}:{meal:MenuPreview;locale:string;sample?:boolean;inCart?:boolean;children:ReactNode}) {
+export function CustomerMealCard({meal,locale,sample=false,inCart=false,unavailable=false,children}:{meal:MenuPreview;locale:string;sample?:boolean;inCart?:boolean;unavailable?:boolean;children:ReactNode}) {
   const soldOut=!sample&&meal.servings<1;
-  return <article className={"paustik-menu-card compact-dish"+(soldOut?" paustik-menu-sold-out":"")+(inCart?" paustik-menu-in-cart":"")}>
+  return <article className={"paustik-menu-card compact-dish"+(soldOut?" paustik-menu-sold-out":"")+(unavailable?" paustik-menu-outside":"")+(inCart?" paustik-menu-in-cart":"")}>
     <div className="paustik-menu-card-photo">
       <MealCatalogPhoto tier={meal.tier} name={meal.name} mealPeriod={meal.mealPeriod}/>
+      {unavailable&&!soldOut&&<span className="paustik-menu-unavailable"><UiText text="Delivery unavailable"/></span>}
       {soldOut&&<span className="paustik-menu-unavailable"><UiText text="Sold out"/></span>}
     </div>
     <div className="paustik-menu-card-body">

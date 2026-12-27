@@ -14,6 +14,7 @@ import {requireRole} from "@/lib/auth";
 import {prisma} from "@/lib/prisma";
 import {isLocalAuthMode} from "@/lib/local-auth-mode";
 import {KitchenDiscovery} from "@/components/kitchen-discovery";
+import {CustomerMenuHome} from "@/components/customer-menu-home";
 import {KitchenAreaCheck} from "@/components/kitchen-area-check";
 import {loadCustomerKitchenDiscovery,sampleCustomerKitchens} from "@/lib/customer-kitchens";
 import {OrdersRefresh} from "@/components/orders-refresh";
@@ -26,7 +27,7 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
  const user=await requireRole("CUSTOMER"),params=await searchParams;
  const mode=params.mode==="once"?"once":params.mode==="subscription"?"subscription":"all";
  if(!isLocalAuthMode())await expireOverdueOrders(user.id);
- const [discovered,recent,offer,extra,latestNotice]=await Promise.allSettled([loadCustomerKitchenDiscovery(user.id),isLocalAuthMode()?Promise.resolve([]):prisma.order.findMany({where:{customerId:user.id,status:{notIn:["DELIVERED","CANCELLED","FAILED"]}},orderBy:[{scheduledFor:"asc"},{id:"asc"}],take:2,select:{productRequest:{select:{id:true}},id:true,status:true,policySnapshot:true,paymentStatus:true,scheduledFor:true,kitchen:{select:{name:true}},items:{select:{mealName:true,quantity:true}}}}),isLocalAuthMode()?null:currentCampaign(user.id),isLocalAuthMode()?[]:otherOffers(),latestCustomerHomeNotice(user.id)]);
+ const [discovered,recent,offer,extra,latestNotice]=await Promise.allSettled([loadCustomerKitchenDiscovery(user.id,true),isLocalAuthMode()?Promise.resolve([]):prisma.order.findMany({where:{customerId:user.id,status:{notIn:["DELIVERED","CANCELLED","FAILED"]}},orderBy:[{scheduledFor:"asc"},{id:"asc"}],take:2,select:{productRequest:{select:{id:true}},id:true,status:true,policySnapshot:true,paymentStatus:true,scheduledFor:true,kitchen:{select:{name:true}},items:{select:{mealName:true,quantity:true}}}}),isLocalAuthMode()?null:currentCampaign(user.id),isLocalAuthMode()?[]:otherOffers(),latestCustomerHomeNotice(user.id)]);
  const diet = params.diet === "vegetarian" || params.diet === "non-vegetarian" ? params.diet : "all";
  const query=typeof params.q==="string"?params.q.slice(0,100):"";
  const discovery=discovered.status==="fulfilled"?discovered.value:{kitchens:[],hasDeliveryPin:false,deliveryArea:"",deliveryLabel:"",deliveryCity:"",cityHasKitchens:null,areaOperational:null,postalCode:"",available:false};
@@ -39,7 +40,9 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
  const firstName = user.name.trim().split(/\s+/)[0];
  const canDeliver = discovery.hasDeliveryPin && discovery.kitchens.some(kitchen => kitchen.canDeliver === true);
  return <main className="dashboard-shell customer-dashboard customer-discovery-home customer-ordering-home">
+  {params.preview==="practice"?<KitchenDiscovery kitchens={[]} sampleKitchens={sampleCustomerKitchens()} hasDeliveryPin={false} deliveryArea="" available={true}/>:<CustomerMenuHome key={JSON.stringify([mode,query,diet])} kitchens={discovery.kitchens} hasPin={discovery.hasDeliveryPin} available={discovery.available} areaOperational={discovery.areaOperational} deliveryArea={discovery.deliveryArea} initialMode={mode} initialQuery={query} initialDiet={diet}>
   <OfferHero greeting={firstName?{text:greeting,name:firstName}:{text:"Your neighbourhood",name:""}} kitchen={recommended} newKitchen={newKitchen} order={nextOrder?{id:nextOrder.id,items:nextOrder.items,status:nextOrder.status,kitchenName:nextOrder.kitchen.name,scheduledFor:nextOrder.scheduledFor.toISOString(),href:(nextOrder.productRequest?"/customer/purchases#order-":"/customer/orders#order-")+nextOrder.id,paymentDue:!isCashOrder(nextOrder.policySnapshot)&&nextOrder.paymentStatus==="PENDING"}:null} notice={notice?{title:notice.title,createdAt:notice.createdAt.toISOString()}:null} available={discovery.available} hasPin={discovery.hasDeliveryPin} mode={mode} offer={offer.status==="fulfilled"?offer.value:null} extra={extra.status==="fulfilled"?extra.value:null}/>
+  </CustomerMenuHome>}
   <CustomerPaySummary/>
     <section className="storefront-entry customer-service-shortcuts">
     <div className="pantry-cart-row">
@@ -73,7 +76,7 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
    ) : <p><UiText text="No active orders"/></p>}
   </section>
 
-  <KitchenDiscovery homeLayout initialQuery={query} initialDiet={diet} key={JSON.stringify([mode,query,diet])} initialMode={mode} kitchens={params.preview==="practice"?[]:discovery.kitchens} sampleKitchens={params.preview==="practice"?sampleCustomerKitchens():[]} hasDeliveryPin={discovery.hasDeliveryPin} deliveryArea={discovery.deliveryArea} areaOperational={discovery.areaOperational} available={discovery.available}/>
+
   {params.preview==="menus"&&<KitchenSamples/>}
   
 
