@@ -329,7 +329,7 @@ public class NativeFlowTest {
         AlertDialog notifications = ShadowAlertDialog.getLatestAlertDialog();
         assertTrue(notifications.getListView().getItemAtPosition(0).toString().contains("Example notification"));
         assertEquals(1,notifications.getListView().getCount());notifications.dismiss();
-        click("nav:Orders");waitIdle();
+        click(BuildConfig.TEST_PAYMENTS_ONLY?"nav:Orders":"action:Orders");waitIdle();
         AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
         String row = dialog.getListView().getItemAtPosition(0).toString();
         assertEquals(1,dialog.getListView().getCount());

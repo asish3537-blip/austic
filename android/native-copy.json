@@ -830,5 +830,49 @@
   "Order details": {
     "hi": "ऑर्डर विवरण",
     "or": "ଅର୍ଡର ବିବରଣୀ"
+  },
+  "Daily": {
+    "hi": "रोज़",
+    "or": "ଦୈନିକ"
+  },
+  "Weekly": {
+    "hi": "साप्ताहिक",
+    "or": "ସାପ୍ତାହିକ"
+  },
+  "Previous items": {
+    "hi": "पिछले विकल्प",
+    "or": "ପୂର୍ବ ବିକଳ୍ପ"
+  },
+  "Next items": {
+    "hi": "अगले विकल्प",
+    "or": "ପର ବିକଳ୍ପ"
+  },
+  "Order a meal for today": {
+    "hi": "आज का भोजन मँगाएँ",
+    "or": "ଆଜିର ଭୋଜନ ମଗାନ୍ତୁ"
+  },
+  "No meals available today": {
+    "hi": "आज भोजन उपलब्ध नहीं है",
+    "or": "ଆଜି ଭୋଜନ ଉପଲବ୍ଧ ନାହିଁ"
+  },
+  "No weekly plans match these filters": {
+    "hi": "इन फ़िल्टर से कोई साप्ताहिक योजना नहीं मिली",
+    "or": "ଏହି ଫିଲ୍ଟରରେ ସାପ୍ତାହିକ ଯୋଜନା ମିଳିଲା ନାହିଁ"
+  },
+  "Plan meals for your week": {
+    "hi": "सप्ताह के लिए भोजन तय करें",
+    "or": "ସପ୍ତାହ ପାଇଁ ଭୋଜନ ବାଛନ୍ତୁ"
+  },
+  "Welcome to Paustik. Discover your favourite home-cooked meals from nearby Mother Kitchens.": {
+    "hi": "पौष्टिक में आपका स्वागत है। आसपास की मदर किचन से मनपसंद घर का खाना खोजें।",
+    "or": "ପୌଷ୍ଟିକକୁ ସ୍ୱାଗତ। ପାଖରେ ଥିବା ମା’ଙ୍କ ରୋଷେଇଘରରୁ ପସନ୍ଦର ଘରୋଇ ଭୋଜନ ବାଛନ୍ତୁ।"
+  },
+  "Choose a published meal, select servings and review the price and delivery time at checkout.": {
+    "hi": "उपलब्ध भोजन और मात्रा चुनें। चेकआउट पर कीमत और डिलीवरी समय देखें।",
+    "or": "ଉପଲବ୍ଧ ଖାଦ୍ୟ ଓ ପରିମାଣ ବାଛନ୍ତୁ। ଚେକଆଉଟରେ ମୂଲ୍ୟ ଓ ଡେଲିଭରି ସମୟ ଦେଖନ୍ତୁ।"
+  },
+  "Choose 3, 5 or 7 available days with one Mother Kitchen and select your meals date by date.": {
+    "hi": "एक मदर किचन से 3, 5 या 7 उपलब्ध दिन चुनें और हर तारीख का भोजन चुनें।",
+    "or": "ଗୋଟିଏ ମା’ଙ୍କ ରୋଷେଇଘରରୁ ୩, ୫ ବା ୭ ଉପଲବ୍ଧ ଦିନ ଓ ପ୍ରତି ତାରିଖର ଭୋଜନ ବାଛନ୍ତୁ।"
   }
 }
