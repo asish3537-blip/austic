@@ -25,6 +25,26 @@ import java.util.*;
 @Config(sdk=34,shadows={NativeFlowTest.TestCheckoutShadow.class})
 @LooperMode(LooperMode.Mode.PAUSED)
 public class NativeFlowTest {
+    @Test public void customerHomeUsesEqualCardsAndThreeTilesBeforeLowerLocation() throws Exception {
+        inject("api",new FixtureApi(app){@Override JSONObject get(String path)throws Exception{if(path.startsWith("/api/customer/wallet"))return new JSONObject().put("balance",0);return super.get(path);}});
+        inject("user",new JSONObject().put("role","CUSTOMER").put("name","Test customer"));
+        inject("practiceMode",false);
+        JSONArray meals=new JSONArray();
+        for(int i=0;i<3;i++)meals.put(new JSONObject().put("menuId","id-"+i).put("name",i==0?"Short meal":"A longer meal name "+i).put("tier","BASE").put("serviceDate","2026-12-28").put("servings",4).put("price",69).put("oneTimeOnly",true).put("mealPeriod","LUNCH"));
+        JSONObject data=new JSONObject().put("kitchens",new JSONArray().put(new JSONObject().put("id","kitchen").put("name","Kitchen").put("canDeliver",true).put("meals",meals))).put("hasDeliveryPin",true);
+        java.lang.reflect.Method method=KitchenActivity.class.getDeclaredMethod("renderMenuHome",JSONObject.class);method.setAccessible(true);method.invoke(app,data);
+        ViewGroup row=(ViewGroup)view("home-card-row"),tiles=(ViewGroup)view("home-image-menu");
+        assertTrue(row.getChildCount()>=2);assertEquals(3,tiles.getChildCount());
+        assertSame(row.getParent(),tiles.getParent());
+        assertTrue(((ViewGroup)row.getParent()).indexOfChild(row)<((ViewGroup)tiles.getParent()).indexOfChild(tiles));
+        assertTrue(((ViewGroup)tiles.getParent()).indexOfChild(tiles)<((ViewGroup)tiles.getParent()).indexOfChild(view("action:Check delivery address")));
+        for(int i=0;i<3;i++)assertEquals(1f,((android.widget.LinearLayout.LayoutParams)tiles.getChildAt(i).getLayoutParams()).weight,0f);
+        assertNotNull(view("action:View details"));
+        click("home-image:subscription");
+        assertNotNull(view("home-image:once"));
+        assertNull(find(app.getWindow().getDecorView(),"action:View details"));
+    }
+
     @Test public void mealPhotosShowTheScheduledPeriodInTheTopCorner() throws Exception {
         java.lang.reflect.Method photo = KitchenActivity.class.getDeclaredMethod("foodImage", JSONObject.class);
         photo.setAccessible(true);

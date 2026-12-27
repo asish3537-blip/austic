@@ -43,5 +43,5 @@ export function OfferHero({offer,kitchen,newKitchen,order,notice,hasPin,availabl
   ...(notice?[{title:w("Latest update","नया अपडेट","ନୂଆ ଅପଡେଟ୍"),content:noticeCard}]:[]),
   ...(newKitchen&&newKitchen.id!==kitchen?.id?[{title:w("New nearby","पास में नया","ପାଖରେ ନୂଆ"),content:kitchenCard(newKitchen,w("New nearby","पास में नया","ପାଖରେ ନୂଆ"))}]:[]),
  ];
- return <div className="meal-promos"><MarketSlides video slides={slides}/></div>;
+ return <div className="meal-promos"><MarketSlides video slides={slides} controlTargetId="customer-video-control"/></div>;
 }

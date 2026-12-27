@@ -27,6 +27,7 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
  const availablePlanDays=(kitchenId:string,mealPeriod?:string)=>subscriptionDayCount(kitchens.find(k=>k.id===kitchenId)?.meals??[],mealPeriod??"LUNCH");
  const rows=homeMealRows(matches,hasPin,sort).filter(({kitchen,meal})=>mode!=="subscription"||availablePlanDays(kitchen.id,meal.mealPeriod)>=MIN_SUBSCRIPTION_DAYS);
  const pantryVisible=(mode==="all"||mode==="pantry")&&period==="ALL"&&delivery==="all";
+ const chooseImageMenu=(value:string)=>{const next=mode===value?"all":value;setMode(next);if(next==="pantry"){setPeriod("ALL");setDelivery("all");}requestAnimationFrame(()=>document.getElementById(next==="pantry"?"home-pantry-title":"customer-meal-results")?.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"}));};
  const clear=()=>{setMode("all");setQuery("");setDiet("all");setPeriod("ALL");setSort("nearest");setMaxPrice(0);setDelivery("all");};
  const status=!available?"Delivery availability unavailable":!hasPin?"Check postcode & location":nearby.length?(nearby.length===1?"1 kitchen available":"{count} kitchens available"):areaOperational===false?"Outside delivery range":"No nearby meal menus available right now";
  const chip=(value:string,label:string,current:string,change:(v:string)=>void,group="order")=><button data-filter-group={group} data-filter-value={value} type="button" key={value} aria-pressed={current===value} onClick={()=>{change(value);}}>{t(label)}</button>;
@@ -53,11 +54,6 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
  };
  return <div className="menu-first-home" id="customer-discover">
   {children}
-  <section className="menu-first-location" aria-labelledby="menu-first-location-title">
-   <div><h2 id="menu-first-location-title">{t("Kitchens near you")}</h2><p className={nearby.length?"menu-location-ok":"menu-location-warn"} role="status">{t(status,{count:nearby.length})}</p>{deliveryArea&&<small>{deliveryArea}</small>}</div>
-   <Link className="menu-location-link" href="/account/settings#delivery-address">{t(hasPin?"Change":"Set address")} →</Link>
-   {available&&!nearby.length&&<p className="menu-location-description">{t("You can still explore menus and prices.")}</p>}
-  </section>
   <section id="customer-discover-filters" className="menu-first-controls" aria-label={t("Filters")}>
    <div className="menu-chip-rail" tabIndex={0} role="group" aria-label={t("Order type")}>
     {["all","once","subscription","pantry"].map((v,i)=>chip(v,["All","Daily meals","Weekly plans","Paustik Pantry"][i],mode,v=>{setMode(v);if(v==="pantry"){setPeriod("ALL");setDelivery("all");}}))}
@@ -79,6 +75,11 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
    <section id="customer-meal-results" className="kitchen-discovery menu-first-results" aria-labelledby="home-explore-rail-title">
     <HomeCarousel id="home-explore-rail" title={mode==="subscription"?"Weekly meal plans":"Explore meals"} count={exploreRows.length} meal empty={emptyMeals}>{exploreRows.map(mealCard)}</HomeCarousel>
    </section>
+  </>}
+  <nav className="pk-image-menu" aria-label={t("Order type")}>
+   {([["once","Daily meals","home-one-day-v2.webp"],["subscription","Weekly plans","home-meal-plans-v2.webp"],["pantry","Paustik Pantry","home-homemade-v2.webp"]] as const).map(([value,label,image])=><button type="button" key={value} aria-pressed={mode===value} onClick={()=>chooseImageMenu(value)}><span aria-hidden="true" style={{backgroundImage:"url(/assets/"+image+")"}}/><strong>{t(label)}</strong></button>)}
+  </nav>
+  {mode!=="pantry"&&<>
    {mode!=="subscription"&&<section id="today-meals" className="kitchen-discovery menu-first-results pk-today-shelf" aria-labelledby="home-today-rail-title">
     <HomeCarousel id="home-today-rail" title="Order a meal for today" headingClass="pk-shelf-banner pk-today-banner" count={showTodayInExplore?0:todayRows.length} meal empty={showTodayInExplore?<Link className="pk-today-link" href="#customer-meal-results">{t("Order a meal")} →</Link>:<p role="status">{t("No meals available today")}</p>}>{!showTodayInExplore&&todayRows.map(mealCard)}</HomeCarousel>
    </section>}
@@ -88,5 +89,11 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
   </>}
   {pantryVisible&&<HomePantry query={query} diet={diet} maxPrice={maxPrice} sort={sort}/>}
   {shortcuts&&<div className="pk-lower-shortcuts">{shortcuts}</div>}
+  <section className="menu-first-location" aria-labelledby="menu-first-location-title">
+   <div><h2 id="menu-first-location-title">{t("Kitchens near you")}</h2><p className={nearby.length?"menu-location-ok":"menu-location-warn"} role="status">{t(status,{count:nearby.length})}</p>{deliveryArea&&<small>{deliveryArea}</small>}</div>
+   <Link className="menu-location-link" href="/account/settings#delivery-address">{t(hasPin?"Change":"Set address")} →</Link>
+   {available&&!nearby.length&&<p className="menu-location-description">{t("You can still explore menus and prices.")}</p>}
+  </section>
+  <div id="customer-video-control" className="pk-background-preference"/>
  </div>;
 }

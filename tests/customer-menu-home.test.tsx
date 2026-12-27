@@ -10,10 +10,13 @@ const meal:KitchenMeal={id:"meal",menuId:"menu",name:"Dal rice",category:"VEGETA
 const local:CustomerKitchen={id:"local",name:"Local Kitchen",motherName:"Cook",locality:"Kesura",city:"Bhubaneswar",rating:4.6,cuisine:"Odia",canDeliver:true,meals:[meal]};
 const distant:CustomerKitchen={...local,id:"distant",name:"Distant Kitchen",city:"Cuttack",canDeliver:false,meals:[{...meal,menuId:"remote-menu",name:"Paneer lunch"}]};
 const defaults={kitchens:[local,distant],available:true,hasPin:true,deliveryArea:"Kesura",areaOperational:true,initialMode:"all",initialQuery:"",initialDiet:"all"};
-test("menu home presents the greeting hero first, location, two filter rails, real meals, then Pantry",()=>{
+test("menu home presents the greeting hero first, filters, real meals, Pantry and lower location",()=>{
  const html=renderToStaticMarkup(<CustomerMenuHome {...defaults} today="2026-12-27" shortcuts={<div>LOWER SHORTCUTS</div>}><div>TEST HERO</div></CustomerMenuHome>);
  assert.ok(html.indexOf("TEST HERO")<html.indexOf("Kitchens near you"));
- assert.ok(html.indexOf("Kitchens near you")<html.indexOf("menu-chip-rail"));
+ assert.ok(html.indexOf("LOWER SHORTCUTS")<html.indexOf("Kitchens near you"));
+ assert.ok(html.indexOf("Explore meals")<html.indexOf("pk-image-menu"));
+ assert.match(html,/id="customer-video-control"/);
+ assert.match(html,/account\/settings#delivery-address/);
  assert.equal((html.match(/class="menu-chip-rail"/g)||[]).length,2);
  assert.doesNotMatch(html,/type="search"/);
  assert.match(html,/More filters/);assert.match(html,/Any delivery/);

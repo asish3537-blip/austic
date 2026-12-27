@@ -4,7 +4,7 @@ import {useEffect,useRef,useState,type ReactNode} from "react";
 import {HeroFoodVideo} from "./hero-food-video";
 import {useOfferWords} from "./coupon-shelf";
 
-export function MarketSlides({children,slides,greeting,video=false,service="food"}:{video?:boolean;service?:"food"|"school";children?:ReactNode;greeting?:ReactNode;slides?:{title:string;content:ReactNode}[]}){
+export function MarketSlides({children,slides,greeting,video=false,service="food",controlTargetId}:{controlTargetId?:string;video?:boolean;service?:"food"|"school";children?:ReactNode;greeting?:ReactNode;slides?:{title:string;content:ReactNode}[]}){
  const w=useOfferWords(),track=useRef<HTMLDivElement>(null),[slide,setSlide]=useState(0);
  const titles=[w("Offers","ऑफ़र","ଅଫର୍"),w("Meal plans","भोजन योजना","ଭୋଜନ ଯୋଜନା"),w("Paustik Food Store","पौष्टिक फूड स्टोर","ପୌଷ୍ଟିକ ଫୁଡ୍ ଷ୍ଟୋର୍")];
  const cards=slides??[
@@ -17,7 +17,7 @@ export function MarketSlides({children,slides,greeting,video=false,service="food
  useEffect(()=>{const el=track.current;if(!el)return;let previousWidth=el.clientWidth;const observer=new ResizeObserver(()=>{if(previousWidth===el.clientWidth)return;previousWidth=el.clientWidth;const first=el.children[0] as HTMLElement|undefined,target=el.children[current] as HTMLElement|undefined;if(first&&target)el.scrollTo({left:target.offsetLeft-first.offsetLeft,behavior:"instant"});});observer.observe(el);return()=>observer.disconnect();},[current]);
  function go(i:number){const el=track.current;if(!el)return;const index=Math.max(0,Math.min(i,cards.length-1));const first=el.children[0] as HTMLElement|undefined,target=el.children[index] as HTMLElement|undefined;if(!first||!target)return;el.scrollTo({left:target.offsetLeft-first.offsetLeft,behavior:"instant"});}
  return <div className={"pk-slider"+(slides?" pk-personalized":"")+(greeting?" pk-has-greeting":"")+(video?" pk-video-hero":"")} role="region" aria-label={w("Latest for you","आपके लिए नया","ଆପଣଙ୍କ ପାଇଁ ନୂଆ")} aria-roledescription="carousel">
- {video&&<HeroFoodVideo service={service}/>}
+ {video&&<HeroFoodVideo service={service} controlTargetId={controlTargetId}/>}
  {greeting&&<header className="customer-home-greeting">{greeting}</header>}
  <div className="pk-track" ref={track} tabIndex={0} onKeyDown={e=>{if(e.target!==e.currentTarget)return;if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();go(current+(e.key==="ArrowLeft"?-1:1));}}} onScroll={e=>{
  const el=e.currentTarget;
