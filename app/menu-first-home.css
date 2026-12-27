@@ -53,3 +53,4 @@ html body .role-customer .menu-pantry-rail .market-product-photo {margin:0;heigh
 html body .role-customer .menu-pantry-rail .market-photo-empty {padding:6px;gap:4px;font-size:12px}
 html body .role-customer .menu-pantry-rail .catalog-product-summary :is(a,button) {white-space:normal;overflow-wrap:normal;min-height:44px;font-size:13px}
 html body .role-customer .menu-pantry-rail .menu-product-unavailable {bottom:4px;left:4px;right:4px;max-width:none}
+html body .role-customer .menu-pantry-rail .menu-product-photo,html body .role-customer .menu-pantry-rail .market-product-photo {width:100%;max-width:100%;min-width:0;aspect-ratio:auto;box-sizing:border-box}
