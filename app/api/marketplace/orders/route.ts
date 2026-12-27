@@ -20,7 +20,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { rejectCrossOrigin, serviceUnavailable } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { checkoutFunds } from "@/lib/pilot-wallet";
-import { CUSTOMER_DELIVERY_RADIUS_METERS, CANCELLATION_CUTOFF_HOURS, CANCELLATION_OPERATION_FEE_INR, distanceMeters, lockWallet, mealDeliveryInstant, mealPriceAllowed } from "@/lib/marketplace-rules";
+import { customerDeliveryDistance } from "@/lib/customer-service-area";
+import { CUSTOMER_DELIVERY_RADIUS_METERS, CANCELLATION_CUTOFF_HOURS, CANCELLATION_OPERATION_FEE_INR, lockWallet, mealDeliveryInstant, mealPriceAllowed } from "@/lib/marketplace-rules";
 
 export const runtime = "nodejs";
 const orderSchema = z.object({ menuId: z.string().uuid(), cod:z.boolean().optional(), skipWallet:z.literal(true).optional(), quoteId:z.string().uuid().optional(), addressId:z.string().uuid().optional(), couponCode: z.string().max(40).optional(), quantity: z.number().int().min(1).max(8) });
@@ -64,12 +65,8 @@ export async function POST(request: Request) {
     if (address.latitude === null || address.longitude === null) {
       return NextResponse.json({ error: "Set your delivery pin before checkout so the courier can use the delivery geofence." }, { status: 409 });
     }
-    const kitchenCity = menu.kitchen.city.trim().toLocaleLowerCase("en-IN");
-    if (address.city.trim() && address.city.trim().toLocaleLowerCase("en-IN") !== kitchenCity) {
-      return NextResponse.json({ error: "This kitchen currently serves " + menu.kitchen.city + ". Choose a kitchen serving your delivery city." }, { status: 409 });
-    }
-    const kitchenDistance = distanceMeters({ latitude: Number(address.latitude), longitude: Number(address.longitude) }, { latitude: Number(menu.kitchen.latitude), longitude: Number(menu.kitchen.longitude) });
-    if (kitchenDistance > CUSTOMER_DELIVERY_RADIUS_METERS) return NextResponse.json({ error: "This kitchen is outside its " + (CUSTOMER_DELIVERY_RADIUS_METERS / 1000).toFixed(1) + " km neighbourhood delivery area." }, { status: 409 });
+    const kitchenDistance = customerDeliveryDistance(address,menu.kitchen);
+    if (kitchenDistance === null || !Number.isFinite(kitchenDistance) || kitchenDistance > CUSTOMER_DELIVERY_RADIUS_METERS) return NextResponse.json({ error: "This kitchen is outside its " + (CUSTOMER_DELIVERY_RADIUS_METERS / 1000).toFixed(1) + " km neighbourhood delivery area." }, { status: 409 });
     if (!menu.meal.oneTimeOnly && menu.releasedSingleServings < parsed.data.quantity) return NextResponse.json({error:"This meal is available through a weekly subscription. Choose an available single meal to order."},{status:409});
     const subtotal = foodOnlyPrice(menu.meal) * parsed.data.quantity;
     const scheduledFor = mealDeliveryInstant(menu.serviceDate, menu.deliveryTime);

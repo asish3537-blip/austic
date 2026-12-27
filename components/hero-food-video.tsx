@@ -1,15 +1,18 @@
 "use client";
 import Image from "next/image";
+import {createPortal} from "react-dom";
 import {useEffect,useRef,useState} from "react";
 import {UiText,useUiLanguage} from "@/components/ui-language";
 import {HERO_VIDEOS,SCHOOL_HERO_VIDEOS,nextHeroVideo} from "@/lib/hero-videos";
 
-export function HeroFoodVideo({service="food",clips:customClips,showControl=true}:{service?:"food"|"school";clips?:readonly string[];showControl?:boolean}){
+export function HeroFoodVideo({service="food",clips:customClips,showControl=true,controlTargetId}:{controlTargetId?:string;service?:"food"|"school";clips?:readonly string[];showControl?:boolean}){
  const clips=customClips??(service==="school"?SCHOOL_HERO_VIDEOS:HERO_VIDEOS);
  const poster=service==="school"?"/assets/scoofoo-school-poster-v2.webp":"/assets/odia-thali.webp";
  const {t}=useUiLanguage();
  const video=useRef<HTMLVideoElement>(null),failedClips=useRef(new Set<number>());
  const [motion,setMotion]=useState(false),[playing,setPlaying]=useState(false),[failed,setFailed]=useState(false);
+ const [controlTarget,setControlTarget]=useState<HTMLElement|null>(null);
+ useEffect(()=>{if(!controlTargetId)return;const frame=requestAnimationFrame(()=>setControlTarget(document.getElementById(controlTargetId)));return()=>cancelAnimationFrame(frame);},[controlTargetId]);
  const [index,setIndex]=useState(0),[userPaused,setUserPaused]=useState(false);
  useEffect(()=>{
   const preference=window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -44,6 +47,7 @@ export function HeroFoodVideo({service="food",clips:customClips,showControl=true
    <Image src={poster} alt="" fill priority sizes="100vw"/>
    {motion&&!failed&&<video key={clips[index]} ref={video} src={clips[index]} className={playing||userPaused?"is-playing":""} autoPlay={!userPaused} muted playsInline loop={clips.length===1} preload="auto" poster={poster} onPlaying={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>advance()} onError={()=>advance(true)}/>}
   </div>
-  {showControl&&motion&&!failed&&<button className="hero-video-toggle" type="button" onClick={toggle} aria-pressed={playing} title={t(playing?"Pause background":"Play background")}><span aria-hidden="true">{playing?"Ⅱ":"▶"}</span><span className="visually-hidden"><UiText text={playing?"Pause background":"Play background"}/></span></button>}
+  {controlTargetId&&controlTarget&&motion&&!failed&&createPortal(<button className="pk-background-control" type="button" onClick={toggle}><UiText text={playing?"Pause background":"Play background"}/></button>,controlTarget)}
+  {showControl&&!controlTargetId&&motion&&!failed&&<button className="hero-video-toggle" type="button" onClick={toggle} aria-pressed={playing} title={t(playing?"Pause background":"Play background")}><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">{playing?<><rect x="7" y="5" width="4" height="14" rx="1"/><rect x="13" y="5" width="4" height="14" rx="1"/></>:<path d="M8 5.5v13l11-6.5z"/>}</svg><span className="visually-hidden"><UiText text={playing?"Pause background":"Play background"}/></span></button>}
  </>;
 }

@@ -7,11 +7,13 @@ import {appNavigation,activeNavigationIndex} from "../lib/app-navigation";
 import {KitchenCardCover} from "../components/kitchen-card-cover";
 
 test("location check is retained as last section even when delivery is available",()=>{
- const html=renderToStaticMarkup(<KitchenAreaCheck always available hasDeliveryPin hasDeliverableKitchen areaOperational deliveryArea="Kesura, Bhubaneswar"/>);
+ const html=renderToStaticMarkup(<KitchenAreaCheck always available hasDeliveryPin hasDeliverableKitchen areaOperational deliveryArea="Kesura, Bhubaneswar" postalCode="751018"/>);
  assert.match(html,/customer-area-check/);
  assert.match(html,/Check if Paustik operates in your area/);
  assert.match(html,/Kesura, Bhubaneswar/);
  assert.match(html,/Delivery available/);
+ assert.match(html,/value="751018"/);
+ assert.match(html,/Check postcode availability/);
  assert.match(html,/account\/settings#delivery-address/);
 });
 test("uploaded kitchen logo/photo crop fills the card without destructive changes",()=>{
@@ -37,7 +39,9 @@ test("customer Orders navigation lands directly on the real My orders active sec
  const layout=readFileSync("app/(protected)/layout.tsx","utf8");
  assert.doesNotMatch(layout,/customer-orders-shortcut/);
  const shared=readFileSync("components/account-navigation.tsx","utf8");
- assert.match(shared,/<CustomerCartProvider[^>]*>\{content\}<CustomerOrdersShortcut\/>/);
+ assert.match(shared,/<CustomerCartProvider[^>]*>\{content\}\{customerHome\(path,role\)\?<CustomerHomeUtilities\/>:<CustomerOrdersShortcut\/>\}/);
+ assert.match(shared,/<div ref=\{row\} className="customer-home-utility-row"><CustomerOrdersShortcut\/>/);
+ assert.match(shared,/path==="\/customer\/dashboard"/);
  const shortcut=readFileSync("components/customer-orders-shortcut.tsx","utf8");
  assert.match(shortcut,/ordersUrl="\/customer\/orders#order-history"/);
  assert.match(shortcut,/target\.focus/);

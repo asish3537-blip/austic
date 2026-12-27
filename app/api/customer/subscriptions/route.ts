@@ -19,7 +19,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { rejectCrossOrigin, serviceUnavailable } from "@/lib/http";
-import { CUSTOMER_DELIVERY_RADIUS_METERS, CANCELLATION_CUTOFF_HOURS, CANCELLATION_OPERATION_FEE_INR, distanceMeters, lockWallet, mealDeliveryInstant, mealPriceAllowed } from "@/lib/marketplace-rules";
+import { customerDeliveryDistance } from "@/lib/customer-service-area";
+import { CUSTOMER_DELIVERY_RADIUS_METERS, CANCELLATION_CUTOFF_HOURS, CANCELLATION_OPERATION_FEE_INR, lockWallet, mealDeliveryInstant, mealPriceAllowed } from "@/lib/marketplace-rules";
 import { prisma } from "@/lib/prisma";
 import { checkoutFunds } from "@/lib/pilot-wallet";
 
@@ -59,9 +60,8 @@ export async function POST(request: Request) {
     if (kitchen.verificationStatus !== "APPROVED" || !kitchen.isAcceptingOrders || kitchen.mother.user.status !== "ACTIVE" || kitchen.latitude === null || kitchen.longitude === null) {
       return NextResponse.json({ error: "This kitchen is not ready to accept a weekly plan." }, { status: 409 });
     }
-    if (address.city.trim().toLocaleLowerCase("en-IN") !== kitchen.city.trim().toLocaleLowerCase("en-IN")) return NextResponse.json({ error: "This kitchen currently serves " + kitchen.city + ". Choose a kitchen serving your delivery city." }, { status: 409 });
-    const distance = distanceMeters({ latitude: Number(address.latitude), longitude: Number(address.longitude) }, { latitude: Number(kitchen.latitude), longitude: Number(kitchen.longitude) });
-    if (distance > CUSTOMER_DELIVERY_RADIUS_METERS) return NextResponse.json({ error: "This kitchen is outside its " + (CUSTOMER_DELIVERY_RADIUS_METERS / 1000).toFixed(1) + " km neighbourhood delivery area." }, { status: 409 });
+    const distance = customerDeliveryDistance(address,kitchen);
+    if (distance === null || !Number.isFinite(distance) || distance > CUSTOMER_DELIVERY_RADIUS_METERS) return NextResponse.json({ error: "This kitchen is outside its " + (CUSTOMER_DELIVERY_RADIUS_METERS / 1000).toFixed(1) + " km neighbourhood delivery area." }, { status: 409 });
     if(new Set(menus.map(m=>m.mealPeriod)).size!==1)return NextResponse.json({error:"Choose one meal period per plan. Create separate breakfast, lunch or dinner plans."},{status:400});
     const sorted = [...menus].sort((a, b) => a.serviceDate.getTime() - b.serviceDate.getTime());
     if (new Set(sorted.map((menu) => menu.serviceDate.toISOString().slice(0, 10))).size !== sorted.length) return NextResponse.json({ error: "Choose one meal on each selected day." }, { status: 400 });

@@ -114,3 +114,269 @@ html[data-theme=dark] body .role-app-shell :is(.pk-home-shortcuts,.pk-partner-sh
 .pk-subscription-readiness span {display:flex;flex-direction:column;gap:.2rem;min-width:0;overflow-wrap:anywhere;font-size:.9rem;}
 .pk-subscription-readiness b {font-size:1.1rem;} .pk-subscription-readiness small {font-size:.82rem;}
 @media(max-width:360px){.pk-subscription-readiness > div {grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+/* Home shelves: navigation integrated in the title, one compact row, no visible scrollbar. */
+html body .role-customer .menu-first-home {gap:14px;}
+html body .role-customer .menu-first-location {border:0;background:#fffaf5a8;box-shadow:none;padding:7px 10px;}
+html body .role-customer .menu-location-link {border:0!important;background:transparent!important;box-shadow:none;text-decoration:none!important;}
+html body .role-customer .pk-home-carousel {min-width:0;max-width:100%;}
+html body .role-customer .pk-shelf-heading {display:flex;align-items:center;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;margin:0 0 5px;min-width:0;}
+html body .role-customer .pk-shelf-title {min-width:0;flex:1 1 145px;}
+html body .role-customer .pk-shelf-title h2 {font-size:clamp(19px,3vw,24px);line-height:1.3;overflow-wrap:anywhere;letter-spacing:-.01em;}
+html body .role-customer .pk-shelf-title p {font-size:14px;line-height:1.4;}
+html body .role-customer .pk-shelf-actions {display:flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:0;margin-left:auto;}
+html body .role-customer .pk-shelf-arrows {display:flex;align-items:center;gap:0;}
+html body .role-customer .pk-shelf-arrows button {display:grid;place-items:center;background:transparent!important;box-shadow:none!important;border:0!important;color:inherit!important;border-radius:50%;padding:0;min-width:44px;min-height:44px;margin:0;}
+html body .role-customer .pk-shelf-arrows button:disabled {opacity:.3;cursor:default;}
+html body .role-customer .pk-shelf-arrows button:not(:disabled):hover {background:#ffffff60!important;}
+html body .role-customer .menu-first-results .pk-home-carousel .pk-shelf-rail,
+html body .role-customer .menu-first-pantry .pk-home-carousel .pk-shelf-rail {display:grid!important;grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:calc((100% - 8px)/2);gap:8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;min-width:0;max-width:100%;padding:3px 1px 5px;margin:0;align-items:stretch;}
+html body .role-customer .pk-shelf-rail::-webkit-scrollbar {display:none;}
+html body .role-customer .pk-shelf-rail > article {scroll-snap-align:start;min-width:0;max-width:100%;border:0!important;box-shadow:0 2px 9px #452a2312!important;}
+html body .role-customer .pk-shelf-rail:focus-visible {outline:2px solid #843743;outline-offset:1px;border-radius:12px;}
+html body .role-customer .pk-shelf-banner {border:0;border-radius:14px;padding:9px 11px;min-height:62px;background:#f0e1d5;color:#432c24;}
+html body .role-customer .pk-shelf-banner .pk-shelf-title {flex-basis:180px;}
+html body .role-customer .pk-today-banner {background:linear-gradient(100deg,#fff7ed66,transparent);min-height:44px;}
+html body .role-customer .pk-weekly-banner {background:linear-gradient(90deg,#edf3e9f9 0%,#edf3e9e9 70%,#edf3e9bb),url('/assets/home-meal-plans-v2.webp') center/cover;}
+html body .role-customer .pk-pantry-banner {background:linear-gradient(120deg,#f5e9dc,#f4f2dc 58%,#e4eee4);}
+html body .role-customer .pk-shelf-banner :is(h2,p,a,button) {color:#43352d!important;text-shadow:none;}
+html body .role-customer .pk-shelf-banner a {font-size:14px;min-height:44px;text-decoration:none;white-space:normal;}
+html body .role-customer .pk-today-link {display:inline-flex;min-height:44px;align-items:center;font-weight:700;color:#783540;text-decoration:none;}
+html body .role-customer .pk-home-carousel > p {padding:5px 2px;margin:0;line-height:1.5;font-size:14px;}
+html body .role-customer .pk-lower-shortcuts .pk-home-shortcuts {background:#fffaf56e;box-shadow:none;padding:4px;gap:2px;}
+html body .role-customer .pk-lower-shortcuts .pk-home-shortcuts > :is(a,button) {min-height:58px;font-size:14px;padding:5px 3px;gap:3px;}
+html body .role-customer .pk-lower-shortcuts .pk-home-shortcuts > :is(a,button) svg {width:21px;height:21px;}
+html body .role-customer .glass-dock .app-nav-icon .asap-wordmark img {width:44px;max-width:100%;height:22px;object-fit:contain;}
+html body .role-customer .glass-dock .app-nav-label {font-size:12px;line-height:1.2;white-space:normal;}
+html body .role-customer .pk-shelf-rail .compact-dish .paustik-menu-card-title h3 {font-size:16px;line-height:1.35;}
+@media(min-width:760px){
+ html body .role-customer .menu-first-results .pk-home-carousel .pk-shelf-rail,html body .role-customer .menu-first-pantry .pk-home-carousel .pk-shelf-rail {grid-auto-columns:calc((100% - 16px)/3);}
+}
+@media(max-width:359px){
+ html body .role-customer .menu-first-results .pk-home-carousel .pk-shelf-rail,html body .role-customer .menu-first-pantry .pk-home-carousel .pk-shelf-rail {grid-auto-columns:calc((100% - 8px)/2);}
+ html body .role-customer .pk-shelf-title {flex-basis:100%;}
+}
+html[data-theme=dark] body .role-customer .pk-shelf-banner {background:linear-gradient(110deg,#49373580,#30493e30)!important;}
+html[data-theme=dark] body .role-customer .pk-shelf-banner :is(h2,p,a,button) {color:#fff5e7!important;}
+html[data-theme=dark] body .role-customer .pk-lower-shortcuts .pk-home-shortcuts {background:#293a31;}
+html[data-theme=dark] body .role-customer .menu-first-location {background:#293a31;}
+html[data-theme=dark] body .role-customer .pk-today-link {color:#ffe3d8;}
+
+/* The video is a decorative layer, never above the foreground text or carousel. */
+html body .role-customer .meal-promos .pk-video-hero > .hero-food-backdrop {position:absolute;inset:0;z-index:0;pointer-events:none;}
+html body .role-customer .meal-promos .pk-video-hero > .hero-food-backdrop::after {background:linear-gradient(100deg,#341b20ed,#542630d1 62%,#34242d90);}
+html body .role-customer .meal-promos .pk-video-hero > .pk-track {position:relative;z-index:2;display:flex!important;width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;align-items:stretch;scroll-snap-type:x mandatory;}
+html body .role-customer .meal-promos .pk-video-hero .pk-track > .pk-slide {position:relative;display:flex!important;flex:0 0 100%;width:100%;max-width:100%;min-width:0;align-items:stretch;scroll-snap-align:start;}
+html body .role-customer .customer-ordering-home .meal-promos .pk-video-hero .pk-track .pk-slide .live-meal-offer {display:flex!important;flex-direction:column;justify-content:center;align-items:flex-start;flex:1 1 auto;width:100%;min-width:0;min-height:0;margin:0;padding:14px 16px 6px;gap:6px;box-sizing:border-box;position:relative;z-index:1;opacity:1;visibility:visible;background:transparent!important;}
+html body .role-customer .meal-promos .pk-video-hero .live-meal-offer :is(h1,h2) {font-size:clamp(25px,4vw,36px)!important;line-height:1.25!important;max-width:100%;color:#fffaf5!important;}
+html body .role-customer .meal-promos .pk-video-hero .live-meal-offer p {font-size:clamp(16px,2vw,18px)!important;line-height:1.55!important;max-width:650px;color:#fffaf5!important;}
+html body .role-customer .meal-promos .pk-video-hero .live-meal-offer .pk-hero-context {font-weight:750;color:#ffe4b7!important;}
+html body .role-customer .customer-ordering-home .meal-promos .pk-video-hero .pk-carousel-controls {position:relative;z-index:3;inset:auto;margin:0;padding:0 6px;background:transparent!important;min-height:44px;}
+html body .role-customer .meal-promos .pk-video-hero .pk-dots {max-width:calc(100% - 92px);scrollbar-width:none;}
+html body .role-customer .meal-promos .pk-video-hero .pk-dots button {min-width:28px;flex:0 0 28px;}
+@media(max-width:600px){
+ html body .role-customer .customer-ordering-home .meal-promos .pk-video-hero .pk-track .pk-slide .live-meal-offer {padding:12px 14px 5px;min-height:0;}
+ html body .role-customer .meal-promos .pk-video-hero .live-meal-offer :is(h1,h2){font-size:25px!important;}
+}
+
+/* English uses the existing variable UI face (also used as the Latin
+   fallback for Hindi/Odia), with real semibold and bold weights. Keep the
+   custom Paustik branding face on the public website and the logo artwork. */
+html[lang=en] body:has(.role-app-shell,.admin-dashboard,.paustik-account-entry) {--font-body:"Paustik UI","Paustik Sans",Arial,sans-serif;}
+html[lang=en] body {font-weight:600;}
+html[lang=en] body :is(h1,h2,h3,h4,h5,h6) {font-weight:700;}
+html[lang=en] body :is(.role-app-shell,.admin-dashboard,.paustik-account-entry,.notification-panel,.workspace-utilities) :is(p,small,time,label,span,li,dd,dt,td,input,select,textarea) {font-weight:600;}
+html[lang=en] body :is(.role-app-shell,.admin-dashboard,.paustik-account-entry,.notification-panel,.workspace-utilities) :is(h1,h2,h3,h4,strong,b,button,a,summary,th,.app-nav-label,.notification-filter-label,.paustik-menu-card-title h3) {font-weight:700;}
+html[lang=en] body .role-customer .pk-shelf-rail .compact-dish .paustik-menu-card-title h3 {font-weight:700;}
+html[lang=en] body .role-app-shell :is(button,a)>span:not(.visually-hidden) {font-weight:inherit;}
+html[lang=en] body .role-customer .menu-first-results :is(.paustik-menu-tags span,.menu-first-kitchen,.menu-first-kind,.paustik-menu-card-body>small) {font-size:max(13px,.8125rem);font-weight:600;}
+html[lang=en] body .role-customer .glass-dock .app-nav-label {font-size:max(12px,.75rem);font-weight:700;}
+html[lang=en] body .role-app-shell .pk-video-hero :is(p,small) {font-weight:600;}
+html[lang=en] body .role-app-shell .pk-video-hero .pk-hero-context {font-weight:700;}
+
+/* Match the actual header surface, including the protected order-density rules. */
+html body .notification-center > .notification-panel.updates-panel .notification-panel-head {
+ position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;background:transparent!important;
+ color:var(--updates-ink)!important;padding:5px 0 7px;border:0;box-shadow:none;
+}
+html body .notification-center > .notification-panel.updates-panel .notification-panel-head strong {
+ color:var(--updates-ink)!important;font-size:17px;line-height:1.45;min-width:0;padding-inline-end:44px;
+}
+html body .notification-center > .notification-panel.updates-panel .notification-head-actions {
+ display:flex;gap:4px;flex-wrap:wrap;margin:0;min-width:0;align-items:center;
+}
+html body .notification-center > .notification-panel.updates-panel .notification-head-actions button {
+ color:var(--updates-ink)!important;background:var(--updates-current)!important;border:0!important;
+ min-height:44px;padding:5px 9px;white-space:normal;overflow-wrap:anywhere;font-weight:700;
+}
+html body .notification-center > .notification-panel.updates-panel .notification-head-actions .notification-dismiss {
+ position:absolute;inset-inline-end:0;top:0;width:44px;padding:0;font-size:24px;background:transparent!important;
+}
+html body .notification-center > .notification-panel.updates-panel .notification-head-actions button:disabled {opacity:.65;}
+html body .role-customer .menu-first-location {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;}
+html body .role-customer .menu-first-location>div {min-width:0;overflow-wrap:anywhere;}
+html body .role-customer .menu-first-location .menu-location-description {grid-column:1/-1;}
+html body .role-customer .menu-first-location .menu-location-link {max-width:110px;text-align:center;overflow-wrap:anywhere;}
+
+/* Keep the single customer utility rail below content and above the fixed dock.
+   Fixed popovers are viewport-relative; the measured rail reserves scroll space. */
+html body .role-customer .customer-home-navigation {position:sticky;top:0;z-index:90;background:var(--paustik-control-surface);}
+html body .customer-home-navigation .customer-app-header {position:relative;top:auto;}
+html body .customer-home-utility-row {
+ position:fixed;z-index:86;bottom:var(--paustik-rail-bottom);left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));
+ max-width:48rem;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 6px;
+ background:transparent;box-shadow:none;border:0;box-sizing:border-box;min-width:0;pointer-events:none;
+}
+html body .customer-home-utility-row .customer-quick-tools {
+ position:static;inset:auto;width:auto;max-width:none;display:flex;gap:6px;flex:0 1 auto;min-width:0;pointer-events:auto;
+}
+html body .customer-home-utility-row .customer-quick-tools .customer-orders-shortcut {max-width:none;min-width:44px;min-height:44px;white-space:normal;overflow-wrap:anywhere;}
+html body .customer-home-utility-row .customer-quick-tools > .notification-orders-shortcut > .updates-panel {
+ position:fixed;top:auto;bottom:calc(var(--paustik-rail-bottom) + var(--paustik-home-utility-height,54px) + 6px);left:max(8px,env(safe-area-inset-left));right:auto;
+ max-height:min(65dvh,calc(100dvh - var(--paustik-rail-bottom) - var(--paustik-home-utility-height,54px) - 76px));
+}
+html body:has(.customer-home-utility-row) .customer-home-utility-row .workspace-utilities {
+ position:static;inset:auto;display:flex;align-items:center;justify-content:flex-end;gap:5px!important;min-width:0;
+}
+html body .customer-home-utility-row .workspace-utilities #paustik-help-panel.pausstik-chat-panel {
+ position:fixed;top:auto;right:max(8px,env(safe-area-inset-right));bottom:calc(var(--paustik-rail-bottom) + var(--paustik-home-utility-height,54px) + 6px);
+ max-height:calc(100dvh - var(--paustik-rail-bottom) - var(--paustik-home-utility-height,54px) - 76px);z-index:99;
+}
+html body:has(.customer-home-utility-row) .role-customer {padding-bottom:calc(var(--paustik-rail-bottom) + var(--paustik-home-utility-height,54px) + 16px);}
+html:has(.customer-home-utility-row) {scroll-padding-bottom:calc(max(8px,env(safe-area-inset-bottom)) + var(--paustik-dock-height,70px) + var(--paustik-home-utility-height,54px) + 24px);}
+html body:has(.customer-home-utility-row) :is(#customer-discover-filters,.pk-home-carousel) {scroll-margin-top:76px;}
+@media(max-width:355px){
+ html body .customer-home-utility-row .customer-quick-tools .customer-orders-shortcut {padding-inline:7px;max-width:calc(100vw - 190px);}
+}
+
+/* Match Cart's circular control, with a stronger arrow and shared alignment. */
+html body .workspace-utilities .go-to-top {
+ display:inline-flex;align-items:center;justify-content:center;flex:none;width:46px;height:46px;
+ min-width:46px;min-height:46px;box-sizing:border-box;border-radius:50%;padding:0;
+ background:#fffdf7!important;color:#104438!important;border:1px solid #afc5b7;
+ box-shadow:0 2px 9px #112e2733;text-decoration:none;
+}
+html body .workspace-utilities .go-to-top svg {display:block;flex:none;width:24px;height:24px;}
+html body .customer-home-utility-row .workspace-utilities .pausstik-assistant-launcher {
+ display:inline-flex;align-items:center;justify-content:center;width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;box-sizing:border-box;padding:1px!important;vertical-align:middle;
+}
+html body .customer-home-utility-row .workspace-utilities .pausstik-assistant {display:flex;align-items:center;}
+html body .customer-home-utility-row .workspace-utilities .pausstik-assistant-launcher .paustik-help-portrait {width:40px;height:40px;}
+html body .customer-home-utility-row .workspace-utilities:has(.pausstik-chat-panel) :is(.go-to-top,.pausstik-assistant-launcher) {display:none;}
+
+/* Compact customer footer: meaningful icons, accessible names, no text row. */
+html body nav[data-workspace-dock].customer-icon-dock {grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:4px 6px;align-items:center;}
+html body nav[data-workspace-dock].customer-icon-dock>a {display:flex;flex-direction:row;justify-content:center;align-items:center;min-width:44px;min-height:46px;gap:0;padding:4px;border-radius:12px;}
+html body nav[data-workspace-dock].customer-icon-dock .app-nav-label {position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+html body nav[data-workspace-dock].customer-icon-dock .app-nav-icon {display:grid;place-items:center;width:28px;height:28px;}
+html body nav[data-workspace-dock].customer-icon-dock .app-nav-icon>svg {width:26px;height:26px;}
+html body nav[data-workspace-dock].customer-icon-dock .app-nav-icon:has(.asap-wordmark) {width:44px;max-width:100%;}
+html body nav[data-workspace-dock].customer-icon-dock>a[aria-current=page] {background:var(--paustik-control-selected);color:var(--paustik-control-accent);}
+html body .customer-home-utility-row .workspace-utilities {pointer-events:none;}
+html body .customer-home-utility-row .workspace-utilities>* {pointer-events:auto;}
+
+/* Grid-only meal discovery: intrinsic row height, with every card stretched to
+   the tallest content and its actions anchored to the bottom. */
+html body .role-customer .menu-first-results .pk-home-carousel.pk-meal-carousel .pk-shelf-rail {
+ grid-template-columns:none!important;grid-template-rows:max-content!important;grid-auto-rows:max-content;grid-auto-columns:calc((100% - 8px)/2);gap:8px!important;align-items:stretch!important;align-content:start;height:auto!important;min-height:0!important;
+}
+html body .role-customer .menu-first-results .pk-meal-carousel .pk-shelf-rail>article.compact-dish {
+ display:flex!important;flex-direction:column;align-items:stretch;align-self:stretch;gap:5px!important;padding:6px!important;height:auto!important;min-height:0!important;border-radius:14px;
+}
+html body .role-customer .menu-first-results .pk-meal-carousel .compact-dish :is(.paustik-menu-card-photo,.catalog-meal-photo,.catalog-meal-photo img) {
+ flex:none;width:100%;max-width:none;height:clamp(88px,24vw,148px)!important;min-height:0!important;aspect-ratio:auto!important;object-fit:cover;
+}
+html body .role-customer .menu-first-results .pk-meal-carousel .compact-dish .paustik-menu-card-body {display:flex;flex-direction:column;flex:1 1 auto;min-width:0;height:auto;gap:4px;padding:1px!important;}
+html body .role-customer .menu-first-results .pk-meal-carousel .compact-dish .paustik-menu-card-title {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px;}
+html body .role-customer .menu-first-results .pk-meal-carousel .compact-dish .paustik-menu-card-title h3 {flex:1 1 78px;min-width:0;overflow-wrap:anywhere;line-clamp:unset;-webkit-line-clamp:unset;white-space:normal;}
+html body .role-customer .menu-first-results .pk-meal-carousel .compact-dish .paustik-menu-card-title strong {flex:none;}
+html body .role-customer .menu-first-results .pk-meal-carousel .compact-dish .paustik-menu-card-actions {display:grid!important;grid-template-columns:minmax(0,1fr);gap:3px!important;margin:auto 0 0;padding:0;min-height:0!important;height:auto!important;}
+html body .role-customer .menu-first-results .pk-meal-carousel .compact-dish .paustik-menu-card-actions>:is(a,button) {min-height:44px;height:auto!important;max-width:100%;padding:5px 4px;line-height:1.3;font-size:14px!important;overflow-wrap:anywhere;}
+html body .role-customer .menu-first-results .pk-meal-carousel .compact-dish .paustik-menu-card-actions>.catalog-detail-trigger {position:static!important;inset:auto!important;height:auto!important;min-height:44px!important;}
+html body .role-customer .pk-meal-carousel .pk-shelf-heading {flex-wrap:nowrap;gap:5px;margin-bottom:3px;}
+html body .role-customer .pk-meal-carousel .pk-shelf-actions {flex:0 0 auto;gap:0;}
+html body .role-customer .pk-meal-carousel .pk-shelf-title {flex:1 1 auto;}
+@media(min-width:760px){
+ html body .role-customer .menu-first-results .pk-home-carousel.pk-meal-carousel .pk-shelf-rail {grid-auto-columns:calc((100% - 16px)/3);}
+}
+@media(min-width:1100px){
+ html body .role-customer .menu-first-results .pk-home-carousel.pk-meal-carousel .pk-shelf-rail {grid-auto-columns:calc((100% - 24px)/4);}
+}
+@media(max-width:600px){
+ html body .role-customer .menu-first-home {gap:9px;}
+ html body .role-customer .customer-ordering-home .meal-promos .pk-video-hero .pk-track .pk-slide .live-meal-offer {min-height:0;padding-block-end:5px;}
+}
+
+/* Compact customer home: no extra hero spacer, three equal image choices and
+   a separate accessible background-motion preference below the content. */
+html body .role-customer .dashboard-shell.customer-ordering-home {padding-top:8px!important;}
+html body .role-customer .customer-ordering-home .menu-first-home {gap:8px;}
+html body .role-customer .menu-first-home .pk-image-menu {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-width:0;margin:0;}
+html body .role-customer .pk-image-menu>button {display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:4px;min-width:0;min-height:44px;margin:0;padding:4px;border:0;border-radius:12px;background:transparent;color:#63313a;box-shadow:none;text-align:center;font-size:13px;line-height:1.3;white-space:normal;overflow-wrap:anywhere;}
+html body .role-customer .pk-image-menu>button>span {width:100%;aspect-ratio:2/1;max-height:100px;border-radius:9px;background-size:cover;background-position:center;}
+html body .role-customer .pk-image-menu>button[aria-pressed=true] {background:#f4dce1;color:#752a3a;box-shadow:inset 0 0 0 1px #b86b7e;}
+html[data-theme=dark] body .role-customer .pk-image-menu>button {color:#ffe7dc;}
+html[data-theme=dark] body .role-customer .pk-image-menu>button[aria-pressed=true] {background:#58404a;color:#fff0e8;}
+html[data-theme=dark] body .role-customer .pk-today-banner {background:linear-gradient(100deg,#56413966,transparent)!important;}
+.pk-background-preference:empty {display:none;}
+html body .role-customer .pk-background-preference .pk-background-control {min-height:44px;padding:4px 8px;border:0;background:transparent!important;color:inherit;box-shadow:none;text-decoration:underline;text-underline-offset:3px;font-size:13px;}
+
+/* The dark home canvas and the card metadata must share the same contrast scheme. */
+html[data-theme=dark] body .role-customer:has(.customer-ordering-home) {background:linear-gradient(140deg,#212e29,#3a2d2d 58%,#243a33)!important;color:#fff5e8;}
+html[data-theme=dark] body .role-customer:has(.customer-ordering-home) .customer-app-header {color:#fff5e8!important;}
+html[data-theme=dark] body .role-customer:has(.customer-ordering-home) .customer-app-header :is(.brand-wordmark,img[alt=Paustik]) {background:#fffaf0;border-radius:6px;}
+html[data-theme=dark] body .role-customer .customer-ordering-home :is(.menu-first-heading h2,.menu-first-heading p,.menu-first-location h2,.menu-first-location small,.menu-location-description,.pk-home-carousel>p) {color:#fff3e8!important;}
+html[data-theme=dark] body .role-customer .customer-ordering-home :is(.menu-location-link,.menu-first-kind,.catalog-detail-trigger,.menu-browse-link) {color:#ffd5ca!important;-webkit-text-fill-color:currentColor!important;}
+html[data-theme=dark] body .role-app-shell.role-customer .customer-ordering-home .menu-first-results .compact-dish .paustik-menu-card-actions>.catalog-detail-trigger {color:#ffd5ca!important;-webkit-text-fill-color:currentColor!important;}
+html[data-theme=dark] body .role-customer .customer-ordering-home .menu-first-kitchen {color:var(--card-note,#e3ece5)!important;}
+html[data-theme=dark] body .role-customer .customer-ordering-home .menu-location-ok {color:#b9ebc9!important;}
+html[data-theme=dark] body .role-customer .customer-ordering-home .menu-location-warn {color:#ffd4a5!important;}
+@media(max-width:600px){
+ html body .role-customer .meal-promos .pk-video-hero .live-meal-offer p {font-size:15px!important;line-height:1.4!important;}
+}
+
+/* Separate, compact service tiles; no surrounding card. */
+html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts {
+ background:transparent;box-shadow:none;padding:0;gap:8px;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:1fr;
+}
+html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>:is(a,button) {
+ --shortcut-start:#f4e4d6;--shortcut-end:#f5f0d9;--shortcut-ink:#60362b;
+ background:linear-gradient(145deg,var(--shortcut-start),var(--shortcut-end))!important;
+ color:var(--shortcut-ink)!important;grid-column:span 2;border-radius:14px;min-height:88px;padding:8px 5px;gap:4px;font-size:clamp(12px,2.8vw,14px);font-weight:650;overflow-wrap:normal;box-shadow:0 2px 8px #2423180a;
+}
+html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>.dashboard-cart-link {--shortcut-start:#d8efe2;--shortcut-end:#eef3df;--shortcut-ink:#164e3b}
+html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>.pk-shortcut-coupon {--shortcut-start:#f5dce2;--shortcut-end:#f5e9df;--shortcut-ink:#812e43}
+html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>.customer-pay-summary {--shortcut-start:#e1e8f8;--shortcut-end:#eee3f3;--shortcut-ink:#483d76}
+html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>.pk-shortcut-location {--shortcut-start:#d6eeef;--shortcut-end:#e6efdf;--shortcut-ink:#23534b}
+html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts .customer-pay-summary :is(strong,small) {color:inherit!important;font-size:inherit;line-height:1.15}
+html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts .customer-pay-summary small {font-size:11px}
+html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts .customer-pay-summary .summary-amount {font-size:14px}
+html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>:is(a,button):hover {filter:brightness(.97)}
+html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>:is(a,button):focus-visible {outline:2px solid currentColor;outline-offset:2px}
+html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>:is(a,button):nth-child(n+4) {grid-column:span 3}
+html body .role-customer .pk-lower-shortcuts .paustik-earn-strip {width:100%;min-width:0;box-sizing:border-box;margin:8px 0 0;gap:10px;}
+html body .role-customer .pk-lower-shortcuts .paustik-earn-strip > svg {flex:none;}
+html body .role-customer .pk-lower-shortcuts .paustik-earn-strip > span:nth-child(2) {min-width:0;overflow-wrap:anywhere;}
+html body .role-customer .pk-lower-shortcuts .paustik-earn-strip small {font-size:13px;line-height:1.35;}
+@media(min-width:900px){html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>:is(a,button){grid-column:span 1}html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>:is(a,button):nth-child(n+4){grid-column:span 1}}
+html[data-theme=dark] body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts {background:transparent}
+html[data-theme=dark] body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>.pk-shortcut-pantry {--shortcut-start:#49362c;--shortcut-end:#3a3629;--shortcut-ink:#ffe3bf}
+html[data-theme=dark] body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>.dashboard-cart-link {--shortcut-start:#224a3b;--shortcut-end:#313d2b;--shortcut-ink:#d4f2df}
+html[data-theme=dark] body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>.pk-shortcut-coupon {--shortcut-start:#54303c;--shortcut-end:#432c32;--shortcut-ink:#ffd7df}
+html[data-theme=dark] body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>.customer-pay-summary {--shortcut-start:#363954;--shortcut-end:#42324c;--shortcut-ink:#e7ddff}
+html[data-theme=dark] body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>.pk-shortcut-location {--shortcut-start:#214347;--shortcut-end:#293d32;--shortcut-ink:#d5f1ec}
+html body .role-customer .customer-ordering-home #customer-area-check {
+ scroll-margin-top:88px;background:linear-gradient(110deg,#fffaf56b,#d2ede34d);padding:12px 14px;border:0;border-radius:16px;box-shadow:none;
+}
+html body .role-customer .customer-ordering-home #customer-area-check .postcode-check {margin:10px 0 0;gap:6px}
+html body .role-customer .customer-ordering-home #customer-area-check .postcode-controls {align-items:end;gap:8px}
+html body .role-customer .customer-ordering-home #customer-area-check .postcode-controls label {flex:1 1 120px}
+html body .role-customer .customer-ordering-home #customer-area-check .postcode-controls :is(input,button) {min-height:44px}
+html[data-theme=dark] body .role-customer .customer-ordering-home #customer-area-check {background:linear-gradient(110deg,#37483d90,#293f36a0);color:#e7f2e8}
+html[data-theme=dark] body .role-customer .customer-ordering-home #customer-area-check .postcode-result {background:#253f35;color:#deefe4;border-color:#466b59}
+html[data-theme=dark] body .role-customer .customer-ordering-home #customer-area-check .postcode-result[data-status=unserved] {background:#49372b;color:#ffe3c6;border-color:#71543a}
+html body .role-customer .customer-ordering-home #customer-area-check .postcode-controls {display:grid;grid-template-columns:minmax(0,1fr) auto}
+html body .role-customer .customer-ordering-home #customer-area-check .postcode-controls label {width:100%;max-width:none}
+html body .role-customer .customer-ordering-home #customer-area-check .postcode-controls input {border:1px solid #6c927866;border-radius:12px;padding:10px 12px;background:#fffdf7a8;color:#184836;box-sizing:border-box}
+html[data-theme=dark] body .role-customer .customer-ordering-home #customer-area-check .postcode-controls input {background:#283f36;color:#f0f7ef;border-color:#61836b}
+@media(max-width:520px){html body .role-customer .customer-ordering-home #customer-area-check .postcode-controls{grid-template-columns:minmax(0,1fr)}html body .role-customer .customer-ordering-home #customer-area-check .postcode-controls button{width:100%;justify-content:center}}

@@ -14,7 +14,7 @@ const addressSchema = z.object({
   latitude: z.number().min(-90).max(90).nullable(), longitude: z.number().min(-180).max(180).nullable(),
 }).refine(value => (value.latitude === null) === (value.longitude === null));
 
-const locationSchema = z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180), consent: z.literal(true) });
+const locationSchema = z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180), consent: z.literal(true), addressId: z.string().uuid().optional() });
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
@@ -49,6 +49,22 @@ export async function POST(request: Request) {
   const parsed = locationSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Location consent and a valid delivery coordinate are required." }, { status: 400 });
   try {
+    // Pin the selected saved address, not a postcode estimate or another address.
+    // Preserve the historical address referenced by existing orders.
+    if (parsed.data.addressId) {
+      const pin = parsed.data;
+      const addressId = await prisma.$transaction(async tx => {
+        await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"customer-address:" + user.id}, 0))`;
+        const address = await tx.address.findFirst({where:{id:pin.addressId,userId:user.id}});
+        if (!address || isPracticeDeliveryAddress(address)) return null;
+        if (address.latitude !== null && address.longitude !== null) return address.id;
+        const {id,userId,label,recipientName,phone,addressLine1,addressLine2,locality,city,pinCode,isDefault} = address;
+        if (isDefault) await tx.address.update({where:{id},data:{isDefault:false}});
+        const saved=await tx.address.create({data:{userId,label,recipientName,phone,addressLine1,addressLine2,locality,city,pinCode,isDefault,latitude:pin.latitude,longitude:pin.longitude},select:{id:true}});
+        return saved.id;
+      });
+      return addressId ? NextResponse.json({saved:true,addressId,message:"Delivery pin saved."},{headers:{"Cache-Control":"private, no-store"}}) : NextResponse.json({error:"Address not found."},{status:404});
+    }
     const address = await prisma.address.findFirst({ where: { userId: user.id }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }] });
     if (!address) return NextResponse.json({ error: "Add a delivery address before setting a drop-off pin." }, { status: 409 });
     await prisma.address.update({ where: { id: address.id }, data: { latitude: parsed.data.latitude, longitude: parsed.data.longitude } });

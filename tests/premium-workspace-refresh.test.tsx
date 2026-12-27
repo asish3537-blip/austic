@@ -5,11 +5,18 @@ import {renderToStaticMarkup} from "react-dom/server";
 import {NotificationCenter} from "../components/notification-center";
 import {CustomerHomeShortcuts} from "../components/customer-home-shortcuts";
 const source=(path:string)=>readFileSync(path,"utf8");
-test("home welcome precedes five shortcuts and distinct discovery filters",()=>{
+test("home discovery precedes shortcuts and a separate original Earn strip",()=>{
  const page=source("app/(protected)/customer/dashboard/page.tsx");
- assert.ok(page.indexOf("<OfferHero")<page.indexOf("<CustomerHomeShortcuts"));
+ assert.match(page,/shortcuts=\{<CustomerHomeShortcuts/);
+ const home=source("components/customer-menu-home.tsx");
+ assert.ok(home.indexOf("<HomePantry")<home.indexOf("{shortcuts&&"));
  const shortcuts=renderToStaticMarkup(<CustomerHomeShortcuts offer={null} extra={[]}/>);
- for(const name of ["Paustik Pantry","Coupons &amp; vouchers","Paustik Pay","Earn with Paustik"])assert.ok(shortcuts.includes(name));
+ for(const name of ["Paustik Pantry","Coupons &amp; vouchers","Paustik Pay","Earn with Paustik","Check delivery location"])assert.ok(shortcuts.includes(name));
+ assert.match(shortcuts,/href="#customer-area-check"/);
+ assert.match(shortcuts,/pk-gradient-shortcuts/);
+ assert.match(shortcuts,/<\/nav><a class="paustik-earn-strip" href="\/account\/workspaces">/);
+ assert.match(shortcuts,/Cook at home or deliver nearby/);
+ assert.doesNotMatch(shortcuts,/pk-shortcut-earn/);
  const css=source("app/premium-workspace-refresh.css");
  for(const group of ["period","diet","delivery"])assert.ok(css.includes("data-filter-group="+group));
  assert.match(css,/font-size:17px/);

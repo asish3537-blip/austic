@@ -27,5 +27,5 @@ test("repeat order is visible outside help, feedback is last, favourite actions 
  const rider=readFileSync("components/rider-favourites.tsx","utf8");
  assert.match(rider,/aria-pressed=\{saved\}/);
  assert.match(rider,/do not affect job allocation/);
- for(const role of ["customer","mother","delivery"])assert.match(readFileSync("app/(protected)/"+role+"/dashboard/page.tsx","utf8"),/<(?:PartnerFeedback|WorkspaceFeedbackLink)/);
+ for(const role of ["customer","mother","delivery"])assert.match(readFileSync("app/(protected)/"+role+"/dashboard/page.tsx","utf8"),/<(?:PartnerFeedback|WorkspaceFeedbackLink|CustomerFeedbackSection)/);
 });

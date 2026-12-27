@@ -2,7 +2,7 @@ import {NextResponse} from "next/server";
 import {getCurrentUser} from "@/lib/auth";
 import {prisma} from "@/lib/prisma";
 import {hasOnlineCourier} from "@/lib/delivery-availability";
-import { CUSTOMER_DELIVERY_RADIUS_METERS, distanceMeters } from "@/lib/marketplace-rules";
+import { withinCustomerDeliveryArea } from "@/lib/customer-service-area";
 import {z} from "zod";
 const headers = { "Cache-Control": "private, no-store" };
 export async function GET(req:Request){
@@ -22,13 +22,8 @@ export async function GET(req:Request){
   if (address?.latitude == null || address.longitude == null) {
     return NextResponse.json({ available: false, message: "Add a delivery address with a map pin to check availability." }, { headers });
   }
-  const { city, latitude, longitude } = menu.kitchen;
-  const sameCity = !address.city.trim() || address.city.trim().toLowerCase() === city.trim().toLowerCase();
-  const inRange = latitude != null && longitude != null && sameCity &&
-    distanceMeters({ latitude: Number(latitude), longitude: Number(longitude) }, {
-      latitude: Number(address.latitude), longitude: Number(address.longitude),
-    }) <= CUSTOMER_DELIVERY_RADIUS_METERS;
+  const inRange = withinCustomerDeliveryArea(address, menu.kitchen);
   const available = inRange && await hasOnlineCourier(menu.kitchen);
-  return NextResponse.json({ available, message: available ? "Delivery available" : "Delivery unavailable for this kitchen and address" }, { headers });
+  return NextResponse.json({ available, message: available ? "Delivery available" : inRange ? "Currently no delivery agents are online for this kitchen." : "Delivery unavailable for this kitchen and address" }, { headers });
  }catch{return NextResponse.json({error:"Could not check delivery availability. Please refresh."},{status:503});}
 }

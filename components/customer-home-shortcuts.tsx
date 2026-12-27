@@ -10,13 +10,14 @@ import {CouponShelf,type CouponCard} from "./coupon-shelf";
 export function CustomerHomeShortcuts({offer,extra}:{offer:{id:string;headline:string;text:string}|null;extra:CouponCard[]|null}){
  const dialog=useRef<HTMLDialogElement>(null);
  const {t}=useUiLanguage();
- return <><nav className="pk-home-shortcuts" aria-label={t("Customer shortcuts")}>
-  <Link href="/customer/marketplace"><AppIcon name="shop"/><strong><UiText text="Paustik Pantry"/></strong></Link>
+ return <><nav className="pk-home-shortcuts pk-gradient-shortcuts" aria-label={t("Customer shortcuts")}>
+  <Link className="pk-shortcut-pantry" href="/customer/marketplace"><AppIcon name="shop"/><strong><UiText text="Paustik Pantry"/></strong></Link>
   <CustomerCartButton dashboard/>
-  <button type="button" onClick={()=>dialog.current?.showModal()}><AppIcon name="orders"/><strong><UiText text="Coupons & vouchers"/></strong></button>
+  <button className="pk-shortcut-coupon" type="button" onClick={()=>dialog.current?.showModal()}><AppIcon name="orders"/><strong><UiText text="Coupons & vouchers"/></strong></button>
   <CustomerPaySummary/>
-  <Link href="/account/workspaces"><AppIcon name="people"/><strong><UiText text="Earn with Paustik"/></strong></Link>
+  <a className="pk-shortcut-location" href="#customer-area-check"><AppIcon name="route"/><strong><UiText text="Check delivery location"/></strong></a>
  </nav>
+ <Link className="paustik-earn-strip" href="/account/workspaces"><AppIcon name="pay"/><span><strong><UiText text="Earn with Paustik"/></strong><small><UiText text="Cook at home or deliver nearby"/></small></span><span aria-hidden="true">→</span></Link>
  <dialog ref={dialog} className="pk-coupon-dialog" aria-labelledby="pk-coupon-title">
   <header><h2 id="pk-coupon-title"><UiText text="Coupons & vouchers"/></h2><button type="button" aria-label={t("Close")} onClick={()=>dialog.current?.close()}>×</button></header>
   {offer&&<p>{offer.text}</p>}

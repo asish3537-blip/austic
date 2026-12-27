@@ -9,15 +9,15 @@ export const customerBottomNavigation = [
  {label:"Home",icon:"home",href:"/customer/dashboard"},
  {label:"Meals",icon:"meal",href:"/customer/dashboard?mode=once#customer-discover"},
  {label:"Plans",icon:"calendar",href:"/customer/dashboard?mode=subscription#customer-discover"},
- {label:"Help",icon:"help",href:"/help#customer-workspace"},
- {label:"Website",icon:"globe",href:"/"},
+ {label:"Paustik Pay",icon:"pay",href:"/customer/wallet"},
+ {label:"ASAP Delivery",icon:"jobs",href:"/asap"},
 ] as const;
 
 export function customerBottomNavigationIndex(path:string,mode:string|null){
  if(path==="/customer/dashboard")return mode==="once"?1:mode==="subscription"?2:0;
  if(path.startsWith("/customer/kitchens/"))return mode==="once"?1:mode==="subscription"?2:-1;
- if(path==="/help")return 3;
- return path==="/"?4:-1;
+ if(path.startsWith("/customer/wallet"))return 3;
+ return path==="/asap"||path.startsWith("/asap/")?4:-1;
 }
 
 export type AppIcon=typeof appNavigation[AppRole][number]["icon"]|"bell"|"meal"|"school"|"calendar";

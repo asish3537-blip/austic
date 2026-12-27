@@ -1,5 +1,4 @@
 "use client";
-import {MealLayout} from "./meal-layout";
 
 import {CatalogDetail} from "@/components/catalog-detail";
 import {CatalogMealFacts} from "@/components/catalog-meal";
@@ -13,7 +12,7 @@ import {useCustomerCart} from "@/components/customer-cart-provider";
 import {lineKey} from "@/lib/customer-cart";
 import { kitchenMenuDate, type KitchenMeal } from "@/lib/customer-kitchen-types";
 
-export function KitchenMenu({ meals, sample, canOrder,kitchenId,kitchenName,initialQuery="",initialMenuId,initialDay }: { kitchenId:string; kitchenName:string; initialQuery?:string;initialMenuId?:string;initialDay?:string;meals: KitchenMeal[]; sample: boolean; canOrder: boolean }) {
+export function KitchenMenu({ meals, sample, canOrder,canRequestBulk=canOrder,kitchenId,kitchenName,initialQuery="",initialMenuId,initialDay }: { kitchenId:string; kitchenName:string; initialQuery?:string;initialMenuId?:string;initialDay?:string;meals: KitchenMeal[]; sample: boolean; canOrder: boolean;canRequestBulk?:boolean }) {
   const {locale,t}=useUiLanguage();
   const days = [...new Set(meals.map((meal) => meal.serviceDate))].sort();
   const selected = !sample?meals.find(m=>m.menuId===initialMenuId&&m.servings>0):undefined;
@@ -65,12 +64,11 @@ export function KitchenMenu({ meals, sample, canOrder,kitchenId,kitchenName,init
     {(query || diet !== "all" || period !== "ALL") && <button type="button" className="button button-small" onClick={resetFilters}><UiText text="Clear filters"/></button>}
     <div className="kitchen-date-tabs" role="group" aria-label={t("Menu delivery date")}>{days.map((day) => <button key={day} type="button" aria-pressed={activeDay === day} onClick={() => setSelectedDay(day)}>{kitchenMenuDate(day,locale)}</button>)}</div>
     <p className="kitchen-result-count" role="status">{dayMeals.length} <UiText text={dayMeals.length === 1 ? "meal" : "meals"}/>{" "}<UiText text={"for"}/>{" "}{activeDay ? kitchenMenuDate(activeDay,locale) : t("this week")}</p>
-    {dayMeals.length>0&&<MealLayout/>}
     {dayMeals.length > 0 ? <div className="paustik-menu-card-grid">{dayMeals.map((meal) => <CustomerMealCard meal={meal} locale={locale} sample={sample} unavailable={!sample&&!canOrder} inCart={isAdded(meal)} key={meal.menuId ?? meal.id}>
       <CatalogDetail title={t(meal.name)}>{close=><>
         <CatalogMealFacts meal={meal} locale={locale} sample={sample}/>
         <div className="meal-add-bar">{addButton(meal,close)}</div>
-        {!sample && meal.menuId && canOrder && <BulkMealRequest menuId={meal.menuId} stock={meal.servings}/>}
+        {!sample && meal.menuId && canRequestBulk && <BulkMealRequest menuId={meal.menuId} stock={meal.servings}/>}
       </>}</CatalogDetail>
       {addButton(meal)}
     </CustomerMealCard>)}</div> : <div className="kitchen-empty"><h3><UiText text={days.length?"No meals match that preference on this day":"No published meals yet"}/></h3><p><UiText text={days.length?"Choose another day or select “All meals”.":"Check another kitchen or return later for a newly published menu."}/></p>{days.length>0&&<button type="button" className="button" onClick={resetFilters}><UiText text="Clear filters"/></button>}<a className="text-link" href="/customer/dashboard#customer-discover"><UiText text="Explore kitchens"/> →</a></div>}

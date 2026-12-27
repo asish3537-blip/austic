@@ -447,7 +447,7 @@ model Kitchen {
   latitude                Decimal?           @db.Decimal(10, 7)
   longitude               Decimal?           @db.Decimal(10, 7)
   serviceRadiusMeters     Int?               @map("service_radius_meters")
-  marketplaceRadiusMeters Int                @default(8000) @map("marketplace_radius_meters")
+  marketplaceRadiusMeters Int                @default(25000) @map("marketplace_radius_meters")
   cuisine                 String
   capacityPerDay          Int                @default(0) @map("capacity_per_day")
   availableDays           String[]           @default([]) @map("available_days")

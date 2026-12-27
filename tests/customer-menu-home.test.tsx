@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {renderToStaticMarkup} from "react-dom/server";
 import {CustomerMenuHome} from "../components/customer-menu-home";
+import {CustomerProductCard} from "../components/food-marketplace";
 import {CustomerMealCard} from "../components/customer-meal-card";
 import {canBrowseOrder,homeMealRows} from "../lib/customer-menu-home";
 import type {CustomerKitchen,KitchenMeal} from "../lib/customer-kitchen-types";
@@ -10,15 +11,22 @@ const meal:KitchenMeal={id:"meal",menuId:"menu",name:"Dal rice",category:"VEGETA
 const local:CustomerKitchen={id:"local",name:"Local Kitchen",motherName:"Cook",locality:"Kesura",city:"Bhubaneswar",rating:4.6,cuisine:"Odia",canDeliver:true,meals:[meal]};
 const distant:CustomerKitchen={...local,id:"distant",name:"Distant Kitchen",city:"Cuttack",canDeliver:false,meals:[{...meal,menuId:"remote-menu",name:"Paneer lunch"}]};
 const defaults={kitchens:[local,distant],available:true,hasPin:true,deliveryArea:"Kesura",areaOperational:true,initialMode:"all",initialQuery:"",initialDiet:"all"};
-test("menu home presents the greeting hero first, location, two filter rails, real meals, then Pantry",()=>{
- const html=renderToStaticMarkup(<CustomerMenuHome {...defaults}><div>TEST HERO</div></CustomerMenuHome>);
+test("menu home presents the greeting hero first, filters, real meals, Pantry and lower location",()=>{
+ const html=renderToStaticMarkup(<CustomerMenuHome {...defaults} today="2026-12-27" shortcuts={<div>LOWER SHORTCUTS</div>}><div>TEST HERO</div></CustomerMenuHome>);
  assert.ok(html.indexOf("TEST HERO")<html.indexOf("Kitchens near you"));
- assert.ok(html.indexOf("Kitchens near you")<html.indexOf("menu-chip-rail"));
+ assert.ok(html.indexOf("LOWER SHORTCUTS")<html.indexOf("Kitchens near you"));
+ assert.ok(html.indexOf("Explore meals")<html.indexOf("pk-image-menu"));
+ assert.match(html,/id="customer-video-control"/);
+ assert.match(html,/account\/settings#delivery-address/);
  assert.equal((html.match(/class="menu-chip-rail"/g)||[]).length,2);
  assert.doesNotMatch(html,/type="search"/);
  assert.match(html,/More filters/);assert.match(html,/Any delivery/);
  assert.ok(html.indexOf("TEST HERO")<html.indexOf("Dal rice"));
  assert.ok(html.indexOf("Dal rice")<html.indexOf('id="home-pantry-title"'));
+ assert.ok(html.indexOf("Explore meals")<html.indexOf("Order a meal for today"));
+ assert.ok(html.indexOf('id="home-pantry-title"')<html.indexOf("LOWER SHORTCUTS"));
+ assert.match(html,/Previous items/);assert.match(html,/Next items/);
+ assert.match(html,/pk-meal-carousel/);assert.doesNotMatch(html,/class="meal-view"/);
  assert.match(html,/1 kitchen available/);assert.match(html,/Daily meals/);assert.match(html,/Weekly plans/);
  assert.match(html,/meal-period-badge/);assert.match(html,/paustik-menu-outside/);
 });
@@ -39,4 +47,34 @@ test("published stock is deduplicated by meal type and nearest date, not manufac
 });
 test("sold-out and out-of-area status stay distinct",()=>{
  assert.match(renderToStaticMarkup(<CustomerMealCard meal={{...meal,servings:0}} locale="en-IN" unavailable>Details</CustomerMealCard>),/Sold out/);
+});
+
+test("today and weekly shelves carry separate real availability; no fabricated meals or duplicate today cards",()=>{
+ const future:KitchenMeal={...meal,menuId:"future",name:"Future meal",serviceDate:"2026-12-29"};
+ const weekly=[28,29,30].map(day=>({...meal,menuId:"plan-"+day,name:"Weekly lunch",serviceDate:"2026-12-"+day,oneTimeOnly:false}));
+ const html=renderToStaticMarkup(<CustomerMenuHome {...defaults} today="2026-12-28" kitchens={[{...local,meals:[meal,future,...weekly]}]}/>);
+ assert.ok(html.indexOf("Future meal")<html.indexOf("Order a meal for today"));
+ assert.ok(html.indexOf("Order a meal for today")<html.indexOf("Dal rice"));
+ assert.ok(html.indexOf("Dal rice")<html.indexOf("Weekly lunch"));
+ assert.match(html,/Choose plan/);
+ const onlyToday=renderToStaticMarkup(<CustomerMenuHome {...defaults} today="2026-12-28" kitchens={[local]}/>);
+ assert.equal((onlyToday.match(/<h3>Dal rice<\/h3>/g)||[]).length,1);
+ assert.match(onlyToday,/Order a meal/);
+});
+
+test("751018 coverage estimate shows nearby meals and a checkout confirmation rather than unavailable",()=>{
+ const estimate={...local,canDeliver:false,postcodeEligible:true};
+ const html=renderToStaticMarkup(<CustomerMenuHome {...defaults} hasPin={false} deliveryArea="Badagada" kitchens={[estimate]}/>);
+ assert.equal(canBrowseOrder(estimate,false),true);
+ assert.match(html,/Kitchens near your postcode/);assert.match(html,/Confirm your map pin at checkout/);
+ assert.match(html,/Add to cart/);assert.doesNotMatch(html,/paustik-menu-outside/);
+});
+
+
+test("Pantry estimated cards show full colour, cart action and map-pin note",()=>{
+ const product={id:"product",name:"Mango pickle",description:null,category:"PICKLES",diet:"VEGETARIAN",price:90,unitLabel:"250 g jar",stock:8,minQuantity:1,mode:"MADE_TO_ORDER",prepMinutes:30,storage:"Refrigerate",shelfLifeHours:48,published:true,active:true,updatedAt:"2026-12-27",ingredients:[],allergens:[],kitchen:"Fixture Kitchen",locality:"Badagada",city:"Bhubaneswar",serviceable:false,deliveryAvailable:false,postcodeEligible:true};
+ const html=renderToStaticMarkup(<CustomerProductCard product={product} addressId=""/>);
+ assert.match(html,/Confirm map pin at checkout/);assert.match(html,/Add to cart/);assert.doesNotMatch(html,/menu-product-outside/);
+ const remote=renderToStaticMarkup(<CustomerProductCard product={{...product,postcodeEligible:false}} addressId=""/>);
+ assert.match(remote,/Delivery unavailable/);assert.match(remote,/menu-product-outside/);
 });

@@ -30,6 +30,7 @@ export type CustomerKitchen = {
   distanceKm?: number;
   marketplaceRadiusKm?: number;
   canDeliver?:boolean;
+  postcodeEligible?:boolean;
   isFavorite?: boolean;
   meals: KitchenMeal[];
 };

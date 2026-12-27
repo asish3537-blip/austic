@@ -1,7 +1,7 @@
 import type {CustomerKitchen,KitchenMeal} from "./customer-kitchen-types";
 
 export function canBrowseOrder(kitchen:CustomerKitchen,hasPin:boolean){
-  return hasPin && kitchen.canDeliver===true;
+  return hasPin ? kitchen.canDeliver===true : kitchen.postcodeEligible===true;
 }
 
 export function homeMealRows(kitchens:CustomerKitchen[],hasPin:boolean,sort="nearest"){
