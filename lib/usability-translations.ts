@@ -117,6 +117,7 @@ export const usabilityTranslations:Record<string,[string,string]>={
  "Choose remaining meals":["बचे हुए भोजन चुनें", "ବାକି ଭୋଜନ ବାଛନ୍ତୁ"],
  "Review your subscription":["अपनी सदस्यता जाँचें", "ଆପଣଙ୍କ ସଦସ୍ୟତା ଯାଞ୍ଚ କରନ୍ତୁ"],
  "Selected meals":["चुने गए भोजन", "ବଛାଯାଇଥିବା ଭୋଜନ"],
+ "serving per day":["रोज़ का हिस्सा","ଦିନକୁ ପରିବେଷଣ"],
  "servings per day":["रोज़ के हिस्से", "ଦିନକୁ ପରିବେଷଣ"],
  "Pay or cancel before the deadline shown in Orders. Unpaid reservations expire at the deadline. Eligible refunds are subject to the ₹5 cancellation fee.":["ऑर्डर में दी गई समय सीमा से पहले भुगतान करें या रद्द करें। बिना भुगतान की बुकिंग समय सीमा पर समाप्त होती है। पात्र रिफंड पर ₹5 रद्दीकरण शुल्क लागू है।", "ଅର୍ଡରରେ ଥିବା ସମୟସୀମା ପୂର୍ବରୁ ଦେୟ ଦିଅନ୍ତୁ ବା ବାତିଲ କରନ୍ତୁ। ଦେୟ ହୋଇନଥିବା ବୁକିଂ ସମୟସୀମାରେ ଶେଷ ହୁଏ। ଯୋଗ୍ୟ ଫେରସ୍ତରେ ₹୫ ବାତିଲ ଶୁଳ୍କ ଲାଗୁ ହୁଏ।"],
  "Back to meals":["भोजन पर लौटें", "ଭୋଜନକୁ ଫେରନ୍ତୁ"],

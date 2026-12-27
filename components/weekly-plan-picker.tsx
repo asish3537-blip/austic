@@ -200,7 +200,7 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
           return <div key={menu.menuId} className="catalog-plan-option">
             <label className={(checked?"is-selected ":"")+(unavailable?"is-unavailable":"")}>
               <input type="radio" name="subscription-meal-for-date" checked={checked} disabled={unavailable} onChange={()=>choose(menu)}/>
-              <span><strong>{t(menu.name)}</strong>{menu.category&&<small className={menu.category==="NON_VEGETARIAN"?"kitchen-option-nonveg":"kitchen-option-veg"}><UiText text={mealCategoryLabel(menu.category)}/></small>}{menu.components&&<small>{menu.components.map(part=>t(part)).join(" · ")}</small>}<small>{menu.deliveryTime??"12:30"} <UiText text="IST ·"/> <UiText text={preview?"Sample availability":"{count} servings left"} values={{count:menu.servings}}/></small></span>
+              <span><strong>{t(menu.name)}</strong>{menu.category&&<small className={menu.category==="NON_VEGETARIAN"?"kitchen-option-nonveg":"kitchen-option-veg"}><UiText text={mealCategoryLabel(menu.category)}/></small>}{menu.components&&<small>{menu.components.map(part=>t(part)).join(" · ")}</small>}<small>{menu.deliveryTime??"12:30"} <UiText text="IST ·"/> <UiText text={preview?"Sample availability":menu.servings===1?"{count} serving left":"{count} servings left"} values={{count:menu.servings}}/></small></span>
               <b>{kitchenMoney(menu.price)}<small><UiText text="/ serving"/></small></b>
             </label>
             <CatalogDetail title={t(menu.name)} triggerContent={<><span className="catalog-detail-text"><UiText text="View details"/></span><span className="catalog-detail-symbol" aria-hidden="true">ⓘ</span></>}>{close=><><CatalogMealFacts meal={menu} locale={locale} sample={preview}/><div className="catalog-detail-footer"><button type="button" className="button" disabled={busy||unavailable} onClick={()=>{choose(menu);close();}}><UiText text={checked?"Remove from subscription":"Add to subscription"}/></button></div></>}</CatalogDetail>
@@ -221,7 +221,7 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
 
     {step===2&&<div className="subscription-step-panel kitchen-plan-summary" aria-labelledby="plan-summary-title">
       <h3 id="plan-summary-title" ref={heading} tabIndex={-1}><UiText text="Review your subscription"/></h3>
-      <p>{kitchenName} · {chosen.length} <UiText text="days"/> · {quantity} <UiText text="servings per day"/></p>
+      <p>{kitchenName} · {chosen.length} <UiText text="days"/> · {quantity} <UiText text={quantity===1?"serving per day":"servings per day"}/></p>
       <details className="subscription-review-meals" open>
         <summary><strong><UiText text="Selected meals"/></strong><span>{chosen.length} <UiText text="days"/> ⌄</span></summary>
         <ul className="kitchen-plan-chosen">{chosen.map((menu,index)=><li key={menu.menuId}><span><strong>{kitchenMenuDate(menu.serviceDate,locale)}</strong><small>{quantity} × {t(menu.name)} · {menu.deliveryTime} IST</small>
