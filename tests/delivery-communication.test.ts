@@ -56,3 +56,10 @@ test("combined notes preserve saved fields, reject late cooking edits, and do no
  assert.equal(orderNoteInput.safeParse({channel:"customer",cooking:"x".repeat(241)}).success,false);
  assert.equal(orderNoteInput.safeParse({channel:"customer",handover:"Unrecognized option"}).success,false);
 });
+
+test("nearby notification deep link contains only an opaque order reference",()=>{
+ const id="2dc88d77-cc7f-4d13-a579-c060370a2928";
+ assert.equal(JSON.parse(pushPayload("notice",false,false,true,id)).url,"/order-updates/"+id);
+ assert.equal(JSON.parse(pushPayload("notice",false,false,true,"https://evil.test")).url,"/notifications");
+ assert.equal(JSON.parse(pushPayload("notice",false,false,false,id)).url,"/notifications");
+});

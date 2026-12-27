@@ -28,7 +28,7 @@ export async function postcodeCoverage(postcode: string, customerId?: string, se
   if (point) {
     const kitchens = await prisma.kitchen.findMany({
       where: { ...activeKitchen, ...customerDeliveryBounds(point) },
-      select: { latitude: true, longitude: true },
+      select: { latitude: true, longitude: true, marketplaceRadiusMeters:true },
     });
     return { operational: kitchens.some(k => withinCustomerDeliveryArea(point,k)), known: true, basis: selectedPin ? "selected_pin" : savedPin ? "saved_pin" : "postcode_estimate" };
   }

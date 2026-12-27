@@ -32,6 +32,6 @@ export async function GET(request: NextRequest) {
       consent:!!d?.locationConsentAt, fix:rider&&d?.locationUpdatedAt&&d.currentAccuracyMeters!==null ? {...rider,updatedAt:d.locationUpdatedAt,accuracyMeters:Number(d.currentAccuracyMeters)} : null,
       kitchen,destination:audience==="MOTHER"?kitchen:point(order.address)});
     // Never transmit the other party's destination, raw GPS history, or a location from a different route.
-    return response({orderStatus:order.status,deliveryStatus:d?.status??null,riderName:assigned?d?.agent?.user.name:null,map});
+    return response({orderStatus:order.status,deliveryStatus:d?.status??null,riderName:assigned?d?.agent?.user.name:null,map, destination:audience==="CUSTOMER"&&["CONFIRMED","PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED","OUT_FOR_DELIVERY"].includes(order.status)?point(order.address):null});
   }catch{return serviceUnavailable();}
 }

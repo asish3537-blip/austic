@@ -5,7 +5,7 @@ import {z} from "zod";
 import {getCurrentUser} from "@/lib/auth";
 import {prisma} from "@/lib/prisma";
 import {rejectCrossOrigin,serviceUnavailable} from "@/lib/http";
-import {courierCovers} from "@/lib/courier-area";
+import {courierCoversTrip} from "@/lib/courier-area";
 import {DispatchError,lockCourier} from "@/lib/delivery-batches";
 import {canDeclineDeliveryOffer} from "@/lib/delivery-offer-response";
 export const runtime="nodejs";
@@ -25,14 +25,14 @@ export async function POST(request:Request) {
       if(parsed.data.reopen){
         const open=await tx.order.findFirst({where:{id:key.orderId,...fulfilmentFilter,scheduledFor:serviceDay(),
           status:{in:["CONFIRMED","PREPARING","READY_FOR_PICKUP"]},bulkDeliveryRequest:null,
-          AND:[{OR:[{delivery:null},{delivery:{agentId:null,acceptedAt:null,status:"ASSIGNED"}}]}]},include:{kitchen:true}});
-        if(!agent.isAvailable||!open||!courierCovers(agent,open.kitchen)) throw new DispatchError("This offer is no longer available in your area.");
+          AND:[{OR:[{delivery:null},{delivery:{agentId:null,acceptedAt:null,status:"ASSIGNED"}}]}]},include:{kitchen:true,address:true}});
+        if(!agent.isAvailable||!open||!courierCoversTrip(agent,open.kitchen,open.address)) throw new DispatchError("This offer is no longer available in your area.");
         await tx.courierOfferDecline.deleteMany({where:key});
         return;
       }
       if(await tx.courierOfferDecline.findUnique({where:{agentId_orderId:key}}))return;
-      const order=await tx.order.findUnique({where:{id:parsed.data.orderId},include:{kitchen:true,delivery:true,bulkDeliveryRequest:{select:{id:true}}}});
-      if(!order||order.delivery?.acceptedAt||order.orderNumber.startsWith("TEST-LIFE-")||!canDeclineDeliveryOffer({orderStatus:order.status,deliveryStatus:order.delivery?.status??null,agentId:order.delivery?.agentId??null,bulk:Boolean(order.bulkDeliveryRequest),offeredHere:order.delivery?.agentId===agent.id||courierCovers(agent,order.kitchen)},agent.id))throw new DispatchError("This offer is no longer available. Accepted deliveries cannot be declined here.");
+      const order=await tx.order.findUnique({where:{id:parsed.data.orderId},include:{kitchen:true,address:true,delivery:true,bulkDeliveryRequest:{select:{id:true}}}});
+      if(!order||order.delivery?.acceptedAt||order.orderNumber.startsWith("TEST-LIFE-")||!canDeclineDeliveryOffer({orderStatus:order.status,deliveryStatus:order.delivery?.status??null,agentId:order.delivery?.agentId??null,bulk:Boolean(order.bulkDeliveryRequest),offeredHere:order.delivery?.agentId===agent.id||courierCoversTrip(agent,order.kitchen,order.address)},agent.id))throw new DispatchError("This offer is no longer available. Accepted deliveries cannot be declined here.");
       if(order.delivery){
         // Also locks an unassigned row, so simultaneous accept/decline cannot leave it accepted by this courier.
         const released=await tx.delivery.updateMany({where:{id:order.delivery.id,status:"ASSIGNED",acceptedAt:null,OR:[{agentId:null},{agentId:agent.id}],order:{status:{in:["ORDER_PLACED","CONFIRMED","PREPARING","READY_FOR_PICKUP"]}}},data:{agentId:null,assignedAt:null,batchId:null,handoverNonce:null}});

@@ -19,7 +19,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { rejectCrossOrigin, serviceUnavailable } from "@/lib/http";
 import { lockCourier } from "@/lib/delivery-batches";
-import { courierCovers } from "@/lib/courier-area";
+import { courierCoversTrip } from "@/lib/courier-area";
 import { deliveryHandoverCode, matchesHandoverCode, newHandoverNonce, normalizeHandoverCode } from "@/lib/delivery-handover";
 import { ACTIVE_DELIVERY_STATES } from "@/lib/dispatch-rules";
 import { resolveGooglePin } from "@/lib/resolve-google-pin";
@@ -191,7 +191,7 @@ export async function GET(request:Request) {
     return reply({
       businessAfternoon:agent.businessAfternoon,businessEvening:agent.businessEvening,
       assigned: assigned.map(row => project(row,"courier")),
-      available:available.filter(row => courierCovers(agent,pickupPin(row))).map(row => project(row,"offer"))
+      available:available.filter(row => courierCoversTrip(agent,pickupPin(row),{latitude:row.dropoffLatitude,longitude:row.dropoffLongitude})).map(row => project(row,"offer"))
     });
   } catch (error) {
     console.error("ASAP dispatch read failed", error instanceof Error ? error.name : "Unknown error");
@@ -312,7 +312,7 @@ export async function POST(request: Request) {
           where:{id:agent.id, verificationStatus:"APPROVED", user:{status:"ACTIVE"}}
         });
         if (!currentAgent || !asapVehicleAllowed(currentAgent.vehicleType) ||
-            !courierCovers(currentAgent,pickupPin(row))) throw new AsapError("Go online with an eligible vehicle and coverage to respond.",403);
+            !courierCoversTrip(currentAgent,pickupPin(row),{latitude:row.dropoffLatitude,longitude:row.dropoffLongitude})) throw new AsapError("Go online with an eligible vehicle and coverage to respond.",403);
         if (row.status !== "OFFERED" || row.offerEndsAt.getTime() <= Date.now() ||
             row.declinedBy.includes(agent.id)) throw new AsapError("This offer is no longer available.");
         if (action === "decline") {

@@ -7,8 +7,8 @@ import { readKitchenBranding } from "@/lib/kitchen-branding";
 import "server-only";
 import { isLocalAuthMode } from "@/lib/local-auth-mode";
 import { prisma } from "@/lib/prisma";
-import { CUSTOMER_DELIVERY_RADIUS_METERS, mealDeliveryInstant, mealPriceAllowed } from "@/lib/marketplace-rules";
-import { customerDeliveryBounds, customerDeliveryDistance, withinCustomerDeliveryArea } from "@/lib/customer-service-area";
+import { mealDeliveryInstant, mealPriceAllowed } from "@/lib/marketplace-rules";
+import { customerDeliveryBounds, customerDeliveryDistance, kitchenDeliveryRadius, withinCustomerDeliveryArea } from "@/lib/customer-service-area";
 import { customerDiscoveryLocation, catalogueDeliveryEligibility, type DiscoveryLocation } from "@/lib/customer-discovery-location";
 import type { CustomerKitchen } from "@/lib/customer-kitchen-types";
 
@@ -61,7 +61,7 @@ export async function loadCustomerKitchenDiscovery(customerId: string, browseOut
   const activeKitchens = customerPin && !kitchens.some(k => k.canDeliver || k.postcodeEligible)
     ? await prisma.kitchen.findMany({
         where: { AND:[customerDeliveryBounds(customerPin)], verificationStatus: "APPROVED", isAcceptingOrders: true, latitude: { not: null }, longitude: { not: null }, mother: { user: { status: "ACTIVE" } } },
-        select: { latitude: true, longitude: true },
+        select: { latitude: true, longitude: true, marketplaceRadiusMeters:true },
       })
     : [];
   const cityHasKitchens = kitchens.length > 0 ? true : customerPin ? activeKitchens.some(k => withinCustomerDeliveryArea(customerPin, k)) : null;
@@ -101,7 +101,7 @@ async function publishedKitchens(city: string | null | undefined, location?: Dis
     joinedAt:kitchen.createdAt.getTime()>now.getTime()-30*86400000?kitchen.createdAt.getTime():undefined, id: kitchen.id, name: kitchen.name, motherName: kitchen.mother.user.name, locality: kitchen.locality, city: kitchen.city,
     profileImage: readKitchenBranding(kitchen.operatingHours)?.image, imageKind: readKitchenBranding(kitchen.operatingHours)?.kind,
     cuisine: kitchen.cuisine, rating: Number(kitchen.mother.rating), isFavorite: favoriteIds.has(kitchen.id),
-    marketplaceRadiusKm: CUSTOMER_DELIVERY_RADIUS_METERS / 1000,
+    marketplaceRadiusKm: kitchenDeliveryRadius(kitchen)/1000,
     ...catalogueDeliveryEligibility(location??null,kitchen),
     distanceKm: customerPin && customerDeliveryDistance(customerPin,kitchen) !== null ? approximateDistanceKm(customerDeliveryDistance(customerPin,kitchen)! / 1000) : undefined,
     meals: kitchen.menus.filter((menu) => {

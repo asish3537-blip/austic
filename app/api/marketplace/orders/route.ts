@@ -20,8 +20,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { rejectCrossOrigin, serviceUnavailable } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { checkoutFunds } from "@/lib/pilot-wallet";
-import { customerDeliveryDistance } from "@/lib/customer-service-area";
-import { CUSTOMER_DELIVERY_RADIUS_METERS, CANCELLATION_CUTOFF_HOURS, CANCELLATION_OPERATION_FEE_INR, lockWallet, mealDeliveryInstant, mealPriceAllowed } from "@/lib/marketplace-rules";
+import { customerDeliveryDistance, kitchenDeliveryRadius } from "@/lib/customer-service-area";
+import { CANCELLATION_CUTOFF_HOURS, CANCELLATION_OPERATION_FEE_INR, lockWallet, mealDeliveryInstant, mealPriceAllowed } from "@/lib/marketplace-rules";
 
 export const runtime = "nodejs";
 const orderSchema = z.object({ menuId: z.string().uuid(), cod:z.boolean().optional(), skipWallet:z.literal(true).optional(), quoteId:z.string().uuid().optional(), addressId:z.string().uuid().optional(), couponCode: z.string().max(40).optional(), quantity: z.number().int().min(1).max(8) });
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Set your delivery pin before checkout so the courier can use the delivery geofence." }, { status: 409 });
     }
     const kitchenDistance = customerDeliveryDistance(address,menu.kitchen);
-    if (kitchenDistance === null || !Number.isFinite(kitchenDistance) || kitchenDistance > CUSTOMER_DELIVERY_RADIUS_METERS) return NextResponse.json({ error: "This kitchen is outside its " + (CUSTOMER_DELIVERY_RADIUS_METERS / 1000).toFixed(1) + " km neighbourhood delivery area." }, { status: 409 });
+    if (kitchenDistance === null || !Number.isFinite(kitchenDistance) || kitchenDistance > kitchenDeliveryRadius(menu.kitchen)) return NextResponse.json({ error: "This kitchen is outside its " + (kitchenDeliveryRadius(menu.kitchen) / 1000).toFixed(1) + " km neighbourhood delivery area." }, { status: 409 });
     if (!menu.meal.oneTimeOnly && menu.releasedSingleServings < parsed.data.quantity) return NextResponse.json({error:"This meal is available through a weekly subscription. Choose an available single meal to order."},{status:409});
     const subtotal = foodOnlyPrice(menu.meal) * parsed.data.quantity;
     const scheduledFor = mealDeliveryInstant(menu.serviceDate, menu.deliveryTime);
@@ -76,7 +76,7 @@ export async function POST(request: Request) {
       await lockWallet(tx, user.id);
       const previous = await previousCheckout(tx, user.id, parsed.data.quoteId, parsed.data);
       if (previous) return previous;
-      if (!await hasOnlineCourier(menu.kitchen, tx)) throw new Error("NO_COURIER");
+      if (!await hasOnlineCourier(menu.kitchen,address, tx)) throw new Error("NO_COURIER");
       const pricing = await priceCheckout(tx, user.id, { ...(parsed.data.skipWallet?{skipWallet:true}:{}), included:[menu.meal.kitchenNet!=null],target: "menus:" + menu.id + ":" + parsed.data.quantity + ":" + address.id, food: [subtotal], distanceKm: kitchenDistance / 1000, couponCode: parsed.data.couponCode }, parsed.data.quoteId);
       if(pricing.platformFee>0 && !parsed.data.quoteId) throw new CheckoutError("Review the total with the platform fee before confirming.");
       const total = pricing.total;

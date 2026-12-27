@@ -67,6 +67,9 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
+function safeNotificationPath(path) {
+  return typeof path==="string"&&(path==="/delivery/dashboard"||/^\/order-updates\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(path))?path:"/notifications";
+}
 self.addEventListener("push", event => {
   let payload = {}; try { payload = event.data ? event.data.json() : {}; } catch {}
   event.waitUntil((async () => {
@@ -96,16 +99,16 @@ self.addEventListener("push", event => {
       icon: "/icons/pausstik-app-192.png?v=4", badge: "/icons/pausstik-app-192.png?v=4",
       tag: ready ? "asap-ready" : typeof payload.tag === "string" ? payload.tag.slice(0,120) : "paustik-update",
       ...(ready ? {renotify:true,requireInteraction:true,vibrate:[350,180,350]} : nearby ? {vibrate:[220]} : {}),
-      data: { url: ready || planned || upcoming ? "/delivery/dashboard" : "/notifications" }
+      data: { url: ready || planned || upcoming ? "/delivery/dashboard" : nearby ? safeNotificationPath(payload.url) : "/notifications" }
     });
   })());
 });
 self.addEventListener("notificationclick", event => {
   event.notification.close();
-  const target = self.location.origin + (event.notification.data?.url === "/delivery/dashboard" ? "/delivery/dashboard" : "/notifications");
+  const target = self.location.origin + safeNotificationPath(event.notification.data?.url);
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    for (const client of windows) if (new URL(client.url).origin === self.location.origin && "focus" in client) { await client.navigate(target); return client.focus(); }
+    for (const client of windows) if (new URL(client.url).origin === self.location.origin && "focus" in client) { try { const navigated=await client.navigate(target); if(navigated)return navigated.focus(); } catch { /* Open a fresh app window instead. */ } }
     return self.clients.openWindow(target);
   })());
 });

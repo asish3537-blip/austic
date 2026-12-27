@@ -1,6 +1,6 @@
 import type {AsapShipment, Prisma} from "@/app/generated/prisma/client";
 import {businessSlot,businessConflict} from "./asap-business";
-import {courierCovers} from "./courier-area";
+import {courierCoversTrip} from "./courier-area";
 import {ASAP_CARRYING_STATES} from "./asap-rules";
 import {ACTIVE_DELIVERY_STATES} from "./dispatch-rules";
 import {indiaSchoolDate} from "./scoofoo-rules";
@@ -17,7 +17,7 @@ export async function notifyOffer(tx: Prisma.TransactionClient, shipment: AsapSh
       deliveries:{none:{OR:[{status:{in:[...ACTIVE_DELIVERY_STATES]}},...(shipment.businessFeePaise?[businessConflict()]:[])]}}},
     take: 100
   });
-  const nearby=agents.filter(agent => !shipment.declinedBy.includes(agent.id)&&courierCovers(agent, pickupPin(shipment)));
+  const nearby=agents.filter(agent => !shipment.declinedBy.includes(agent.id)&&courierCoversTrip(agent, pickupPin(shipment),{latitude:shipment.dropoffLatitude,longitude:shipment.dropoffLongitude}));
   const occupied=shipment.businessFeePaise?await tx.scoofooBooking.findMany({where:{courierId:{in:nearby.map(a=>a.id)},serviceDate:{lte:indiaSchoolDate()},status:{in:["CONFIRMED","READY","PICKED_UP","AT_SCHOOL","EXCEPTION"]}},select:{courierId:true}}):[];
   const recipients=nearby.filter(a=>!occupied.some(o=>o.courierId===a.id));
   if (!recipients.length) return;
