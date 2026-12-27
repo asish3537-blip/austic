@@ -339,7 +339,7 @@ export function MotherWorkspace() {
       <div className="kitchen-menu-column">
       <div className="kitchen-label"><h2><UiText text="Today’s menu"/></h2><a href="#scheduled-menu"><UiText text="Edit menu"/></a></div>
       {todayMeals.length ? <div className="glass-dishes">{todayMeals.map(item=><button key={item.id} type="button" onClick={()=>editMeal(item)}>
-        <MealCatalogPhoto tier={item.tier} name={item.name}/><span><strong>{item.name}</strong><small>₹{item.price} · {item.deliveryTime} · {item.isPublished&&item.isAvailable?<>{item.servings} <UiText text="left"/></>:<UiText text="Not live"/>}</small></span><span>›</span>
+        <MealCatalogPhoto tier={item.tier} name={item.name} mealPeriod={item.mealPeriod}/><span><strong>{item.name}</strong><small>₹{item.price} · {item.deliveryTime} · {item.isPublished&&item.isAvailable?<>{item.servings} <UiText text="left"/></>:<UiText text="Not live"/>}</small></span><span>›</span>
       </button>)}</div>:<p><UiText text="No meals scheduled for today. Add a meal or reuse a saved dish."/></p>}
       </div>
       </div>
@@ -435,7 +435,7 @@ export function MotherWorkspace() {
       <div className="mother-menu-date-controls"><label><UiText text="Serving date"/><input type="date" value={menuDate} onChange={e=>{setMenuDate(e.target.value);setAllDates(false);}}/></label><button type="button" aria-pressed={allDates} onClick={()=>setAllDates(v=>!v)}><UiText text={allDates?"Show selected day":"Show all scheduled dates"}/></button></div>
       {visibleMenus.length ? <div className="workspace-menu-list scheduled-meal-list">{visibleMenus.map((item) => <article className={item.oneTimeOnly?"pk-once-row":"pk-plan-row"} key={item.id}>
         <details className="scheduled-meal-row">
-          <summary><MealCatalogPhoto tier={item.tier} name={item.name}/>
+          <summary><MealCatalogPhoto tier={item.tier} name={item.name} mealPeriod={item.mealPeriod}/>
             <span><strong><UiText text={item.name}/></strong><small><b className="pk-price">{money(item.price,"INR")}</b> · {item.deliveryTime} · {item.servings} <UiText text="left"/></small><small>{dateLabel(item.serviceDate)} · <UiText text={item.oneTimeOnly?"One-day special":item.mealPeriod??"LUNCH"}/> · <UiText text={!item.isPublished?"Draft":!workspace.kitchen.acceptingOrders||!item.isAvailable?"Unavailable":item.servings<=0?"Sold out":"Live"}/></small></span>
             <b className="scheduled-meal-arrow" aria-hidden="true">›</b>
           </summary>
@@ -524,7 +524,7 @@ function Tomorrow({tomorrow,todayMeals,menus,refresh,add}:{tomorrow:string;today
    <p>{dateLabel(tomorrow)}{days>1?" – "+dateLabel(dates[days-1]):""}</p>
    <p><UiText text={rows.length?"Start with today’s dishes. Check portions per day. Set zero to skip a dish.":"Add a meal or choose a saved dish below."}/></p>
    {rows.map(({m,qty,exists})=><div className="portion-line" key={m.id}>
-    <MealCatalogPhoto tier={m.tier} name={m.name}/><span><strong>{m.name}</strong><small>₹{m.price} · {m.deliveryTime}</small></span>
+    <MealCatalogPhoto tier={m.tier} name={m.name} mealPeriod={m.mealPeriod}/><span><strong>{m.name}</strong><small>₹{m.price} · {m.deliveryTime}</small></span>
     {exists?<small><UiText text="Date already booked · skipped"/></small>:<div className="portion-step">
      {[-1,1].map(n=><button type="button" key={n} aria-label={(n<0?"Decrease ":"Increase ")+m.name} disabled={saving||reviewing||(n<0?qty<=0:qty>=200)} onClick={()=>setCounts({...counts,[m.id]:qty+n})}>{n<0?"−":"+"}</button>)}<output>{qty}</output></div>}
    </div>)}

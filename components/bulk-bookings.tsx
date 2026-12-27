@@ -28,6 +28,7 @@ export function BulkBookings({ role }: { role: "CUSTOMER" | "MOTHER" | "ADMIN" }
       const response = await fetch("/api/bulk-deliveries", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: row.id, version: row.version, action, ...fields }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
+      if (role==="CUSTOMER") window.dispatchEvent(new Event("paustik-wallet-updated"));
       setMessage(data.message); await refresh();
     } catch (cause) { setMessage(cause instanceof Error ? cause.message : "Booking could not update."); }
     finally { setBusy(""); }

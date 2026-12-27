@@ -141,6 +141,15 @@ class NativeApi {
   }
 
   JSONObject call(String method, String path, JSONObject data) throws Exception {
+    return call(method, path, data, null, null);
+  }
+
+  JSONObject cancelOrder(String path, String quote, String reason) throws Exception {
+    if (quote == null || quote.isEmpty()) throw new IllegalArgumentException("Missing refund quote");
+    return call("POST", path, new JSONObject(), quote, reason);
+  }
+
+  private JSONObject call(String method, String path, JSONObject data, String quote, String reason) throws Exception {
     if (!path.startsWith("/api/") || path.contains("..") || path.contains("\\"))
       throw new Failure(400, "Invalid app request.");
     if (BuildConfig.TEST_PAYMENTS_ONLY && !method.equals("GET")
@@ -157,6 +166,10 @@ class NativeApi {
       c.setInstanceFollowRedirects(false);
       c.setRequestProperty("Accept", "application/json");
       c.setRequestProperty("Origin", origin);
+      if (quote != null) {
+        c.setRequestProperty("X-Refund-Quote", quote);
+        c.setRequestProperty("X-Cancellation-Reason", reason);
+      }
       c.setRequestProperty("User-Agent", "Paustik-Android/" + BuildConfig.VERSION_NAME);
       String cookieHeader = signedIn() ? "paustik_session=" + session : "";
       if (googleNonceCookie != null) cookieHeader += (cookieHeader.isEmpty() ? "" : "; ") + "paustik_google_nonce=" + googleNonceCookie;

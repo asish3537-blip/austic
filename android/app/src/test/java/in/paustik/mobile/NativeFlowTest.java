@@ -25,6 +25,18 @@ import java.util.*;
 @Config(sdk=34,shadows={NativeFlowTest.TestCheckoutShadow.class})
 @LooperMode(LooperMode.Mode.PAUSED)
 public class NativeFlowTest {
+    @Test public void mealPhotosShowTheScheduledPeriodInTheTopCorner() throws Exception {
+        java.lang.reflect.Method photo = KitchenActivity.class.getDeclaredMethod("foodImage", JSONObject.class);
+        photo.setAccessible(true);
+        for (String period : new String[]{"BREAKFAST","LUNCH","DINNER"}) {
+            photo.invoke(app, new JSONObject().put("tier","BASE").put("mealPeriod",period));
+            android.widget.TextView badge = (android.widget.TextView)view("meal-period:" + period);
+            assertEquals(period, badge.getText().toString().toUpperCase(Locale.US));
+            android.widget.FrameLayout.LayoutParams pos = (android.widget.FrameLayout.LayoutParams)badge.getLayoutParams();
+            assertEquals(android.view.Gravity.TOP | android.view.Gravity.START, pos.gravity);
+        }
+    }
+
     @Test public void welcomeArtworkIsBundledAndDisplayedOnFirstLaunch() {
         ViewGroup root = app.findViewById(android.R.id.content);
         android.widget.ImageView image = root.findViewWithTag(R.drawable.paustik_delivery);
@@ -178,6 +190,24 @@ public class NativeFlowTest {
     @Test public void offlinePracticeCompletesFullOrderJourney()throws Exception{openPractice();click("action:View menu");click("action:View details");click("action:Review order");AlertDialog dialog=ShadowAlertDialog.getLatestAlertDialog();assertNotNull(dialog);dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();ShadowLooper.idleMainLooper();assertEquals(1,new PracticeStore(app).orders().length());click("action:Track order");for(int i=0;i<6;i++)click("action:Simulate next stage");assertEquals("DELIVERED",new PracticeStore(app).orders().getJSONObject(0).getString("status"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
     @Test public void mealPlanAndQuantityPersistOnDevice()throws Exception{openPractice();click("action:Meal plans");click("action:View subscription menu");click("action:View details");((Spinner)view("choice:Servings")).setSelection(1);((Spinner)view("choice:Meal days")).setSelection(1);click("action:Review order");ShadowAlertDialog.getLatestAlertDialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick();ShadowLooper.idleMainLooper();JSONObject order=new PracticeStore(app).orders().getJSONObject(0);assertEquals(4,order.getInt("days"));assertEquals("NO_PAYMENT",order.getString("paymentStatus"));assertTrue(order.getJSONArray("items").getString(0).startsWith("2 ×"));}
     @Test public void signInAndSignupAreNativeForms(){assertNotNull(view("field:Username or email"));assertNotNull(view("field:Password"));click("action:Create your account");assertNotNull(view("field:Phone number"));assertNotNull(view("field:Delivery address"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
+    @Test public void razorpayOnlyUsesFreshQuoteAndCarriesChoiceToConfirmation() throws Exception {
+        FixtureApi api = new FixtureApi(app);
+        loginAs("CUSTOMER", api);
+        idleUntil("action:View menu");
+        click("action:View menu");
+        click("action:View details");
+        click("action:Review order");
+        idleUntil("action:Use Razorpay only");
+        assertFalse(api.lastPayload.has("skipWallet"));
+        click("action:Use Razorpay only");
+        idleUntil("action:Use Paustik Pay");
+        assertTrue(api.lastPayload.getBoolean("skipWallet"));
+        click("action:Place order");
+        idleUntil("action:View orders");
+        assertTrue(api.lastPayload.getBoolean("skipWallet"));
+        assertEquals("second-quote", api.lastPayload.getString("quoteId"));
+    }
+
     @Test public void customerCheckoutUsesServerQuoteAndPreservesItsId()throws Exception{FixtureApi api=new FixtureApi(app);loginAs("CUSTOMER",api);idleUntil("action:View menu");click("action:View menu");click("action:View details");click("action:Review order");idleUntil("action:Place order");click("action:Place order");idleUntil("action:View orders");assertEquals("11111111-1111-4111-8111-111111111111",api.lastPayload.getString("quoteId"));assertEquals("22222222-2222-4222-8222-222222222222",api.lastPayload.getString("menuId"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
     @Test public void motherGetsNativePostingAndOrderActions()throws Exception{loginAs("MOTHER",new FixtureApi(app));idleUntil("action:Prepared meal photo");assertNotNull(view("action:Add a meal"));assertNotNull(view("action:One-day special"));click("action:Add a meal");assertNotNull(view("field:Meal name"));assertNotNull(view("action:Save meal"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
     @Test public void courierDeclineSendsTheOrderId()throws Exception{FixtureApi api=new FixtureApi(app);loginAs("DELIVERY_AGENT",api);idleUntil("action:Decline offer");click("action:Decline offer");idleUntil("action:Decline offer");for(int i=0;i<50&&api.lastPayload==null;i++){Thread.sleep(20);ShadowLooper.idleMainLooper();}assertEquals("33333333-3333-4333-8333-333333333333",api.lastPayload.getString("orderId"));assertEquals("/api/delivery/offers/decline",api.lastPath);}
@@ -315,6 +345,6 @@ public class NativeFlowTest {
                     default:return new JSONObject().put("paid",false);
                 }
             }
-            if(path.equals("/api/checkout/quote"))return new JSONObject().put("quoteId","11111111-1111-4111-8111-111111111111").put("subtotal",99).put("deliveryFee",9).put("total",108).put("walletApplied",0).put("amountDue",108);if(path.equals("/api/marketplace/orders"))return new JSONObject().put("orderId","33333333-3333-4333-8333-333333333333").put("message","Local test order");return new JSONObject().put("saved",true);}
+            if(path.equals("/api/checkout/quote"))return new JSONObject().put("eligibleCredit",10).put("skipWallet",data.optBoolean("skipWallet")).put("quoteId",data.optBoolean("skipWallet") ? "second-quote" : "11111111-1111-4111-8111-111111111111").put("subtotal",99).put("deliveryFee",9).put("total",108).put("walletApplied",0).put("amountDue",108);if(path.equals("/api/marketplace/orders"))return new JSONObject().put("orderId","33333333-3333-4333-8333-333333333333").put("message","Local test order");return new JSONObject().put("saved",true);}
     }
 }

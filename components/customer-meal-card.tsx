@@ -6,14 +6,14 @@ import { kitchenMoney, kitchenMenuDate, mealCategoryLabel } from "@/lib/customer
 type MenuPreview = {
   name: string; price: number; tier: string; description?: string | null;
   category: string; servings: number; serviceDate: string; deliveryTime: string;
-  oneTimeOnly?: boolean;
+  mealPeriod?: string; oneTimeOnly?: boolean;
 };
 
 export function CustomerMealCard({meal,locale,sample=false,inCart=false,children}:{meal:MenuPreview;locale:string;sample?:boolean;inCart?:boolean;children:ReactNode}) {
   const soldOut=!sample&&meal.servings<1;
   return <article className={"paustik-menu-card compact-dish"+(soldOut?" paustik-menu-sold-out":"")+(inCart?" paustik-menu-in-cart":"")}>
     <div className="paustik-menu-card-photo">
-      <MealCatalogPhoto tier={meal.tier} name={meal.name}/>
+      <MealCatalogPhoto tier={meal.tier} name={meal.name} mealPeriod={meal.mealPeriod}/>
       {soldOut&&<span className="paustik-menu-unavailable"><UiText text="Sold out"/></span>}
     </div>
     <div className="paustik-menu-card-body">

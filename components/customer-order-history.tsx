@@ -1,3 +1,4 @@
+import {CustomerPaySummary} from "@/components/customer-pay-summary";
 import {reservationDeadline,reservationExpired} from "@/lib/meal-dispatch-day";
 import { CustomerOrderDateGroup } from "@/components/customer-order-date-group";
 import { groupCustomerOrdersByDate,summarizeCustomerOrderMeals } from "@/lib/customer-order-dates";
@@ -160,8 +161,7 @@ export default async function CustomerOrderHistory({ searchParams,productsOnly=f
     <div className="dashboard-head customer-dashboard-head">
       <div><Link className="text-link" href={productsOnly?"/customer/marketplace":"/customer/dashboard"}><UiText text={productsOnly?"← Browse products":"← Discover kitchens"}/></Link><h1><UiText text={productsOnly?"Product purchases":"My orders"}/></h1></div>
     </div>
-
-
+    <CustomerPaySummary/>
     <nav className="settings-links"><Link href="/customer/orders"><UiText text="Meal orders & history"/></Link>{!productsOnly&&<Link href="/customer/orders?plans=1#meal-plans"><UiText text="Your plans"/></Link>}<Link href="/customer/purchases"><UiText text="Product purchases & tracking"/></Link></nav>{activityPanel}
 <PaymentMethods/>
 <CommunityScores/>
