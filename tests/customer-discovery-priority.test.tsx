@@ -50,6 +50,7 @@ test("explicit order modes remain available and unverified location never offers
  const html=renderDiscovery(<KitchenDiscovery {...discoveryProps} hasDeliveryPin={false} initialMode="once"/>);
  assert.doesNotMatch(html,/Add to cart/);
  assert.match(html,/Check delivery address/);
+ assert.doesNotMatch(html,/class="meal-view"/);
  const noCoverage=renderDiscovery(<KitchenDiscovery {...discoveryProps} kitchens={[]} hasDeliveryPin={true} areaOperational={false}/>);
  assert.match(noCoverage,/Check postcode availability/);
  const withPin=renderDiscovery(<KitchenDiscovery {...discoveryProps} hasDeliveryPin={true}/>);
