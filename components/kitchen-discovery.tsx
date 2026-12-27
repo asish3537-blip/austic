@@ -2,7 +2,6 @@
 import "./order-choice.css";
 import {CatalogDetail} from "./catalog-detail";
 import {CatalogMealFacts} from "./catalog-meal";
-import {MealLayout} from "./meal-layout";
 
 import {useOfferWords} from "./coupon-shelf";
 import {useCustomerCart} from "@/components/customer-cart-provider";
@@ -135,7 +134,7 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
       <p>{t(!available ? "Kitchen availability is temporarily unavailable" : !hasDeliveryPin ? "Check if Paustik operates in your area" : coverageUnavailable ? "Delivery is not operational at this location yet" : "No single meals available for this address right now.")}</p>
       <Link className="text-link" href="/account/settings#delivery-address">{t("Check delivery address")} →</Link>
       {activeFilters && kitchens.length > 0 && <button type="button" className="plain-button" onClick={clearFilters}>{t("Clear filters")}</button>}
-    </div> : showMeals ? <><p className="kitchen-result-count" role="status">{mealRows.length} <UiText text="meals"/></p><MealLayout/><div className="paustik-kitchen-meal-groups">{results.filter(k=>mealRows.some(row=>row.kitchen.id===k.id)).map(kitchen=><section className="paustik-kitchen-meal-group" key={kitchen.id}>
+    </div> : showMeals ? <><p className="kitchen-result-count" role="status">{mealRows.length} <UiText text="meals"/></p><div className="paustik-kitchen-meal-groups">{results.filter(k=>mealRows.some(row=>row.kitchen.id===k.id)).map(kitchen=><section className="paustik-kitchen-meal-group" key={kitchen.id}>
       <header className="paustik-menu-kitchen-heading"><KitchenAvatar name={kitchen.motherName} image={kitchen.profileImage} kind={kitchen.imageKind}/><div><h3>{kitchen.name} <span className="paustik-menu-approved"><UiText text="Approved kitchen"/></span></h3><p>{kitchen.distanceKm!=null?kitchen.distanceKm+" km":kitchen.locality}{kitchen.rating>0?" · ★ "+kitchen.rating.toFixed(1):" · "+t("New kitchen")}</p>{(!hasDeliveryPin||kitchen.canDeliver!==true)&&<small className="checkout-delivery-note"><UiText text="Check delivery at checkout"/></small>}</div><FavoriteKitchenButton kitchenId={kitchen.id} initiallySaved={Boolean(kitchen.isFavorite)} compact/><button type="button" className="plain-button" onClick={()=>setSelectedKitchenId(kitchen.id)}>{t("View details")}</button></header>
       <div className="paustik-menu-card-grid">{mealRows.filter(row=>row.kitchen.id===kitchen.id).map(({meal})=>{
         const limit=Math.min(8,meal.servings);

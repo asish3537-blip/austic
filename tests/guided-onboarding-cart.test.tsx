@@ -45,4 +45,5 @@ test("one-time menu stays focused on selection rather than mounting checkout",()
  assert.match(html,/Add to cart/);
  assert.match(html,/₹100/);
  assert.doesNotMatch(html,/paustik-cart-order-summary|checkout-review/);
+ assert.doesNotMatch(html,/class="meal-view"/);
 });
