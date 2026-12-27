@@ -845,7 +845,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
   private void deliveryInformation() {
     page("How local delivery works");
-    label("Bhubaneswar delivery PIN codes: 751002 and 751006", 16, true);
+    label("Delivery within 25 km of a kitchen", 16, true);
     addArtwork(body, R.drawable.paustik_delivery, 128);
     label("Made nearby. Delivered locally.", 24, true);
     label("Choose a delivery time that fits your day", 20, true);

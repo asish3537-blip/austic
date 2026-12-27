@@ -7,7 +7,8 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { rejectCrossOrigin, serviceUnavailable } from "@/lib/http";
-import { lockWallet, mealDeliveryInstant, distanceMeters, CUSTOMER_DELIVERY_RADIUS_METERS } from "@/lib/marketplace-rules";
+import { withinCustomerDeliveryArea } from "@/lib/customer-service-area";
+import { lockWallet, mealDeliveryInstant } from "@/lib/marketplace-rules";
 import { componentsAllowed, slotAllowed } from "@/lib/service-windows";
 import { checkoutFunds } from "@/lib/pilot-wallet";
 import { lockCourier, DispatchError } from "@/lib/delivery-batches";
@@ -54,7 +55,7 @@ export async function POST(request: Request) {
         const address = await tx.address.findFirst({ where: { userId: user.id }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }] });
         const menu = await tx.menu.findUnique({ where: { id: x.menuId }, include: { meal: true, cycle: true, kitchen: { include: { mother: { include: { user: true } } } } } });
         if (!address || address.latitude === null || address.longitude === null || !menu || !menu.isAvailable || !menu.meal.isAvailable || menu.stockCount < x.quantity || menu.cycle.status !== "PUBLISHED" || (!menu.meal.oneTimeOnly && !componentsAllowed(menu.mealPeriod, menu.meal.components)) || !slotAllowed(menu.mealPeriod, menu.deliveryTime) || menu.kitchen.verificationStatus !== "APPROVED" || !menu.kitchen.isAcceptingOrders || menu.kitchen.mother.user.status !== "ACTIVE" || menu.kitchen.latitude === null || menu.kitchen.longitude === null) throw new DispatchError("Choose a published meal with enough servings and a saved delivery pin.");
-        if (address.city.trim().toLowerCase() !== menu.kitchen.city.trim().toLowerCase() || distanceMeters({ latitude: Number(address.latitude), longitude: Number(address.longitude) }, { latitude: Number(menu.kitchen.latitude), longitude: Number(menu.kitchen.longitude) }) > CUSTOMER_DELIVERY_RADIUS_METERS) throw new DispatchError("Choose a kitchen within your delivery area.");
+        if (!withinCustomerDeliveryArea(address,menu.kitchen)) throw new DispatchError("Choose a kitchen within your delivery area.");
         const scheduledFor = mealDeliveryInstant(menu.serviceDate, menu.deliveryTime);
         if (scheduledFor.getTime() < Date.now() + 2 * 3600_000) throw new DispatchError("Bulk bookings require at least two hours for preparation and transport arrangements.");
         const row = await tx.bulkDeliveryRequest.create({ data: { customerId: user.id, kitchenId: menu.kitchenId, menuId: menu.id, addressId: address.id, quantity: x.quantity, unitPrice: foodOnlyPrice(menu.meal), notes: x.notes, scheduledFor } });

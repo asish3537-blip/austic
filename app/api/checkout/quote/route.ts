@@ -14,7 +14,8 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { rejectCrossOrigin, serviceUnavailable } from "@/lib/http";
-import { CUSTOMER_DELIVERY_RADIUS_METERS, distanceMeters, lockWallet } from "@/lib/marketplace-rules";
+import { CUSTOMER_DELIVERY_RADIUS_METERS, lockWallet } from "@/lib/marketplace-rules";
+import { customerDeliveryDistance } from "@/lib/customer-service-area";
 import { CheckoutError, inputHash, priceCheckout } from "@/lib/checkout-pricing";
 import {availableCheckoutOffers} from "@/lib/checkout-offers";
 
@@ -43,11 +44,11 @@ export async function POST(request: Request) {
     if (!destination || destination.latitude === null || destination.longitude === null) return NextResponse.json({error:"Save your delivery pin before checkout.",code:"DELIVERY_ADDRESS_UNAVAILABLE"},{status:409});
     if (!kitchen || kitchen.latitude === null || kitchen.longitude === null) throw new CheckoutError("Choose an available kitchen with a pickup pin.");
     if (x.menuIds && (menus.length !== x.menuIds.length || menus.some(menu => menu.kitchenId !== kitchen.id))) throw new CheckoutError("Choose available menus from one kitchen.");
-    const distanceKm = distanceMeters({ latitude: Number(destination.latitude), longitude: Number(destination.longitude) }, { latitude: Number(kitchen.latitude), longitude: Number(kitchen.longitude) }) / 1000;
-    const sameCity = !destination.city.trim() || destination.city.trim().toLowerCase() === kitchen.city.trim().toLowerCase();
-    if (!sameCity || distanceKm * 1000 > CUSTOMER_DELIVERY_RADIUS_METERS) {
+    const distance = customerDeliveryDistance(destination,kitchen);
+    if (distance === null || !Number.isFinite(distance) || distance > CUSTOMER_DELIVERY_RADIUS_METERS) {
       return NextResponse.json({ error: "Delivery is unavailable to this address for the selected kitchen.", code: "DELIVERY_ADDRESS_UNAVAILABLE" }, { status: 409 });
     }
+    const distanceKm = distance / 1000;
     if (x.skipWallet && x.cod) throw new CheckoutError("Choose an online checkout to change wallet use.");
     const paymentDeadlines = weekly ? menus.map(menu => weeklyMealSchedule(mealDeliveryInstant(menu.serviceDate, menu.deliveryTime), kitchen.weeklyCookingLeadMinutes).paymentDueAt) : [];
     if (paymentDeadlines.some(deadline => weeklyPaymentExpired(deadline))) throw new CheckoutError("The payment deadline passed for a selected meal. Choose another day.");

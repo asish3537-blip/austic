@@ -157,7 +157,7 @@ export function CustomerAddressSettings() {
         {field.key === "phone" && <small><UiText text="Use the recipient’s number with their permission."/></small>}
       </label>)}
     </fieldset>
-    <PostcodeCheck postcode={address.pinCode}/>
+    <PostcodeCheck postcode={address.pinCode} point={address.latitude!==null&&address.longitude!==null?{latitude:address.latitude,longitude:address.longitude}:undefined}/>
     <p><UiText text={address.latitude !== null ? "Map pin set." : "Use device location to add a map pin for checkout."}/></p>
     {pinPreview && <a className="plain-button" href={pinPreview} target="_blank" rel="noopener noreferrer"><UiText text="Check in Google Maps"/> ↗</a>}
     <button className="button" disabled={busy} type="submit"><UiText text="Save delivery address"/></button>

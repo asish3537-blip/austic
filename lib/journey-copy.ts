@@ -21,6 +21,8 @@ export const journeyCopy:Record<string,readonly [string,string]> = {
   "Check postcode & location": ["पिन कोड और स्थान जाँचें", "ପିନ୍ କୋଡ୍ ଓ ସ୍ଥାନ ଯାଞ୍ଚ କରନ୍ତୁ"],
   "Check postcode availability": ["पिन कोड की उपलब्धता जाँचें", "ପିନ୍ କୋଡ୍ ଉପଲବ୍ଧତା ଯାଞ୍ଚ କରନ୍ତୁ"],
   "Paustik operates in this postcode": ["Paustik इस पिन कोड में उपलब्ध है", "ଏହି ପିନ୍ କୋଡ୍‌ରେ Paustik ଉପଲବ୍ଧ"],
+  "No active kitchen within 25 km of this location": ["इस स्थान से 25 किमी के भीतर कोई सक्रिय किचन नहीं है", "ଏହି ସ୍ଥାନର 25 କିମି ମଧ୍ୟରେ କୌଣସି ସକ୍ରିୟ ରୋଷେଇଘର ନାହିଁ"],
+  "Postcode coverage is approximate. Set your map pin to confirm delivery.": ["पिन कोड की कवरेज अनुमानित है। डिलीवरी की पुष्टि के लिए अपना मैप पिन सेट करें।", "ପିନ୍ କୋଡ୍ କଭରେଜ୍ ଆନୁମାନିକ। ଡେଲିଭରି ନିଶ୍ଚିତ କରିବାକୁ ମ୍ୟାପ୍ ପିନ୍ ସେଟ୍ କରନ୍ତୁ।"],
   "No active kitchen is registered in this postcode": ["इस पिन कोड में कोई सक्रिय किचन पंजीकृत नहीं है", "ଏହି ପିନ୍ କୋଡ୍‌ରେ କୌଣସି ସକ୍ରିୟ ରୋଷେଇଘର ପଞ୍ଜୀକୃତ ନାହିଁ"],
   "Could not check postcode availability": ["पिन कोड की उपलब्धता जाँची नहीं जा सकी", "ପିନ୍ କୋଡ୍ ଉପଲବ୍ଧତା ଯାଞ୍ଚ ହୋଇପାରିଲା ନାହିଁ"],
   "Set your map pin to confirm delivery to your address.": ["अपने पते पर डिलीवरी की पुष्टि के लिए मैप पिन चुनें।", "ଆପଣଙ୍କ ଠିକଣାରେ ଡେଲିଭରି ନିଶ୍ଚିତ କରିବାକୁ ମାନଚିତ୍ର ପିନ୍ ବାଛନ୍ତୁ।"],

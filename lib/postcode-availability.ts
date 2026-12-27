@@ -1,5 +1,8 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { customerDeliveryBounds, deliveryPoint, withinCustomerDeliveryArea } from "@/lib/customer-service-area";
+import { locatePostcode } from "@/lib/postcode-location";
+import { isPracticeDeliveryAddress } from "@/lib/practice-delivery-address";
 
 export const postcodeWatchKind = "POSTCODE_WATCH";
 const availableAlertKind = "AREA_AVAILABLE";
@@ -13,12 +16,24 @@ const activeKitchen = {
   mother: { user: { status: "ACTIVE" } },
 } as const;
 
-export async function postcodeOperational(postcode: string) {
-  const kitchen = await prisma.kitchen.findFirst({
-    where: { ...activeKitchen, pinCode: postcode },
-    select: { id: true },
-  });
-  return Boolean(kitchen);
+// Coverage uses a matching saved pin when available; otherwise the geocoded
+// postal centroid is indicative only. Unknown locations must not be labelled unserved.
+export async function postcodeCoverage(postcode: string, customerId?: string, selectedPin?: { latitude:number; longitude:number }) {
+  const address = !selectedPin && customerId ? await prisma.address.findFirst({
+    where: { userId: customerId, pinCode: postcode, isDefault: true },
+    select: { latitude: true, longitude: true, locality: true, pinCode: true },
+  }) : null;
+  const savedPin = selectedPin ? deliveryPoint(selectedPin) : address && !isPracticeDeliveryAddress(address) ? deliveryPoint(address) : null;
+  const point = savedPin ?? await locatePostcode(postcode);
+  if (point) {
+    const kitchens = await prisma.kitchen.findMany({
+      where: { ...activeKitchen, ...customerDeliveryBounds(point) },
+      select: { latitude: true, longitude: true },
+    });
+    return { operational: kitchens.some(k => withinCustomerDeliveryArea(point,k)), known: true, basis: selectedPin ? "selected_pin" : savedPin ? "saved_pin" : "postcode_estimate" };
+  }
+  const kitchen = await prisma.kitchen.findFirst({ where: { ...activeKitchen, pinCode: postcode }, select: { id: true } });
+  return { operational: Boolean(kitchen), known: Boolean(kitchen), basis: "postcode_estimate" };
 }
 
 export async function postcodeWatchExists(userId: string, postcode: string) {
@@ -29,6 +44,7 @@ export async function postcodeWatchExists(userId: string, postcode: string) {
 }
 
 export async function savePostcodeWatch(userId: string, postcode: string, enabled: boolean) {
+  if (enabled && (await postcodeCoverage(postcode,userId)).operational) return "operational";
   return prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${postcodeWatchKind + userId}))::text`;
     const where = { userId, kind: postcodeWatchKind, body: postcode };
