@@ -59,8 +59,8 @@ test("explicit order modes remain available and unverified location never offers
  assert.doesNotMatch(subscription,/class="pk-kitchen"/);
 });
 test("hero's browse action preserves the default all-kitchens view and location button has no underline",()=>{
- const html=renderToStaticMarkup(<OfferHero kitchen={null} newKitchen={null} order={null} notice={null} offer={null} extra={[]} available hasPin mode="all"/>);
- assert.match(html,/\/customer\/dashboard\?mode=all#customer-discover/);
+ const html=renderToStaticMarkup(<OfferHero kitchen={null} newKitchen={null} order={null} notice={null} offer={null} available hasPin mode="all"/>);
+ assert.match(html,/#customer-discover-filters/);
  const css=readFileSync("app/customer-discovery-priority.css","utf8");
  assert.match(css,/\.pk-area > a\.location-check-action[\s\S]*?text-decoration:none !important/);
  assert.match(css,/\.compact-discovery-filters[\s\S]*?display:flex;flex-wrap:wrap/);

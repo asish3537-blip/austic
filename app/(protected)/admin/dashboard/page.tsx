@@ -140,8 +140,8 @@ export default async function AdminDashboardPage() {
   const deliveryStatusRows = [...deliveryGroups].sort((a, b) => b._count._all - a._count._all);
 
   return <main className="dashboard-shell admin-dashboard">
-    <div className="dashboard-head admin-dashboard-head" style={{ flexWrap: "wrap" }}>
-      <div><span className="eyebrow">Paustik operations</span><h1>Admin overview</h1><p>Track accounts, orders, deliveries and recorded money movement.</p></div>
+    <div className="dashboard-head admin-dashboard-head pk-admin-hero" style={{ flexWrap: "wrap" }}>
+      <div><span className="eyebrow">Paustik operations</span><h1><UiText text="Admin overview"/></h1><p>{activeOrders} <UiText text="Orders in progress"/> · {activeDeliveries} <UiText text="Deliveries in progress"/> · {pendingPartners} <UiText text="Partner applications to review"/></p></div>
       <Link className="button button-light" href="/admin/accounts">Manage admin accounts</Link>
       <Link className="button button-light" href="/admin/security">Admin security</Link>
       <div className="admin-live-badge"><span aria-hidden="true" /> Live database · {timestamp(new Date())}</div>

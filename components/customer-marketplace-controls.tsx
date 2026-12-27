@@ -1,4 +1,5 @@
 "use client";
+import {FavouriteHeart} from "@/components/favourite-heart";
 import { mealDayCutoff } from "@/lib/meal-day-cancellation";
 import {CancellationForm} from "./cancellation-form";
 import {useOrderGreeting} from "@/components/order-greeting";
@@ -118,7 +119,7 @@ export function FavoriteKitchenButton({ kitchenId, initiallySaved = false, compa
     } catch (cause) { setMessage(cause instanceof Error ? cause.message : "Could not update your favourite kitchens."); }
     finally { setBusy(false); }
   }
-  return <div className={"favorite-kitchen-action"+(compact?" favorite-kitchen-compact":"")}><button type="button" aria-pressed={saved} onClick={toggle} disabled={busy} aria-label={compact?t(busy?"Saving…":saved?"♥ Mother saved":"♡ Save this mother"):undefined} title={compact?t(saved?"♥ Mother saved":"♡ Save this mother"):undefined}>{compact?<span aria-hidden="true">{busy?"…":saved?"♥":"♡"}</span>:<UiText text={busy ? "Saving…" : saved ? "♥ Mother saved" : "♡ Save this mother"}/>}</button>{message && <small role="status"><UiText text={message}/></small>}</div>;
+  return <div className={"favorite-kitchen-action"+(compact?" favorite-kitchen-compact":"")}><button type="button" aria-pressed={saved} onClick={toggle} disabled={busy} aria-label={compact?t(busy?"Saving…":saved?"♥ Mother saved":"♡ Save this mother"):undefined} title={compact?t(saved?"♥ Mother saved":"♡ Save this mother"):undefined}>{busy?<span aria-hidden="true">…</span>:<FavouriteHeart saved={saved}/>} {!compact&&<UiText text={busy?"Saving…":saved?"Mother saved":"Save this mother"}/>}</button>{message && <small role="status"><UiText text={message}/></small>}</div>;
 }
 
 export function CancelOrderButton({ orderId, scheduledFor, orderStatus, weekly = false, cutoffOverride, pauseOrderIds }: {

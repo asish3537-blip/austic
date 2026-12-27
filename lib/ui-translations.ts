@@ -8,6 +8,12 @@ import {orderExperienceCopy} from "@/lib/order-experience-copy";
 import {usabilityTranslations} from "@/lib/usability-translations";
 export type UiLanguage = "en" | "hi" | "or";
 export const uiTranslations: Record<string, [string, string]> = {
+"Choose a 3, 5 or 7-day plan, or select dates yourself.":["3, 5 या 7 दिन का प्लान चुनें या अपनी तारीखें चुनें।","୩, ୫ କିମ୍ବା ୭ ଦିନର ପ୍ଲାନ ବାଛନ୍ତୁ କିମ୍ବା ନିଜେ ତାରିଖ ବାଛନ୍ତୁ।"],
+"Publish at least three different dates in the same meal period to show a subscription.":["सदस्यता दिखाने के लिए एक ही भोजन समय में कम से कम तीन अलग तारीखें प्रकाशित करें।","ସବ୍‌ସ୍କ୍ରିପ୍ସନ୍ ଦେଖାଇବାକୁ ସମାନ ଭୋଜନ ସମୟରେ ଅତି କମରେ ତିନିଟି ଭିନ୍ନ ତାରିଖ ପ୍ରକାଶ କରନ୍ତୁ।"],
+"Subscription availability":["सदस्यता उपलब्धता","ସବ୍‌ସ୍କ୍ରିପ୍ସନ୍ ଉପଲବ୍ଧତା"],
+"Available plans":["उपलब्ध प्लान","ଉପଲବ୍ଧ ପ୍ଲାନ"],
+"Not listed yet":["अभी सूचीबद्ध नहीं","ଏପର୍ଯ୍ୟନ୍ତ ତାଲିକାଭୁକ୍ତ ନୁହେଁ"],
+
 "1 kitchen available":["1 रसोई उपलब्ध","୧ ରୋଷେଇଘର ଉପଲବ୍ଧ"],
 "Check postcode & location":["पिन कोड और स्थान जाँचें","ପିନ୍ କୋଡ୍ ଓ ସ୍ଥାନ ଯାଞ୍ଚ କରନ୍ତୁ"],
 "Marketplace could not load.":["उत्पाद लोड नहीं हो सके।", "ସାମଗ୍ରୀ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ।"],
@@ -3900,3 +3906,18 @@ Object.assign(uiTranslations, {
 Object.assign(uiTranslations,{"Daily meals":["रोज़ का खाना","ଦୈନିକ ଖାଦ୍ୟ"],"Weekly plans":["साप्ताहिक प्लान","ସାପ୍ତାହିକ ଯୋଜନା"],"No daily meals available. Check weekly plans.":["आज एकल भोजन उपलब्ध नहीं है। साप्ताहिक प्लान देखें।","ଦୈନିକ ଖାଦ୍ୟ ନାହିଁ। ସାପ୍ତାହିକ ଯୋଜନା ଦେଖନ୍ତୁ।"],"Reserved meals are delivered only after payment. Pay in Orders before the deadline.":["भुगतान के बाद ही डिलीवरी होगी। समय सीमा से पहले ऑर्डर में भुगतान करें।","ଦେୟ ପରେ ହିଁ ଡେଲିଭରି ହେବ। ସମୟସୀମା ପୂର୍ବରୁ ଅର୍ଡରରେ ଦେୟ ଦିଅନ୍ତୁ।"]});
 
 Object.assign(uiTranslations,{"More filters":["और फ़िल्टर","ଅଧିକ ଫିଲ୍ଟର"],"Any diet":["सभी प्रकार","ସବୁ ପ୍ରକାର"],"Any delivery":["सभी डिलीवरी","ସମସ୍ତ ଡେଲିଭରି"],"Order reference":["ऑर्डर संदर्भ","ଅର୍ଡର ସନ୍ଦର୍ଭ"],"Verified":["सत्यापित","ଯାଞ୍ଚିତ"],"View coupons & vouchers":["कूपन और वाउचर देखें","କୁପନ୍ ଓ ଭାଉଚର୍ ଦେଖନ୍ତୁ"]});
+
+Object.assign(uiTranslations,{
+ "Customer shortcuts":["ग्राहक शॉर्टकट","ଗ୍ରାହକ ସର୍ଟକଟ୍"],
+ "Coupons & vouchers":["कूपन और वाउचर","କୁପନ୍ ଓ ଭାଉଚର୍"],
+ "Welcome to Paustik":["पौष्टिक में स्वागत है","ପୌଷ୍ଟିକକୁ ସ୍ୱାଗତ"],
+ "Manage menu":["मेन्यू प्रबंधित करें","ମେନୁ ପରିଚାଳନା"],
+ "Today’s orders":["आज के ऑर्डर","ଆଜିର ଅର୍ଡର"],
+ "Upcoming orders":["आगामी ऑर्डर","ଆଗାମୀ ଅର୍ଡର"],
+ "Publish this new week now (approved kitchens only)":["यह नया सप्ताह अभी प्रकाशित करें (स्वीकृत रसोई के लिए)","ଏହି ନୂଆ ସପ୍ତାହ ଏବେ ପ୍ରକାଶ କରନ୍ତୁ (ଅନୁମୋଦିତ ରୋଷେଇଘର ପାଇଁ)"],
+ "Customers can order from the new week immediately.":["ग्राहक नए सप्ताह के लिए तुरंत ऑर्डर कर सकते हैं।","ଗ୍ରାହକ ନୂଆ ସପ୍ତାହ ପାଇଁ ତୁରନ୍ତ ଅର୍ଡର କରିପାରିବେ।"],
+ "Save as draft, then review and publish when ready.":["ड्राफ़्ट सहेजें, फिर जाँचकर प्रकाशित करें।","ଡ୍ରାଫ୍ଟ ଭାବରେ ସଞ୍ଚୟ କରି ଯାଞ୍ଚ ପରେ ପ୍ରକାଶ କରନ୍ତୁ।"],
+ "Repeat & publish":["दोहराएँ और प्रकाशित करें","ପୁନରାବୃତ୍ତି ଓ ପ୍ରକାଶ"],
+ "Save repeated week as draft":["दोहराया सप्ताह ड्राफ़्ट में सहेजें","ପୁନରାବୃତ୍ତ ସପ୍ତାହ ଡ୍ରାଫ୍ଟ ଭାବେ ସଞ୍ଚୟ"],
+ "Orders could not load.":["ऑर्डर लोड नहीं हो सके।","ଅର୍ଡର ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ।"]
+});

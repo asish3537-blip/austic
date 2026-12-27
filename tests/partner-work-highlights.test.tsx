@@ -19,9 +19,8 @@ test("kitchen highlights use open orders, nearest schedule, at most five, withou
  assert.match(html,/#order-ready/);
  assert.match(html,/IST/);
  assert.match(html,/Next update/);
- // Three nearest paid orders plus three kitchen shortcuts.
- assert.equal(html.match(/aria-roledescription="slide"/g)?.length,6);
- assert.match(html,/#scheduled-menu/);
+ // Welcome overview, three nearest paid orders and a planning action.
+ assert.equal(html.match(/aria-roledescription="slide"/g)?.length,5);
  assert.match(html,/#weekly-menu/);
  assert.doesNotMatch(html,/P-closed|P-sixth/);
 });
@@ -37,16 +36,16 @@ test("rider highlights prioritize current delivery, then scheduled work; duplica
 });
 test("empty summaries distinguish nearby work from assigned work",()=>{
  const html=renderToStaticMarkup(<PartnerWorkHighlights role="DELIVERY_AGENT" highlights={[]} available={2}/>);
- assert.match(html,/No delivery assigned/);assert.match(html,/2 ready nearby/);assert.match(html,/#available-jobs/);
+ assert.match(html,/Available offers/);assert.match(html,/2<\/strong>/);assert.match(html,/#available-jobs/);
  const upcoming=renderToStaticMarkup(<PartnerWorkHighlights role="DELIVERY_AGENT" highlights={[]} upcoming={1}/>);
  assert.match(upcoming,/#scheduled-deliveries/);
- assert.match(renderToStaticMarkup(<PartnerWorkHighlights role="MOTHER" highlights={[]}/>),/No open orders yet/);
+ assert.match(renderToStaticMarkup(<PartnerWorkHighlights role="MOTHER" highlights={[]}/>),/To prepare/);
 });
 test("overview has independently sized columns, stacked mobile layout, and bounded desktop menu",()=>{
  const css=readFileSync("app/partner-work-highlights.css","utf8");
  assert.match(css,/grid-template-columns:minmax\(0,1fr\);align-items:start/);
  assert.match(css,/@media\(min-width:768px\)/);
- assert.match(css,/max-height:clamp\(280px,54vh,500px\);overflow-y:auto/);
+ assert.match(readFileSync("app/premium-workspace-refresh.css","utf8"),/max-height:none;overflow:visible/);
  assert.match(css,/grid-area:auto;align-self:start/);
  const mother=readFileSync("components/mother-workspace.tsx","utf8");
  assert.match(mother,/kitchenWorkHighlights\(workspace\.orders\.filter\(o=>o\.cod\|\|o\.paymentStatus==="CAPTURED"\)\)/);

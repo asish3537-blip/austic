@@ -1,3 +1,4 @@
+import {PartnerFeedback} from "@/components/workspace-feedback";
 import Link from "next/link";
 import { AppIcon } from "@/components/app-icon";
 
@@ -10,7 +11,7 @@ export default async function MotherDashboardPage() {
   const user = await requireRole("MOTHER");
   return <main className="dashboard-shell mother-dashboard">
 
-    <MotherWorkspace />
+    <MotherWorkspace name={user.name.trim().split(/\s+/)[0]}/>
     <Link className="market-entry kitchen-shop-entry" href="/mother/marketplace">
       <AppIcon name="shop"/>
       <span><strong><UiText text="Your homemade product shop"/></strong><small><UiText text="Sattu, sweets & pickles"/></small></span>
@@ -18,5 +19,6 @@ export default async function MotherDashboardPage() {
     </Link>
     
     <KitchenBrandingEditor ownerName={user.name} />
+  <div id="partner-feedback"><PartnerFeedback userId={user.id} role="MOTHER"/></div>
   </main>;
 }

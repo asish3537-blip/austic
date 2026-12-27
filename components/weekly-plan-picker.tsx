@@ -10,6 +10,7 @@ import { useEffect,useRef,useState } from "react";
 import { useRouter } from "next/navigation";
 import { kitchenMenuDate, kitchenMoney, mealCategoryLabel } from "@/lib/customer-kitchen-types";
 import { groupPlanMenus, planTotals, selectedPlanMenus, togglePlanMenu, weeklyPlanSelectionState, type PlanMenu } from "@/lib/customer-plan-selection";
+import {SUBSCRIPTION_PRESETS,MIN_SUBSCRIPTION_DAYS} from "@/lib/subscription-availability";
 import type { PreparedPlanRenewal } from "@/lib/plan-renewal";
 
 /** Show missing days explicitly. Keep later published dates available for selection. */
@@ -37,7 +38,7 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
   const [step,setStep]=useState<Step>(0);
   const [activeDate,setActiveDate]=useState("");
   const [period,setPeriod]=useState(()=>renewal?.period??["LUNCH","BREAKFAST","DINNER"].find(p=>
-    new Set(allMenus.filter(m=>(m.mealPeriod??"LUNCH")===p&&m.servings>0).map(m=>m.serviceDate)).size>=3
+    new Set(allMenus.filter(m=>(m.mealPeriod??"LUNCH")===p&&m.servings>0).map(m=>m.serviceDate)).size>=MIN_SUBSCRIPTION_DAYS
   )??allMenus[0]?.mealPeriod??"LUNCH");
   const [dates, setDates] = useState<string[]>(renewal?.dateIds ?? []);
   const [selected, setSelected] = useState<string[]>(renewal?.menuIds ?? []);
@@ -150,12 +151,12 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
       </div>
       {preview?<p role="status"><UiText text="Preview total only. No booking or payment is created."/></p>:
         !canReserve&&!review.addressId&&<p role="status"><UiText text="Set your delivery pin to confirm delivery before reserving."/></p>}
-      <p className="subscription-step-hint"><UiText text="Choose 3–7 dates and one meal per day."/></p>
+      <p className="subscription-step-hint"><UiText text="Choose a 3, 5 or 7-day plan, or select dates yourself."/></p>
       <div className="kitchen-plan-presets" role="group" aria-label={t("Select first available days:")}>
-        {[3,4,5,6,7].map(count=><button key={count} type="button" disabled={availableDays.length<count} onClick={()=>selectFirstDays(count)}>{count} <UiText text="days"/></button>)}
+        {SUBSCRIPTION_PRESETS.map(count=><button key={count} type="button" aria-pressed={dates.length===count} disabled={availableDays.length<count} onClick={()=>selectFirstDays(count)}>{count} <UiText text="days"/></button>)}
         <button type="button" disabled={!dates.length} onClick={()=>{setDates([]);setSelected([]);}}><UiText text="Clear"/></button>
       </div>
-      {availableDays.length<3&&<p className="kitchen-plan-notice"><UiText text="A subscription needs at least three days. Try fewer servings or a different meal period."/></p>}
+      {availableDays.length<MIN_SUBSCRIPTION_DAYS&&<p className="kitchen-plan-notice"><UiText text="A subscription needs at least three days. Try fewer servings or a different meal period."/></p>}
       {allMenus.length?<h4><UiText text="7-day menu"/></h4>:<p role="status"><UiText text="No menu published"/></p>}
       <div className="subscription-date-picker pk-week" role="group" aria-label={t("Choose delivery dates")}>
         {menuWeek(allMenus,groups).map(([date,options],index)=>{
@@ -176,7 +177,7 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
         })}
       </div>
       <div className="subscription-step-actions">
-        <span role="status">{dates.length} / 7 <UiText text="dates selected"/></span>
+        <span role="status">{dates.length} <UiText text="dates selected"/></span>
         <button type="button" className="button" disabled={!readyDates} onClick={chooseDatesNext}><UiText text="Next: choose meals"/> →</button>
       </div>
     </div>}

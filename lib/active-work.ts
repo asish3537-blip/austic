@@ -8,7 +8,7 @@ export type ActiveWork = {
   paymentStatus?:string; href:string; action?:string;
 };
 
-export async function loadActiveWork(user:{id:string;role:string}):Promise<ActiveWork[]> {
+export async function loadActiveWork(user:{id:string;role:string},acceptedOnly=false):Promise<ActiveWork[]> {
   const rider=user.role==="DELIVERY_AGENT";
   const customer=user.role==="CUSTOMER";
   const mother=user.role==="MOTHER";
@@ -22,14 +22,14 @@ export async function loadActiveWork(user:{id:string;role:string}):Promise<Activ
   const [orders,parcels,school]=await Promise.all([
     prisma.order.findMany({
       where:{...orderScope,status:{notIn:["DELIVERED","CANCELLED","FAILED"]},
-        ...(rider?{delivery:{agentId:agent!.id,status:{notIn:["DELIVERED","CANCELLED","FAILED"]}}}:{})},
+        ...(rider?{delivery:{agentId:agent!.id,status:{notIn:["DELIVERED","CANCELLED","FAILED"]},...(acceptedOnly?{OR:[{status:{not:"ASSIGNED" as const}},{acceptedAt:{not:null}}]}:{})}}:{})},
       orderBy:[{scheduledFor:"asc"},{id:"asc"}],take:8,
       select:{id:true,orderNumber:true,status:true,paymentStatus:true,policySnapshot:true,scheduledFor:true,productRequest:{select:{id:true}},
         kitchen:{select:{name:true}},items:{select:{mealName:true,quantity:true}},delivery:{select:{id:true,status:true,acceptedAt:true}}},
     }),
     mother?[]:prisma.asapShipment.findMany({
       where:{...(customer?{senderId:user.id}:{courierId:agent!.id}),
-        OR:[{status:{in:["ACCEPTED","PICKED_UP"]}},{status:"OFFERED",offerEndsAt:{gt:now}}]},
+        OR:[{status:{in:["ACCEPTED","PICKED_UP"]}},...(!rider||!acceptedOnly?[{status:"OFFERED" as const,offerEndsAt:{gt:now}}]:[])]},
       orderBy:{createdAt:"desc"},take:5,select:{id:true,status:true},
     }),
     mother?[]:prisma.scoofooBooking.findMany({
