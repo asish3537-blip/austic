@@ -40,7 +40,7 @@ export function WorkspaceControls({ role, beforeMenu, afterMenu }: { role: AppRo
           <button type="submit" aria-label={t("Search")}>
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg>
           </button>
-        </form></dialog>
+        </form><Link className="quick-search-filters" href="/customer/dashboard#menu-more-filters" onClick={()=>{search.current?.close();const filters=document.getElementById("menu-more-filters");if(filters instanceof HTMLDetailsElement){filters.open=true;filters.scrollIntoView({block:"nearest"});}}}>{t("More filters")} →</Link></dialog>
       </>}
       <div className={styles.picker} data-language-code={language==="or"?"OD":language.toUpperCase()}><LanguageSelector/></div>
       <div className="app-header-tools">

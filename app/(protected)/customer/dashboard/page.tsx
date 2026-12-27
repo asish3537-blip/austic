@@ -1,8 +1,6 @@
-import {CustomerPaySummary} from "@/components/customer-pay-summary";
 import {CustomerCartButton} from "@/components/customer-cart-provider";
 import {OrderChoice} from "@/components/order-choice";
 import "@/components/order-choice.css";
-import {CustomerActiveOrder} from "@/components/customer-active-order";
 import {isCashOrder} from "@/lib/cod";
 import {KitchenSamples} from "@/components/market-highlights";
 import {OfferHero} from "@/components/offer-hero";
@@ -17,7 +15,6 @@ import {KitchenDiscovery} from "@/components/kitchen-discovery";
 import {CustomerMenuHome} from "@/components/customer-menu-home";
 import {KitchenAreaCheck} from "@/components/kitchen-area-check";
 import {loadCustomerKitchenDiscovery,sampleCustomerKitchens} from "@/lib/customer-kitchens";
-import {OrdersRefresh} from "@/components/orders-refresh";
 import {AppIcon} from "@/components/app-icon";
 import {UiText} from "@/components/ui-language";
 import { indiaMinutes } from "@/lib/service-windows";
@@ -43,7 +40,6 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
   {params.preview==="practice"?<KitchenDiscovery kitchens={[]} sampleKitchens={sampleCustomerKitchens()} hasDeliveryPin={false} deliveryArea="" available={true}/>:<CustomerMenuHome key={JSON.stringify([mode,query,diet])} kitchens={discovery.kitchens} hasPin={discovery.hasDeliveryPin} available={discovery.available} areaOperational={discovery.areaOperational} deliveryArea={discovery.deliveryArea} initialMode={mode} initialQuery={query} initialDiet={diet}>
   <OfferHero greeting={firstName?{text:greeting,name:firstName}:{text:"Your neighbourhood",name:""}} kitchen={recommended} newKitchen={newKitchen} order={nextOrder?{id:nextOrder.id,items:nextOrder.items,status:nextOrder.status,kitchenName:nextOrder.kitchen.name,scheduledFor:nextOrder.scheduledFor.toISOString(),href:(nextOrder.productRequest?"/customer/purchases#order-":"/customer/orders#order-")+nextOrder.id,paymentDue:!isCashOrder(nextOrder.policySnapshot)&&nextOrder.paymentStatus==="PENDING"}:null} notice={notice?{title:notice.title,createdAt:notice.createdAt.toISOString()}:null} available={discovery.available} hasPin={discovery.hasDeliveryPin} mode={mode} offer={offer.status==="fulfilled"?offer.value:null} extra={extra.status==="fulfilled"?extra.value:null}/>
   </CustomerMenuHome>}
-  <CustomerPaySummary/>
     <section className="storefront-entry customer-service-shortcuts">
     <div className="pantry-cart-row">
       <Link className="service-market service-shortcut-link" href="/customer/marketplace"><span className="pantry-art art-3" aria-hidden="true"/><span><UiText text="Paustik Pantry"/><small><UiText text="Pickles, snacks & packaged foods"/></small></span><span className="service-shortcut-arrow" aria-hidden="true">→</span></Link>
@@ -62,21 +58,6 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
     </Link>
     <Link className="service-help" href="/help#customer-workspace"><AppIcon name="help"/><UiText text="Help & support"/></Link>
   </section>
-  <section className="customer-recent-orders customer-order-status" id="order-history"><div className="kitchen-section-heading"><div><h2><UiText text="Active orders"/></h2></div><div className="customer-order-toolbar"><Link className="text-link" href="/customer/orders#order-history"><UiText text="My orders"/> <span aria-hidden="true">→</span></Link><OrdersRefresh active={orders.length>0}/></div></div>
-   {recent.status === "rejected" ? (
-     <p role="status"><UiText text="Orders could not load." /> <Link href="/customer/orders"><UiText text="Open your orders to retry →" /></Link></p>
-   ) : orders.length ? (
-     <ul>
-       {orders.slice(0, 2).map(order => (
-         <CustomerActiveOrder key={order.id} id={order.id} status={order.status} kitchenName={order.kitchen.name}
-           scheduledFor={order.scheduledFor.toISOString()} items={order.items} productOrder={Boolean(order.productRequest)}
-           paymentDue={!isCashOrder(order.policySnapshot) && order.paymentStatus === "PENDING"}/>
-       ))}
-     </ul>
-   ) : <p><UiText text="No active orders"/></p>}
-  </section>
-
-
   {params.preview==="menus"&&<KitchenSamples/>}
   
 

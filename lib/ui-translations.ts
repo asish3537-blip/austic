@@ -3898,3 +3898,5 @@ Object.assign(uiTranslations, {
 });
 
 Object.assign(uiTranslations,{"Daily meals":["रोज़ का खाना","ଦୈନିକ ଖାଦ୍ୟ"],"Weekly plans":["साप्ताहिक प्लान","ସାପ୍ତାହିକ ଯୋଜନା"],"No daily meals available. Check weekly plans.":["आज एकल भोजन उपलब्ध नहीं है। साप्ताहिक प्लान देखें।","ଦୈନିକ ଖାଦ୍ୟ ନାହିଁ। ସାପ୍ତାହିକ ଯୋଜନା ଦେଖନ୍ତୁ।"],"Reserved meals are delivered only after payment. Pay in Orders before the deadline.":["भुगतान के बाद ही डिलीवरी होगी। समय सीमा से पहले ऑर्डर में भुगतान करें।","ଦେୟ ପରେ ହିଁ ଡେଲିଭରି ହେବ। ସମୟସୀମା ପୂର୍ବରୁ ଅର୍ଡରରେ ଦେୟ ଦିଅନ୍ତୁ।"]});
+
+Object.assign(uiTranslations,{"More filters":["और फ़िल्टर","ଅଧିକ ଫିଲ୍ଟର"],"Any diet":["सभी प्रकार","ସବୁ ପ୍ରକାର"],"Any delivery":["सभी डिलीवरी","ସମସ୍ତ ଡେଲିଭରି"],"Order reference":["ऑर्डर संदर्भ","ଅର୍ଡର ସନ୍ଦର୍ଭ"],"Verified":["सत्यापित","ଯାଞ୍ଚିତ"],"View coupons & vouchers":["कूपन और वाउचर देखें","କୁପନ୍ ଓ ଭାଉଚର୍ ଦେଖନ୍ତୁ"]});

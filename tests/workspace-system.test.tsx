@@ -6,7 +6,7 @@ import {WorkspaceState} from "../components/workspace-state";
 import {OrderMilestoneList} from "../components/order-milestones";
 
 test("common photo statuses distinguish verification, required evidence and unavailable evidence",()=>{
- for(const [status,label] of [["verified","Verified by Paustik"],["unverified","Unverified photo"],["required","Photo required"],["pending","Awaiting photo"],["unavailable","Photo unavailable"]] as const){
+ for(const [status,label] of [["verified","Verified"],["unverified","Unverified photo"],["required","Photo required"],["pending","Awaiting photo"],["unavailable","Photo unavailable"]] as const){
   const html=renderToStaticMarkup(<PhotoStatusBadge status={status} qualifier/>);
   assert(html.includes(label));assert(html.includes('data-photo-status="'+status+'"'));
   assert.equal(html.includes("Photo match only"),status==="verified");

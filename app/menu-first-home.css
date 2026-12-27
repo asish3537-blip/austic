@@ -54,3 +54,112 @@ html body .role-customer .menu-pantry-rail .market-photo-empty {padding:6px;gap:
 html body .role-customer .menu-pantry-rail .catalog-product-summary :is(a,button) {white-space:normal;overflow-wrap:normal;min-height:44px;font-size:13px}
 html body .role-customer .menu-pantry-rail .menu-product-unavailable {bottom:4px;left:4px;right:4px;max-width:none}
 html body .role-customer .menu-pantry-rail .menu-product-photo,html body .role-customer .menu-pantry-rail .market-product-photo {width:100%;max-width:100%;min-width:0;aspect-ratio:auto;box-sizing:border-box}
+
+/* Compact customer home: greeting and carousel share a single frame; vouchers do not. */
+html body .role-customer .customer-ordering-home .menu-first-home {gap:8px}
+html body .role-customer .customer-ordering-home .meal-promos {display:grid;gap:0;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible;margin:0;padding:0}
+html body .role-customer .customer-ordering-home .meal-promos .pk-slider {border-radius:15px;overflow:hidden;background:#71272d;box-shadow:0 3px 12px #51252014;border:0}
+html body .role-customer .customer-ordering-home .pk-has-greeting .customer-home-greeting {position:static;inset:auto;padding:9px 13px 2px;background:#71272d;pointer-events:auto}
+html body .role-customer .customer-ordering-home .pk-has-greeting .customer-home-greeting h1 {font-size:clamp(20px,3vw,26px);white-space:normal;overflow-wrap:anywhere;line-height:1.22;text-shadow:none}
+html body .role-customer .customer-ordering-home .meal-promos .pk-has-greeting .pk-track .live-meal-offer,
+html body .role-customer .customer-ordering-home .meal-promos .pk-track .pk-slide .live-meal-offer {min-height:0;padding:7px 13px 2px;gap:2px;background-color:#71272d}
+html body .role-customer .customer-ordering-home .meal-promos .pk-personalized .live-meal-offer h2 {font-size:clamp(16px,2.6vw,21px);line-height:1.2}
+html body .role-customer .customer-ordering-home .meal-promos .pk-personalized .live-meal-offer p {font-size:13px;line-height:1.3}
+html body .role-customer .customer-ordering-home .meal-promos .pk-personalized .live-meal-offer a {text-decoration:none;min-height:44px;font-size:13px}
+html body .role-customer .customer-ordering-home .meal-promos .pk-carousel-controls {padding:0 3px;background:#71272d;gap:0;color:white}
+html body .role-customer .customer-ordering-home .meal-promos .pk-carousel-controls .pk-arrow {color:#fff}
+html body .role-customer .customer-ordering-home .meal-promos .pk-carousel-controls .pk-dots {inset:auto;gap:0}
+html body .role-customer .customer-ordering-home .meal-promos .pk-carousel-controls .pk-dots button::after {background:#e4b4b5}
+html body .role-customer .customer-ordering-home .meal-promos .pk-carousel-controls .pk-dots button[aria-pressed=true]::after {background:white}
+html body .role-customer .customer-ordering-home .meal-promos .voucher-drawer {background:transparent;border:0;box-shadow:none;border-radius:0;padding:0 4px;margin:0}
+html body .role-customer .customer-ordering-home .meal-promos .voucher-drawer > summary {font-size:13px;color:#8d262b;padding:0;min-height:44px}
+html body .role-customer .menu-first-location {padding:7px 10px;border-radius:13px;gap:3px 8px}
+html body .role-customer .menu-first-location h2 {font-size:16px;margin:0;line-height:1.25}
+html body .role-customer .menu-first-location p {font-size:13px;line-height:1.3}
+html body .role-customer .menu-first-location small {font-size:12px}
+html body .role-customer .menu-location-link {font-size:12px;min-height:44px;padding:3px 8px}
+html body .role-customer .menu-first-controls {gap:0}
+html body .role-customer .menu-chip-rail {gap:5px;padding:2px 1px 4px}
+html body .role-customer .menu-chip-rail button {padding:3px 10px;min-height:44px;border-radius:14px;font-size:12px}
+html body .role-customer .menu-chip-divider {flex:0 0 1px;height:22px;background:#cbb6aa;margin:0 2px}
+html body .role-customer .menu-chip-rail .menu-more-chip {color:#8d262b;border-color:#b43839}
+html body .role-customer .menu-first-more {scroll-margin-top:100px;min-width:0}
+html body .role-customer .menu-first-more:not([open]) {height:0;margin:0;padding:0;border:0}
+html body .role-customer .menu-first-more[open] {padding:6px;background:#fffaf4;border-radius:10px}
+html body .role-customer .menu-first-more > div {gap:6px;padding:0}
+html body .role-customer .menu-first-more > summary.visually-hidden {width:1px!important;min-height:0;padding:0;border:0}
+html body .role-customer .menu-search-context {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px;font-size:13px;overflow-wrap:anywhere}
+html body .role-customer .menu-search-context button,.quick-search-filters {min-height:44px;display:inline-flex;align-items:center}
+html body .role-customer .menu-first-results .paustik-menu-card-grid {gap:7px;margin:4px 0}
+html body .role-customer .menu-first-results .compact-dish :is(.paustik-menu-card-photo,.catalog-meal-photo,.catalog-meal-photo img) {height:clamp(94px,25vw,155px)!important}
+html body .role-customer .menu-first-results .compact-dish .paustik-menu-card-body {padding:7px!important;gap:3px}
+html body .role-customer .menu-first-results .compact-dish .paustik-menu-card-title {display:flex;flex-wrap:wrap;gap:3px 5px;justify-content:space-between;align-items:baseline}
+html body .role-customer .menu-first-results .compact-dish .paustik-menu-card-title h3 {font-size:14px;line-height:1.25;display:block;overflow:visible;min-width:0;flex:1 1 85px}
+html body .role-customer .menu-first-results .compact-dish .paustik-menu-card-title strong {font-size:13px;line-height:1.2;display:inline-block;flex:0 0 auto;width:max-content;max-width:100%;padding:2px 5px!important;border-radius:6px}
+html body .role-customer .menu-first-results .paustik-menu-card-body > small {font-size:11px;line-height:1.3}
+html body .role-customer .menu-first-results .paustik-menu-tags {gap:3px;flex-wrap:wrap}
+html body .role-customer .menu-first-results .paustik-menu-tags span {font-size:11px;padding:2px 5px}
+html body .role-customer .menu-first-results .paustik-menu-card-actions {gap:3px}
+html body .role-customer .menu-first-results .paustik-menu-card-actions :is(a,button) {font-size:12px;padding:3px 5px}
+html body .role-customer .menu-first-results .compact-dish .paustik-menu-card-actions>.catalog-detail-trigger {border:0!important;background:transparent!important;font-size:12px;box-shadow:none}
+html body .role-customer .menu-first-results .menu-first-kind,html body .role-customer .menu-first-results .menu-first-kitchen {font-size:11px;line-height:1.3}
+@media(min-width:760px){html body .role-customer .menu-first-results .paustik-menu-card-grid {grid-template-columns:repeat(auto-fill,minmax(min(100%,178px),1fr))!important}}
+
+/* Orders: one frame per section; simple dated rows and a single record boundary. */
+html body .role-customer .customer-orders-clean {gap:9px}
+html body .role-customer .customer-orders-clean .dashboard-head {margin:0;padding:0;background:transparent;border:0;box-shadow:none}
+html body .role-customer .customer-orders-clean .dashboard-head h1 {margin:2px 0;font-size:clamp(22px,4vw,30px)}
+html body .role-customer .customer-orders-clean .customer-order-nav {display:flex;flex-wrap:nowrap;overflow-x:auto;gap:12px;padding:0 2px;margin:0;background:transparent;border:0;box-shadow:none;max-width:100%;scrollbar-width:thin}
+html body .role-customer .customer-orders-clean .customer-order-nav a {display:inline-flex;align-items:center;min-height:44px;white-space:nowrap;background:transparent;border:0;box-shadow:none;padding:0 3px;font-size:13px}
+html body .role-customer .customer-orders-clean .customer-order-nav a[aria-current=page] {color:#942332;font-weight:750}
+html body .role-customer .customer-orders-clean .customer-compact-orders {display:grid;gap:10px}
+html body .role-customer .customer-orders-clean .customer-compact-orders > :is(.customer-panel,.customer-order-archive) {min-height:0;margin:0;padding:10px 11px;background:#fffaf4;border:1px solid #e4d5cb;border-radius:14px;box-shadow:none}
+html body .role-customer .customer-orders-clean .customer-panel-heading {padding:0;margin:0 0 6px;border:0;gap:6px;min-height:44px;justify-content:flex-start}
+html body .role-customer .customer-orders-clean .customer-panel-heading h2 {font-size:18px;margin:0}
+html body .role-customer .customer-orders-clean .customer-panel-heading > :last-child {margin-left:auto}
+html body .role-customer .customer-orders-clean .customer-compact-orders :is(.customer-order-archive,.customer-order-date-group,.compact-order-empty,.customer-panel) :is(.customer-panel,.customer-order-archive,.customer-order-date-group,.compact-order-empty) {border:0;background:transparent;box-shadow:none;border-radius:0;min-height:0;padding:0;margin:0}
+html body .role-customer .customer-orders-clean .customer-dated-orders {gap:0}
+html body .role-customer .customer-orders-clean .customer-compact-orders .customer-order-date-group + .customer-order-date-group {border-top:1px solid #e9ddd5}
+html body .role-customer .customer-orders-clean .customer-order-date-group > .customer-order-date-summary {min-height:44px;padding:8px 3px;gap:6px}
+html body .role-customer .customer-orders-clean .customer-order-date-group > .customer-record-list {padding:0;margin:0 0 8px;gap:7px}
+html body .role-customer .customer-orders-clean .customer-compact-orders .customer-record-list > li {background:#fff;border:1px solid #e7dacf;border-radius:11px;padding:9px;gap:6px;box-shadow:none}
+html body .role-customer .customer-orders-clean .customer-compact-orders .customer-record-meta {border:0;padding:0;gap:4px 8px}
+html body .role-customer .customer-orders-clean .customer-compact-orders .customer-record-main {gap:2px}
+html body .role-customer .customer-orders-clean .customer-compact-orders .customer-order-meal-title {font-size:16px;line-height:1.3}
+html body .role-customer .customer-orders-clean .customer-compact-orders .customer-record-extras {gap:0}
+html body .role-customer .customer-orders-clean .customer-compact-orders .customer-record-extras :is(.order-tools,.order-more,.order-price-breakdown,.order-tracking,.order-next-actions,.order-call-controls,.market-bill) {border:0;border-radius:0;box-shadow:none;background:transparent;margin:0;padding:0;min-width:0}
+html body .role-customer .customer-orders-clean .customer-compact-orders .customer-record-extras details > summary {min-height:44px;align-content:center;padding:5px 1px}
+html body .role-customer .customer-orders-clean .customer-compact-orders .customer-record-extras .order-price-breakdown {padding:5px 0}
+html body .role-customer .customer-orders-clean .customer-compact-orders .customer-record-extras .order-next-actions {padding:4px 0}
+html body .role-customer .customer-orders-clean .customer-order-reference {grid-column:1/-1;color:#716259;font-size:11px;line-height:1.4;overflow-wrap:anywhere;user-select:text}
+html body .role-customer .customer-orders-clean .order-service-info {border:0;background:transparent;box-shadow:none;padding:3px 0;margin:0;font-size:13px}
+/* Verified is a small photo-match label, not a large endorsement banner. */
+html body .market-product-photo .product-photo-label {max-width:calc(100% - 10px);font-size:11px}
+html body .market-product-photo .product-photo-label .photo-status-badge[data-photo-status=verified] {font-size:10px;line-height:1.2;font-weight:500;padding:2px 5px;gap:3px;border-radius:6px;background:#f2faefeb;color:#23543c;border-color:#c5d9c3}
+html body .market-product-photo .product-photo-label:has(.photo-verified) {top:5px;right:5px;bottom:auto;left:auto;width:max-content;max-width:calc(100% - 10px);height:auto;pointer-events:none}
+/* First welcome slide includes Pay and vouchers; carousel navigation lives on its artwork. */
+html body .role-customer .customer-ordering-home .meal-promos .pk-slider {position:relative}
+html body .role-customer .customer-ordering-home .meal-promos .pk-track .pk-slide .live-meal-offer {padding-bottom:47px}
+html body .role-customer .customer-ordering-home .meal-promos .pk-has-greeting .pk-track .live-meal-offer {padding-bottom:47px}
+html body .role-customer .customer-ordering-home .meal-promos .pk-carousel-controls {position:absolute;bottom:0;left:0;right:0;z-index:2;background:linear-gradient(0deg,#33171cc9,transparent);width:100%;box-sizing:border-box}
+html body .role-customer .customer-ordering-home .meal-promos .pk-carousel-controls .pk-dots {overflow-x:auto;scrollbar-width:none;flex:0 1 auto;min-width:0}
+html body .role-customer .customer-ordering-home .meal-promos .pk-carousel-controls :is(.pk-arrow,.pk-dots button) {flex:0 0 44px}
+html body .role-customer .customer-ordering-home .meal-promos .pk-wallet-slide {background-image:linear-gradient(95deg,#71272dfc,#71272de0 65%,#71272d80),url('/assets/home-meal-plans-v2.webp');background-position:center;background-size:cover}
+html body .role-customer .customer-ordering-home .meal-promos .pk-wallet-slide .customer-pay-summary {min-width:0;width:100%;max-width:100%;display:flex;align-items:center;gap:8px;margin:0;padding:3px 0;background:transparent;border:0;border-radius:0;box-shadow:none;color:#fff;text-decoration:none}
+html body .role-customer .customer-ordering-home .meal-promos .pk-wallet-slide .customer-pay-summary :is(strong,small) {color:#fff;text-shadow:none}
+html body .role-customer .customer-ordering-home .meal-promos .pk-wallet-slide .customer-pay-summary .role-summary-icon {width:34px;height:34px;min-width:34px;flex:0 0 34px;background:#ffffff24;color:white}
+html body .role-customer .customer-ordering-home .meal-promos .pk-wallet-slide .customer-pay-summary .summary-amount {margin-left:auto;font-size:18px}
+html body .role-customer .customer-ordering-home .meal-promos .pk-wallet-slide .voucher-drawer {width:100%;max-width:100%;color:white;background:transparent;border:none;padding:0;text-shadow:none}
+html body .role-customer .customer-ordering-home .meal-promos .pk-wallet-slide .voucher-drawer > summary {color:white;gap:5px}
+html body .role-customer .customer-ordering-home .meal-promos .pk-wallet-slide .voucher-drawer :is(p,small,a) {color:#fff9f4;max-width:100%}
+html body .role-customer .customer-ordering-home .meal-promos .pk-wallet-slide .voucher-drawer[open] {background:#fffaf4;color:#4a2825;padding:0 8px;border-radius:9px}
+html body .role-customer .customer-ordering-home .meal-promos .pk-wallet-slide .voucher-drawer[open] :is(summary,p,small,a) {color:#4a2825}
+/* Remove the remaining legacy card padding and generous section margins. */
+html body .role-customer .menu-first-results.kitchen-discovery {margin:0;padding:0}
+html body .role-customer .menu-first-results .paustik-menu-card-grid article.compact-dish {padding:6px!important;gap:3px!important;border-radius:14px}
+html body .role-customer .menu-first-results .compact-dish .paustik-menu-card-body {padding:2px!important;gap:3px}
+html body .role-customer .menu-first-results .compact-dish .paustik-menu-card-actions {padding-top:2px;gap:2px!important;margin-top:auto}
+html body .role-customer .menu-first-results .compact-dish .paustik-menu-card-actions > :is(a,button) {font-size:12px!important;box-shadow:none}
+html body .role-customer .menu-first-results .compact-dish .paustik-menu-card-actions > .catalog-detail-trigger {margin:0;padding:0}
+html body .role-customer .menu-first-pantry {margin:0;padding:6px 0}
+html body .role-customer .menu-pantry-rail .catalog-product-summary {margin:0;justify-content:flex-start}

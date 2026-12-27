@@ -15,10 +15,10 @@ const kitchen:CustomerKitchen={
 };
 const renderDiscovery=(node:ReactNode)=>renderToStaticMarkup(<AppRouterContext.Provider value={{} as AppRouterInstance}>{node}</AppRouterContext.Provider>);
 const discoveryProps={kitchens:[kitchen],sampleKitchens:[],deliveryArea:"",available:true};
-test("customer landing starts with delivery and filters, then hero, menus, and existing services",()=>{
+test("customer landing uses a single menu home and dedicated Orders navigation",()=>{
  const page=readFileSync("app/(protected)/customer/dashboard/page.tsx","utf8");
  const menu=page.indexOf("<CustomerMenuHome"),greeting=page.indexOf("<OfferHero greeting="),end=page.indexOf("</CustomerMenuHome>"),services=page.indexOf('className="storefront-entry customer-service-shortcuts"'),orders=page.indexOf('<section className="customer-recent-orders'),area=page.indexOf("<KitchenAreaCheck always");
- assert.ok(menu>0&&menu<greeting&&greeting<end&&end<services&&services<orders&&orders<area);
+ assert.ok(menu>0&&menu<greeting&&greeting<end&&end<services&&services<area&&orders===-1);
  assert.doesNotMatch(page,/email-preferences/);
  assert.equal(page.match(/<CustomerMenuHome /g)?.length,1);
 });
