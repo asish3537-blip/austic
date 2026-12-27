@@ -356,3 +356,5 @@ body:has(.app-bottom-nav) .paustik-footer{
 .delivery-dashboard .delivery-job-actions {
   margin-top: 10px;
 }
+
+.customer-pay-summary{min-height:44px;flex-wrap:wrap;overflow-wrap:anywhere;color:inherit}

@@ -122,6 +122,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
       const response=await fetch("/api/asap",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
       const result=await response.json();
       if (!response.ok) throw new Error(result.error);
+      if (mode==="sender") window.dispatchEvent(new Event("paustik-wallet-updated"));
       await refresh();
       if(result.photoWarning||photoWarning)setError(result.photoWarning||photoWarning);
       return true;

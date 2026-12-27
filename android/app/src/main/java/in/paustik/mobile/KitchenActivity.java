@@ -1142,32 +1142,18 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     label("ASAP riders handle delivery. Track pickup and drop-off in your Paustik orders.", 15, false);
     label(t("Discount") + ": " + money(quote.optDouble("discount")), 17, false);
     label(t("Total") + ": " + money(quote.optDouble("total")), 22, true);
-    label(t("Wallet applied") + ": " + money(quote.optDouble("walletApplied")), 15, false);
-    label(t("Balance due") + ": " + money(quote.optDouble("amountDue")), 19, true);
-    button(
-        "Place order",
-        () ->
-            request(
-                () ->
-                    ids.length() == 1
-                        ? api.post(
-                            "/api/marketplace/orders",
-                            j(
-                                "menuId",
-                                ids.getString(0),
-                                "quantity",
-                                quantity,
-                                "quoteId",
-                                quote.getString("quoteId")))
-                        : api.post(
-                            "/api/customer/subscriptions",
-                            j(
-                                "menuIds",
-                                ids,
-                                "quantity",
-                                quantity,
-                                "quoteId",
-                                quote.getString("quoteId"))),
+    creditChoice(quote, () -> request(
+        () -> api.post("/api/checkout/quote", paymentChoice(j("menuIds", ids, "quantity", quantity), !quote.optBoolean("skipWallet"))),
+        updated -> confirmMeal(ids, quantity, updated)));
+    button("Place order", () -> request(
+                () -> {
+                  JSONObject data = j("quantity", quantity, "quoteId", quote.getString("quoteId"));
+                  boolean single = ids.length() == 1;
+                  if (single) data.put("menuId", ids.getString(0));
+                  else data.put("menuIds", ids);
+                  return api.post(single ? "/api/marketplace/orders" : "/api/customer/subscriptions",
+                      paymentChoice(data, quote.optBoolean("skipWallet")));
+                },
                 d -> {
                   String id = d.optString("orderId");
                   if (id.isEmpty() && d.optJSONArray("orders") != null)
@@ -1643,17 +1629,46 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     if (practiceMode || !"CUSTOMER".equals(role()) || BuildConfig.TEST_PAYMENTS_ONLY) return;
     final JSONObject customer = user;
     final TextView line = label("Paustik Pay · —", 16, true);
+    line.setMinHeight(dp(48));
+    line.setGravity(Gravity.CENTER_VERTICAL);
+    line.setFocusable(true);
+    line.setOnClickListener(v -> walletHistory(""));
     worker.execute(() -> {
       try {
         JSONObject result = api.get("/api/customer/wallet?summary=1");
         String amount = money(result.getDouble("balance"));
         runOnUiThread(() -> {
           if (line.isAttachedToWindow() && customer == user && !practiceMode && "CUSTOMER".equals(role()))
-            line.setText("Paustik Pay · " + t("Available credit") + " " + amount);
+            line.setText("Paustik Pay · " + t("Available credit") + " " + amount + "  ›");
         });
       } catch (Exception unavailable) {
         // Keep the placeholder instead of displaying a fictitious zero.
       }
+    });
+  }
+
+  private void walletHistory(String cursor) {
+    if (practiceMode || !"CUSTOMER".equals(role()) || BuildConfig.TEST_PAYMENTS_ONLY) return;
+    final JSONObject customer = user;
+    request(() -> api.get("/api/customer/wallet" + (cursor.isEmpty() ? "" : "?before=" + Uri.encode(cursor))), data -> {
+      if (customer != user || practiceMode || !"CUSTOMER".equals(role())) return;
+      page("Paustik Pay");
+      boolean review = data.optBoolean("testHistory") && !data.getJSONObject("pilot").optBoolean("enabled");
+      label(t("Available credit") + ": " + money(review ? 0 : data.getDouble("balance")), 21, true);
+      if (review) label("Credit under review", 16, false);
+      label(t("On hold") + ": " + money(data.getDouble("held") + (review ? data.getDouble("balance") : 0)), 16, false);
+      if (!cursor.isEmpty()) button("Latest transactions", () -> walletHistory(""));
+      JSONArray entries = data.getJSONArray("entries");
+      if (entries.length() == 0) label("No transactions yet", 16, false);
+      for (int i = 0; i < entries.length(); i++) {
+        JSONObject row = entries.getJSONObject(i);
+        divider();
+        label(("CREDIT".equals(row.getString("direction")) ? "+" : "−") + money(row.getDouble("amount"))
+            + " · " + inboxTime(row.getString("createdAt")), 16, true);
+        label(row.getString("description"), 15, false);
+      }
+      if (!data.isNull("next")) button("Older transactions", () -> walletHistory(data.optString("next")));
+      button("Account", this::account);
     });
   }
 
@@ -1958,6 +1973,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
   private void showOrders(JSONArray rows) {
     page("Orders");
+    showAvailableCredit();
     button("Refresh orders", () -> orders());
     if (rows == null || rows.length() == 0) {
       label("No orders yet. Choose a meal to get started.", 17, false);
@@ -1981,7 +1997,8 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       button("Get help with this order", () -> orderHelp(o));
       if (!BuildConfig.TEST_PAYMENTS_ONLY && !practiceMode
           && o.optString("paymentStatus").equals("PENDING")
-          && !terminal(o.optString("status"))) {
+          && !o.optBoolean("cod") && !terminal(o.optString("status"))) {
+        if (!o.isNull("payBy")) label(t("Pay by") + ": " + inboxTime(o.optString("payBy")), 16, true);
         button("Pay securely", () -> pay(o.optString("id")));
         button(
             "Already paid? Check status",
@@ -1996,26 +2013,39 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       if (!BuildConfig.TEST_PAYMENTS_ONLY && !practiceMode
           && (o.optString("status").equals("ORDER_PLACED")
               || o.optString("status").equals("CONFIRMED")))
-        button(
-            "Cancel order",
-            () ->
-                new AlertDialog.Builder(this)
-                    .setMessage(
-                        t(
-                            "Review the cancellation policy before confirming. Eligible refunds"
-                                + " follow the order rules."))
-                    .setNegativeButton(t("Keep order"), null)
-                    .setPositiveButton(
-                        t("Cancel order"),
-                        (a, w) ->
-                            request(
-                                () ->
-                                    api.post(
-                                        "/api/customer/orders/" + o.optString("id") + "/cancel",
-                                        j()),
-                                d -> orders()))
-                    .show());
+        button("Cancel order", () -> reviewCancellation(o.optString("id")));
     }
+  }
+
+  private void reviewCancellation(String id) {
+    String path = "/api/customer/orders/" + id + "/cancel";
+    request(() -> api.post(path + "?preview=1", j()), preview -> {
+      JSONObject split = preview.getJSONArray("refunds").getJSONObject(0);
+      String quote = preview.getString("quote");
+      String message = t("Cancellation fee") + ": " + money(split.getLong("feePaise") / 100.0)
+          + "\n" + t("Refund") + " · Paustik Pay: " + money(split.getLong("walletPaise") / 100.0)
+          + "\n" + t("Refund") + " · Razorpay: " + money(split.getLong("gatewayPaise") / 100.0);
+      String[] reasons = {"PLANS_CHANGED", "ORDER_MISTAKE", "OTHER"};
+      Spinner reason = new Spinner(this);
+      reason.setMinimumHeight(dp(48));
+      reason.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
+          new String[]{t("Choose a reason"), t("Plans changed"), t("Ordered by mistake"), t("Other")}));
+      AlertDialog confirm = new AlertDialog.Builder(this).setMessage(message).setView(reason)
+          .setNegativeButton(t("Keep order"), null)
+          .setPositiveButton(t("Cancel order"), (dialog, which) -> {
+            int selected = reason.getSelectedItemPosition() - 1;
+            if (selected >= 0) request(() -> api.cancelOrder(path, quote, reasons[selected]), result -> orders());
+          }).show();
+      confirm.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+      reason.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+        public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+          confirm.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(position > 0);
+        }
+        public void onNothingSelected(AdapterView<?> parent) {
+          confirm.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+        }
+      });
+    });
   }
 
   private void orderHelp(JSONObject order) {
@@ -2525,43 +2555,51 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
         created -> productQuote(created.getString("id"))));
   }
 
+  static JSONObject paymentChoice(JSONObject data, boolean skip) throws JSONException {
+    if (skip) data.put("skipWallet", true);
+    else data.remove("skipWallet");
+    return data;
+  }
+
+  private void creditChoice(JSONObject quote, Runnable toggle) {
+    if (!quote.optBoolean("cod")) {
+      if (quote.optBoolean("walletReview")) label("Credit under review", 15, false);
+      else if (quote.has("eligibleCredit")) {
+        label(t("Available credit") + ": " + money(quote.optDouble("eligibleCredit")), 15, false);
+        if (quote.optDouble("eligibleCredit") > 0)
+          button(quote.optBoolean("skipWallet") ? "Use Paustik Pay" : "Use Razorpay only", toggle);
+      }
+      label(t("Wallet applied") + ": " + money(quote.optDouble("walletApplied")), 15, false);
+    }
+    label(t("Balance due") + ": " + money(quote.optDouble("amountDue")), 19, true);
+  }
+
   private void productQuote(String id) {
-    request(
-        () -> api.post("/api/checkout/quote", j("productRequestId", id)),
-        quote -> {
-          page("Checkout");
-          label(t("Total") + ": " + money(quote.optDouble("total")), 24, true);
-          label(t("Delivery") + ": " + money(quote.optDouble("deliveryFee")), 16, false);
-          button(
-              "Place product order",
-              () ->
-                  request(
-                      () -> api.get("/api/marketplace/product-requests"),
-                      list -> {
-                        JSONArray rs = list.optJSONArray("requests");
-                        for (int i = 0; rs != null && i < rs.length(); i++) {
-                          JSONObject r = rs.getJSONObject(i);
-                          if (r.optString("id").equals(id)) {
-                            request(
-                                () ->
-                                    api.post(
-                                        "/api/marketplace/product-requests",
-                                        j(
-                                            "action",
-                                            "confirm",
-                                            "requestId",
-                                            id,
-                                            "version",
-                                            r.getInt("version"),
-                                            "quoteId",
-                                            quote.getString("quoteId"))),
-                                saved -> orders());
-                            return;
-                          }
-                        }
-                        info("Refresh products and try again.");
-                      }));
-        });
+    productQuote(id, false, false);
+  }
+
+  private void productQuote(String id, boolean skip, boolean cash) {
+    request(() -> api.post("/api/checkout/quote",
+        paymentChoice(j("productRequestId", id, "cod", cash), !cash && skip)), quote -> {
+      page("Checkout");
+      label(t("Total") + ": " + money(quote.getDouble("total")), 24, true);
+      label(t("Delivery") + ": " + money(quote.getDouble("deliveryFee")), 16, false);
+      label(cash ? "Pay on delivery" : "Pay online", 16, true);
+      creditChoice(quote, () -> productQuote(id, !skip, false));
+      button(cash ? "Pay online" : "Pay on delivery", () -> productQuote(id, skip, !cash));
+      button("Place product order", () -> request(() -> api.get("/api/marketplace/product-requests"), list -> {
+        JSONArray rows = list.getJSONArray("requests");
+        for (int i = 0; i < rows.length(); i++) {
+          JSONObject row = rows.getJSONObject(i);
+          if (!row.optString("id").equals(id)) continue;
+          request(() -> api.post("/api/marketplace/product-requests",
+              paymentChoice(j("action", "confirm", "requestId", id, "version", row.getInt("version"),
+                  "quoteId", quote.getString("quoteId"), "cod", cash), !cash && skip)), saved -> orders());
+          return;
+        }
+        info("Refresh products and try again.");
+      }));
+    });
   }
 
   private void mother() {

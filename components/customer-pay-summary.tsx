@@ -1,11 +1,12 @@
 "use client";
 
 import {useEffect, useState} from "react";
-import {UiText, useUiLanguage} from "@/components/ui-language";
+import Link from "next/link";
+import {useUiLanguage} from "@/components/ui-language";
 import {AppIcon} from "@/components/app-icon";
 
 export function CustomerPaySummary() {
-  const {locale} = useUiLanguage();
+  const {locale,language} = useUiLanguage();
   const [balance, setBalance] = useState<number | null>(null);
   useEffect(() => {
     let controller: AbortController | undefined;
@@ -30,10 +31,10 @@ export function CustomerPaySummary() {
       window.removeEventListener("pageshow", load);
     };
   }, []);
-  return <div className="customer-pay-summary">
+  return <Link href="/customer/wallet" prefetch={false} className="customer-pay-summary">
     <span className="role-summary-icon"><AppIcon name="pay"/></span>
-    <span><strong>Paustik Pay</strong><small><UiText text="Available credit"/></small></span>
+    <span><strong>Paustik Pay</strong><small>{language==="hi"?"उपलब्ध क्रेडिट":language==="or"?"ଉପଲବ୍ଧ କ୍ରେଡିଟ୍":"Available credit"}</small></span>
     <strong className="summary-amount" aria-live="polite">{balance === null ? "—" :
       new Intl.NumberFormat(locale, {style:"currency",currency:"INR"}).format(balance)}</strong>
-  </div>;
+  </Link>;
 }

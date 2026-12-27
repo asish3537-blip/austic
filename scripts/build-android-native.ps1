@@ -43,11 +43,11 @@ try {
     $apk=Join-Path $appRoot "android/app/build/outputs/apk/$Mode/app-$Mode.apk"
     if(!(Test-Path -LiteralPath $apk)){throw 'Expected APK missing'}
     if($Mode -eq 'website'){
-        $baseline=Join-Path $appRoot 'public/downloads/Paustik-2.1.3-Android.apk'
-        if((Get-FileHash $baseline).Hash -ne 'a98b4a1086620df3f0a086876c66ce7f2ff9580b1f01c26a7c706a52293130e5'){throw 'Unexpected website baseline'}
+        $baseline=Join-Path $appRoot 'public/downloads/Paustik-2.1.6-Android.apk'
+        if((Get-FileHash $baseline).Hash -ne 'de1e06320c4245a2f7041643424c9a538f5ab89032234a53598ec90f248e5f73'){throw 'Unexpected website baseline'}
         if((Get-PaustikSigner $baseline) -ne (Get-PaustikSigner $apk)){throw 'Website signer mismatch. Do not distribute.'}
         $badging=& (Join-Path $env:ANDROID_HOME 'build-tools/36.0.0/aapt.exe') dump badging $apk
-        if($LASTEXITCODE -ne 0 -or $badging[0] -notmatch "^package: name='in\.paustik\.mobile\.website' versionCode='30' versionName='2\.1\.6'"){throw 'Unexpected website package or version'}
+        if($LASTEXITCODE -ne 0 -or $badging[0] -notmatch "^package: name='in\.paustik\.mobile\.website' versionCode='31' versionName='2\.1\.7'"){throw 'Unexpected website package or version'}
     }
     Get-FileHash -LiteralPath $apk -Algorithm SHA256
 } finally {
