@@ -1,4 +1,5 @@
 "use client";
+import {isPaustikAndroidReferrer} from "@/lib/app-display-mode";
 import { androidDownload } from "@/lib/android-download";
 
 
@@ -28,7 +29,7 @@ export function AppDownloadPrompt(){
   if (!currentDialog) return;
   const element: HTMLDialogElement = currentDialog;
   const installNavigator = navigator as InstallNavigator;
-  const standalone = window.matchMedia("(display-mode: standalone)");
+  const standalone = window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)");
   let disposed = false;
   let installedInThisTab = false;
   let earliest = Date.now() + firstDelay;
@@ -69,7 +70,7 @@ export function AppDownloadPrompt(){
     schedule(firstDelay);
     return;
    }
-   if (standalone.matches || installNavigator.standalone) { onInstalled(); return; }
+   if (standalone.matches || installNavigator.standalone || isPaustikAndroidReferrer(document.referrer)) { onInstalled(); return; }
    let installed = installedInThisTab;
    try {
     installed ||= localStorage.getItem(installedKey) === "1";

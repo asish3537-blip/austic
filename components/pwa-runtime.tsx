@@ -4,6 +4,7 @@ import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { isSchoolRoute } from "@/lib/service-brand";
+import {isPaustikAndroidReferrer} from "@/lib/app-display-mode";
 import { UiText } from "@/components/ui-language";
 
 type InstallPromptEvent = Event & {
@@ -39,8 +40,8 @@ const getServerSnapshot = () => initialState;
 // Mounted in the root layout, so install eligibility survives page navigation.
 export function PwaRuntime() {
   useEffect(() => {
-    const displayMode = window.matchMedia("(display-mode: standalone)");
-    const isStandalone = () => displayMode.matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    const displayMode = window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)");
+    const isStandalone = () => displayMode.matches || (navigator as Navigator & { standalone?: boolean }).standalone === true || isPaustikAndroidReferrer(document.referrer);
     const onBeforeInstall = (event: Event) => {
       event.preventDefault();
       deferredPrompt = event as InstallPromptEvent;
