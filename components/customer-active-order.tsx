@@ -35,7 +35,7 @@ export function CustomerActiveOrder({id, status, kitchenName, scheduledFor, item
             <strong>{items.map(item => item.quantity + " × " + item.mealName).join(", ") || kitchenName}</strong>
             <small>{kitchenName}</small>
           </div>
-          <span className="customer-active-order-badge"><UiText text={paymentDue?"Payment pending":statusLabels[status] ?? "Status"}/></span>
+          <span className="customer-active-order-badge"><UiText text={statusLabels[status] ?? "Status"}/>{paymentDue && <> · <UiText text="Payment pending"/></>}</span>
         </div>
         <div className="customer-active-order-actions">
           <div className="customer-active-order-schedule">
@@ -47,7 +47,7 @@ export function CustomerActiveOrder({id, status, kitchenName, scheduledFor, item
           </Link>
         </div>
       </div>
-      {readyStatuses.has(status)&&<div className="customer-active-order-notes">
+      {!paymentDue&&<div className="customer-active-order-notes">
         <OrderCalls key={id+status} orderId={id} status={status}/>
       </div>}
     </li>

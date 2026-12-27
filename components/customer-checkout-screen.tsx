@@ -48,7 +48,7 @@ function CheckoutLine({line,onComplete}:{line:CartLine;onComplete:(data:{url:str
   if(!review.quote||submitting.current)return;submitting.current=true;setBusy(true);setError("");
   try{
    const q=review.quote;
-   const result=line.kind==="meal"?await post("/api/marketplace/orders",{menuId:line.id,quantity:line.quantity,cod:q.cod,quoteId:q.quoteId,addressId:q.addressId,couponCode:q.couponCode}):await post("/api/marketplace/product-requests",{action:"confirm",requestId:line.requestId,version:line.requestVersion??0,cod:q.cod,quoteId:q.quoteId,couponCode:q.couponCode});
+   const result=line.kind==="meal"?await post("/api/marketplace/orders",{menuId:line.id,quantity:line.quantity,cod:q.cod,skipWallet:q.skipWallet,quoteId:q.quoteId,addressId:q.addressId,couponCode:q.couponCode}):await post("/api/marketplace/product-requests",{action:"confirm",requestId:line.requestId,version:line.requestVersion??0,cod:q.cod,skipWallet:q.skipWallet,quoteId:q.quoteId,couponCode:q.couponCode});
    if(!result.orderId)throw Error("The order was not confirmed. Check Orders before retrying.");
    window.dispatchEvent(new Event("paustik-wallet-updated"));
    onComplete({url:(line.kind==="meal"?"/customer/orders#order-":"/customer/purchases#order-")+encodeURIComponent(result.orderId),cod:q.cod,due:typeof result.amountDue==="number"?result.amountDue:null});router.refresh();

@@ -7,7 +7,8 @@ import {AppRouterContext} from "next/dist/shared/lib/app-router-context.shared-r
 import {OrdersRefresh} from "../components/orders-refresh";
 import {offersEmailConsent,orderEmailConsent} from "../lib/customer-email-kinds";
 
-const prisma={notification:{findMany:()=>[],findFirst:()=>null,updateMany:()=>null,update:()=>null},$transaction:()=>null};
+const fixtureId="91abe412-0000-4000-8000-000000000001";
+const prisma={order:{findFirst:async()=>({id:fixtureId,orderNumber:"PS-123",status:"CONFIRMED",paymentStatus:"CAPTURED",scheduledFor:new Date(),currency:"INR",subtotal:100,deliveryFee:0,discountAmount:0,taxAmount:0,totalAmount:100,kitchen:{name:"Fixture"},items:[],payments:[{amount:100,capturedAt:new Date()}]})},notification:{findMany:()=>[],findFirst:()=>null,updateMany:()=>null,update:()=>null},$transaction:()=>null};
 Object.assign(globalThis,{paustikPrisma:prisma});
 
 test("order refresh has a fixed icon and an accessible name, with no wrapping text",()=>{
@@ -32,7 +33,7 @@ test("checkout changes only order preferences",async t=>{
 
 test("only opted-in order updates reach the provider and retries share a claim",async t=>{
  const before=new Date(Date.now()-1000);
- const item={id:"n1",kind:"ORDER",title:"Meal order placed",body:"PS-123 awaiting confirmation",createdAt:new Date(),userId:"buyer",
+ const item={id:"n1",entityId:fixtureId,kind:"PAYMENT",title:"Payment received",body:"PS-123",createdAt:new Date(),userId:"buyer",
   user:{name:"Asish Example",role:"CUSTOMER",email:"buyer@example.com",notifications:[{createdAt:before}]}};
  const old={...process.env};
  t.after(()=>{process.env=old;});
@@ -48,8 +49,8 @@ test("only opted-in order updates reach the provider and retries share a claim",
   const message=JSON.parse(String(options?.body));
   assert.equal(message.to[0],item.user.email);
   assert.match(message.text,/PS-123/);
-  assert.match(message.subject,/Hello Asish, your order has been placed/);
-  assert.match(message.text,/customer\/orders/);
+  assert.match(message.subject,/Payment received.*PS-123/);
+  assert.ok(message.text.includes("/order-updates/"+fixtureId));
   assert.equal(new Headers(options?.headers).get("Idempotency-Key"),"paustik-notification/n1");
   sent++;
   return new Response(null,{status:200});

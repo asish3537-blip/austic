@@ -8,8 +8,9 @@ test("Only paid orders or explicitly pending cash orders qualify",()=>{
  for(const [paymentStatus,paymentMode,expected] of [
   ["CAPTURED","online",true],["PENDING","online",false],["PENDING","COD",true],
   ["FAILED","COD",false],["REFUNDED","COD",false]
- ] as const)assert.equal(canFulfil({paymentStatus,policySnapshot:{paymentMode}}),expected);
+ ] as const)assert.equal(canFulfil({orderNumber:"PP-1",paymentStatus,policySnapshot:{paymentMode}}),expected);
  assert.equal(canFulfil({paymentStatus:"PENDING",policySnapshot:null}),false);
+ assert.equal(canFulfil({orderNumber:"PS-old",paymentStatus:"PENDING",policySnapshot:{paymentMode:"COD"}}),false);
 });
 test("A quote cannot be switched between COD and online",async()=>{
  const input={target:"product:p:1",food:[107],distanceKm:1,couponCode:""};

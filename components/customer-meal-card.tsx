@@ -19,7 +19,9 @@ export function CustomerMealCard({meal,locale,sample=false,inCart=false,children
     <div className="paustik-menu-card-body">
       <div className="paustik-menu-card-title"><h3><UiText text={meal.name}/></h3><strong>{kitchenMoney(meal.price)}</strong></div>
       <small>{kitchenMenuDate(meal.serviceDate,locale)} · {meal.deliveryTime} IST</small>
-      <div className="paustik-menu-tags"><span><UiText text={mealCategoryLabel(meal.category)}/></span></div>
+      <div className="paustik-menu-tags"><span><UiText text={mealCategoryLabel(meal.category)}/></span>
+        {!soldOut && <span>{sample?<UiText text="Sample availability"/>:<UiText text={meal.servings+" servings left"}/>}</span>}
+      </div>
       <div className="paustik-menu-card-actions">{children}</div>
     </div>
   </article>;

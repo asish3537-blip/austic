@@ -1,7 +1,8 @@
+import {ensurePilotWallet} from "./pilot-wallet";
 import {sameDay} from "@/lib/meal-dispatch-day";
 import {receiptNotice} from "@/lib/meal-email-policy";
 import { expireWeeklyMeal } from "@/lib/weekly-meal-deadlines";
-import { weeklyPaymentExpired } from "@/lib/weekly-meal-schedule";
+import { reservationExpired } from "@/lib/meal-dispatch-day";
 import { queueFullWeeklyRefund } from "@/lib/order-source-refund";
 import { scheduleCourierOffers } from "@/lib/courier-offers";
 import { scheduleEntityPush } from "@/lib/web-push";
@@ -39,7 +40,7 @@ export async function createWeeklyCheckout(subscriptionId:string,customerId:stri
     await lockWallet(tx,customerId);
     const subscription=await tx.subscription.findFirst({
       where:{id:subscriptionId,customerId,status:"ACTIVE",...(mode==="test"?{customer:{email:{endsWith:"@paustik.invalid"}}}:{})},
-      include:{weeklyPayments:{where:{supersededAt:null},include:{payments:{include:{order:true}}}},orders:{include:{payments:true}}},
+      include:{weeklyPayments:{where:{supersededAt:null},include:{payments:{include:{order:true}}}},orders:{include:{payments:true,walletEntries:{where:{userId:customerId},select:{direction:true,amount:true,reference:true,currency:true}}}}},
     });
     if(!subscription)throw new Error("This subscription is unavailable.");
     const prior = subscription.weeklyPayments[0];
@@ -48,7 +49,7 @@ export async function createWeeklyCheckout(subscriptionId:string,customerId:stri
       const providerOrderId=readRazorpayOrderReference(prior.providerOrderRef,mode);
       if(!providerOrderId||prior.capturedAt)throw new Error("Review your subscription payments first.");
       const timedOut = prior.manualCapture && now.getTime() - prior.createdAt.getTime() >= MANUAL_CAPTURE_EXPIRY_MINUTES * 60_000;
-      const changed = timedOut || prior.payments.some(row=>row.status!=="PENDING"||closed(row.order.status)||weeklyPaymentExpired(row.order.weeklyPaymentDueAt, now));
+      const changed = timedOut || prior.payments.some(row=>row.status!=="PENDING"||closed(row.order.status)||reservationExpired(row.order, now));
       if (!changed) return {key:config.id,providerOrderId,amount:prior.amountPaise,currency:"INR",description};
       // An authorization already selected for capture may still be processing.
       // Keep it as the only possible charge until its outcome has been verified.
@@ -60,17 +61,26 @@ export async function createWeeklyCheckout(subscriptionId:string,customerId:stri
         if (!safelyClosed) throw new Error("WEEKLY_PAYMENT_IN_PROGRESS");
       }
     }
-    const orders=subscription.orders.filter(order=>!closed(order.status)&&order.scheduledFor>now&&!weeklyPaymentExpired(order.weeklyPaymentDueAt,now)&&order.paymentStatus==="PENDING");
+    const orders=subscription.orders.filter(order=>!closed(order.status)&&order.scheduledFor>now&&!reservationExpired(order,now)&&order.paymentStatus==="PENDING");
     if(orders.length<(prior?1:2)||orders.length>7)throw new Error("This plan has no combined payable balance.");
+    let usesCredit=false;
     const allocations=orders.map(order=>{
       const pending=order.payments.filter(payment=>payment.status==="PENDING");
       const payment=pending[0];
       if(pending.length!==1||(mode==="test")!==order.orderNumber.startsWith("TEST-LIFE-")||isCashOrder(order.policySnapshot)||order.currency!=="INR"||payment.currency!=="INR"
-        ||(payment.weeklyPaymentId && payment.weeklyPaymentId!==prior?.id)||payment.providerPaymentId||payment.idempotencyKey||payment.amount.lte(0)||!payment.amount.eq(order.totalAmount)){
+        ||(payment.weeklyPaymentId && payment.weeklyPaymentId!==prior?.id)||payment.providerPaymentId||payment.idempotencyKey||payment.amount.lte(0)||payment.amount.gt(order.totalAmount)){
         throw new Error("An order needs individual payment review.");
+      }
+      if(!payment.amount.eq(order.totalAmount)){
+        const [debit]=order.walletEntries;
+        if(order.walletEntries.length!==1 || debit.direction!=="DEBIT" || debit.currency!=="INR"
+          || debit.reference!=="subscription:"+subscriptionId+":order:"+order.id
+          || !debit.amount.add(payment.amount).eq(order.totalAmount)) throw new Error("Check the wallet allocation for this meal.");
+        usesCredit=true;
       }
       return payment;
     });
+    if(usesCredit && mode==="live" && await ensurePilotWallet(tx,customerId))throw new Error("Wallet review required.");
     const amount=paise(allocations);
     if(!Number.isSafeInteger(amount)||amount>2_147_483_647)throw new Error("The combined amount is outside the supported range.");
     const id=randomUUID();
@@ -126,7 +136,7 @@ export async function recordWeeklyReceipt(providerOrderId:string,paymentId:strin
       if(group.supersededAt || group.capturedAt) return false;
       if(group.capturePaymentId) return group.capturePaymentId===paymentId;
       if(group.payments.some(row=>row.status!=="PENDING" || row.order.paymentStatus!=="PENDING"
-        || closed(row.order.status) || weeklyPaymentExpired(row.order.weeklyPaymentDueAt))) return false;
+        || closed(row.order.status) || reservationExpired(row.order))) return false;
       await tx.weeklyPayment.update({where:{id:group.id},data:{capturePaymentId:paymentId}});
       return true;
     });
@@ -157,7 +167,7 @@ export async function recordWeeklyReceipt(providerOrderId:string,paymentId:strin
     let refundPending=false;
     const fulfilmentOrderIds:string[]=[];
     for(const row of group.payments){
-      const expired = !group.supersededAt && row.order.weeklyPaymentDueAt ? await expireWeeklyMeal(tx, row.orderId, capturedAt) : false;
+      const expired = !group.supersededAt && reservationExpired(row.order,capturedAt) ? await expireWeeklyMeal(tx, row.orderId, capturedAt) : false;
       const orderClosed=Boolean(group.supersededAt)||expired||closed(row.order.status);
       refundPending ||= orderClosed;
       await tx.payment.update({where:{id:row.id},data:{capturedAt,status:"CAPTURED"}});

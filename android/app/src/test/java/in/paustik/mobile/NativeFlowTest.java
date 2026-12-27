@@ -31,7 +31,7 @@ public class NativeFlowTest {
         assertNotNull(image);
         assertNotNull(image.getDrawable());
         assertNotNull(view("action:Sign in"));
-        assertNull(view("action:Try a practice order"));
+        assertNull(find(app.getWindow().getDecorView(),"action:Try a practice order"));
         assertNotNull(view("action:ASAP Delivery"));
     }
 
@@ -172,7 +172,7 @@ public class NativeFlowTest {
     private void idleUntil(String tag)throws Exception{for(int i=0;i<150;i++){ShadowLooper.idleMainLooper();if(find(app.getWindow().getDecorView(),tag)!=null)return;Thread.sleep(20);}view(tag);}
     private void loginAs(String role,FixtureApi fixture)throws Exception{inject("api",fixture);inject("user",new JSONObject().put("role",role).put("name","Local tester").put("email","local@example.test"));app.onBackPressed();ShadowLooper.idleMainLooper();}
 
-    @Test public void guestStartsWithoutNetworkOrBrowser(){assertNull(view("action:Menu"));assertNull(view("nav:Paustik Pantry"));assertNotNull(view("action:Mother Kitchen"));assertNotNull(view("action:Sign in"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
+    @Test public void guestStartsWithoutNetworkOrBrowser(){assertNull(find(app.getWindow().getDecorView(),"action:Menu"));assertNull(find(app.getWindow().getDecorView(),"nav:Paustik Pantry"));assertNotNull(view("action:Mother Kitchen"));assertNotNull(view("action:Sign in"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
     private int count(View parent,String tag){int n=tag.equals(parent.getTag())?1:0;if(parent instanceof ViewGroup){ViewGroup group=(ViewGroup)parent;for(int i=0;i<group.getChildCount();i++)n+=count(group.getChildAt(i),tag);}return n;}
     @Test public void practiceListShowsFiveUntilMoreIsRequested(){openPractice();assertEquals(5,count(app.getWindow().getDecorView(),"action:View menu"));click("action:See all practice kitchens");assertEquals(10,count(app.getWindow().getDecorView(),"action:View menu"));}
     @Test public void offlinePracticeCompletesFullOrderJourney()throws Exception{openPractice();click("action:View menu");click("action:View details");click("action:Review order");AlertDialog dialog=ShadowAlertDialog.getLatestAlertDialog();assertNotNull(dialog);dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();ShadowLooper.idleMainLooper();assertEquals(1,new PracticeStore(app).orders().length());click("action:Track order");for(int i=0;i<6;i++)click("action:Simulate next stage");assertEquals("DELIVERED",new PracticeStore(app).orders().getJSONObject(0).getString("status"));assertNull(Shadows.shadowOf(app).getNextStartedActivity());}
@@ -285,7 +285,10 @@ public class NativeFlowTest {
         loginAs("CUSTOMER",fixture);waitIdle();click("action:Notifications");waitIdle();
         AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
         String row = dialog.getListView().getItemAtPosition(0).toString();
-        assertTrue(row.contains("12:30 PM IST"));assertTrue(row.contains("PAID"));
+        // Locale providers vary in day-period case and non-breaking spaces.
+        String normalized = row.replace('\u202f',' ').replace('\u00a0',' ').toUpperCase(Locale.ROOT);
+        assertTrue(row,normalized.contains("12:30 PM IST"));
+        assertTrue(row,row.contains("PAID"));
         assertTrue(row.contains("Practice meal"));assertNull(fixture.lastPayload);
         dialog.dismiss();
     }

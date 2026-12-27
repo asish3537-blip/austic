@@ -5,7 +5,7 @@ export function weeklyEarningsWhere(userId:string,role:"MOTHER"|"DELIVERY_AGENT"
  return {...eligibleEarningWhere,userId,beneficiaryRole:role,payoutId,order:{
   ...eligibleEarningWhere.order,
   delivery:{status:"DELIVERED",deliveredAt:{lt:cutoff}},
-  ledgerEntries:{none:{category:"REFUND"}},
+  ledgerEntries:{none:{OR:[{category:"REFUND"},{reference:{startsWith:"dispute:"}}]}},
   payments:{none:{OR:[{sourceRefund:{isNot:null}},{status:{in:["REFUNDED","PARTIALLY_REFUNDED"]}},{provider:"razorpay",idempotencyKey:{startsWith:"razorpay:test:"}},{provider:"razorpay",idempotencyKey:{startsWith:"razorpay:order_"}},{weeklyPayment:{providerOrderRef:{startsWith:"razorpay:test:"}}},{weeklyPayment:{providerOrderRef:{startsWith:"razorpay:order_"}}},{status:"CAPTURED",provider:{in:["mock","not_configured"]}}]}},
  }};
 }

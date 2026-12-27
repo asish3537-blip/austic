@@ -16,12 +16,13 @@ export function PartnerWorkHighlights({role,highlights,available=0,upcoming=0,to
     [copy("Today’s menu","आज का मेन्यू","ଆଜିର ମେନୁ"),todayCount+" "+copy("listed meals","भोजन सूचीबद्ध","ତାଲିକାଭୁକ୍ତ ଭୋଜନ"),"#scheduled-menu",copy("Review menu","मेन्यू देखें","ମେନୁ ଦେଖନ୍ତୁ")],
     [copy("Plan ahead","योजना बनाएँ","ଆଗାମୀ ଯୋଜନା"),copy("Schedule a saved dish","सहेजा हुआ व्यंजन चुनें","ସଞ୍ଚିତ ଖାଦ୍ୟ ବାଛନ୍ତୁ"),"#weekly-menu",copy("Open menu editor","मेन्यू खोलें","ମେନୁ ଖୋଲନ୍ତୁ")]
   ]:[
-    [copy("Ready nearby","पास में तैयार","ପାଖରେ ପ୍ରସ୍ତୁତ"),available+" "+copy("available deliveries","उपलब्ध डिलीवरी","ଉପଲବ୍ଧ ଡେଲିଭରି"),"#available-jobs",copy("Review offers","ऑफ़र देखें","ଅଫର ଦେଖନ୍ତୁ")],
+    [copy("Ready nearby","पास में तैयार","ପାଖରେ ପ୍ରସ୍ତୁତ"),available+" "+copy("ready nearby","उपलब्ध डिलीवरी","ଉପଲବ୍ଧ ଡେଲିଭରି"),"#available-jobs",copy("Review offers","ऑफ़र देखें","ଅଫର ଦେଖନ୍ତୁ")],
     [copy("Coming up","आने वाली","ଆଗାମୀ"),upcoming+" "+copy("upcoming nearby","पास में आगामी","ପାଖରେ ଆଗାମୀ"),"#scheduled-deliveries",copy("View schedule","समय देखें","ସୂଚୀ ଦେଖନ୍ତୁ")],
     ...(reopenCount?[[copy("Declined offers","छोड़े गए ऑफ़र","ମନା କରିଥିବା ଅଫର"),reopenCount+" "+copy("still open","अभी उपलब्ध","ଏବେ ଉପଲବ୍ଧ"),"#declined-offers",copy("Review again","फिर देखें","ପୁଣି ଦେଖନ୍ତୁ")]]:[])
   ];
   return <section className="partner-highlights" aria-label={title}>
     <h2>{title}</h2>
+    {!highlights.length && <p>{mother?copy("No open orders yet","कोई खुला ऑर्डर नहीं","କୌଣସି ଅର୍ଡର ନାହିଁ"):copy("No delivery assigned","कोई डिलीवरी नहीं मिली","ଡେଲିଭରି ମିଳିନାହିଁ")}</p>}
     <MarketSlides slides={[...highlights.slice(0,3).map(item=>({
       title:item.reference,
       content:<article className="partner-highlight-card">

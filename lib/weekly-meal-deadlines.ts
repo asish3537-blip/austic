@@ -1,4 +1,4 @@
-import {serviceDay,unpaidCutoff} from "./meal-dispatch-day";
+import {reservationDeadline,serviceDay,unpaidCutoff} from "./meal-dispatch-day";
 import { closeFinishedMealPlans } from "@/lib/meal-plan-lifecycle";
 import type { Prisma } from "@/app/generated/prisma/client";
 import { lockWallet } from "@/lib/marketplace-rules";
@@ -12,8 +12,8 @@ const activeReservation = {
   paymentStatus: { in: ["PENDING", "AUTHORIZED"] },
 } satisfies Prisma.OrderWhereInput;
 function due(now:Date):Prisma.OrderWhereInput{
- return {OR:[{weeklyPaymentDueAt:{lte:now}},{
-   payments:{none:{OR:[{provider:"cash_on_delivery"},{status:{in:["CAPTURED","PARTIALLY_REFUNDED"]}}]}},orderedAt:{lte:unpaidCutoff(now)},productRequest:null,bulkDeliveryRequest:null,
+ return {AND:[{OR:[{weeklyPaymentDueAt:{lte:now}},{orderedAt:{lte:unpaidCutoff(now)},policySnapshot:{path:["reservationMinutes"],equals:120}}]},{
+   payments:{none:{status:{in:["CAPTURED","PARTIALLY_REFUNDED","REFUNDED"]}}},productRequest:null,bulkDeliveryRequest:null,
    orderNumber:{not:{startsWith:"TEST-LIFE-"}},
    OR:[{subscriptionId:{not:null}},{orderNumber:{startsWith:"PS-"}}]
  }]};
@@ -29,7 +29,7 @@ export async function expireWeeklyMeal(tx: Prisma.TransactionClient, orderId: st
     include: { items: true, mother: { select: { userId: true } } },
   });
   if (!order) return false;
-  const changed = await tx.order.updateMany({ where: { id: orderId, ...activeReservation }, data: { status: "CANCELLED" } });
+  const changed = await tx.order.updateMany({ where: { id: orderId, ...activeReservation, ...due(now) }, data: { status: "CANCELLED" } });
   if (!changed.count) return false;
   const walletDebit = (await tx.walletLedgerEntry.aggregate({
     where: { orderId, userId: order.customerId, direction: "DEBIT" }, _sum: { amount: true },
@@ -46,7 +46,7 @@ export async function expireWeeklyMeal(tx: Prisma.TransactionClient, orderId: st
     } });
   }
   await tx.payment.updateMany({
-    where: { orderId, status: "PENDING", provider: "not_configured", weeklyPaymentId: null },
+    where: { orderId, status: "PENDING", provider: {in:["not_configured","cash_on_delivery"]}, weeklyPaymentId: null },
     data: { status: "FAILED" },
   });
   await tx.delivery.updateMany({
@@ -100,14 +100,16 @@ export async function processWeeklyMealDeadlines(now = new Date(), customerId?: 
     for (const candidate of reminders) {
       const shouldNotify = await prisma.$transaction(async tx => {
         await lockWallet(tx, candidate.customerId);
-        const order = await tx.order.findFirst({ where: { id: candidate.id, ...activeReservation }, select: { weeklyPaymentDueAt: true, orderNumber: true } });
-        if (!order?.weeklyPaymentDueAt || weeklyPaymentExpired(order.weeklyPaymentDueAt, now)) return false;
+        const order = await tx.order.findFirst({ where: { id: candidate.id, ...activeReservation }, select: { policySnapshot:true,orderedAt:true,weeklyPaymentDueAt: true, orderNumber: true } });
+        if (!order?.weeklyPaymentDueAt) return false;
+        const dueAt = reservationDeadline(order) ?? order.weeklyPaymentDueAt;
+        if(weeklyPaymentExpired(dueAt,now))return false;
         const notification = { userId: candidate.customerId, entityId: candidate.id, kind: "PAYMENT", title: deadlineReminder };
         const existing = await tx.notification.findFirst({ where: notification, select: { readAt: true } });
         if (existing) return existing.readAt === null;
         await tx.notification.create({ data: {
           ...notification, emailPending: false,
-          body: "Pay for " + order.orderNumber + " by " + deadlineText(order.weeklyPaymentDueAt) + " in Orders. Unpaid days are released at the deadline.",
+          body: "Pay for " + order.orderNumber + " by " + deadlineText(dueAt) + " in Orders. Unpaid days are released at the deadline.",
         } });
         return true;
       });
