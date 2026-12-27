@@ -7,11 +7,13 @@ import {appNavigation,activeNavigationIndex} from "../lib/app-navigation";
 import {KitchenCardCover} from "../components/kitchen-card-cover";
 
 test("location check is retained as last section even when delivery is available",()=>{
- const html=renderToStaticMarkup(<KitchenAreaCheck always available hasDeliveryPin hasDeliverableKitchen areaOperational deliveryArea="Kesura, Bhubaneswar"/>);
+ const html=renderToStaticMarkup(<KitchenAreaCheck always available hasDeliveryPin hasDeliverableKitchen areaOperational deliveryArea="Kesura, Bhubaneswar" postalCode="751018"/>);
  assert.match(html,/customer-area-check/);
  assert.match(html,/Check if Paustik operates in your area/);
  assert.match(html,/Kesura, Bhubaneswar/);
  assert.match(html,/Delivery available/);
+ assert.match(html,/value="751018"/);
+ assert.match(html,/Check postcode availability/);
  assert.match(html,/account\/settings#delivery-address/);
 });
 test("uploaded kitchen logo/photo crop fills the card without destructive changes",()=>{

@@ -1,4 +1,5 @@
 export const journeyCopy:Record<string,readonly [string,string]> = {
+  "Check delivery location": ["डिलीवरी का स्थान जाँचें", "ଡେଲିଭରି ସ୍ଥାନ ଯାଞ୍ଚ କରନ୍ତୁ"],
   "Photo required": ["फ़ोटो आवश्यक है", "ଫଟୋ ଆବଶ୍ୟକ"],
   "Awaiting photo": ["फ़ोटो की प्रतीक्षा", "ଫଟୋ ପାଇଁ ଅପେକ୍ଷା"],
   "Photo unavailable": ["फ़ोटो उपलब्ध नहीं है", "ଫଟୋ ଉପଲବ୍ଧ ନାହିଁ"],

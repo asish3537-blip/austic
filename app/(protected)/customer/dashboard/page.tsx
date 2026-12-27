@@ -42,7 +42,7 @@ export default async function CustomerDashboard({searchParams}:{searchParams:Pro
 
 
 
-  <KitchenAreaCheck always available={discovery.available} hasDeliveryPin={discovery.hasDeliveryPin} hasDeliverableKitchen={canDeliver} areaOperational={discovery.areaOperational} deliveryArea={discovery.deliveryArea}/>
+  <KitchenAreaCheck always available={discovery.available} hasDeliveryPin={discovery.hasDeliveryPin} hasDeliverableKitchen={canDeliver} areaOperational={discovery.areaOperational} deliveryArea={discovery.deliveryArea} postalCode={discovery.postalCode}/>
  <CustomerFeedbackSection/>
  </main>;
 }

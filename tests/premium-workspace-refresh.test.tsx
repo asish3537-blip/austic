@@ -5,13 +5,15 @@ import {renderToStaticMarkup} from "react-dom/server";
 import {NotificationCenter} from "../components/notification-center";
 import {CustomerHomeShortcuts} from "../components/customer-home-shortcuts";
 const source=(path:string)=>readFileSync(path,"utf8");
-test("home welcome precedes five shortcuts and distinct discovery filters",()=>{
+test("home welcome precedes six shortcuts and distinct discovery filters",()=>{
  const page=source("app/(protected)/customer/dashboard/page.tsx");
  assert.match(page,/shortcuts=\{<CustomerHomeShortcuts/);
  const home=source("components/customer-menu-home.tsx");
  assert.ok(home.indexOf("<HomePantry")<home.indexOf("{shortcuts&&"));
  const shortcuts=renderToStaticMarkup(<CustomerHomeShortcuts offer={null} extra={[]}/>);
- for(const name of ["Paustik Pantry","Coupons &amp; vouchers","Paustik Pay","Earn with Paustik"])assert.ok(shortcuts.includes(name));
+ for(const name of ["Paustik Pantry","Coupons &amp; vouchers","Paustik Pay","Earn with Paustik","Check delivery location"])assert.ok(shortcuts.includes(name));
+ assert.match(shortcuts,/href="#customer-area-check"/);
+ assert.match(shortcuts,/pk-gradient-shortcuts/);
  const css=source("app/premium-workspace-refresh.css");
  for(const group of ["period","diet","delivery"])assert.ok(css.includes("data-filter-group="+group));
  assert.match(css,/font-size:17px/);

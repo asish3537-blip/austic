@@ -5,8 +5,8 @@ import { UiText } from "@/components/ui-language";
 
 type Result = { postcode: string; pointKey?:string; operational: boolean; known?: boolean; basis?: string; watching: boolean; canRequest: boolean };
 
-export function PostcodeCheck({ postcode, settingsHref, point }: { postcode?: string; settingsHref?: string; point?:{latitude:number;longitude:number} }) {
-  const [input, setInput] = useState("");
+export function PostcodeCheck({ postcode, initialPostcode="", settingsHref, point }: { postcode?: string; initialPostcode?:string; settingsHref?: string; point?:{latitude:number;longitude:number} }) {
+  const [input, setInput] = useState(/^[1-9][0-9]{5}$/.test(initialPostcode)?initialPostcode:"");
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
