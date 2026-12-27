@@ -223,29 +223,36 @@ html body .role-customer .menu-first-location>div {min-width:0;overflow-wrap:any
 html body .role-customer .menu-first-location .menu-location-description {grid-column:1/-1;}
 html body .role-customer .menu-first-location .menu-location-link {max-width:110px;text-align:center;overflow-wrap:anywhere;}
 
-/* Home only: put utility actions in the header rather than covering meal cards.
-   Other routes retain their existing shortcuts and floating workflows. */
+/* Keep the single customer utility rail below content and above the fixed dock.
+   Fixed popovers are viewport-relative; the measured rail reserves scroll space. */
 html body .role-customer .customer-home-navigation {position:sticky;top:0;z-index:90;background:var(--paustik-control-surface);}
 html body .customer-home-navigation .customer-app-header {position:relative;top:auto;}
-html body .customer-home-utility-row {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px max(10px,calc((100% - 1180px)/2));background:var(--paustik-control-surface);min-width:0;}
+html body .customer-home-utility-row {
+ position:fixed;z-index:86;bottom:var(--paustik-rail-bottom);left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));
+ max-width:48rem;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 6px;
+ background:transparent;box-shadow:none;border:0;box-sizing:border-box;min-width:0;pointer-events:none;
+}
 html body .customer-home-utility-row .customer-quick-tools {
- position:static;inset:auto;width:auto;max-width:none;display:flex;gap:7px;flex:0 1 auto;min-width:0;pointer-events:auto;
+ position:static;inset:auto;width:auto;max-width:none;display:flex;gap:6px;flex:0 1 auto;min-width:0;pointer-events:auto;
 }
 html body .customer-home-utility-row .customer-quick-tools .customer-orders-shortcut {max-width:none;min-width:44px;min-height:44px;white-space:normal;overflow-wrap:anywhere;}
 html body .customer-home-utility-row .customer-quick-tools > .notification-orders-shortcut > .updates-panel {
- position:fixed;top:calc(var(--paustik-home-header-height,116px) + 4px);bottom:auto;left:max(8px,env(safe-area-inset-left));right:auto;
- max-height:calc(100dvh - var(--paustik-home-header-height,116px) - var(--paustik-dock-height,70px) - 20px);
+ position:fixed;top:auto;bottom:calc(var(--paustik-rail-bottom) + var(--paustik-home-utility-height,54px) + 6px);left:max(8px,env(safe-area-inset-left));right:auto;
+ max-height:min(65dvh,calc(100dvh - var(--paustik-rail-bottom) - var(--paustik-home-utility-height,54px) - 76px));
 }
 html body:has(.customer-home-utility-row) .customer-home-utility-row .workspace-utilities {
  position:static;inset:auto;display:flex;align-items:center;justify-content:flex-end;gap:5px!important;min-width:0;
 }
-html body .customer-home-utility-row .workspace-utilities .pausstik-chat-panel {
- position:fixed;top:calc(var(--paustik-home-header-height,116px) + 4px);right:max(8px,env(safe-area-inset-right));bottom:auto;
- max-height:calc(100dvh - var(--paustik-home-header-height,116px) - 20px);z-index:99;
+html body .customer-home-utility-row .workspace-utilities #paustik-help-panel.pausstik-chat-panel {
+ position:fixed;top:auto;right:max(8px,env(safe-area-inset-right));bottom:calc(var(--paustik-rail-bottom) + var(--paustik-home-utility-height,54px) + 6px);
+ max-height:calc(100dvh - var(--paustik-rail-bottom) - var(--paustik-home-utility-height,54px) - 76px);z-index:99;
 }
-html body:has(.customer-home-utility-row) .role-customer {padding-bottom:calc(var(--paustik-dock-height,70px) + 24px + env(safe-area-inset-bottom));}
-html body:has(.customer-home-utility-row) #customer-discover-filters {scroll-margin-top:calc(var(--paustik-home-header-height,116px) + 8px);}
-html body:has(.customer-home-utility-row) .pk-home-carousel {scroll-margin-top:calc(var(--paustik-home-header-height,116px) + 8px);}
+html body:has(.customer-home-utility-row) .role-customer {padding-bottom:calc(var(--paustik-rail-bottom) + var(--paustik-home-utility-height,54px) + 16px);}
+html:has(.customer-home-utility-row) {scroll-padding-bottom:calc(max(8px,env(safe-area-inset-bottom)) + var(--paustik-dock-height,70px) + var(--paustik-home-utility-height,54px) + 24px);}
+html body:has(.customer-home-utility-row) :is(#customer-discover-filters,.pk-home-carousel) {scroll-margin-top:76px;}
+@media(max-width:355px){
+ html body .customer-home-utility-row .customer-quick-tools .customer-orders-shortcut {padding-inline:7px;max-width:calc(100vw - 190px);}
+}
 
 /* Match Cart's circular control, with a stronger arrow and shared alignment. */
 html body .workspace-utilities .go-to-top {
@@ -261,3 +268,14 @@ html body .customer-home-utility-row .workspace-utilities .pausstik-assistant-la
 html body .customer-home-utility-row .workspace-utilities .pausstik-assistant {display:flex;align-items:center;}
 html body .customer-home-utility-row .workspace-utilities .pausstik-assistant-launcher .paustik-help-portrait {width:40px;height:40px;}
 html body .customer-home-utility-row .workspace-utilities:has(.pausstik-chat-panel) :is(.go-to-top,.pausstik-assistant-launcher) {display:none;}
+
+/* Compact customer footer: meaningful icons, accessible names, no text row. */
+html body nav[data-workspace-dock].customer-icon-dock {grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:4px 6px;align-items:center;}
+html body nav[data-workspace-dock].customer-icon-dock>a {display:flex;flex-direction:row;justify-content:center;align-items:center;min-width:44px;min-height:46px;gap:0;padding:4px;border-radius:12px;}
+html body nav[data-workspace-dock].customer-icon-dock .app-nav-label {position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+html body nav[data-workspace-dock].customer-icon-dock .app-nav-icon {display:grid;place-items:center;width:28px;height:28px;}
+html body nav[data-workspace-dock].customer-icon-dock .app-nav-icon>svg {width:26px;height:26px;}
+html body nav[data-workspace-dock].customer-icon-dock .app-nav-icon:has(.asap-wordmark) {width:44px;max-width:100%;}
+html body nav[data-workspace-dock].customer-icon-dock>a[aria-current=page] {background:var(--paustik-control-selected);color:var(--paustik-control-accent);}
+html body .customer-home-utility-row .workspace-utilities {pointer-events:none;}
+html body .customer-home-utility-row .workspace-utilities>* {pointer-events:auto;}
