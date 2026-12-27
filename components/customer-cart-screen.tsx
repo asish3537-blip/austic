@@ -10,7 +10,7 @@ import {ProductPhoto} from "./product-photo";
 import {UiText,useUiLanguage} from "./ui-language";
 
 export function CartLinePhoto({line}:{line:CartLine}){
- return line.kind==="meal"?<MealCatalogPhoto tier={line.tier} name={line.name}/>:<ProductPhoto product={{id:line.id,name:line.name,updatedAt:line.updatedAt||"",hasImage:line.hasImage,photoVerified:line.photoVerified,kitchen:line.kitchen}}/>;
+ return line.kind==="meal"?<MealCatalogPhoto tier={line.tier} name={line.name} mealPeriod={line.mealPeriod}/>:<ProductPhoto product={{id:line.id,name:line.name,updatedAt:line.updatedAt||"",hasImage:line.hasImage,photoVerified:line.photoVerified,kitchen:line.kitchen}}/>;
 }
 export function CartLineDetails({line}:{line:CartLine}){
  const {locale}=useUiLanguage();

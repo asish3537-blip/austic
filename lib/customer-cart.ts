@@ -6,7 +6,7 @@ const base=z.object({
   min:z.number().int().min(1).max(100), max:z.number().int().min(1).max(100),
 });
 export const cartLineSchema=z.discriminatedUnion("kind",[
-  base.extend({kind:z.literal("meal"),tier:z.string().max(40),serviceDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(d=>{const date=new Date(d+"T00:00:00Z");return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===d;}),deliveryTime:z.string().max(30),kitchenId:z.string().uuid()}),
+  base.extend({kind:z.literal("meal"),tier:z.string().max(40),mealPeriod:z.string().regex(/^(BREAKFAST|LUNCH|DINNER)$/).optional().catch(undefined),serviceDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(d=>{const date=new Date(d+"T00:00:00Z");return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===d;}),deliveryTime:z.string().max(30),kitchenId:z.string().uuid()}),
   base.extend({kind:z.literal("product"),unit:z.string().max(50),addressId:z.string().uuid().optional(),scheduledFor:z.string().datetime().optional(),requestId:z.string().uuid().optional(),requestVersion:z.number().int().min(0).optional(),hasImage:z.boolean().optional(),photoVerified:z.boolean().optional(),updatedAt:z.string().max(60).optional()}),
 ]);
 export type CartLine=z.infer<typeof cartLineSchema>;

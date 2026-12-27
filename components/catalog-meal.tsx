@@ -4,12 +4,14 @@ import { UiText } from "@/components/ui-language";
 import { MealDetails } from "@/components/meal-details";
 import { kitchenMenuDate, kitchenMoney, mealCategoryLabel } from "@/lib/customer-kitchen-types";
 
-export function MealCatalogPhoto({tier,name}:{tier?:string;name?:string}) {
+export function MealCatalogPhoto({tier,name,mealPeriod}:{tier?:string;name?:string;mealPeriod?:string}) {
+  const period = mealPeriod==="BREAKFAST" ? "Breakfast" : mealPeriod==="LUNCH" ? "Lunch" : mealPeriod==="DINNER" ? "Dinner" : null;
   const image=name?.toLowerCase().includes("sattu")
     ? "/assets/sonali-sattu-illustration-v1.webp"
     : tier && Object.hasOwn(mealPhotos,tier) ? mealPhotos[tier as keyof typeof mealPhotos] : "/assets/home-fresh.avif";
   return <div className="catalog-meal-photo">
     <img src={image} alt="" width={540} height={270} loading="lazy"/>
+    {period && <b className="meal-period-badge"><UiText text={period}/></b>}
     <span><UiText text="Illustrative photo"/></span>
   </div>;
 }
@@ -23,7 +25,7 @@ export function CatalogMealFacts({ meal, locale, sample }: {
   sample: boolean;
 }) {
   return <div className="catalog-detail-content">
-    <MealCatalogPhoto tier={meal.tier} name={meal.name}/>
+    <MealCatalogPhoto tier={meal.tier} name={meal.name} mealPeriod={meal.mealPeriod}/>
     <div className="catalog-detail-body">
       <dl className="catalog-facts">
         <div><dt><UiText text="Price per serving"/></dt><dd>{kitchenMoney(meal.price)}</dd></div>

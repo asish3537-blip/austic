@@ -892,7 +892,27 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       view.setBackground(shape(-1));
       view.setClipToOutline(true);
       view.setContentDescription(meal.optString("name"));
-      body.addView(view, new LinearLayout.LayoutParams(-1, dp(155)));
+      FrameLayout photo = new FrameLayout(this);
+      photo.addView(view, new FrameLayout.LayoutParams(-1, -1));
+      String period = meal.optString("mealPeriod");
+      String caption = "BREAKFAST".equals(period) ? t("Breakfast")
+          : "LUNCH".equals(period) ? t("Lunch") : "DINNER".equals(period) ? t("Dinner") : "";
+      if (!caption.isEmpty()) {
+        TextView badge = new TextView(this);
+        badge.setText(caption);
+        badge.setTag("meal-period:" + period);
+        badge.setTextColor(Color.WHITE);
+        badge.setTextSize(13);
+        badge.setTypeface(font(true));
+        badge.setPadding(dp(10), dp(5), dp(10), dp(5));
+        GradientDrawable background = shape(0xff931a2a);
+        background.setStroke(dp(1), 0xa8ffffff);
+        badge.setBackground(background);
+        FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
+        corner.setMargins(dp(8), dp(8), dp(8), 0);
+        photo.addView(badge, corner);
+      }
+      body.addView(photo, new LinearLayout.LayoutParams(-1, dp(155)));
     } catch (Exception ignored) {
     }
   }

@@ -25,6 +25,18 @@ import java.util.*;
 @Config(sdk=34,shadows={NativeFlowTest.TestCheckoutShadow.class})
 @LooperMode(LooperMode.Mode.PAUSED)
 public class NativeFlowTest {
+    @Test public void mealPhotosShowTheScheduledPeriodInTheTopCorner() throws Exception {
+        java.lang.reflect.Method photo = KitchenActivity.class.getDeclaredMethod("foodImage", JSONObject.class);
+        photo.setAccessible(true);
+        for (String period : new String[]{"BREAKFAST","LUNCH","DINNER"}) {
+            photo.invoke(app, new JSONObject().put("tier","BASE").put("mealPeriod",period));
+            android.widget.TextView badge = (android.widget.TextView)view("meal-period:" + period);
+            assertEquals(period, badge.getText().toString().toUpperCase(Locale.US));
+            android.widget.FrameLayout.LayoutParams pos = (android.widget.FrameLayout.LayoutParams)badge.getLayoutParams();
+            assertEquals(android.view.Gravity.TOP | android.view.Gravity.START, pos.gravity);
+        }
+    }
+
     @Test public void welcomeArtworkIsBundledAndDisplayedOnFirstLaunch() {
         ViewGroup root = app.findViewById(android.R.id.content);
         android.widget.ImageView image = root.findViewWithTag(R.drawable.paustik_delivery);
