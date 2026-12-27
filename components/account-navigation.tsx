@@ -26,33 +26,36 @@ type Account = { name: string; role: AppRole };
 
 export function AccountNavigation({ name, role }: Account) {
   const home=customerHome(usePathname(),role);
-  const header=useRef<HTMLDivElement>(null);
-  useEffect(()=>{
-    if(!home||!header.current)return;
-    const element=header.current;
-    const measure=()=>document.documentElement.style.setProperty("--paustik-home-header-height",element.getBoundingClientRect().height+"px");
-    const observer=new ResizeObserver(measure);
-    measure();observer.observe(element);
-    return ()=>{observer.disconnect();document.documentElement.style.removeProperty("--paustik-home-header-height");};
-  },[home]);
   return (
-    <div ref={header} className={"account-navigation-shell"+(home?" customer-home-navigation":"")}>
+    <div className={"account-navigation-shell"+(home?" customer-home-navigation":"")}>
       <header className="customer-app-header compact-app-row">
         <WorkspaceControls role={role}
           beforeMenu={<AppNotificationLink />}
           afterMenu={<AccountMenu name={name} role={role} />}
         />
       </header>
-      {home&&<div className="customer-home-utility-row"><CustomerOrdersShortcut/><div className="workspace-utilities"><GoToTop/><PaustikHelp/></div></div>}
     </div>
   );
+}
+
+function CustomerHomeUtilities(){
+  const row=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if(!row.current)return;
+    const element=row.current;
+    const measure=()=>document.documentElement.style.setProperty("--paustik-home-utility-height",element.getBoundingClientRect().height+"px");
+    const observer=new ResizeObserver(measure);
+    measure();observer.observe(element);
+    return ()=>{observer.disconnect();document.documentElement.style.removeProperty("--paustik-home-utility-height");};
+  },[]);
+  return <div ref={row} className="customer-home-utility-row"><CustomerOrdersShortcut/><div className="workspace-utilities"><GoToTop/><PaustikHelp/></div></div>;
 }
 
 export function SignedInWebsite({ name, role, userId, children }: Account & { userId:string; children: React.ReactNode }) {
   // Protected routes already provide their own workspace or admin console.
   const path=usePathname();
   const [group] = useSelectedLayoutSegments();
-  const wrap=(content:React.ReactNode)=>role==="CUSTOMER"?<CustomerCartProvider key={userId} userId={userId}>{content}{!customerHome(path,role)&&<CustomerOrdersShortcut/>}</CustomerCartProvider>:content;
+  const wrap=(content:React.ReactNode)=>role==="CUSTOMER"?<CustomerCartProvider key={userId} userId={userId}>{content}{customerHome(path,role)?<CustomerHomeUtilities/>:<CustomerOrdersShortcut/>}</CustomerCartProvider>:content;
   if (group === "(protected)") return wrap(children);
 
   return wrap(
