@@ -3,7 +3,7 @@ import type {CustomerKitchen,KitchenMeal} from "./customer-kitchen-types";
 export type HighlightKitchen={id:string;name:string;isFavorite:boolean;fresh:boolean;meal:{name:string;price:number;serviceDate:string}};
 export function selectCustomerHighlightKitchens(kitchens:CustomerKitchen[],diet:string,mode:string){
  const matches=(meal:KitchenMeal)=>meal.servings>0&&(mode==="all"||mode==="once"&&meal.oneTimeOnly===true||mode==="subscription"&&!meal.oneTimeOnly)&&(diet==="all"||diet==="vegetarian"&&["VEGETARIAN","VEGAN"].includes(meal.category)||diet==="non-vegetarian"&&!["VEGETARIAN","VEGAN"].includes(meal.category));
- const candidates=kitchens.filter(k=>k.canDeliver&&k.distanceKm!=null&&k.meals.some(matches)).sort((a,b)=>(a.distanceKm??Infinity)-(b.distanceKm??Infinity));
+ const candidates=kitchens.filter(k=>(k.canDeliver||k.postcodeEligible)&&k.distanceKm!=null&&k.meals.some(matches)).sort((a,b)=>(a.distanceKm??Infinity)-(b.distanceKm??Infinity));
  const newest=candidates.filter(k=>k.joinedAt!=null).sort((a,b)=>b.joinedAt!-a.joinedAt!)[0];
  const recommended=candidates.find(k=>k.isFavorite)??newest??candidates[0];
  const card=(k:CustomerKitchen|undefined):HighlightKitchen|null=>{

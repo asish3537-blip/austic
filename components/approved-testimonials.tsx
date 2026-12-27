@@ -5,7 +5,7 @@ import { DEMO_MARKET_PREFIX } from "@/lib/demo-economics";
 
 // A review is never public by default. Only an administrator who has obtained
 // permission to publish its comment should add its rating UUID to this list.
-export async function ApprovedTestimonials() {
+export async function ApprovedTestimonials({compact=false}:{compact?:boolean}={}) {
   const ids = [...new Set((process.env.PAUSTIK_APPROVED_TESTIMONIAL_IDS || "").split(",").map(value => value.trim()).filter(value => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)))].slice(0, 20);
   if (!ids.length || !process.env.DATABASE_URL) return null;
   const rows = await prisma.rating.findMany({
@@ -22,8 +22,8 @@ export async function ApprovedTestimonials() {
     }).catch(() => []);
   const reviews = rows.filter(row => row.authorId === row.order.customerId && Boolean(row.comment?.trim()) && !/^(?:\[?(?:DEMO|TEST)(?:\b|\]))/i.test(row.comment!.trim())).slice(0, 3);
   if (!reviews.length) return null;
-  return <section className="approved-testimonials" aria-labelledby="paustik-testimonials-title">
-      <h2 id="paustik-testimonials-title"><UiText text="Families trust Paustik"/></h2>
+  return <section className={"approved-testimonials"+(compact?" pk-compact-testimonials":"")} aria-label={compact?"Approved customer reviews":undefined} aria-labelledby={compact?undefined:"paustik-testimonials-title"}>
+      {!compact&&<h2 id="paustik-testimonials-title"><UiText text="Families trust Paustik"/></h2>}
       <p><UiText text="Approved feedback from customers who received their meals."/></p>
       <div className="approved-testimonial-grid">{reviews.map(review => <article className="approved-testimonial-card" key={review.id}>
         <span aria-hidden="true" className="testimonial-quote-mark">“</span>

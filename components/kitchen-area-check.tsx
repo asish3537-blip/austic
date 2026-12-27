@@ -8,12 +8,12 @@ export function KitchenAreaCheck({available,hasDeliveryPin,hasDeliverableKitchen
   const coverageUnavailable=areaOperational===false;
   if(!always&&(!available||(hasDeliveryPin&&hasDeliverableKitchen&&!coverageUnavailable)))return null;
   const title=always?"Check if Paustik operates in your area":!hasDeliveryPin?"Check if Paustik operates in your area":coverageUnavailable?"Delivery is not operational at this location yet":"No nearby meal menus available right now";
-  const description=!available?"Delivery availability unavailable":!hasDeliveryPin?"Choose your postal PIN and map location in Settings to check nearby kitchens.":hasDeliverableKitchen?"Delivery available":coverageUnavailable?"Delivery is not operational at this location yet":"No nearby meal menus available right now";
+  const description=!available?"Delivery availability unavailable":!hasDeliveryPin&&(hasDeliverableKitchen||areaOperational===true)?"Delivery area available. Confirm your map pin at checkout.":!hasDeliveryPin?"Choose your postal PIN and map location in Settings to check nearby kitchens.":hasDeliverableKitchen?"Delivery available":coverageUnavailable?"Delivery is not operational at this location yet":"No nearby meal menus available right now";
   return <aside className="pk-area" id={always?"customer-area-check":undefined}>
     <strong><UiText text={title}/></strong>
     {always&&deliveryArea.trim()&&<p><UiText text="Delivery location"/> · <b>{deliveryArea}</b></p>}
     <p><UiText text={always?description:!hasDeliveryPin?description:"You can still explore menus and prices."}/></p>
-    <Link className="button button-small button-quiet location-check-action" href="/account/settings#delivery-address"><UiText text={!hasDeliveryPin?"Check postcode & location":"Update delivery location"}/> →</Link>
+    <Link className="button button-small button-quiet location-check-action" href="/account/settings#delivery-address"><UiText text={!hasDeliveryPin&&(hasDeliverableKitchen||areaOperational===true)?"Confirm map pin":!hasDeliveryPin?"Check postcode & location":"Update delivery location"}/> →</Link>
     {available&&(!hasDeliveryPin||coverageUnavailable)&&<PostcodeCheck settingsHref="/account/settings#delivery-address"/>}
   </aside>;
 }

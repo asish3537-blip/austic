@@ -99,7 +99,7 @@ export function CustomerAddressSettings() {
       if (!result.ok) throw new Error(data.error || "Could not save the address.");
       setAddresses(await loadSavedDeliveryAddresses());
       setSaved(true);
-      setMessage("Delivery address saved.");
+      setMessage(address.latitude!==null?"Delivery address saved.":"Address saved. Confirm your map pin before checkout.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not save the address.");
     } finally {

@@ -260,3 +260,20 @@ html body .role-customer main .favorite-kitchen-compact button{min-width:44px;wi
 .pk-reorder-action a{min-height:44px}
 .pk-saved-feedback p{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:360px){.pk-workspace-feedback{align-items:flex-start;flex-direction:column}.pk-favourite-heart{padding:6px 8px}}
+
+/* Customer feedback is the final compact home section; reuse the glass palette. */
+.pk-customer-feedback{margin:1rem 0;padding:1rem 0;border-top:1px solid rgba(110,80,65,.15);min-width:0}
+.pk-feedback-heading{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+.pk-feedback-heading h2{font-size:1.04rem;margin:0;line-height:1.35}
+.pk-customer-feedback p{margin:.35rem 0 0;color:var(--muted,#655b56);font-size:.88rem}
+.pk-feedback-ratings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin-top:.8rem}
+.pk-feedback-ratings>div{display:grid;gap:.2rem;padding:.7rem;border-radius:14px;background:rgba(255,255,255,.5);min-width:0}
+.pk-feedback-ratings strong{font-size:1.15rem;color:#8a3540}
+.pk-feedback-ratings span,.pk-feedback-ratings small{font-size:.8rem}
+.pk-customer-feedback .pk-compact-testimonials{width:100%;margin:.8rem 0 0;padding:0;text-align:left}
+.pk-customer-feedback .approved-testimonial-grid{gap:.65rem}
+.pk-customer-feedback .approved-testimonial-card{padding:.8rem;border-radius:14px;background:rgba(255,255,255,.5);box-shadow:none;border:0;gap:.5rem}
+.pk-customer-feedback .testimonial-quote-mark{display:none}
+.pk-customer-feedback .approved-testimonial-card blockquote{font-size:.9rem;color:inherit}
+html[data-theme="dark"] .pk-customer-feedback :is(.pk-feedback-ratings>div,.approved-testimonial-card){background:rgba(24,45,38,.68)}
+html[data-theme="dark"] .pk-customer-feedback .pk-feedback-ratings strong{color:#ffc1aa}

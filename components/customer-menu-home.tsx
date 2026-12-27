@@ -29,7 +29,7 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
  const pantryVisible=(mode==="all"||mode==="pantry")&&period==="ALL"&&delivery==="all";
  const chooseImageMenu=(value:string)=>{const next=mode===value?"all":value;setMode(next);if(next==="pantry"){setPeriod("ALL");setDelivery("all");}requestAnimationFrame(()=>document.getElementById(next==="pantry"?"home-pantry-title":"customer-meal-results")?.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"}));};
  const clear=()=>{setMode("all");setQuery("");setDiet("all");setPeriod("ALL");setSort("nearest");setMaxPrice(0);setDelivery("all");};
- const status=!available?"Delivery availability unavailable":!hasPin?"Check postcode & location":nearby.length?(nearby.length===1?"1 kitchen available":"{count} kitchens available"):areaOperational===false?"Outside delivery range":"No nearby meal menus available right now";
+ const status=!available?"Delivery availability unavailable":!hasPin&&nearby.length?"Kitchens near your postcode":!hasPin&&areaOperational===true?"No nearby meal menus available right now":!hasPin&&areaOperational===false?"Outside delivery range":!hasPin?"Check postcode & location":nearby.length?(nearby.length===1?"1 kitchen available":"{count} kitchens available"):areaOperational===false?"Outside delivery range":"No nearby meal menus available right now";
  const chip=(value:string,label:string,current:string,change:(v:string)=>void,group="order")=><button data-filter-group={group} data-filter-value={value} type="button" key={value} aria-pressed={current===value} onClick={()=>{change(value);}}>{t(label)}</button>;
  const planReady=(kitchen:CustomerKitchen,meal:CustomerKitchen["meals"][number])=>!meal.oneTimeOnly&&availablePlanDays(kitchen.id,meal.mealPeriod)>=MIN_SUBSCRIPTION_DAYS;
  const weeklyRows=rows.filter(({kitchen,meal})=>planReady(kitchen,meal));
@@ -73,6 +73,7 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
   </section>
   {mode!=="pantry"&&<>
    <section id="customer-meal-results" className="kitchen-discovery menu-first-results" aria-labelledby="home-explore-rail-title">
+    {!hasPin&&nearby.length>0&&<p className="menu-location-description"><span>{t("Meals near your postcode. Confirm your map pin at checkout.")}</span></p>}
     <HomeCarousel id="home-explore-rail" title={mode==="subscription"?"Weekly meal plans":"Explore meals"} count={exploreRows.length} meal empty={emptyMeals}>{exploreRows.map(mealCard)}</HomeCarousel>
    </section>
   </>}
@@ -91,7 +92,8 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
   {shortcuts&&<div className="pk-lower-shortcuts">{shortcuts}</div>}
   <section className="menu-first-location" aria-labelledby="menu-first-location-title">
    <div><h2 id="menu-first-location-title">{t("Kitchens near you")}</h2><p className={nearby.length?"menu-location-ok":"menu-location-warn"} role="status">{t(status,{count:nearby.length})}</p>{deliveryArea&&<small>{deliveryArea}</small>}</div>
-   <Link className="menu-location-link" href="/account/settings#delivery-address">{t(hasPin?"Change":"Set address")} →</Link>
+   <Link className="menu-location-link" href="/account/settings#delivery-address">{t(hasPin?"Change":(nearby.length||areaOperational===true)?"Confirm map pin":"Set address")} →</Link>
+   {available&&!hasPin&&nearby.length>0&&<p className="menu-location-description">{t("Confirm your map pin before placing an order.")}</p>}
    {available&&!nearby.length&&<p className="menu-location-description">{t("You can still explore menus and prices.")}</p>}
   </section>
   <div id="customer-video-control" className="pk-background-preference"/>

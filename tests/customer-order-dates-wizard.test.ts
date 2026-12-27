@@ -77,7 +77,8 @@ test("out-of-area stock is browse-only and checkout retains server restrictions"
  assert.match(meal,/disabled=\{!cart\?\.ready\|\|meal\.servings<1/);
  assert.match(product,/const available=p\.stock>=p\.minQuantity;/);
  assert.match(meal,/if\(sample\|\|!meal.menuId\|\|!canOrder\)return null/);
- assert.match(product,/disabled=\{!deliveryReady\|\|!available/);
+ assert.match(product,/const canAdd=deliveryReady\|\|p.postcodeEligible===true/);
+ assert.match(product,/disabled=\{!canAdd\|\|!available/);
  assert.match(product,/Delivery unavailable/);
  assert.match(quote,/DELIVERY_ADDRESS_UNAVAILABLE/);
  assert.match(checkout,/line\.kind==="meal"&&!delivery\?\.available/);

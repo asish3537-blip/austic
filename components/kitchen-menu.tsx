@@ -12,7 +12,7 @@ import {useCustomerCart} from "@/components/customer-cart-provider";
 import {lineKey} from "@/lib/customer-cart";
 import { kitchenMenuDate, type KitchenMeal } from "@/lib/customer-kitchen-types";
 
-export function KitchenMenu({ meals, sample, canOrder,kitchenId,kitchenName,initialQuery="",initialMenuId,initialDay }: { kitchenId:string; kitchenName:string; initialQuery?:string;initialMenuId?:string;initialDay?:string;meals: KitchenMeal[]; sample: boolean; canOrder: boolean }) {
+export function KitchenMenu({ meals, sample, canOrder,canRequestBulk=canOrder,kitchenId,kitchenName,initialQuery="",initialMenuId,initialDay }: { kitchenId:string; kitchenName:string; initialQuery?:string;initialMenuId?:string;initialDay?:string;meals: KitchenMeal[]; sample: boolean; canOrder: boolean;canRequestBulk?:boolean }) {
   const {locale,t}=useUiLanguage();
   const days = [...new Set(meals.map((meal) => meal.serviceDate))].sort();
   const selected = !sample?meals.find(m=>m.menuId===initialMenuId&&m.servings>0):undefined;
@@ -68,7 +68,7 @@ export function KitchenMenu({ meals, sample, canOrder,kitchenId,kitchenName,init
       <CatalogDetail title={t(meal.name)}>{close=><>
         <CatalogMealFacts meal={meal} locale={locale} sample={sample}/>
         <div className="meal-add-bar">{addButton(meal,close)}</div>
-        {!sample && meal.menuId && canOrder && <BulkMealRequest menuId={meal.menuId} stock={meal.servings}/>}
+        {!sample && meal.menuId && canRequestBulk && <BulkMealRequest menuId={meal.menuId} stock={meal.servings}/>}
       </>}</CatalogDetail>
       {addButton(meal)}
     </CustomerMealCard>)}</div> : <div className="kitchen-empty"><h3><UiText text={days.length?"No meals match that preference on this day":"No published meals yet"}/></h3><p><UiText text={days.length?"Choose another day or select “All meals”.":"Check another kitchen or return later for a newly published menu."}/></p>{days.length>0&&<button type="button" className="button" onClick={resetFilters}><UiText text="Clear filters"/></button>}<a className="text-link" href="/customer/dashboard#customer-discover"><UiText text="Explore kitchens"/> →</a></div>}

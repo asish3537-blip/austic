@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {renderToStaticMarkup} from "react-dom/server";
 import {CustomerMenuHome} from "../components/customer-menu-home";
+import {CustomerProductCard} from "../components/food-marketplace";
 import {CustomerMealCard} from "../components/customer-meal-card";
 import {canBrowseOrder,homeMealRows} from "../lib/customer-menu-home";
 import type {CustomerKitchen,KitchenMeal} from "../lib/customer-kitchen-types";
@@ -59,4 +60,21 @@ test("today and weekly shelves carry separate real availability; no fabricated m
  const onlyToday=renderToStaticMarkup(<CustomerMenuHome {...defaults} today="2026-12-28" kitchens={[local]}/>);
  assert.equal((onlyToday.match(/<h3>Dal rice<\/h3>/g)||[]).length,1);
  assert.match(onlyToday,/Order a meal/);
+});
+
+test("751018 coverage estimate shows nearby meals and a checkout confirmation rather than unavailable",()=>{
+ const estimate={...local,canDeliver:false,postcodeEligible:true};
+ const html=renderToStaticMarkup(<CustomerMenuHome {...defaults} hasPin={false} deliveryArea="Badagada" kitchens={[estimate]}/>);
+ assert.equal(canBrowseOrder(estimate,false),true);
+ assert.match(html,/Kitchens near your postcode/);assert.match(html,/Confirm your map pin at checkout/);
+ assert.match(html,/Add to cart/);assert.doesNotMatch(html,/paustik-menu-outside/);
+});
+
+
+test("Pantry estimated cards show full colour, cart action and map-pin note",()=>{
+ const product={id:"product",name:"Mango pickle",description:null,category:"PICKLES",diet:"VEGETARIAN",price:90,unitLabel:"250 g jar",stock:8,minQuantity:1,mode:"MADE_TO_ORDER",prepMinutes:30,storage:"Refrigerate",shelfLifeHours:48,published:true,active:true,updatedAt:"2026-12-27",ingredients:[],allergens:[],kitchen:"Fixture Kitchen",locality:"Badagada",city:"Bhubaneswar",serviceable:false,deliveryAvailable:false,postcodeEligible:true};
+ const html=renderToStaticMarkup(<CustomerProductCard product={product} addressId=""/>);
+ assert.match(html,/Confirm map pin at checkout/);assert.match(html,/Add to cart/);assert.doesNotMatch(html,/menu-product-outside/);
+ const remote=renderToStaticMarkup(<CustomerProductCard product={{...product,postcodeEligible:false}} addressId=""/>);
+ assert.match(remote,/Delivery unavailable/);assert.match(remote,/menu-product-outside/);
 });

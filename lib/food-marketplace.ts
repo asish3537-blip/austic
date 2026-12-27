@@ -5,7 +5,8 @@ import {courierCovers} from "@/lib/courier-offers";
 import {createHash} from "node:crypto";
 import {prisma} from "@/lib/prisma";
 import {CUSTOMER_DELIVERY_RADIUS_METERS} from "@/lib/marketplace-rules";
-import {customerDeliveryBounds,deliveryPoint,withinCustomerDeliveryArea} from "@/lib/customer-service-area";
+import {customerDeliveryBounds,withinCustomerDeliveryArea} from "@/lib/customer-service-area";
+import {customerDiscoveryLocation,catalogueDeliveryEligibility} from "@/lib/customer-discovery-location";
 import {validProductSlot} from "@/lib/service-windows";
 import type {Prisma} from "@/app/generated/prisma/client";
 export const PRODUCT_DELIVERY_RADIUS_METERS=CUSTOMER_DELIVERY_RADIUS_METERS;
@@ -25,13 +26,14 @@ export async function getProductCatalog(userId:string,includeBrowse=false,addres
  };
  const address=await prisma.address.findFirst({where:{userId,id:addressId},orderBy:[{isDefault:"desc"},{createdAt:"asc"}]});
  if(!address)return {products:await browse(),needsPin:true};
- const city=address.city.trim(),pin=deliveryPoint(address),needsPin=!pin;
+ const city=address.city.trim(),location=await customerDiscoveryLocation(address),pin=location?.point,needsPin=location?.basis!=="saved_pin";
  const [products,agents]=await Promise.all([
   prisma.foodProduct.findMany({where:{isActive:true,meal:{kitchen:pin?customerDeliveryBounds(pin):{city:{contains:city,mode:"insensitive"}}}},include:productInclude,orderBy:{createdAt:"desc"},take:100}),onlineCouriers()
  ]);
  const local=products.filter(p=>(pin?withinCustomerDeliveryArea(pin,p.meal.kitchen):p.meal.kitchen.city.trim().toLowerCase()===city.toLowerCase())&&availableProduct(p)).map(p=>{
-  let serviceable=true;try{assertProductArea(p,address);}catch{serviceable=false;}
-  return {...productView(p),serviceable,deliveryAvailable:serviceable&&agents.some(a=>courierCovers(a,p.meal.kitchen))};
+  const eligibility=catalogueDeliveryEligibility(location,p.meal.kitchen);
+  const serviceable=eligibility.canDeliver, courierOnline=agents.some(a=>courierCovers(a,p.meal.kitchen));
+  return {...productView(p),serviceable,postcodeEligible:eligibility.postcodeEligible,courierOnline,deliveryAvailable:serviceable&&courierOnline};
  });
  return {needsPin,deliveryArea:[address.locality,city].filter(Boolean).join(", "),products:local.length?local:await browse()};
 }

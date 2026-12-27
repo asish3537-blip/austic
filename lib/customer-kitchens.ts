@@ -8,7 +8,8 @@ import "server-only";
 import { isLocalAuthMode } from "@/lib/local-auth-mode";
 import { prisma } from "@/lib/prisma";
 import { CUSTOMER_DELIVERY_RADIUS_METERS, mealDeliveryInstant, mealPriceAllowed } from "@/lib/marketplace-rules";
-import { customerDeliveryBounds, customerDeliveryDistance, deliveryPoint, withinCustomerDeliveryArea } from "@/lib/customer-service-area";
+import { customerDeliveryBounds, customerDeliveryDistance, withinCustomerDeliveryArea } from "@/lib/customer-service-area";
+import { customerDiscoveryLocation, catalogueDeliveryEligibility, type DiscoveryLocation } from "@/lib/customer-discovery-location";
 import type { CustomerKitchen } from "@/lib/customer-kitchen-types";
 
 const sampleKitchenSeeds = [
@@ -50,29 +51,31 @@ export async function loadCustomerKitchenDiscovery(customerId: string, browseOut
     prisma.favoriteKitchen.findMany({ where: { customerId }, select: { kitchenId: true } }),
   ]);
   const savedAddress = address && isPracticeDeliveryAddress(address) ? null : address;
-  const customerPin = deliveryPoint(savedAddress) ?? undefined;
+  const location = await customerDiscoveryLocation(savedAddress);
+  const customerPin = location?.point;
   const favoriteIds = new Set(favorites.map((favorite) => favorite.kitchenId));
-  const kitchens = await publishedKitchens(savedAddress?.city, customerPin, favoriteIds);
+  const kitchens = await publishedKitchens(savedAddress?.city, location, favoriteIds);
   const deliveryCity = savedAddress?.city.trim() ?? "";
   // Coverage is independent of menu stock. Do not confuse a temporarily empty
   // catalogue with a postcode or delivery pin outside the serviced area.
-  const activeKitchens = customerPin && !kitchens.some(k => k.canDeliver)
+  const activeKitchens = customerPin && !kitchens.some(k => k.canDeliver || k.postcodeEligible)
     ? await prisma.kitchen.findMany({
-        where: { ...customerDeliveryBounds(customerPin), verificationStatus: "APPROVED", isAcceptingOrders: true, latitude: { not: null }, longitude: { not: null }, mother: { user: { status: "ACTIVE" } } },
+        where: { AND:[customerDeliveryBounds(customerPin)], verificationStatus: "APPROVED", isAcceptingOrders: true, latitude: { not: null }, longitude: { not: null }, mother: { user: { status: "ACTIVE" } } },
         select: { latitude: true, longitude: true },
       })
     : [];
   const cityHasKitchens = kitchens.length > 0 ? true : customerPin ? activeKitchens.some(k => withinCustomerDeliveryArea(customerPin, k)) : null;
-  const areaOperational = customerPin ? kitchens.some(k => k.canDeliver) || activeKitchens.some(k => withinCustomerDeliveryArea(customerPin, k)) : null;
+  const areaOperational = customerPin ? kitchens.some(k => k.canDeliver || k.postcodeEligible) || activeKitchens.some(k => withinCustomerDeliveryArea(customerPin, k)) : null;
   // Keep coverage based on local kitchens only. The fallback is a strictly browse-only catalogue.
   const localIds=new Set(kitchens.map(k=>k.id));
-  const browse = browseOutsideCity && (deliveryCity || customerPin) && (!kitchens.some(k=>customerPin&&k.canDeliver) || (requestedKitchenId&&!localIds.has(requestedKitchenId)))
-    ? (await publishedKitchens(undefined,undefined,favoriteIds,requestedKitchenId,12)).filter(k=>!localIds.has(k.id)).map(k=>({...k,canDeliver:false,distanceKm:undefined}))
+  const browse = browseOutsideCity && (deliveryCity || customerPin) && (!kitchens.some(k=>k.canDeliver||k.postcodeEligible) || (requestedKitchenId&&!localIds.has(requestedKitchenId)))
+    ? (await publishedKitchens(undefined,undefined,favoriteIds,requestedKitchenId,12)).filter(k=>!localIds.has(k.id)).map(k=>({...k,canDeliver:false,postcodeEligible:false,distanceKm:undefined}))
     : [];
-  return { kitchens:[...kitchens,...browse], hasDeliveryPin: Boolean(customerPin), deliveryLabel: savedAddress?.label.trim() ?? "", deliveryArea: savedAddress ? [savedAddress.locality, savedAddress.city].filter(Boolean).join(", ") : "", deliveryCity, postalCode: savedAddress?.pinCode ?? "", cityHasKitchens, areaOperational, available: true };
+  return { kitchens:[...kitchens,...browse], hasDeliveryPin: location?.basis==="saved_pin", deliveryLabel: savedAddress?.label.trim() ?? "", deliveryArea: savedAddress ? [savedAddress.locality, savedAddress.city].filter(Boolean).join(", ") : "", deliveryCity, postalCode: savedAddress?.pinCode ?? "", cityHasKitchens, areaOperational, available: true };
 }
 
-async function publishedKitchens(city: string | null | undefined, customerPin?: { latitude: number; longitude: number }, favoriteIds = new Set<string>(), requestedKitchenId?:string, limit?:number) {
+async function publishedKitchens(city: string | null | undefined, location?: DiscoveryLocation | null, favoriteIds = new Set<string>(), requestedKitchenId?:string, limit?:number) {
+  const customerPin = location?.point;
   const now = new Date();
   const today = new Date(indiaDate(now)+"T00:00:00.000Z");
   const weekEnd = new Date(now.getTime() + 7 * 24 * 60 * 60_000);
@@ -99,7 +102,7 @@ async function publishedKitchens(city: string | null | undefined, customerPin?: 
     profileImage: readKitchenBranding(kitchen.operatingHours)?.image, imageKind: readKitchenBranding(kitchen.operatingHours)?.kind,
     cuisine: kitchen.cuisine, rating: Number(kitchen.mother.rating), isFavorite: favoriteIds.has(kitchen.id),
     marketplaceRadiusKm: CUSTOMER_DELIVERY_RADIUS_METERS / 1000,
-    canDeliver: Boolean(customerPin && withinCustomerDeliveryArea(customerPin,kitchen)),
+    ...catalogueDeliveryEligibility(location??null,kitchen),
     distanceKm: customerPin && customerDeliveryDistance(customerPin,kitchen) !== null ? approximateDistanceKm(customerDeliveryDistance(customerPin,kitchen)! / 1000) : undefined,
     meals: kitchen.menus.filter((menu) => {
       const delivery = mealDeliveryInstant(menu.serviceDate, menu.deliveryTime);
