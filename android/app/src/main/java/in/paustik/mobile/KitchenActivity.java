@@ -546,6 +546,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     }
     page("Home");
     addArtwork(body, R.drawable.odia_thali, 154);
+    showAvailableCredit();
     long now = System.currentTimeMillis();
     if (!practiceMode && now >= 1797186600000L && now < 1797834600000L)
       button("Tasting week · 10 test kitchens ↗", () -> openPaustikPage("pilot/week"));
@@ -1638,6 +1639,24 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     button("Privacy & support", () -> help());
   }
 
+  private void showAvailableCredit() {
+    if (practiceMode || !"CUSTOMER".equals(role()) || BuildConfig.TEST_PAYMENTS_ONLY) return;
+    final JSONObject customer = user;
+    final TextView line = label("Paustik Pay · —", 16, true);
+    worker.execute(() -> {
+      try {
+        JSONObject result = api.get("/api/customer/wallet?summary=1");
+        String amount = money(result.getDouble("balance"));
+        runOnUiThread(() -> {
+          if (line.isAttachedToWindow() && customer == user && !practiceMode && "CUSTOMER".equals(role()))
+            line.setText("Paustik Pay · " + t("Available credit") + " " + amount);
+        });
+      } catch (Exception unavailable) {
+        // Keep the placeholder instead of displaying a fictitious zero.
+      }
+    });
+  }
+
   private void account() {
     page("Account");
     if (!BuildConfig.STORE_DISTRIBUTION) button("Explore our website", this::openWebsite);
@@ -1651,6 +1670,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       identity.setTextColor(0xffffedc4);
       identity.setPadding(dp(20), dp(24), dp(20), dp(24));
       identity.setBackground(shape(0xff1d3431));
+      showAvailableCredit();
       if (!role().equals("ADMIN")) button("Switch role", this::roles);
       if (role().equals("CUSTOMER")) button("Delivery address", () -> address());
       button(
@@ -3468,7 +3488,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
           }
         });
     label("Refund & Cancellation Policy", 20, true);
-    label("Real meal cancellation closes four hours before delivery and is available only before preparation. Eligible paid value less the ₹5 fee is credited to the Paustik wallet. Test refunds return through Razorpay Test Mode; no real money moves.", 15, false);
+    label("Real meal cancellation closes four hours before delivery and is available only before preparation. Eligible voluntary cancellations cost up to ₹5. After a two-hour delivery delay, automatic cancellation has no fee. Refunds go back to the original payment sources. Test refunds return through Razorpay Test Mode; no real money moves.", 15, false);
     TextView refundPolicy = label("Full ordering, delivery & refund policy: https://paustik.in/help#ordering-policies", 14, false);
     refundPolicy.setAutoLinkMask(android.text.util.Linkify.WEB_URLS);
     TextView policy = label("Privacy Policy: https://paustik.in/privacy", 14, false);

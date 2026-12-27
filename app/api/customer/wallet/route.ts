@@ -7,7 +7,7 @@ import { rejectCrossOrigin, serviceUnavailable } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { walletBalance } from "@/lib/marketplace-rules";
 import {depositConfig,createDeposit,confirmDeposit} from "@/lib/test-deposit";
-import { PILOT_TOPUP_LIMIT } from "@/lib/pilot-wallet";
+import { checkoutFunds, PILOT_TOPUP_LIMIT } from "@/lib/pilot-wallet";
 import { z } from "zod";
 
 export const runtime = "nodejs";
@@ -18,6 +18,14 @@ export async function GET(request:Request) {
     return NextResponse.json({ error: "An active customer account is required." }, { status: 403 });
   }
   try {
+    if (new URL(request.url).searchParams.get("summary") === "1") {
+      const funds = await prisma.$transaction(tx => checkoutFunds(tx, user.id), {
+        isolationLevel: "RepeatableRead"
+      });
+      return NextResponse.json({currency:"INR", balance:funds.available}, {
+        headers: {"Cache-Control":"private, no-store"}
+      });
+    }
     // Read balances and order-backed rewards in one consistent snapshot.
     const before=new URL(request.url).searchParams.get("before");
     if(before&&!z.string().uuid().safeParse(before).success)return NextResponse.json({error:"Invalid cursor"},{status:400});
