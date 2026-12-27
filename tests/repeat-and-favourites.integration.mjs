@@ -15,6 +15,8 @@ test("weekly menu and private rider favourites respect ownership, stock and disp
  const {prisma:db}=await import("../lib/prisma.ts");
  const {GET:weeks,POST:repeat}=await import("../app/api/mother/menu/repeat-week/route.ts");
  const {GET:readFavourites,POST:favorite}=await import("../app/api/delivery/favourites/route.ts");
+ const {GET:partnerFeedback}=await import("../app/api/partner/feedback/route.ts");
+ const {loadActiveWork}=await import("../lib/active-work.ts");
  const post=(handler,payload,origin="https://example.invalid")=>handler(new Request("https://example.invalid/api",{method:"POST",headers:{Origin:origin},body:JSON.stringify(payload)}));
  const auth=(user)=>globalThis.__repeatFixtureUser=user;
  const createUser=(role)=>db.user.create({data:{name:"Private fixture "+role,email:randomUUID()+"@example.invalid",role,status:"ACTIVE",passwordHash:"disabled"}});
@@ -65,5 +67,18 @@ test("weekly menu and private rider favourites respect ownership, stock and disp
   auth(customer);assert.equal((await readFavourites(new Request("https://example.invalid/api"))).status,403);
   assert.equal((await db.delivery.findUnique({where:{id:active.delivery.id}})).status,"ASSIGNED");
   assert.equal((await db.order.findUnique({where:{id:first.id}})).paymentStatus,"CAPTURED");
+  // A declined/unaccepted assignment is not an active rider order.
+  assert(!(await loadActiveWork(rider,true)).some(r=>r.id===active.id));
+  assert((await loadActiveWork(rider,false)).some(r=>r.id===active.id));
+  assert((await loadActiveWork(customer,true)).some(r=>r.id===active.id));
+  // Partner ratings are owner scoped, and never return customer IDs.
+  await db.rating.create({data:{orderId:first.id,authorId:customer.id,subjectId:rider.id,deliveryScore:4,comment:"Fixture delivery review"}});
+  await db.rating.create({data:{orderId:first.id,authorId:customer.id,subjectId:mother.id,mealScore:5,comment:"Fixture food review"}});
+  auth(rider);const rideReviews=await (await partnerFeedback()).json();assert.equal(rideReviews.rows[0].score,4);
+  assert(!JSON.stringify(rideReviews).includes(customer.id));assert(!JSON.stringify(rideReviews).includes("Fixture food review"));
+  auth(mother);const kitchenReviews=await (await partnerFeedback()).json();assert.equal(kitchenReviews.rows[0].score,5);
+  auth(otherRider);assert.equal((await (await partnerFeedback()).json()).rows.length,0);
+  auth(customer);assert.equal((await partnerFeedback()).status,403);
+
  }finally{delete globalThis.__repeatFixtureUser;hooks.deregister();await db.$disconnect();}
 });
