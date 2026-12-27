@@ -3,16 +3,14 @@ import {GuestWebsiteChrome} from "@/components/guest-website-chrome";
 import {cookies} from "next/headers";
 import {SearchVoice} from "@/components/search-voice";
 import { getCurrentUser } from "@/lib/auth";
-import { SignedInWebsite } from "@/components/account-navigation";
+import { SignedInWebsite, WorkspaceUtilities } from "@/components/account-navigation";
 import "./scoofoo.css";
 import {SessionView} from "@/components/session-view";
-import { PaustikHelp as PausstikAssistant } from "@/components/paustik-help";
 import { UiText } from "@/components/ui-language";
 import type { Metadata, Viewport } from "next";
 import {HeaderBrand} from "@/components/header-brand";
 import {SiteNavigation,OpenServiceApp} from "@/components/site-navigation";
 import {GrowthTracker} from "@/components/growth-tracker";
-import {GoToTop} from "@/components/go-to-top";
 import { PwaRuntime } from "@/components/pwa-runtime";
 import {AppDownloadPrompt} from "@/components/app-download-prompt";
 
@@ -137,7 +135,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             {children}
           </>
         )}
-        {user ? <><SearchVoice/><div className="workspace-utilities"><GoToTop/><PausstikAssistant/></div></> : <GuestWebsiteChrome><SearchVoice/><div className="workspace-utilities"><GoToTop/><PausstikAssistant/></div></GuestWebsiteChrome>}
+        {user ? <><SearchVoice/><WorkspaceUtilities customer={user?.role==="CUSTOMER"}/></> : <GuestWebsiteChrome><SearchVoice/><WorkspaceUtilities/></GuestWebsiteChrome>}
         </SessionView>
         </LanguageProvider>
       </body>

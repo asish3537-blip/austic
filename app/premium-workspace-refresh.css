@@ -183,3 +183,81 @@ html body .role-customer .meal-promos .pk-video-hero .pk-dots button {min-width:
  html body .role-customer .meal-promos .pk-video-hero:has(>.hero-video-toggle) .pk-track .pk-slide .live-meal-offer {padding-top:52px;}
  html body .role-customer .meal-promos .pk-video-hero .live-meal-offer :is(h1,h2){font-size:25px!important;}
 }
+
+/* English uses the existing variable UI face (also used as the Latin
+   fallback for Hindi/Odia), with real semibold and bold weights. Keep the
+   custom Paustik branding face on the public website and the logo artwork. */
+html[lang=en] body:has(.role-app-shell,.admin-dashboard,.paustik-account-entry) {--font-body:"Paustik UI","Paustik Sans",Arial,sans-serif;}
+html[lang=en] body {font-weight:600;}
+html[lang=en] body :is(h1,h2,h3,h4,h5,h6) {font-weight:700;}
+html[lang=en] body :is(.role-app-shell,.admin-dashboard,.paustik-account-entry,.notification-panel,.workspace-utilities) :is(p,small,time,label,span,li,dd,dt,td,input,select,textarea) {font-weight:600;}
+html[lang=en] body :is(.role-app-shell,.admin-dashboard,.paustik-account-entry,.notification-panel,.workspace-utilities) :is(h1,h2,h3,h4,strong,b,button,a,summary,th,.app-nav-label,.notification-filter-label,.paustik-menu-card-title h3) {font-weight:700;}
+html[lang=en] body .role-customer .pk-shelf-rail .compact-dish .paustik-menu-card-title h3 {font-weight:700;}
+html[lang=en] body .role-app-shell :is(button,a)>span:not(.visually-hidden) {font-weight:inherit;}
+html[lang=en] body .role-customer .menu-first-results :is(.paustik-menu-tags span,.menu-first-kitchen,.menu-first-kind,.paustik-menu-card-body>small) {font-size:max(13px,.8125rem);font-weight:600;}
+html[lang=en] body .role-customer .glass-dock .app-nav-label {font-size:max(12px,.75rem);font-weight:700;}
+html[lang=en] body .role-app-shell .pk-video-hero :is(p,small) {font-weight:600;}
+html[lang=en] body .role-app-shell .pk-video-hero .pk-hero-context {font-weight:700;}
+
+/* Match the actual header surface, including the protected order-density rules. */
+html body .notification-center > .notification-panel.updates-panel .notification-panel-head {
+ position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;background:transparent!important;
+ color:var(--updates-ink)!important;padding:5px 0 7px;border:0;box-shadow:none;
+}
+html body .notification-center > .notification-panel.updates-panel .notification-panel-head strong {
+ color:var(--updates-ink)!important;font-size:17px;line-height:1.45;min-width:0;padding-inline-end:44px;
+}
+html body .notification-center > .notification-panel.updates-panel .notification-head-actions {
+ display:flex;gap:4px;flex-wrap:wrap;margin:0;min-width:0;align-items:center;
+}
+html body .notification-center > .notification-panel.updates-panel .notification-head-actions button {
+ color:var(--updates-ink)!important;background:var(--updates-current)!important;border:0!important;
+ min-height:44px;padding:5px 9px;white-space:normal;overflow-wrap:anywhere;font-weight:700;
+}
+html body .notification-center > .notification-panel.updates-panel .notification-head-actions .notification-dismiss {
+ position:absolute;inset-inline-end:0;top:0;width:44px;padding:0;font-size:24px;background:transparent!important;
+}
+html body .notification-center > .notification-panel.updates-panel .notification-head-actions button:disabled {opacity:.65;}
+html body .role-customer .menu-first-location {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;}
+html body .role-customer .menu-first-location>div {min-width:0;overflow-wrap:anywhere;}
+html body .role-customer .menu-first-location .menu-location-description {grid-column:1/-1;}
+html body .role-customer .menu-first-location .menu-location-link {max-width:110px;text-align:center;overflow-wrap:anywhere;}
+
+/* Home only: put utility actions in the header rather than covering meal cards.
+   Other routes retain their existing shortcuts and floating workflows. */
+html body .role-customer .customer-home-navigation {position:sticky;top:0;z-index:90;background:var(--paustik-control-surface);}
+html body .customer-home-navigation .customer-app-header {position:relative;top:auto;}
+html body .customer-home-utility-row {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px max(10px,calc((100% - 1180px)/2));background:var(--paustik-control-surface);min-width:0;}
+html body .customer-home-utility-row .customer-quick-tools {
+ position:static;inset:auto;width:auto;max-width:none;display:flex;gap:7px;flex:0 1 auto;min-width:0;pointer-events:auto;
+}
+html body .customer-home-utility-row .customer-quick-tools .customer-orders-shortcut {max-width:none;min-width:44px;min-height:44px;white-space:normal;overflow-wrap:anywhere;}
+html body .customer-home-utility-row .customer-quick-tools > .notification-orders-shortcut > .updates-panel {
+ position:fixed;top:calc(var(--paustik-home-header-height,116px) + 4px);bottom:auto;left:max(8px,env(safe-area-inset-left));right:auto;
+ max-height:calc(100dvh - var(--paustik-home-header-height,116px) - var(--paustik-dock-height,70px) - 20px);
+}
+html body:has(.customer-home-utility-row) .customer-home-utility-row .workspace-utilities {
+ position:static;inset:auto;display:flex;align-items:center;justify-content:flex-end;gap:5px!important;min-width:0;
+}
+html body .customer-home-utility-row .workspace-utilities .pausstik-chat-panel {
+ position:fixed;top:calc(var(--paustik-home-header-height,116px) + 4px);right:max(8px,env(safe-area-inset-right));bottom:auto;
+ max-height:calc(100dvh - var(--paustik-home-header-height,116px) - 20px);z-index:99;
+}
+html body:has(.customer-home-utility-row) .role-customer {padding-bottom:calc(var(--paustik-dock-height,70px) + 24px + env(safe-area-inset-bottom));}
+html body:has(.customer-home-utility-row) #customer-discover-filters {scroll-margin-top:calc(var(--paustik-home-header-height,116px) + 8px);}
+html body:has(.customer-home-utility-row) .pk-home-carousel {scroll-margin-top:calc(var(--paustik-home-header-height,116px) + 8px);}
+
+/* Match Cart's circular control, with a stronger arrow and shared alignment. */
+html body .workspace-utilities .go-to-top {
+ display:inline-flex;align-items:center;justify-content:center;flex:none;width:46px;height:46px;
+ min-width:46px;min-height:46px;box-sizing:border-box;border-radius:50%;padding:0;
+ background:#fffdf7!important;color:#104438!important;border:1px solid #afc5b7;
+ box-shadow:0 2px 9px #112e2733;text-decoration:none;
+}
+html body .workspace-utilities .go-to-top svg {display:block;flex:none;width:24px;height:24px;}
+html body .customer-home-utility-row .workspace-utilities .pausstik-assistant-launcher {
+ display:inline-flex;align-items:center;justify-content:center;width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;box-sizing:border-box;padding:1px!important;vertical-align:middle;
+}
+html body .customer-home-utility-row .workspace-utilities .pausstik-assistant {display:flex;align-items:center;}
+html body .customer-home-utility-row .workspace-utilities .pausstik-assistant-launcher .paustik-help-portrait {width:40px;height:40px;}
+html body .customer-home-utility-row .workspace-utilities:has(.pausstik-chat-panel) :is(.go-to-top,.pausstik-assistant-launcher) {display:none;}
