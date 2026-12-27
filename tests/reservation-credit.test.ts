@@ -12,7 +12,7 @@ test("full, split, opted-out and exhausted reservations conserve every paise",()
  for(const n of [-1,Infinity,0.001,NaN])assert.throws(()=>allocateCredit(10,n));
 });
 test("meal TTL and kitchen deadline use the earlier boundary and exclude product COD",()=>{
- const one={orderedAt:new Date(0),orderNumber:"PS-1",subscriptionId:null,weeklyPaymentDueAt:null};
+ const one={policySnapshot:{reservationMinutes:120},orderedAt:new Date(0),orderNumber:"PS-1",subscriptionId:null,weeklyPaymentDueAt:null};
  assert.equal(reservationExpired(one,new Date(7199999)),false);
  assert.equal(reservationExpired(one,new Date(7200000)),true);
  assert.equal(reservationExpired({...one,orderNumber:"PP-1"},new Date(7200000)),false);
@@ -36,4 +36,13 @@ test("signed payout callback only identifies a row, rejects tampering, replay ca
  assert.deepEqual(event(),{id:"12345678-9abc-4000-8000-123456789abc",providerId:"pout_fixture"});
  assert.deepEqual(event(),event());
  assert.throws(()=>payoutEvent(raw+" ",sig,"fixture"),/BAD_SIGNATURE/);
+});
+
+test("rollout preserves existing single and weekly payment windows",()=>{
+ const old={orderedAt:new Date(0),orderNumber:"PS-old",subscriptionId:null,weeklyPaymentDueAt:null,policySnapshot:{paymentMode:"ONLINE"}};
+ assert.equal(reservationExpired(old,new Date(86400000)),false);
+ const day={...old,subscriptionId:"legacy",weeklyPaymentDueAt:new Date(90000000)};
+ assert.equal(reservationExpired(day,new Date(89999999)),false);
+ assert.equal(reservationExpired(day,new Date(90000000)),true);
+ assert.equal(reservationExpired({...day,policySnapshot:{reservationMinutes:120}},new Date(7200000)),true);
 });

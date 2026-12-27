@@ -1,4 +1,4 @@
-import {serviceDay,unpaidCutoff} from "./meal-dispatch-day";
+import {reservationDeadline,serviceDay,unpaidCutoff} from "./meal-dispatch-day";
 import { closeFinishedMealPlans } from "@/lib/meal-plan-lifecycle";
 import type { Prisma } from "@/app/generated/prisma/client";
 import { lockWallet } from "@/lib/marketplace-rules";
@@ -12,7 +12,7 @@ const activeReservation = {
   paymentStatus: { in: ["PENDING", "AUTHORIZED"] },
 } satisfies Prisma.OrderWhereInput;
 function due(now:Date):Prisma.OrderWhereInput{
- return {AND:[{OR:[{weeklyPaymentDueAt:{lte:now}},{orderedAt:{lte:unpaidCutoff(now)}}]},{
+ return {AND:[{OR:[{weeklyPaymentDueAt:{lte:now}},{orderedAt:{lte:unpaidCutoff(now)},policySnapshot:{path:["reservationMinutes"],equals:120}}]},{
    payments:{none:{status:{in:["CAPTURED","PARTIALLY_REFUNDED","REFUNDED"]}}},productRequest:null,bulkDeliveryRequest:null,
    orderNumber:{not:{startsWith:"TEST-LIFE-"}},
    OR:[{subscriptionId:{not:null}},{orderNumber:{startsWith:"PS-"}}]
@@ -100,9 +100,9 @@ export async function processWeeklyMealDeadlines(now = new Date(), customerId?: 
     for (const candidate of reminders) {
       const shouldNotify = await prisma.$transaction(async tx => {
         await lockWallet(tx, candidate.customerId);
-        const order = await tx.order.findFirst({ where: { id: candidate.id, ...activeReservation }, select: { orderedAt:true,weeklyPaymentDueAt: true, orderNumber: true } });
+        const order = await tx.order.findFirst({ where: { id: candidate.id, ...activeReservation }, select: { policySnapshot:true,orderedAt:true,weeklyPaymentDueAt: true, orderNumber: true } });
         if (!order?.weeklyPaymentDueAt) return false;
-        const dueAt=new Date(Math.min(order.weeklyPaymentDueAt.getTime(),order.orderedAt.getTime()+7200000));
+        const dueAt = reservationDeadline(order) ?? order.weeklyPaymentDueAt;
         if(weeklyPaymentExpired(dueAt,now))return false;
         const notification = { userId: candidate.customerId, entityId: candidate.id, kind: "PAYMENT", title: deadlineReminder };
         const existing = await tx.notification.findFirst({ where: notification, select: { readAt: true } });

@@ -9,14 +9,28 @@ export function sameDay(date:Date,now=Date.now()){
 }
 export const unpaidCutoff=(now:Date)=>new Date(now.getTime()-2*3600000);
 
-// Keep the kitchen schedule and cancellation cutoff independent of reservation TTL.
-export function reservationExpired(order:{
-  orderNumber:string; subscriptionId:string|null; orderedAt:Date; weeklyPaymentDueAt:Date|null
-},now=new Date()){
-  if(order.orderNumber.startsWith("TEST-LIFE-"))return !!order.weeklyPaymentDueAt && order.weeklyPaymentDueAt<=now;
-  if(!order.subscriptionId && !order.orderNumber.startsWith("PS-"))return false;
-  return order.orderedAt<=unpaidCutoff(now) ||
-    (order.weeklyPaymentDueAt!==null && order.weeklyPaymentDueAt<=now);
+// The two-hour policy is opt-in at creation. Never shorten a pre-rollout booking.
+type Reservation = {
+  orderedAt: Date;
+  weeklyPaymentDueAt: Date | null;
+  policySnapshot?: unknown;
+};
+
+export function reservationDeadline(order: Reservation) {
+  const policy = order.policySnapshot;
+  if (!policy || typeof policy !== "object" || !("reservationMinutes" in policy) ||
+      policy.reservationMinutes !== 120) return order.weeklyPaymentDueAt;
+  return new Date(Math.min(order.orderedAt.getTime() + 7200000,
+    order.weeklyPaymentDueAt?.getTime() ?? Infinity));
+}
+
+export function reservationExpired(order: Reservation & {
+  orderNumber: string; subscriptionId: string | null;
+}, now = new Date()) {
+  if (order.orderNumber.startsWith("TEST-LIFE-")) return !!order.weeklyPaymentDueAt && order.weeklyPaymentDueAt <= now;
+  if (!order.subscriptionId && !order.orderNumber.startsWith("PS-")) return false;
+  const due = reservationDeadline(order);
+  return due !== null && due <= now;
 }
 
 export function participantWindow(now:Date){
