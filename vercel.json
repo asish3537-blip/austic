@@ -60,5 +60,10 @@
       "path": "/api/cleanup",
       "requestMethod": "GET"
     }
+  },
+  "git": {
+    "deploymentEnabled": {
+      "codex/paustik-native-computer-qa": false
+    }
   }
 }
