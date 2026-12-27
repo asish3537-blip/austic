@@ -1,0 +1,41 @@
+name: Paustik native Android computer QA
+on:
+  push:
+    branches: ["codex/paustik-native-computer-qa"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Generate native assets
+        run: npm exec --yes --package=tsx@4.20.6 -- tsx scripts/generate-native-assets.mjs
+      - name: Run mock-driven native QA tests; never sign or publish an APK
+        run: |
+          set -euo pipefail
+          if ! test -d "$ANDROID_HOME/platforms/android-36" || ! test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"; then
+            sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          fi
+          gradle --no-daemon --project-dir android :app:testQaUnitTest --info
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Paustik-native-computer-QA
+          path: android/app/build/test-results/testQaUnitTest/
+          if-no-files-found: warn
+          retention-days: 7
