@@ -96,7 +96,10 @@ test("subscription preview is explicit and cannot submit a live reservation", ()
   const html = renderToStaticMarkup(<AppRouterContext.Provider value={mockRouter}><WeeklyPlanPicker menus={menus} kitchenName="Sample kitchen" preview /></AppRouterContext.Provider>);
   assert.match(html, /Preview total only/);
   assert.doesNotMatch(html,/class="button pk-subscribe"|Pay securely/);
-  assert.match(html, /Choose 3–7 dates/);
+  assert.match(html, /Choose a 3, 5 or 7-day plan, or select dates yourself\./);
+  assert.match(html, /<button type="button" aria-pressed="false">3 days<\/button>/);
+  assert.match(html, /<button type="button" aria-pressed="false" disabled="">5 days<\/button>/);
+  assert.match(html, /<button type="button" aria-pressed="false" disabled="">7 days<\/button>/);
   assert.match(html,/disabled=""[^>]*>Next: choose meals/);
 });
 
