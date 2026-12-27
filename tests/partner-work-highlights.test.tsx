@@ -19,7 +19,10 @@ test("kitchen highlights use open orders, nearest schedule, at most five, withou
  assert.match(html,/#order-ready/);
  assert.match(html,/IST/);
  assert.match(html,/Next update/);
- assert.equal(html.match(/aria-roledescription="slide"/g)?.length,5);
+ // Three nearest paid orders plus three kitchen shortcuts.
+ assert.equal(html.match(/aria-roledescription="slide"/g)?.length,6);
+ assert.match(html,/#scheduled-menu/);
+ assert.match(html,/#weekly-menu/);
  assert.doesNotMatch(html,/P-closed|P-sixth/);
 });
 test("rider highlights prioritize current delivery, then scheduled work; duplicate and terminal jobs are excluded",()=>{
@@ -46,7 +49,7 @@ test("overview has independently sized columns, stacked mobile layout, and bound
  assert.match(css,/max-height:clamp\(280px,54vh,500px\);overflow-y:auto/);
  assert.match(css,/grid-area:auto;align-self:start/);
  const mother=readFileSync("components/mother-workspace.tsx","utf8");
- assert.match(mother,/kitchenWorkHighlights\(workspace.orders\)/);
+ assert.match(mother,/kitchenWorkHighlights\(workspace\.orders\.filter\(o=>o\.cod\|\|o\.paymentStatus==="CAPTURED"\)\)/);
  const rider=readFileSync("components/delivery-workspace.tsx","utf8");
  assert.match(rider,/riderWorkHighlights\(jobs.assigned,jobs.planned\?\?\[\]\)/);
  assert.doesNotMatch(readFileSync("components/partner-work-highlights.tsx","utf8"),/fetch\(|setInterval\(/);

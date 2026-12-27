@@ -54,7 +54,7 @@ export function PlaceOrderButton({ menuId, quantity,mealName,serviceDate,onOrder
     try {
       const response = await fetch("/api/marketplace/orders", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ menuId, quantity, cod:review.quote.cod, quoteId: review.quote.quoteId, addressId: review.quote.addressId, couponCode: review.quote.couponCode }),
+        body: JSON.stringify({ menuId, quantity, cod:review.quote.cod,skipWallet:review.quote.skipWallet, quoteId: review.quote.quoteId, addressId: review.quote.addressId, couponCode: review.quote.couponCode }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not place this order.");
@@ -144,33 +144,41 @@ export function CancelOrderButton({ orderId, scheduledFor, orderStatus, weekly =
     return () => clearTimeout(timer);
   }, [cutoff]);
   const eligible = ["ORDER_PLACED", "CONFIRMED"].includes(orderStatus);
+  const [refundQuote,setRefundQuote]=useState({quote:"",summary:""});
   if (!eligible) return null;
   const cutoffAt = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(cutoff));
-  async function cancelDay(refund:"source"|"wallet") {
+  async function cancelDay(reason?:string) {
     setBusy(true); setMessage("");
     try {
-      const response = await fetch("/api/customer/orders/" + encodeURIComponent(orderId) + "/cancel" + "?refund=" + refund + (pause ? "&pause=1" : ""), {
+      const response = await fetch("/api/customer/orders/" + encodeURIComponent(orderId) + "/cancel?refund=source" + (reason ? "" : "&preview=1") + (pause ? "&pause=1" : ""), {
         method: "POST",
-        ...(pause ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(pauseOrderIds) } : {}),
+        headers: {"Content-Type":"application/json", ...(reason ? {"x-refund-quote":refundQuote.quote,"x-cancellation-reason":reason} : {})},
+        body: pause ? JSON.stringify(pauseOrderIds) : undefined,
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not cancel this meal day.");
+      if (!reason) {
+        const sum=(key:string)=>"₹"+(data.refunds.reduce((n:number,row:Record<string,number>)=>n+row[key],0)/100).toFixed(2);
+        setRefundQuote({quote:data.quote,summary:"Refund "+sum("totalPaise")+" · Paustik Pay "+sum("walletPaise")+" · Original online payment "+sum("gatewayPaise")+" · Fee "+sum("feePaise")});
+        setConfirming(true);
+        return;
+      }
       setMessage(pause ? "Eligible meal days were paused." : data.message);
       setConfirming(false);
       window.dispatchEvent(new Event("paustik-wallet-updated"));
       router.refresh();
-    } catch (cause) { setMessage(cause instanceof Error ? cause.message : "Could not cancel this meal day."); }
+    } catch (cause) { setConfirming(false); setMessage(cause instanceof Error ? cause.message : "Could not cancel this meal day."); }
     finally { setBusy(false); }
   }
   return <div className="customer-cancel-action">
     {!pause && <small><UiText text={weekly ? "Skip by" : "Cancel by"}/> {cutoffAt}</small>}
-    <button className="button button-small button-quiet" type="button" onClick={()=>setConfirming(true)} disabled={busy||!openCutoff}>
+    <button className="button button-small button-quiet" type="button" onClick={()=>void cancelDay()} disabled={busy||!openCutoff}>
       <UiText text={busy ? "Updating…" : action}/>
     </button>
     {confirming && <CancellationForm busy={busy} title={action} customerRefund
-      description={pause ? "Release the dates still inside the cancellation window. Other deliveries will go ahead. Eligible refunds return to the original payment method, less up to ₹5 per meal."
-        : "Release this delivery? The eligible refund returns to the original payment method, less up to ₹5."}
-      onClose={()=>setConfirming(false)} onConfirm={(_reason,_note,refund)=>void cancelDay(refund)}/>}
+      description={refundQuote.summary+". "+(pause ? "Release the dates still inside the cancellation window. Other deliveries will go ahead. Eligible refunds return to the original payment method, less up to ₹5 per meal."
+        : "Release this delivery? The eligible refund returns to the original payment method, less up to ₹5.")}
+      onClose={()=>setConfirming(false)} onConfirm={reason=>void cancelDay(reason)}/>}
     {message && <small role="status"><UiText text={message}/></small>}
   </div>;
 }

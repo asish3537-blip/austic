@@ -1,0 +1,20 @@
+.role-app-shell .notification-center .updates-panel .notification-panel-head{background:linear-gradient(112deg,#84122c,#bd1734);padding:9px 12px;gap:6px;flex-wrap:wrap;color:white}
+.role-app-shell .updates-panel .notification-panel-head :is(strong,button){color:white!important}
+.role-app-shell .updates-panel .notification-head-actions button{background:#ffffff17!important;border:1px solid #ffffff66;min-height:40px;border-radius:13px}
+.role-app-shell .notification-center .updates-panel li:is(.is-read,.is-unread),.role-app-shell .updates-panel .quick-orders li{background:#fff!important;color:#351d25!important;border:1px solid #eedfe1;border-radius:14px;padding:0;min-height:0}
+.role-app-shell .notification-center .updates-panel li.is-unread{border-inline-start:4px solid #bb1335;background:#fff5f6!important}
+.role-app-shell .notification-center .updates-panel li a.notification-open-item{background:transparent!important;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;min-height:48px;box-shadow:none;color:#321820!important}
+.role-app-shell .updates-panel .notification-open-item .notification-entry-copy{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.role-app-shell .updates-panel .notification-open-item .notification-entry-copy :is(strong,p,time){margin:0;color:#422631!important;line-height:1.35}
+.role-app-shell .updates-panel .notification-open-item .notification-entry-copy :is(time,p){font-size:.82rem;color:#684852!important}
+.role-app-shell .updates-panel .notification-open-item .notification-details{font-size:.82rem;background:#ffedf0!important;border-radius:12px;color:#941330!important;padding:7px 9px;max-width:40%;flex-shrink:0}
+.role-app-shell .updates-panel .quick-orders{display:grid;gap:6px;padding:8px;align-content:start}
+.role-app-shell .customer-order-status .customer-active-order,.role-app-shell .customer-record-list>li.order-brief{padding:12px;gap:8px;min-height:0;border-radius:16px}
+.role-app-shell .order-brief :is(.customer-record-main,.customer-record-meta,.customer-record-extras){gap:5px;min-height:0;margin:0}
+.role-app-shell .order-brief .customer-record-main small{font-size:.83rem}
+.role-app-shell .order-brief .order-tools{width:100%;min-width:0}
+.role-app-shell .order-brief .order-tools>summary{cursor:pointer;color:#971030;font-size:.9rem;font-weight:650;padding:11px 0}
+.role-app-shell .partner-highlights .partner-highlight-card.partner-brief{background:linear-gradient(115deg,#82102a,#bc1736);border-radius:19px;padding:18px;display:grid;align-content:center;gap:10px;color:white}
+.role-app-shell .partner-brief :is(h3,small){color:white!important;margin:0}
+.role-app-shell .partner-brief a{background:white!important;color:#92132f!important;border-radius:14px;justify-self:start;padding:11px 15px;text-decoration:none;font-weight:700}
+@media(max-width:520px){.role-app-shell .notification-center .updates-panel{max-width:calc(100vw - 20px);max-height:76dvh}.role-app-shell .notification-head-actions{flex-wrap:wrap;gap:4px}}

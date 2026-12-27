@@ -7,7 +7,7 @@ export function receiptNotice(userId:string,entityId:string,kind:"PLAN_RECEIPT"|
   return {userId,entityId,kind,title:"Payment receipt",body:"View your payment details.",emailPending:true,readAt:new Date()};
 }
 export function customerMealEvent(kind:string,title:string,order:{status:string;paymentStatus:string;payments:{capturedAt:Date|null}[];subscriptionId?:string|null}){
-  if(kind==="ORDER"&&title==="Meal order placed"&&!order.subscriptionId)return "booking";
+  if(order.paymentStatus==="PENDING")return null;
   if(kind==="DELIVERY"&&title==="Your order has arrived"&&order.status==="DELIVERED")return "delivered";
   if(kind==="ORDER"&&order.status==="CANCELLED"&&["Order cancelled","Meal day cancelled","Weekly meal reservation expired","Order cancelled after delivery delay"].includes(title))return "cancelled";
   if(kind==="PAYMENT"){

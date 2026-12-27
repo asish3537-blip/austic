@@ -334,7 +334,7 @@ export function MotherWorkspace() {
         <strong>{toPrepare ? <>{toPrepare} <UiText text={toPrepare===1?"meal to prepare":"meals to prepare"}/></> : <UiText text="No meals waiting for prep"/>}</strong>
         <a href="#incoming-orders"><UiText text="View open orders"/> · {workspace.orders.length}<span>→</span></a>
       </div>
-      <PartnerWorkHighlights role="MOTHER" highlights={kitchenWorkHighlights(workspace.orders)}/>
+      <PartnerWorkHighlights role="MOTHER" todayCount={todayMeals.filter(m=>m.isPublished&&m.isAvailable).length} prepCount={toPrepare} highlights={kitchenWorkHighlights(workspace.orders.filter(o=>o.cod||o.paymentStatus==="CAPTURED"))}/>
       </div>
       <div className="kitchen-menu-column">
       <div className="kitchen-label"><h2><UiText text="Today’s menu"/></h2><a href="#scheduled-menu"><UiText text="Edit menu"/></a></div>
@@ -368,7 +368,8 @@ export function MotherWorkspace() {
           <OrderCalls role="MOTHER" key={"calls-"+order.id+order.status} orderId={order.id} status={order.status}/>
           <OrderMilestonesPanel status={order.status}/>{["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED","PICKED_UP","OUT_FOR_DELIVERY"].includes(order.status)&&<OrderPhotos key={order.id+order.status} orderId={order.id} writable initiallyOpen={["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED"].includes(order.status)}/>}
           <div className="workspace-record-actions">
-            {order.status === "ORDER_PLACED" && <><SlideAction label="Accept order" onConfirm={()=>void updateOrder(order,"CONFIRMED")} disabled={busyId===order.id}/><SlideAction label="Decline" reverse onConfirm={()=>setCancelOrder(order)} disabled={busyId===order.id}/></>}
+            {order.status==="ORDER_PLACED"&&!order.cod&&order.paymentStatus!=="CAPTURED"&&<span><UiText text="Payment pending"/></span>}
+            {order.status === "ORDER_PLACED" && (order.cod||order.paymentStatus==="CAPTURED") && <><SlideAction label="Accept order" onConfirm={()=>void updateOrder(order,"CONFIRMED")} disabled={busyId===order.id}/><SlideAction label="Decline" reverse onConfirm={()=>setCancelOrder(order)} disabled={busyId===order.id}/></>}
             {order.status === "CONFIRMED" && <>{!order.cod && order.paymentStatus!=="CAPTURED" ? <span><UiText text="Awaiting payment before cooking"/></span> : <SlideAction label="Start cooking" onConfirm={() => void updateOrder(order, "PREPARING")} disabled={busyId === order.id}/>}<SlideAction label="Cancel" reverse onConfirm={()=>setCancelOrder(order)} disabled={busyId === order.id}/></>}
             {["READY_FOR_PICKUP","DELIVERY_ASSIGNED"].includes(order.status)&&<SlideAction label="Cancel order" reverse disabled={busyId===order.id} onConfirm={()=>setCancelOrder(order)}/>}{order.status === "PREPARING" && <><SlideAction label="Ready for courier" onConfirm={()=>void updateOrder(order,"READY_FOR_PICKUP")} disabled={busyId===order.id}/><SlideAction label="Cancel" reverse onConfirm={()=>setCancelOrder(order)} disabled={busyId===order.id}/></>}
             {order.status === "READY_FOR_PICKUP" && <span><UiText text="Waiting for an approved courier to claim."/></span>}

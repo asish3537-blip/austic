@@ -110,13 +110,14 @@ export async function sendPendingOrderEmails(userIds?:string[],sender:typeof fet
       orderBy:{scheduledFor:"asc"},select:{scheduledFor:true,totalAmount:true,paymentStatus:true,status:true,weeklyPaymentDueAt:true,items:{select:{mealName:true,quantity:true}}}
     }}
    }):null;
-   if(isPlan && !plan?.orders.length){
+   if(isPlan && (!plan?.orders.length || plan.orders.some(day=>day.paymentStatus!=="CAPTURED"))){
      await prisma.notification.updateMany({where:{id:n.id,emailSentAt:null},data:{emailPending:false}});
      return;
    }
    const paymentOnly=receiptKinds.includes(n.kind);
    const discard=async()=>{await prisma.notification.updateMany({where:{id:n.id,emailSentAt:null},data:{emailPending:false}});};
    const order=welcome||isPlan||paymentOnly?null:await orderDetails(n,n.user.role);
+   if(n.kind==="ORDER" && (!order || order.paymentStatus==="PENDING"))return discard();
    if(n.user.role==="CUSTOMER"&&order&&!customerMealEvent(n.kind,n.title,order))return discard();
    let transaction:ReturnType<typeof mealReceipt>|null=null;
    if(paymentOnly){

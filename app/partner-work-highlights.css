@@ -32,7 +32,18 @@ html body .role-mother .kitchen-menu-column .glass-dishes {min-width:0;}
   }
 }
 @media(max-width:540px) {
-  html body .role-mother .kitchen-overview-heading > button {width:100%;}
+  /* Reserve space on both sides for the orders and support controls. */
+  html body .role-mother .kitchen-overview-heading > div {flex-basis:100%;}
+  html body .role-mother .kitchen-overview-heading > button {
+    margin-inline:112px 64px; min-width:0; width:calc(100% - 176px);
+    padding-inline:4px; min-height:44px; white-space:normal; overflow-wrap:anywhere;
+  }
+  html body:has(.role-mother) .notification-orders-shortcut > button.customer-orders-shortcut {
+    max-width:104px; padding-inline:8px;
+  }
+  html body:has(.role-mother) .customer-orders-shortcut span {
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
 }
 
 /* The same small self-contained carousel is shared by both workspaces. */

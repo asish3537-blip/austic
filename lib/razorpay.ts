@@ -22,21 +22,28 @@ export async function razorpayRequest(path: string, data?: unknown, refundKey?: 
   return response.json();
 }
 export async function recordRazorpayReceipt(providerOrderId: string, paymentId: string) {
+  const result=await recordKnownReceipt(providerOrderId,paymentId);
+  if(!result) throw new Error("Unknown payment order.");
+  return result;
+}
+
+// A shared merchant webhook may receive captures for unrelated products.
+export async function recordKnownReceipt(providerOrderId:string,paymentId:string) {
   const config=razorpayConfig();if(!config)throw new Error("Razorpay is not configured.");
   const mode=razorpayMode(config.id);
   let matched = await prisma.payment.findUnique({ where: { idempotencyKey: razorpayOrderReference(mode,providerOrderId) }, include: { order: true } });
   if(!matched&&mode==="test")matched=await prisma.payment.findUnique({where:{idempotencyKey:"razorpay:"+providerOrderId},include:{order:true}});
   const row=matched;
-  if (!row) throw new Error("Unknown payment order.");
+  if (!row) return null;
   const remote = await razorpayRequest("payments/" + encodeURIComponent(paymentId));
   if (remote.id !== paymentId || remote.order_id !== providerOrderId || remote.currency !== "INR" || remote.amount !== Number(row.amount.mul(100).toFixed(0))) throw new Error("Payment details do not match this order.");
   if (remote.status !== "captured" || remote.captured !== true) return { paid: false };
   const receipt = await prisma.$transaction(async tx => {
     await lockWallet(tx, row.order.customerId);
     const current = await tx.payment.findUniqueOrThrow({ where: { id: row.id }, include: { order: true } });
-    if (["CAPTURED", "REFUNDED", "PARTIALLY_REFUNDED"].includes(current.status) && current.providerPaymentId === paymentId) return { paid: true };
+    if (["CAPTURED", "REFUNDED", "PARTIALLY_REFUNDED"].includes(current.status) && current.providerPaymentId === paymentId) return { paid: true, refundPending: ["CANCELLED","FAILED"].includes(current.order.status) };
     if (current.status !== "PENDING") throw new Error("Payment already changed. Contact support.");
-    const deadlineExpired = current.order.weeklyPaymentDueAt ? await expireWeeklyMeal(tx, row.orderId, new Date()) : false;
+    const deadlineExpired = await expireWeeklyMeal(tx, row.orderId, new Date());
     await tx.payment.update({ where: { id: row.id }, data: { provider: "razorpay", providerPaymentId: paymentId, status: "CAPTURED", capturedAt: new Date() } });
     const closed = deadlineExpired || ["CANCELLED", "FAILED"].includes(current.order.status);
     const sourceRefundQueued = closed;

@@ -55,6 +55,10 @@ android {
         }
         qa {
             initWith release
+            applicationIdSuffix ".qa"
+            signingConfig signingConfigs.debug
+            versionNameSuffix "-qa"
+            manifestPlaceholders = [appLabel: "Paustik QA"]
             matchingFallbacks = ['release']
             buildConfigField 'boolean', 'TEST_PAYMENTS_ONLY', 'true'
         }

@@ -26,7 +26,7 @@ test("weekly receipt allocates a single capture once and rejects a mismatched am
     status:"PENDING",
     currency:"INR",
     amount:{mul:()=>({toFixed:()=>String(amount)})},
-    order:{status:"CONFIRMED",paymentStatus:"PENDING",customerId:"customer",subscriptionId:"subscription",policySnapshot:null,orderNumber:"PS-"+i,mother:{userId:"mother"}},
+    order:{orderedAt:new Date(),weeklyPaymentDueAt:new Date(Date.now()+3600000),scheduledFor:new Date(Date.now()+i*86400000),status:"CONFIRMED",paymentStatus:"PENDING",customerId:"customer",subscriptionId:"subscription",policySnapshot:null,orderNumber:"PS-"+i,mother:{userId:"mother"}},
   }));
   const group={id:"weekly",subscriptionId:"subscription",amountPaise:31000,capturedAt:null as Date|null,providerPaymentId:null as string|null,payments:rows};
   const notices: {userId:string;entityId:string;title:string}[]=[];
@@ -60,7 +60,7 @@ test("weekly receipt allocates a single capture once and rejects a mismatched am
     ["o0","razorpay-weekly:pay_fixture"],["o1","razorpay-weekly:pay_fixture"],["o2","razorpay-weekly:pay_fixture"],
   ]);
   assert.deepEqual(notices.filter(n=>n.userId==="customer").map(n=>[n.userId,n.entityId,n.title]),[["customer","subscription","Your meal plan is subscribed"]]);
-  assert.equal(notices.filter(row=>row.userId==="mother").length,3);
+  assert.deepEqual(notices.filter(row=>row.userId==="mother").map(row=>row.entityId),["o0"]);
   process.env.VERCEL_ENV="production";
   assert.equal(weeklyCheckoutAvailable(),false);
   assert.equal(await recordWeeklyReceipt("order_fixture","pay_fixture",database),null);

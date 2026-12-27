@@ -25,6 +25,15 @@ export function CancellationForm({orderNumber, kitchen=false, busy, onClose, onC
     <h3><UiText text={title}/>{orderNumber&&" · "+orderNumber}</h3>
     <p><UiText text={description}/></p>
     {customerRefund&&<div><strong><UiText text="Original payment method"/></strong><p><UiText text="Wallet payments return to your wallet. UPI, bank and card payments return to the original payment method."/></p><small><UiText text="Provider refunds may take several working days."/></small></div>}
+    {customerRefund&&<label><UiText text="Cancellation reason"/>
+      <select required value={reason} disabled={busy} onChange={event=>setReason(event.target.value)}>
+        <option value=""><UiText text="Select reason"/></option>
+        <option value="PLANS_CHANGED"><UiText text="Plans changed"/></option>
+        <option value="ORDER_MISTAKE"><UiText text="Ordered by mistake"/></option>
+        <option value="UNAVAILABLE"><UiText text="Unavailable for delivery"/></option>
+        <option value="OTHER"><UiText text="Other reason"/></option>
+      </select>
+    </label>}
     {kitchen&&<>
       <label><UiText text="Cancellation reason"/>
         <select required value={reason} disabled={busy} onChange={event=>setReason(event.target.value)}>

@@ -15,7 +15,7 @@ const orderSelect = (customerId:string)=>({
         kitchen: { select: { id:true, name: true } },
         items: { select: { mealName: true, quantity: true } },
         delivery: { select: { status: true } },
-        ratings: { where: { authorId: customerId }, select: { mealScore: true, deliveryScore: true } },
+        ratings: { where: { authorId: customerId }, select: { mealScore: true, deliveryScore: true, comment:true } },
       } satisfies Prisma.OrderSelect);
 const terminal = ["DELIVERED", "CANCELLED", "FAILED"] as const;
 const planSelect = {
