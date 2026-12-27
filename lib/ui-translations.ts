@@ -8,6 +8,12 @@ import {orderExperienceCopy} from "@/lib/order-experience-copy";
 import {usabilityTranslations} from "@/lib/usability-translations";
 export type UiLanguage = "en" | "hi" | "or";
 export const uiTranslations: Record<string, [string, string]> = {
+"Choose a 3, 5 or 7-day plan, or select dates yourself.":["3, 5 या 7 दिन का प्लान चुनें या अपनी तारीखें चुनें।","୩, ୫ କିମ୍ବା ୭ ଦିନର ପ୍ଲାନ ବାଛନ୍ତୁ କିମ୍ବା ନିଜେ ତାରିଖ ବାଛନ୍ତୁ।"],
+"Publish at least three different dates in the same meal period to show a subscription.":["सदस्यता दिखाने के लिए एक ही भोजन समय में कम से कम तीन अलग तारीखें प्रकाशित करें।","ସବ୍‌ସ୍କ୍ରିପ୍ସନ୍ ଦେଖାଇବାକୁ ସମାନ ଭୋଜନ ସମୟରେ ଅତି କମରେ ତିନିଟି ଭିନ୍ନ ତାରିଖ ପ୍ରକାଶ କରନ୍ତୁ।"],
+"Subscription availability":["सदस्यता उपलब्धता","ସବ୍‌ସ୍କ୍ରିପ୍ସନ୍ ଉପଲବ୍ଧତା"],
+"Available plans":["उपलब्ध प्लान","ଉପଲବ୍ଧ ପ୍ଲାନ"],
+"Not listed yet":["अभी सूचीबद्ध नहीं","ଏପର୍ଯ୍ୟନ୍ତ ତାଲିକାଭୁକ୍ତ ନୁହେଁ"],
+
 "1 kitchen available":["1 रसोई उपलब्ध","୧ ରୋଷେଇଘର ଉପଲବ୍ଧ"],
 "Check postcode & location":["पिन कोड और स्थान जाँचें","ପିନ୍ କୋଡ୍ ଓ ସ୍ଥାନ ଯାଞ୍ଚ କରନ୍ତୁ"],
 "Marketplace could not load.":["उत्पाद लोड नहीं हो सके।", "ସାମଗ୍ରୀ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ।"],

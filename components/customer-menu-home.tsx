@@ -10,6 +10,7 @@ import {useUiLanguage} from "./ui-language";
 import {filterCustomerKitchens} from "@/lib/customer-discovery-filters";
 import {canBrowseOrder,homeMealRows} from "@/lib/customer-menu-home";
 import type {CustomerKitchen} from "@/lib/customer-kitchen-types";
+import {subscriptionDayCount,MIN_SUBSCRIPTION_DAYS} from "@/lib/subscription-availability";
 import {HomePantry} from "./food-marketplace";
 
 export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deliveryArea,initialMode,initialQuery,initialDiet,children}:{kitchens:CustomerKitchen[];hasPin:boolean;available:boolean;areaOperational?:boolean|null;deliveryArea:string;initialMode:string;initialQuery:string;initialDiet:string;children?:ReactNode}){
@@ -22,7 +23,8 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
  },[]);
  const nearby=kitchens.filter(k=>canBrowseOrder(k,hasPin));
  const matches=filterCustomerKitchens(delivery==="available"?nearby:delivery==="unavailable"?kitchens.filter(k=>!canBrowseOrder(k,hasPin)):kitchens,{query,diet,period,cuisine:"",savedOnly:false,maxPrice:maxPrice||Infinity,sort,mode,showPartialPlans:true});
- const rows=homeMealRows(matches,hasPin,sort);
+ const availablePlanDays=(kitchenId:string,mealPeriod?:string)=>subscriptionDayCount(kitchens.find(k=>k.id===kitchenId)?.meals??[],mealPeriod??"LUNCH");
+ const rows=homeMealRows(matches,hasPin,sort).filter(({kitchen,meal})=>mode!=="subscription"||availablePlanDays(kitchen.id,meal.mealPeriod)>=MIN_SUBSCRIPTION_DAYS);
  const pantryVisible=(mode==="all"||mode==="pantry")&&period==="ALL"&&delivery==="all";
  const clear=()=>{setMode("all");setQuery("");setDiet("all");setPeriod("ALL");setSort("nearest");setMaxPrice(0);setDelivery("all");setLimit(12);};
  const status=!available?"Delivery availability unavailable":!hasPin?"Check postcode & location":nearby.length?(nearby.length===1?"1 kitchen available":"{count} kitchens available"):areaOperational===false?"Outside delivery range":"No nearby meal menus available right now";
@@ -55,13 +57,13 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
    <div className="menu-first-heading"><h2 id="menu-first-results-title">{t(mode==="subscription"?"Weekly meal plans":mode==="once"?"Daily meals":"Explore meals")}</h2><MealLayout/></div>
    {rows.length===0?<p role="status">{t(!available?"Kitchen availability is temporarily unavailable":kitchens.length?"No meals match these filters":"No published meals yet")} <button type="button" className="plain-button" onClick={clear}>{t("Clear filters")}</button></p>:
     <div className="paustik-menu-card-grid">{rows.slice(0,limit).map(({kitchen,meal})=>{
-     const orderable=canBrowseOrder(kitchen,hasPin),daily=Boolean(meal.oneTimeOnly);
+     const orderable=canBrowseOrder(kitchen,hasPin),daily=Boolean(meal.oneTimeOnly),planDays=availablePlanDays(kitchen.id,meal.mealPeriod),planReady=planDays>=MIN_SUBSCRIPTION_DAYS;
      const line=cart?.lines.find(l=>l.kind==="meal"&&l.id===meal.menuId);
      const href="/customer/kitchens/"+encodeURIComponent(kitchen.id)+"?"+new URLSearchParams(daily?{mode:"once",day:meal.serviceDate}:{mode:"subscription"}).toString()+(daily?"#kitchen-menu":"#kitchen-subscription");
-     const action=()=>!orderable?<Link className="menu-browse-link" href={href}>{t("View menu →")}</Link>:!daily?<Link className="button paustik-order-action" href={href}>{t("Choose plan")}</Link>:line?<Link className="button paustik-order-action paustik-in-cart-action" href="/customer/cart">{t("✓ In cart")}</Link>:<button type="button" className="button paustik-order-action" disabled={!cart?.ready||cart.lines.length>=50} onClick={()=>cart?.add({kind:"meal",id:meal.menuId!,name:meal.name,kitchen:kitchen.name,kitchenId:kitchen.id,tier:meal.tier,mealPeriod:meal.mealPeriod,serviceDate:meal.serviceDate,deliveryTime:meal.deliveryTime,price:meal.price,quantity:1,min:1,max:Math.min(8,meal.servings)})}>{t("Add to cart")}</button>;
+     const action=()=>!orderable||(!daily&&!planReady)?<Link className="menu-browse-link" href={href}>{t("View menu →")}</Link>:!daily?<Link className="button paustik-order-action" href={href}>{t("Choose plan")}</Link>:line?<Link className="button paustik-order-action paustik-in-cart-action" href="/customer/cart">{t("✓ In cart")}</Link>:<button type="button" className="button paustik-order-action" disabled={!cart?.ready||cart.lines.length>=50} onClick={()=>cart?.add({kind:"meal",id:meal.menuId!,name:meal.name,kitchen:kitchen.name,kitchenId:kitchen.id,tier:meal.tier,mealPeriod:meal.mealPeriod,serviceDate:meal.serviceDate,deliveryTime:meal.deliveryTime,price:meal.price,quantity:1,min:1,max:Math.min(8,meal.servings)})}>{t("Add to cart")}</button>;
      return <CustomerMealCard key={kitchen.id+":"+meal.menuId+":"+daily} meal={meal} locale={locale} unavailable={!orderable} inCart={Boolean(line)}>
       <span className="menu-first-kitchen">{kitchen.name} · {kitchen.locality||kitchen.city}</span>
-      <span className="menu-first-kind">{t(daily?"Daily meals":"Weekly meal plans")}</span>
+      <span className="menu-first-kind">{t(daily?"Daily meals":planReady?"Weekly meal plans":"Menu")}{!daily&&planReady&&<> · {[3,5,7].filter(n=>n<=planDays).join(" / ")} {t("days")}</>}</span>
       {action()}
       <CatalogDetail title={t(meal.name)}>{()=><><CatalogMealFacts meal={meal} locale={locale} sample={false}/>{action()}</>}</CatalogDetail>
      </CustomerMealCard>;

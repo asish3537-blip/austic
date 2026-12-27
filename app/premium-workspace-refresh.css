@@ -108,3 +108,9 @@ html body .role-app-shell #customer-discover-filters,html body .role-app-shell :
 /* Keep readable notification controls in dark mode without a red full-panel wash. */
 html[data-theme=dark] body .role-app-shell :is(.pk-home-shortcuts,.pk-partner-shortcuts) {background:#2d3b32;}
 html[data-theme=dark] body .role-app-shell :is(.pk-home-shortcuts,.pk-partner-shortcuts)>:is(a,button),html[data-theme=dark] body .role-app-shell .pk-home-shortcuts .customer-pay-summary :is(strong,small) {color:#fbe2d8!important;}
+.kitchen-plan-presets button[aria-pressed="true"] { background: #f4dce1; color: #7b283d; box-shadow: inset 0 0 0 1px #b86b7e; font-weight: 700; }
+.pk-subscription-readiness {padding: .7rem .8rem; margin: .55rem 0; border-radius: 14px; background: rgba(155,115,90,.08); }
+.pk-subscription-readiness > div {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem; margin-top:.45rem;}
+.pk-subscription-readiness span {display:flex;flex-direction:column;gap:.2rem;min-width:0;overflow-wrap:anywhere;font-size:.9rem;}
+.pk-subscription-readiness b {font-size:1.1rem;} .pk-subscription-readiness small {font-size:.82rem;}
+@media(max-width:360px){.pk-subscription-readiness > div {grid-template-columns:repeat(2,minmax(0,1fr));}}
