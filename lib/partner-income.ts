@@ -29,7 +29,7 @@ export async function loadPartnerIncome(userId: string, role: "MOTHER" | "DELIVE
       const entry=entries.get(o.id);
       return {id:o.id,orderNumber:o.orderNumber,at:(o.delivery?.deliveredAt??o.scheduledFor).toISOString(),
         status:entry?.status??(o.paymentStatus==="CAPTURED"?"REVIEW":"CHECK_PAYMENT"),
-        amount:entry?Number(entry.netAmount):null,commission:entry?Number(entry.commissionAmount):null,
+        amount:entry?Number(entry.netAmount):null,commission:entry?Number(entry.commissionAmount):null,postDeliveryCommission:entry?Number(entry.postDeliveryCommissionAmount):null,
         gross:entry?Number(entry.grossAmount):null};
     }).sort((a,b)=>b.at.localeCompare(a.at));
   const total = (status: string) => ledger.filter(r => r.status === status).reduce((n,r) => n + Number(r.netAmount), 0);

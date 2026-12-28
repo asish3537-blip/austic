@@ -8,12 +8,12 @@ export function FinanceReview({rows}:{rows:FinanceRow[]}){
  const [hidden,hide]=useState<string[]>([]);
  const [first,pin]=useState("");
  const selected=rows.filter(r=>fields.every(k=>!filter[k]||r[k]===filter[k])&&(!filter.day||r.day===filter.day));
- const sum=(key:"gateway"|"cash"|"gross"|"kitchenPayable"|"riderPayable"|"walletChange"|"outstanding"|"reserved")=>selected.reduce((n,r)=>n+(r[key]??0),0);
+ const sum=(key:"gateway"|"cash"|"gross"|"postDeliveryCommission"|"kitchenPayable"|"riderPayable"|"walletChange"|"outstanding"|"reserved")=>selected.reduce((n,r)=>n+(r[key]??0),0);
  const delivered=selected.filter(r=>r.status==="DELIVERED");
  const cards=[
   ["Customer collections",money(sum("gateway")+sum("cash"))],["Delivered orders",String(delivered.length)],
   ["Platform gross fees",delivered.some(r=>r.gross===null)?"Review":money(sum("gross"))],
-  ["Net contribution","Costs required"],["Kitchen payable",money(sum("kitchenPayable"))],
+  ["5% order commission",delivered.some(r=>r.commissionReview)? "Review":money(sum("postDeliveryCommission"))],["Net contribution","Costs required"],["Kitchen payable",money(sum("kitchenPayable"))],
   ["Rider payable",money(sum("riderPayable"))],["Wallet change / refunds due",money(sum("walletChange"))+" / "+money(sum("outstanding"))],
   ["Pending payouts · reserved",money(sum("reserved"))]
  ].sort(([a],[b])=>Number(b===first)-Number(a===first));

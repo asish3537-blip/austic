@@ -1000,6 +1000,7 @@ model Earning {
   beneficiaryRole  UserRole              @map("beneficiary_role")
   grossAmount      Decimal               @map("gross_amount") @db.Decimal(12, 2)
   commissionAmount Decimal               @default(0) @map("commission_amount") @db.Decimal(12, 2)
+  postDeliveryCommissionAmount Decimal @default(0) @map("post_delivery_commission_amount") @db.Decimal(12,2)
   netAmount        Decimal               @map("net_amount") @db.Decimal(12, 2)
   currency         String                @default("INR") @db.Char(3)
   status           LedgerStatus          @default(PENDING)

@@ -37,7 +37,7 @@ export function KitchenDeliveryManagement({orders,onChanged}:{orders:Order[];onC
   {!data&&!busy&&<button type="button" className="button button-quiet" onClick={()=>void initialise()}><UiText text="Refresh"/></button>}
   {data&&<>
    <form className="kitchen-delivery-settings" onSubmit={e=>{e.preventDefault();void submit({action:"fee",feePaise:mode==="ASAP"?null:mode==="FREE"?0:Math.round(Number(fee)*100),perKmPaise:mode==="DISTANCE"?Math.round(Number(rate)*100):null});}}>
-    <h3><UiText text="Delivery charges"/></h3>
+    <h3><UiText text="Delivery charges"/></h3><small><UiText text="New delivered orders carry a 5% total-order commission shared by kitchen and rider, deducted from earnings only."/></small>
     <label><UiText text="Customer delivery fee"/><select value={mode} onChange={e=>setMode(e.target.value as "ASAP"|"FLAT"|"DISTANCE"|"FREE")}><option value="ASAP"><UiText text="Standard Paustik pricing"/></option><option value="FREE"><UiText text="Free delivery"/></option><option value="FLAT"><UiText text="Kitchen flat fee"/></option><option value="DISTANCE"><UiText text="Kitchen distance fee"/></option></select></label>
     {(mode==="FLAT"||mode==="DISTANCE")&&<><label><UiText text="Delivery fee per order (₹)"/><input type="number" min="9" max="200" step="0.01" inputMode="decimal" required value={fee} onChange={e=>setFee(e.target.value)}/></label>
      {mode==="DISTANCE"&&<label><UiText text="Additional fee per kilometre (₹)"/><input type="number" min="0.01" max="200" step="0.01" required value={rate} onChange={e=>setRate(e.target.value)}/></label>}<small><UiText text="Minimum paid fee ₹9. Distance fees are capped at ₹200."/></small></>}

@@ -1,3 +1,5 @@
+import {allocateOrderCommission,commissionEligible,ORDER_COMMISSION_REFERENCE} from "@/lib/order-commission";
+import {toPaise} from "@/lib/weekly-payout-policy";
 import { closeFinishedMealPlans } from "@/lib/meal-plan-lifecycle";
 import {snapshotFee} from "@/lib/settlement";
 import {groupSharePaise} from "@/lib/delivery-fares";
@@ -79,23 +81,46 @@ export async function PATCH(request: Request, context: { params: Promise<{ deliv
         await tx.order.update({ where: { id: delivery.orderId }, data: { status: x.status } });
         await tx.orderEvent.create({ data: { orderId: delivery.orderId, actorUserId: user.id, status: x.status, detail: detail + (x.status === "DELIVERED" && indiaMinutes(now) >= 1260 ? " Late handover after 21:00 IST." : "") } });
         await tx.notification.create({ data: { userId: delivery.order.customerId, emailPending:x.status==="DELIVERED", title: x.status === "DELIVERED" ? "Your order has arrived" : "Delivery update", body: delivery.order.orderNumber + " · " + x.status.toLowerCase().replaceAll("_", " "), kind: "DELIVERY", entityId: delivery.orderId } });
-        const kitchenNet=kitchenShare(delivery.order.policySnapshot,0);
-        if(x.status==="DELIVERED" && kitchenNet>0 && !delivery.order.orderNumber.startsWith("TEST-") && delivery.order.paymentStatus==="CAPTURED"){
-          const mother=await tx.motherProfile.findUniqueOrThrow({where:{id:delivery.order.motherId},select:{userId:true}});
-          const share=delivery.batchId?groupSharePaise(delivery.order.policySnapshot,delivery.estimationRule,Number(delivery.estimatedPayout))/100:0;
-          const commission=snapshotFee(delivery.order.policySnapshot,"kitchenCommissionPaise");
-          if(share>0){
-            await tx.walletLedgerEntry.create({data:{userId:delivery.order.customerId,orderId:delivery.orderId,
-              reference:"group-saving:"+delivery.orderId,direction:"CREDIT",amount:share,
-              description:"Shared delivery savings · "+delivery.order.orderNumber}});
+        if(x.status==="DELIVERED"&&!delivery.order.orderNumber.startsWith("TEST-")&&delivery.order.paymentStatus==="CAPTURED"){
+          const kitchenNet=kitchenShare(delivery.order.policySnapshot,0);
+          const share=kitchenNet>0&&delivery.batchId?groupSharePaise(delivery.order.policySnapshot,delivery.estimationRule,Number(delivery.estimatedPayout))/100:0;
+          const kitchenFee=snapshotFee(delivery.order.policySnapshot,"kitchenCommissionPaise");
+          const riderEligible=!!delivery.estimatedPayout?.gt(0)&&!!delivery.estimationRule&&typeof delivery.estimationRule==="object"&&"method" in delivery.estimationRule&&
+            (delivery.estimationRule.method==="ROUTE_MIN19_EXTRA10"||(delivery.estimationRule.method==="ARRANGED_BULK"&&snapshotFee(delivery.order.policySnapshot)>0));
+          const motherBefore=Math.round((kitchenNet+share)*100),riderBefore=riderEligible?toPaise(delivery.estimatedPayout!):0;
+          let allocation=allocateOrderCommission(0,motherBefore,riderBefore);
+          // Existing orders have no rate snapshot. No charge when payment is disputed/refunded/test-only.
+          if(commissionEligible({...delivery.order,status:x.status})){
+            const blocked=await tx.order.findFirst({where:{id:delivery.order.id,OR:[
+              {customer:{email:{endsWith:"@paustik.invalid"}}},
+              {payments:{some:{OR:[{sourceRefund:{isNot:null}},{status:{in:["REFUNDED","PARTIALLY_REFUNDED"]}},{provider:"razorpay",idempotencyKey:{startsWith:"razorpay:test:"}},{provider:"razorpay",idempotencyKey:{startsWith:"razorpay:order_"}},{weeklyPayment:{providerOrderRef:{startsWith:"razorpay:test:"}}},{weeklyPayment:{providerOrderRef:{startsWith:"razorpay:order_"}}},{status:"CAPTURED",provider:{in:["mock","not_configured"]}}]}}},
+              {ledgerEntries:{some:{OR:[{category:"REFUND"},{reference:{startsWith:"dispute:"}}]}}}
+            ]},select:{id:true}});
+            if(!blocked){
+              // If either partner has no valid earning, do not invent a payable or deduct from one alone.
+              const both=kitchenNet>0&&riderEligible;
+              const totalPaise=toPaise(delivery.order.totalAmount);
+              if(both)allocation=allocateOrderCommission(totalPaise,motherBefore,riderBefore);
+              const audit=both?allocation:allocateOrderCommission(totalPaise,0,0);
+              await tx.paymentLedgerEntry.create({data:{orderId:delivery.orderId,category:"PLATFORM_FEE",currency:"INR",amount:audit.chargedPaise/100,
+                reference:ORDER_COMMISSION_REFERENCE+delivery.orderId,metadata:{basisPaise:totalPaise,rateBps:500,chargedPaise:audit.chargedPaise,targetPaise:audit.targetPaise,kitchenPaise:audit.kitchenPaise,riderPaise:audit.riderPaise,shortfallPaise:audit.shortfallPaise,reviewRequired:!both||audit.shortfallPaise>0,method:"PARTNER_NET_PROPORTIONAL_V1"}}});
+              if(!both||audit.shortfallPaise>0){
+                const admins=await tx.user.findMany({where:{role:"ADMIN",status:"ACTIVE"},select:{id:true}});
+                if(admins.length)await tx.notification.createMany({data:admins.map(admin=>({userId:admin.id,kind:"PAYMENT",entityId:delivery.orderId,title:"Order commission needs review",body:delivery.order.orderNumber+" · Partner earnings insufficient or unavailable. No extra customer charge.",emailPending:false}))});
+              }
+            }
           }
-          await tx.earning.create({data:{orderId:delivery.orderId,userId:mother.userId,motherId:delivery.order.motherId,beneficiaryRole:"MOTHER",grossAmount:Math.round((kitchenNet+snapshotFee(delivery.order.policySnapshot,"kitchenCommissionPaise"))*100)/100,commissionAmount:Math.round((commission-share)*100)/100,netAmount:Math.round((kitchenNet+share)*100)/100,status:"PENDING"}});
-        }
-        if(x.status==="DELIVERED" && delivery.estimatedPayout?.gt(0) && !delivery.order.orderNumber.startsWith("TEST-") &&
-          delivery.order.paymentStatus==="CAPTURED" &&
-          delivery.estimationRule && typeof delivery.estimationRule==="object" && "method" in delivery.estimationRule && (delivery.estimationRule.method==="ROUTE_MIN19_EXTRA10"||
-            (delivery.estimationRule.method==="ARRANGED_BULK"&&snapshotFee(delivery.order.policySnapshot)>0))){
-          await tx.earning.create({data:{orderId:delivery.orderId,userId:user.id,agentId:agent.id,beneficiaryRole:"DELIVERY_AGENT",grossAmount:delivery.estimatedPayout,netAmount:delivery.estimatedPayout,status:"PENDING"}});
+          if(kitchenNet>0){
+            const mother=await tx.motherProfile.findUniqueOrThrow({where:{id:delivery.order.motherId},select:{userId:true}});
+            if(share>0)await tx.walletLedgerEntry.create({data:{userId:delivery.order.customerId,orderId:delivery.orderId,
+              reference:"group-saving:"+delivery.orderId,direction:"CREDIT",amount:share,description:"Shared delivery savings · "+delivery.order.orderNumber}});
+            await tx.earning.create({data:{orderId:delivery.orderId,userId:mother.userId,motherId:delivery.order.motherId,beneficiaryRole:"MOTHER",
+              grossAmount:Math.round((kitchenNet+kitchenFee)*100)/100,
+              commissionAmount:(Math.round((kitchenFee-share)*100)+allocation.kitchenPaise)/100,
+              postDeliveryCommissionAmount:allocation.kitchenPaise/100,netAmount:allocation.kitchenNetPaise/100,status:"PENDING"}});
+          }
+          if(riderEligible)await tx.earning.create({data:{orderId:delivery.orderId,userId:user.id,agentId:agent.id,beneficiaryRole:"DELIVERY_AGENT",
+            grossAmount:delivery.estimatedPayout!,commissionAmount:allocation.riderPaise/100,postDeliveryCommissionAmount:allocation.riderPaise/100,netAmount:allocation.riderNetPaise/100,status:"PENDING"}});
         }
         if (x.status === "DELIVERED" && delivery.order.subscriptionId) await closeFinishedMealPlans(tx, now, delivery.order.subscriptionId);
         if (x.status === "DELIVERED") await tx.deliveryAgentProfile.update({ where: { id: agent.id }, data: { completedDeliveries: { increment: 1 } } });

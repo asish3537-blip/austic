@@ -51,3 +51,9 @@ Object.assign(uiTranslations,{
  "Cancel rider request":["राइडर अनुरोध रद्द करें","ରାଇଡର ଅନୁରୋଧ ବାତିଲ କରନ୍ତୁ"],
  "Rider request released.":["राइडर अनुरोध वापस लिया गया।","ରାଇଡର ଅନୁରୋଧ ଫେରାଗଲା।"]
 });
+
+Object.assign(uiTranslations,{
+ "Paustik order commission":["पौष्टिक ऑर्डर कमीशन","ପୌଷ୍ଟିକ ଅର୍ଡର କମିଶନ"],
+ "Gross before shared 5% order commission":["साझा 5% ऑर्डर कमीशन से पहले","5% ଅର୍ଡର କମିଶନ ବାଦ ପୂର୍ବରୁ"],
+ "New delivered orders carry a 5% total-order commission shared by kitchen and rider, deducted from earnings only.":["नए डिलीवर किए गए ऑर्डर की कुल राशि का 5% कमीशन रसोई और राइडर की कमाई से ही काटा जाता है।","ନୂଆ ପହଞ୍ଚିଥିବା ଅର୍ଡରର ମୋଟ ମୂଲ୍ୟର 5% କମିଶନ କେବଳ ରୋଷେଇଘର ଏବଂ ରାଇଡରଙ୍କ ଆୟରୁ କଟାଯାଏ।"]
+});
