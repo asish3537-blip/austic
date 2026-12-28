@@ -92,8 +92,11 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
     if (!iconOnly && !settings) return;
     let active = true;
     let checkingPush = false;
+    let deferred = false;
     const checkPush = async () => {
-      if (checkingPush) return;
+      if (!active || checkingPush) return;
+      if (document.visibilityState === "hidden") { deferred = true; return; }
+      deferred = false;
       checkingPush = true;
       try {
         const response = await fetch("/api/push", { cache: "no-store" });
@@ -135,9 +138,11 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
       } catch { /* The in-app inbox remains available. */ }
       finally { checkingPush = false; }
     };
+    const resume = () => { if (deferred) void checkPush(); };
+    document.addEventListener("visibilitychange",resume);
     void checkPush();
     window.addEventListener(pushPreferenceEvent, checkPush);
-    return () => { active=false; window.removeEventListener(pushPreferenceEvent,checkPush); };
+    return () => { active=false; document.removeEventListener("visibilitychange",resume); window.removeEventListener(pushPreferenceEvent,checkPush); };
   }, [iconOnly,settings]);
   async function loadOlder() {
     if (!nextCursor || olderInFlight.current) return;

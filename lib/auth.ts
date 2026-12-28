@@ -117,11 +117,17 @@ export const getSecuritySetupUser = cache(async (): Promise<SessionUser | null> 
       emailVerifiedAt: user.emailVerifiedAt,
     };
   }
-  const session = await prisma.authSession.findUnique({
+  const readSession = () => prisma.authSession.findUnique({
     where: { tokenHash: sha256(rawToken) },
     select: { userId: true, revokedAt: true, expiresAt: true, adminAuthVersion: true,
       user: { select: { id: true, name: true, email: true, role: true, status: true, emailVerifiedAt: true, adminAuthVersion: true, adminAuthenticator: {select: {enabledAt:true}}, identityOwnerId: true, identityOwner: {select:{email:true,id:true,role:true,status:true,identityOwnerId:true,emailVerifiedAt:true,adminAuthVersion:true}} } },
     },
+  });
+  const session = await readSession().catch(async (error: unknown) => {
+    // Retry only this read after a PostgreSQL connection shutdown.
+    if (!(error instanceof Error) || !/57P01|terminating connection due to administrator command/i.test(error.message)) throw error;
+    await new Promise(resolve => setTimeout(resolve, 200));
+    return readSession();
   });
   if (!session || session.revokedAt || session.expiresAt <= new Date()) return null;
   if (session.user.role === "ADMIN" && session.adminAuthVersion !== session.user.adminAuthVersion) return null;

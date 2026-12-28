@@ -10,6 +10,8 @@ import { recordWeeklyReceipt } from "@/lib/weekly-payment";
 export async function POST(request: Request) {
   const weeklyEndpoint = new URL(request.url).searchParams.get("flow") === "weekly";
   const secret = weeklyEndpoint ? process.env.RAZORPAY_WEEKLY_WEBHOOK_SECRET : process.env.RAZORPAY_WEBHOOK_SECRET;
+  const report = (reason:string) => console.error("Razorpay webhook retry", {flow:weeklyEndpoint?"weekly":"standard",reason});
+  if (!secret) report("configuration");
   if (!secret) return NextResponse.json({ error: "Webhook setup pending." }, { status: 503 });
   let raw: string;
   try { raw = await readBoundedBody(request, 100_000); }
@@ -36,7 +38,7 @@ export async function POST(request: Request) {
       const result = weekly ?? (event.event==="payment.captured"
         ? await recordKnownReceipt(payment.order_id,payment.id) ?? await recordAsapFeeReceipt(payment.order_id,payment.id)
         : null);
-      if (event.event==="payment.captured" && result && !result.paid) return NextResponse.json({ error: "Capture not confirmed yet." }, { status: 503 });
+      if (event.event==="payment.captured" && result && !result.paid) { report("capture_pending"); return NextResponse.json({ error: "Capture not confirmed yet." }, { status: 503 }); }
       return NextResponse.json({ received: true });
     }
     if (event.event === "payment.authorized") {
@@ -44,8 +46,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ received: true });
     }
     const result = await confirmDeposit(payment.order_id,payment.id) ?? await recordAsapFeeReceipt(payment.order_id,payment.id) ?? await recordWeeklyReceipt(payment.order_id,payment.id) ?? await recordRazorpayReceipt(payment.order_id, payment.id);
-    if (!result.paid) return NextResponse.json({ error: "Capture not confirmed yet." }, { status: 503 });
+    if (!result.paid) { report("capture_pending"); return NextResponse.json({ error: "Capture not confirmed yet." }, { status: 503 }); }
     return NextResponse.json({ received: true });
-  } catch { return NextResponse.json({ error: "Could not reconcile payment. Retry required." }, { status: 503 }); }
+  } catch (error) {
+    const message=error instanceof Error ? error.message : "";
+    report(message==="Unknown payment order."?"unknown_order":
+      message==="Payment details do not match this order."?"details_mismatch":
+      message==="Razorpay could not complete the request."?"provider_request":
+      message==="Payment already changed. Contact support."?"state_changed":"reconciliation");
+    return NextResponse.json({ error: "Could not reconcile payment. Retry required." }, { status: 503 }); }
 }
 
