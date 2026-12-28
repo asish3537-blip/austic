@@ -1,3 +1,4 @@
+import {MAX_BATCH_MEALS} from "@/lib/dispatch-rules";
 import {orderCommissionPolicy} from "@/lib/order-commission";
 import {allocateCredit} from "@/lib/checkout-allocation";
 import {sameDay} from "@/lib/meal-dispatch-day";
@@ -25,7 +26,7 @@ import { customerDeliveryDistance } from "@/lib/customer-service-area";
 import { CUSTOMER_DELIVERY_RADIUS_METERS, CANCELLATION_CUTOFF_HOURS, CANCELLATION_OPERATION_FEE_INR, lockWallet, mealDeliveryInstant, mealPriceAllowed } from "@/lib/marketplace-rules";
 
 export const runtime = "nodejs";
-const orderSchema = z.object({ menuId: z.string().uuid(), cod:z.boolean().optional(), skipWallet:z.literal(true).optional(), quoteId:z.string().uuid().optional(), addressId:z.string().uuid().optional(), couponCode: z.string().max(40).optional(), quantity: z.number().int().min(1).max(8) });
+const orderSchema = z.object({ menuId: z.string().uuid(), cod:z.boolean().optional(), skipWallet:z.literal(true).optional(), quoteId:z.string().uuid().optional(), addressId:z.string().uuid().optional(), couponCode: z.string().max(40).optional(), quantity: z.number().int().min(1).max(MAX_BATCH_MEALS) });
 
 export async function POST(request: Request) {
   const originError = rejectCrossOrigin(request);
@@ -109,7 +110,7 @@ export async function POST(request: Request) {
           taxAmount: 0,
           totalAmount: total,
           currency: "INR",
-          policySnapshot: { ...orderCommissionPolicy, reservationMinutes: 120, ...(pricing.coinsUsed?{coinsUsed:Math.round(pricing.discounts[0]*100)}:{}), ...DELIVERY_WINDOW_POLICY, ...kitchenDeliverySnapshot(menu.meal.kitchenNet==null?splitFood(subtotal):mealSnapshot(menu.meal.kitchenNet,parsed.data.quantity),pricing.distanceKm,Math.max(0,pricing.delivery[0]-(pricing.deliveryDiscount?pricing.discounts[0]:0)),fee),platformFeePaise:Math.round(pricing.platformFees[0]*100),feeRule: pricing.feeRule, couponCode: pricing.couponCode, mealPeriod:menu.mealPeriod, cancellation: "Cancel at least four hours before the scheduled delivery. Eligible payments return to their original sources, less a fee of up to ₹5.", cutoffHours: CANCELLATION_CUTOFF_HOURS, operationFeeINR: CANCELLATION_OPERATION_FEE_INR, paymentMode: "PAYMENT_PROVIDER_NOT_CONFIGURED" },
+          policySnapshot: { ...orderCommissionPolicy, maxLocalMealUnits:MAX_BATCH_MEALS, reservationMinutes: 120, ...(pricing.coinsUsed?{coinsUsed:Math.round(pricing.discounts[0]*100)}:{}), ...DELIVERY_WINDOW_POLICY, ...kitchenDeliverySnapshot(menu.meal.kitchenNet==null?splitFood(subtotal):mealSnapshot(menu.meal.kitchenNet,parsed.data.quantity),pricing.distanceKm,Math.max(0,pricing.delivery[0]-(pricing.deliveryDiscount?pricing.discounts[0]:0)),fee),platformFeePaise:Math.round(pricing.platformFees[0]*100),feeRule: pricing.feeRule, couponCode: pricing.couponCode, mealPeriod:menu.mealPeriod, cancellation: "Cancel at least four hours before the scheduled delivery. Eligible payments return to their original sources, less a fee of up to ₹5.", cutoffHours: CANCELLATION_CUTOFF_HOURS, operationFeeINR: CANCELLATION_OPERATION_FEE_INR, paymentMode: "PAYMENT_PROVIDER_NOT_CONFIGURED" },
           items: { create: { mealId: menu.mealId, mealName: menu.meal.name, quantity: parsed.data.quantity, unitPrice: foodOnlyPrice(menu.meal), lineTotal: subtotal, dietarySnapshot: { category: menu.meal.category, tier: menu.meal.tier, components: menu.meal.components, allergens: menu.meal.allergens, menuId: menu.id, releasedWeeklyServing: !menu.meal.oneTimeOnly,mealPeriod:menu.mealPeriod } } },
           ...(amountDue > 0 ? { payments: { create: { provider:"not_configured", status: "PENDING", amount: amountDue, currency: "INR" } } } : {}),
           events: { create: { actorUserId: user.id, status: "ORDER_PLACED", detail: amountDue === 0 ? "Customer used wallet credit to settle this order." : "Meal reserved. Pay the outstanding balance from Orders." } },

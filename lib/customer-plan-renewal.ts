@@ -20,7 +20,7 @@ export async function loadCustomerPlanRenewal(customerId: string, kitchenId: str
   if (!plan || plan.orders.length < 3 || plan.orders.length > 7) return null;
   const first = plan.orders[0];
   const quantity = first.items[0]?.quantity;
-  if (!quantity || quantity > 6 || !plan.orders.every(order => order.items.length === 1 && order.items[0].quantity === quantity)) return null;
+  if (!quantity || quantity > 5 || !plan.orders.every(order => order.items.length === 1 && order.items[0].quantity === quantity)) return null;
   const periods = new Set(plan.orders.map(({ items: [item] }) => {
     const snapshot = item.dietarySnapshot;
     return snapshot && typeof snapshot === "object" && !Array.isArray(snapshot) ? snapshot.mealPeriod ?? "LUNCH" : "LUNCH";

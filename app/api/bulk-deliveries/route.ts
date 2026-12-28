@@ -19,7 +19,7 @@ import { scheduleEntityPush } from "@/lib/web-push";
 import {foodOnlyPrice,mealSnapshot} from "@/lib/menu-price";
 import {splitFood} from "@/lib/settlement";
 const schema = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("create"), menuId: z.string().uuid(), quantity: z.number().int().min(9).max(100), notes: z.string().trim().max(500).default("") }),
+  z.object({ action: z.literal("create"), menuId: z.string().uuid(), quantity: z.number().int().min(6).max(100), notes: z.string().trim().max(500).default("") }),
   z.object({ action: z.literal("quote"), id: z.string().uuid(), version: z.number().int(), agentId: z.string().uuid(), vehicle: z.string().trim().min(3).max(120), deliveryFee: z.number().min(0).max(5000), courierPay: z.number().min(9).max(5000) }),
   z.object({ platformFeePaise:z.number().int().positive().optional(), action: z.enum(["kitchenAccept", "checkout", "dispatch", "cancel", "decline"]), id: z.string().uuid(), version: z.number().int() }),
 ]);

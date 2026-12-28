@@ -97,6 +97,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ deliv
               {ledgerEntries:{some:{OR:[{category:"REFUND"},{reference:{startsWith:"dispute:"}}]}}}
             ]},select:{id:true}});
             if(!blocked){
+              const platformFee=snapshotFee(delivery.order.policySnapshot);
+              if(platformFee>0)await tx.paymentLedgerEntry.create({data:{orderId:delivery.orderId,category:"PLATFORM_FEE",currency:"INR",amount:platformFee,reference:"checkout-platform-fee:"+delivery.orderId,metadata:{method:"CHECKOUT_FEE_V1",chargedInCustomerTotal:true}}});
               // If either partner has no valid earning, do not invent a payable or deduct from one alone.
               const both=kitchenNet>0&&riderEligible;
               const totalPaise=toPaise(delivery.order.totalAmount);

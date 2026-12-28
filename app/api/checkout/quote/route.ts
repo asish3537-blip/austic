@@ -1,3 +1,4 @@
+import {MAX_BATCH_MEALS} from "@/lib/dispatch-rules";
 import {allocateCredit} from "@/lib/checkout-allocation";
 import {configuredKitchenFee,kitchenFeeInput,kitchenDeliverySnapshot} from "@/lib/kitchen-delivery-policy";
 import {splitFood} from "@/lib/settlement";
@@ -19,7 +20,7 @@ import { customerDeliveryDistance } from "@/lib/customer-service-area";
 import { CheckoutError, inputHash, priceCheckout } from "@/lib/checkout-pricing";
 import {availableCheckoutOffers} from "@/lib/checkout-offers";
 
-const schema = z.object({ cod:z.boolean().optional(), skipWallet:z.literal(true).optional(), addressId:z.string().uuid().optional(), menuIds: z.array(z.string().uuid()).min(1).max(7).optional(), productRequestId: z.string().uuid().optional(), quantity: z.number().int().min(1).max(8).default(1), couponCode: z.string().max(40).optional() }).refine(value => Boolean(value.menuIds) !== Boolean(value.productRequestId));
+const schema = z.object({ cod:z.boolean().optional(), skipWallet:z.literal(true).optional(), addressId:z.string().uuid().optional(), menuIds: z.array(z.string().uuid()).min(1).max(7).optional(), productRequestId: z.string().uuid().optional(), quantity: z.number().int().min(1).max(MAX_BATCH_MEALS).default(1), couponCode: z.string().max(40).optional() }).refine(value => Boolean(value.menuIds) !== Boolean(value.productRequestId));
 export async function POST(request: Request) {
   const blocked = rejectCrossOrigin(request);
   if (blocked) return blocked;

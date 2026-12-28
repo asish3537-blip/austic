@@ -1,3 +1,5 @@
+import {MAX_BATCH_ORDERS} from "@/lib/dispatch-rules";
+import {loadDispatchPolicy} from "@/lib/dispatch-policy";
 import {createHash,randomBytes} from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -6,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { rejectCrossOrigin, serviceUnavailable } from "@/lib/http";
 import { lockWallet } from "@/lib/marketplace-rules";
 import { courierCovers } from "@/lib/courier-area";
-import { lockCourier, DispatchError } from "@/lib/delivery-batches";
+import { lockCourier, DispatchError, assertBatchCapacity } from "@/lib/delivery-batches";
 import { linkedOrderParties } from "@/lib/workspace-order-eligibility";
 import { fulfilmentFilter } from "@/lib/cod";
 import { serviceDay } from "@/lib/meal-dispatch-day";
@@ -22,6 +24,7 @@ const action=z.discriminatedUnion("action",[
  z.object({action:z.literal("remove"),agentId:z.string().uuid()}),
  z.object({action:z.literal("offer"),agentId:z.string().uuid(),orderId:z.string().uuid()}),
  z.object({action:z.literal("release"),orderId:z.string().uuid()}),
+ z.object({action:z.literal("offerGroup"),agentId:z.string().uuid(),orderIds:z.array(z.string().uuid()).min(2).max(MAX_BATCH_ORDERS)}),
 ]);
 const headers={"Cache-Control":"private, no-store"};
 async function kitchenForUser(){
@@ -81,32 +84,39 @@ export async function POST(request:Request){
    });
    return NextResponse.json({saved:true,...(inviteCode?{inviteCode}:{})},{headers});
   }
+  const ids=x.action==="offerGroup"?[...new Set(x.orderIds)].sort():[x.orderId];
+  if(x.action==="offerGroup"&&ids.length!==x.orderIds.length)throw new DispatchError("Choose distinct orders.");
+  const policy=x.action!=="release"?await loadDispatchPolicy():null;
   await prisma.$transaction(async tx=>{
-   const owner=await tx.order.findFirst({where:{id:x.orderId,kitchenId:kitchen.id,motherId:kitchen.motherId},select:{customerId:true}});
-   if(!owner)throw new DispatchError("Order not found.");
-   await lockWallet(tx,owner.customerId);
-   if(x.action==="offer")await lockCourier(tx,x.agentId);
+   const owners=await tx.order.findMany({where:{id:{in:ids},kitchenId:kitchen.id,motherId:kitchen.motherId},select:{customerId:true}});
+   if(owners.length!==ids.length)throw new DispatchError("Order not found.");
+   for(const customerId of [...new Set(owners.map(o=>o.customerId))].sort())await lockWallet(tx,customerId);
+   if(x.action!=="release")await lockCourier(tx,x.agentId);
    const now=new Date();
-   const order=await tx.order.findFirst({where:{id:x.orderId,kitchenId:kitchen.id,motherId:kitchen.motherId,...fulfilmentFilter,
-     status:"READY_FOR_PICKUP",bulkDeliveryRequest:null,scheduledFor:serviceDay(now.getTime()),orderNumber:{not:{startsWith:"TEST-"}}},include:{kitchen:true,delivery:true}});
-   if(!order?.delivery||order.delivery.status!=="ASSIGNED"||order.delivery.acceptedAt||order.delivery.agentId)throw new DispatchError("Only unaccepted, ready deliveries can be requested.");
+   const orders=await tx.order.findMany({where:{id:{in:ids},kitchenId:kitchen.id,motherId:kitchen.motherId,...fulfilmentFilter,
+     status:"READY_FOR_PICKUP",bulkDeliveryRequest:null,scheduledFor:serviceDay(now.getTime()),orderNumber:{not:{startsWith:"TEST-"}}},include:{kitchen:true,delivery:true,address:true,items:true}});
+   if(orders.length!==ids.length||orders.some(o=>!o.delivery||o.delivery.status!=="ASSIGNED"||o.delivery.acceptedAt||o.delivery.agentId))throw new DispatchError("Only unaccepted, ready deliveries can be requested.");
    if(x.action==="release"){
-    const result=await tx.delivery.updateMany({where:{id:order.delivery.id,status:"ASSIGNED",acceptedAt:null,agentId:null,kitchenOfferAgentId:{not:null}},data:{kitchenOfferAgentId:null,kitchenOfferExpiresAt:null}});
+    const result=await tx.delivery.updateMany({where:{id:orders[0].delivery!.id,status:"ASSIGNED",acceptedAt:null,agentId:null,kitchenOfferAgentId:{not:null}},data:{kitchenOfferAgentId:null,kitchenOfferExpiresAt:null}});
     if(result.count!==1)throw new DispatchError("No pending kitchen request. The rider may already have accepted.");
     return;
    }
-   const saved=order.ownFleet?{agent:await tx.deliveryAgentProfile.findFirst({where:{id:x.agentId,fleetKitchenId:kitchen.id},include:{user:{select:{status:true}}}})}:await tx.kitchenFavouriteRider.findUnique({where:{kitchenId_agentId:{kitchenId:kitchen.id,agentId:x.agentId}},include:{agent:{include:{user:{select:{status:true}}}}}});
-   if(!saved?.agent||(!order.ownFleet&&saved.agent.fleetKitchenId!==null)||saved.agent.verificationStatus!=="APPROVED"||saved.agent.user.status!=="ACTIVE"||!courierCovers(saved.agent,order.kitchen))throw new DispatchError("Choose a saved, online rider who covers your kitchen.");
+   if(orders.some(o=>o.ownFleet!==orders[0].ownFleet))throw new DispatchError("Choose orders with the same delivery team.");
+   const saved=orders[0].ownFleet?{agent:await tx.deliveryAgentProfile.findFirst({where:{id:x.agentId,fleetKitchenId:kitchen.id},include:{user:{select:{status:true}}}})}:await tx.kitchenFavouriteRider.findUnique({where:{kitchenId_agentId:{kitchenId:kitchen.id,agentId:x.agentId}},include:{agent:{include:{user:{select:{status:true}}}}}});
+   if(!saved?.agent||(!orders[0].ownFleet&&saved.agent.fleetKitchenId!==null)||saved.agent.verificationStatus!=="APPROVED"||saved.agent.user.status!=="ACTIVE"||!courierCovers(saved.agent,kitchen))throw new DispatchError("Choose a saved, online rider who covers your kitchen.");
    const parties=await linkedOrderParties(saved.agent.userId,tx);
-   if(parties.customers.includes(order.customerId)||parties.mothers.includes(order.motherId))throw new DispatchError("This rider cannot deliver an order involving their own account.");
-   if(await tx.courierOfferDecline.findUnique({where:{agentId_orderId:{agentId:x.agentId,orderId:x.orderId}}}))throw new DispatchError("That rider already declined this order.");
-   if(preferredOfferOpen(order.delivery,now))throw new DispatchError("A rider request or assignment is already active.");
+   if(orders.some(o=>parties.customers.includes(o.customerId)||parties.mothers.includes(o.motherId)))throw new DispatchError("This rider cannot deliver an order involving their own account.");
+   if(await tx.courierOfferDecline.count({where:{agentId:x.agentId,orderId:{in:ids}}}))throw new DispatchError("That rider already declined an order.");
+   if(orders.some(o=>preferredOfferOpen(o.delivery!,now)))throw new DispatchError("A rider request or assignment is already active.");
+   if(policy)await assertBatchCapacity(tx,x.agentId,orders.map(order=>({id:order.delivery!.id,order})),saved.agent.mealCapacity,policy);
    const expires=new Date(now.getTime()+PREFERRED_OFFER_MINUTES*60000);
-   const held=await tx.delivery.updateMany({where:{id:order.delivery.id,status:"ASSIGNED",acceptedAt:null,agentId:null,OR:[{kitchenOfferAgentId:null},{kitchenOfferExpiresAt:null},{kitchenOfferExpiresAt:{lte:now}}]},data:{kitchenOfferAgentId:x.agentId,kitchenOfferExpiresAt:expires}});
-   if(held.count!==1)throw new DispatchError("Delivery changed. Refresh the order.");
-   await tx.notification.create({data:{userId:saved.agent.userId,entityId:order.id,kind:"DELIVERY",title:"Kitchen requested you",body:order.kitchen.name+" · Review the delivery in Jobs within five minutes. Accept to confirm.",emailPending:false}});
+   for(const order of orders){
+    const held=await tx.delivery.updateMany({where:{id:order.delivery!.id,status:"ASSIGNED",acceptedAt:null,agentId:null,OR:[{kitchenOfferAgentId:null},{kitchenOfferExpiresAt:null},{kitchenOfferExpiresAt:{lte:now}}]},data:{kitchenOfferAgentId:x.agentId,kitchenOfferExpiresAt:expires}});
+    if(held.count!==1)throw new DispatchError("Delivery changed. Refresh the order.");
+    await tx.notification.create({data:{userId:saved.agent.userId,entityId:order.id,kind:"DELIVERY",title:"Kitchen requested you",body:order.kitchen.name+" · Review the delivery in Jobs within five minutes. Accept to confirm.",emailPending:false}});
+   }
   });
-  if(x.action==="release")scheduleCourierOffers([x.orderId],{reofferAt:new Date().toISOString()});else scheduleEntityPush([x.orderId]);
+  if(x.action==="release")scheduleCourierOffers(ids,{reofferAt:new Date().toISOString()});else scheduleEntityPush(ids);
   return NextResponse.json({saved:true},{headers});
  }catch(e){if(e instanceof DispatchError)return NextResponse.json({error:e.message},{status:409});console.error("Kitchen delivery change failed",e instanceof Error?e.name:"");return serviceUnavailable();}
 }

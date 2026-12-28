@@ -6,8 +6,13 @@ import { deliveryHandoverCode, matchesHandoverCode } from "../lib/delivery-hando
 const stop = (id: string, quantity = 1, latitude = 20.3, minutes = 0) => ({ id, quantity, scheduledFor: new Date(Date.UTC(2026, 10, 13, 7, minutes)), pickup: { latitude: 20.3, longitude: 85.8 }, dropoff: { latitude, longitude: 85.8 } });
 test("batches enforce order count and total carrying capacity", () => {
   assert.equal(batchProblem([stop("a"), stop("b"), stop("c")], 3), null);
-  assert.equal(batchProblem(Array.from({length:10}, (_, i) => stop(String(i))), 10), null);
-  assert.match(batchProblem(Array.from({length:11}, (_, i) => stop(String(i))), 12)!, /ten/);
+  assert.equal(batchProblem(Array.from({length:5}, (_, i) => stop(String(i))), 10), null);
+  assert.match(batchProblem(Array.from({length:6}, (_, i) => stop(String(i))), 30)!, /five/);
+  assert.match(batchProblem([stop("a", 3), stop("b", 3)], 30)!, /five meal units/);
+  assert.equal(batchProblem([stop("a", 2),stop("b",3)], 5),null);
+  assert.match(batchProblem([stop("a", 2),stop("b",3)], 4)!, /capacity/);
+  assert.equal(batchProblem([{...stop("legacy",8),dedicated:true}],10),null);
+  assert.match(batchProblem([{...stop("legacy",8),dedicated:true},stop("b")],30)!, /separately/);
   assert.match(batchProblem([stop("a", 3), stop("b", 4)], 6)!, /capacity/);
 });
 test("distant drop-offs and incompatible delivery windows cannot be batched", () => {

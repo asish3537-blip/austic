@@ -29,7 +29,7 @@ export function cartAdd(lines:CartLine[],line:CartLine){
 }
 export function cartQuantity(lines:CartLine[],key:string,quantity:number){
   return lines.map(line=>{
-    if(lineKey(line)!==key||!Number.isInteger(quantity)||quantity<line.min||quantity>line.max||line.quantity===quantity)return line;
+    if(lineKey(line)!==key||!Number.isInteger(quantity)||quantity<line.min||quantity>line.max||(line.kind==="meal"&&quantity>5&&quantity>=line.quantity)||line.quantity===quantity)return line;
     return line.kind==="product"?{...line,quantity,requestId:undefined,requestVersion:undefined}:{...line,quantity};
   });
 }

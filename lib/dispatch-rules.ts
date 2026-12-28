@@ -16,9 +16,12 @@ export const DEFAULT_DISPATCH: DispatchSettings = {
   batchRadiusMeters: 2000, batchWindowMinutes: 30,
 };
 export const ACTIVE_DELIVERY_STATES = ["ACCEPTED", "GOING_TO_PICKUP", "PICKED_UP", "OUT_FOR_DELIVERY"] as const;
-export const MAX_BATCH_ORDERS = 10;
+export const MAX_BATCH_ORDERS = 5;
+export const MAX_BATCH_MEALS = 5;
+export const localMealCapacity = (capacity: number) => Math.min(MAX_BATCH_MEALS, Math.max(1, Math.floor(capacity)));
 export type DeliveryStop = {
   id: string;
+  dedicated?: boolean;
   quantity: number;
   scheduledFor: Date;
   pickup: { latitude: number; longitude: number };
@@ -31,8 +34,12 @@ export function deliveryQuote(distanceKm: number, policy = DEFAULT_DISPATCH) {
 }
 
 export function batchProblem(stops: DeliveryStop[], mealCapacity: number, policy = DEFAULT_DISPATCH) {
-  if (stops.length > MAX_BATCH_ORDERS) return "A local batch can contain at most ten orders.";
-  if (stops.reduce((sum, stop) => sum + stop.quantity, 0) > mealCapacity) return "This batch exceeds your carrying capacity. Request a bulk arrangement.";
+  if (stops.some(s => s.dedicated)) {
+    if (stops.length !== 1) return "A dedicated delivery must travel separately from a meal batch.";
+    return stops[0].quantity <= mealCapacity ? null : "This delivery exceeds your carrying capacity. Request a bulk arrangement.";
+  }
+  if (stops.length > MAX_BATCH_ORDERS) return "A local batch can contain at most five orders.";
+  if (stops.reduce((sum, stop) => sum + stop.quantity, 0) > localMealCapacity(mealCapacity)) return "This batch exceeds your carrying capacity (maximum five meal units). Request a bulk arrangement.";
   for (let index = 0; index < stops.length; index++) {
     for (const other of stops.slice(index + 1)) {
       const stop = stops[index];

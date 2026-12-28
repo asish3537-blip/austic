@@ -4,11 +4,11 @@ import {UiText} from "@/components/ui-language";
 import {AppIcon} from "@/components/app-icon";
 
 type Rider={id:string;name:string;available:boolean;own:boolean;approved:boolean};
-type Order={ownFleet?:boolean;id:string;orderNumber:string;status:string;deliveryOfferUntil?:string|null;canRequestDelivery?:boolean};
+type Order={ownFleet?:boolean;id:string;orderNumber:string;status:string;deliveryOfferUntil?:string|null;canRequestDelivery?:boolean;quantity?:number;deliveryArea?:string;scheduledFor?:string};
 type Settings={feePaise:number|null;perKmPaise:number|null;ownFleet:boolean;riders:Rider[]};
 export function KitchenDeliveryManagement({orders,onChanged}:{orders:Order[];onChanged:()=>void|Promise<void>}){
  const [data,setData]=useState<Settings|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
- const [mode,setMode]=useState<"ASAP"|"FLAT"|"DISTANCE"|"FREE">("ASAP"),[fee,setFee]=useState("0"),[code,setCode]=useState(""),[orderId,setOrderId]=useState(""),[riderId,setRiderId]=useState(""),[rate,setRate]=useState("3"),[email,setEmail]=useState(""),[invite,setInvite]=useState("");
+ const [mode,setMode]=useState<"ASAP"|"FLAT"|"DISTANCE"|"FREE">("ASAP"),[fee,setFee]=useState("0"),[code,setCode]=useState(""),[orderIds,setOrderIds]=useState<string[]>([]),[riderId,setRiderId]=useState(""),[rate,setRate]=useState("3"),[email,setEmail]=useState(""),[invite,setInvite]=useState("");
  async function load(reset=false){
   const r=await fetch("/api/mother/delivery-management",{cache:"no-store"});
   const d=await r.json();if(!r.ok)throw Error(d.error||"Delivery settings could not load.");
@@ -20,14 +20,16 @@ export function KitchenDeliveryManagement({orders,onChanged}:{orders:Order[];onC
   try{
    const r=await fetch("/api/mother/delivery-management",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(action)});
    const d=await r.json();if(!r.ok)throw Error(d.error||"Delivery settings could not save.");
-   setMessage(action.action==="offer"?"Request sent. The rider has five minutes to accept.":action.action==="release"?"Rider request released.":"Delivery settings saved.");
+   setMessage((action.action==="offer"||action.action==="offerGroup")?"Request sent. The rider has five minutes to accept.":action.action==="release"?"Rider request released.":"Delivery settings saved.");
+   if(action.action==="offer"||action.action==="offerGroup"){setOrderIds([]);setRiderId("");}
    if(action.action==="save")setCode("");
    if(action.action==="invite"){setInvite(d.inviteCode||"");setEmail("");}
    await load(action.action==="fee");await onChanged();
   }catch(e){setError(e instanceof Error?e.message:"Delivery settings could not save.");}finally{setBusy(false);}
  }
  const ready=orders.filter(o=>o.status==="READY_FOR_PICKUP"&&o.canRequestDelivery);
- const selection=ready.find(o=>o.id===orderId);
+ const selection=ready.find(o=>o.id===orderIds[0]);
+ const selectedUnits=ready.filter(o=>orderIds.includes(o.id)).reduce((n,o)=>n+(o.quantity??1),0);
  const eligible=data?.riders.filter(r=>!!selection&&r.available&&r.own===Boolean(selection.ownFleet))??[];
  const pending=orders.filter(o=>o.deliveryOfferUntil&&o.status==="READY_FOR_PICKUP");
  return <details id="kitchen-delivery-management" className="dashboard-card kitchen-delivery-management" onToggle={e=>{if(e.currentTarget.open&&!data&&!busy)void initialise();}}>
@@ -59,12 +61,12 @@ export function KitchenDeliveryManagement({orders,onChanged}:{orders:Order[];onC
     <button className="button button-quiet" disabled={busy||!code.trim()}><UiText text="Add rider"/></button>
    </form>}
    {data.riders.length>0?<ul className="kitchen-favourite-rider-list">{data.riders.filter(r=>!data.ownFleet||r.own).map(r=><li key={r.id}><span><strong>{r.name}</strong><small><UiText text={r.available?"Online":r.approved?"Unavailable":"Pending approval"}/></small></span>{!r.own&&<button type="button" className="button button-quiet" disabled={busy} onClick={()=>void submit({action:"remove",agentId:r.id})}><UiText text="Remove"/></button>}</li>)}</ul>:<p><UiText text="No saved riders yet."/></p>}
-   <form className="kitchen-delivery-settings" onSubmit={e=>{e.preventDefault();void submit({action:"offer",orderId,agentId:riderId});}}>
+   <form className="kitchen-delivery-settings" onSubmit={e=>{e.preventDefault();void submit(orderIds.length===1?{action:"offer",orderId:orderIds[0],agentId:riderId}:{action:"offerGroup",orderIds,agentId:riderId});}}>
     <h3><UiText text="Assign delivery"/></h3>
-    <small><UiText text="Choose a ready order and an eligible rider. Own-team orders return to the kitchen if not accepted in five minutes."/></small>
-    <label><UiText text="Ready order"/><select value={orderId} onChange={e=>{setOrderId(e.target.value);setRiderId("");}} required><option value=""><UiText text="Choose order"/></option>{ready.map(o=><option key={o.id} value={o.id}>{o.orderNumber}</option>)}</select></label>
+    <small><UiText text="Assign nearby ready meals to the same rider for a group trip (maximum five meal units). Own-team orders return to the kitchen if not accepted in five minutes."/></small>
+    <div><UiText text="Ready orders"/> · {selectedUnits}/5 <UiText text="meal units"/>{ready.map(o=><label key={o.id}><input type="checkbox" checked={orderIds.includes(o.id)} disabled={busy||(!orderIds.includes(o.id)&&((selectedUnits+(o.quantity??1)>5&&orderIds.length>0)||(orderIds.length>0&&Boolean(o.ownFleet)!==Boolean(selection?.ownFleet))))} onChange={e=>{setOrderIds(current=>e.target.checked?[...current,o.id]:current.filter(id=>id!==o.id));setRiderId("");}}/> {o.orderNumber} · {o.quantity??1}{o.deliveryArea&&<small> · {o.deliveryArea}</small>}{o.scheduledFor&&<small> · {new Date(o.scheduledFor).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit"})} IST</small>}</label>)}</div>
     <label><UiText text="Favourite rider"/><select value={riderId} onChange={e=>setRiderId(e.target.value)} required><option value=""><UiText text="Choose rider"/></option>{eligible.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
-    <button className="button" disabled={busy||!ready.some(o=>o.id===orderId)||!eligible.some(r=>r.id===riderId)}><UiText text="Send delivery request"/></button>
+    <button className="button" disabled={busy||!orderIds.length||!orderIds.every(id=>ready.some(o=>o.id===id))||!eligible.some(r=>r.id===riderId)}><UiText text="Send delivery request"/></button>
     {!ready.length&&<small><UiText text="No unassigned ready orders."/></small>}
    </form>
    {pending.map(o=><div className="kitchen-pending-offer" key={o.id}><span>{o.orderNumber} · <UiText text="Awaiting rider acceptance"/></span><button type="button" className="button button-quiet" disabled={busy} onClick={()=>void submit({action:"release",orderId:o.id})}><UiText text={o.ownFleet?"Cancel rider request":"Release to ASAP"}/></button></div>)}

@@ -1,4 +1,5 @@
 import {kitchenOfferAllows,fleetOfferAllows} from "@/lib/kitchen-delivery-policy";
+import {serviceDay} from "@/lib/meal-dispatch-day";
 import {canFulfil} from "@/lib/cod";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user || user.role !== "DELIVERY_AGENT" || user.status !== "ACTIVE") return NextResponse.json({ error: "Courier access required." }, { status: 403 });
   const parsed = z.object({ deliveryIds: z.array(z.string().uuid()).min(1).max(MAX_BATCH_ORDERS) }).safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "Choose up to ten deliveries." }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: "Choose up to five deliveries." }, { status: 400 });
   try {
     const agent = await prisma.deliveryAgentProfile.findUnique({ where: { userId: user.id } });
     if (!agent || agent.verificationStatus !== "APPROVED") return NextResponse.json({ error: "Courier approval required." }, { status: 403 });
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
     const result = await prisma.$transaction(async tx => {
       await lockCourier(tx, agent.id);
       const candidates = await tx.delivery.findMany({ where: { id: { in: parsed.data.deliveryIds } }, include: { order: { include: { kitchen: true, address: true, items: true, bulkDeliveryRequest: true } } } });
-      if (candidates.length !== new Set(parsed.data.deliveryIds).size || candidates.some(delivery => delivery.agentId||!fleetOfferAllows({...delivery.order,delivery},agent)||!kitchenOfferAllows(delivery,agent.id) || delivery.status !== "ASSIGNED" || delivery.order.status !== "READY_FOR_PICKUP" || !canFulfil(delivery.order) || delivery.order.bulkDeliveryRequest || !courierCovers(agent, delivery.order.kitchen))) throw new DispatchError("One job is unavailable or needs an arranged bulk vehicle.");
+      if (candidates.length !== new Set(parsed.data.deliveryIds).size || candidates.some(delivery => (delivery.agentId&&delivery.agentId!==agent.id)||!fleetOfferAllows({...delivery.order,delivery},agent)||!kitchenOfferAllows(delivery,agent.id) || delivery.status !== "ASSIGNED" || (delivery.order.scheduledFor<serviceDay().gte||delivery.order.scheduledFor>=serviceDay().lt)||delivery.order.status !== "READY_FOR_PICKUP" || !canFulfil(delivery.order) || delivery.order.bulkDeliveryRequest || !courierCovers(agent, delivery.order.kitchen))) throw new DispatchError("One job is unavailable or needs an arranged bulk vehicle.");
       if(await tx.courierOfferDecline.count({where:{agentId:agent.id,orderId:{in:candidates.map(d=>d.orderId)}}}))throw new DispatchError("You declined one of these offers. Refresh your jobs.");
       const active = await assertBatchCapacity(tx, agent.id, candidates, agent.mealCapacity, policy);
       const all = [...active, ...candidates];

@@ -60,7 +60,7 @@ export async function GET() {
         where: { motherId: mother.id, status: { notIn: ["DELIVERED", "CANCELLED", "FAILED"] } },
         orderBy: { orderedAt: "asc" },
         take: 30,
-        include: { customer: { select: { name: true } }, items: { select: { mealName: true, quantity: true } }, delivery: { select: { status: true, trackingReference: true, agentId:true, acceptedAt:true, kitchenOfferAgentId:true,kitchenOfferExpiresAt:true } } },
+        include: { address:{select:{locality:true,city:true}},customer: { select: { name: true } }, items: { select: { mealName: true, quantity: true } }, delivery: { select: { status: true, trackingReference: true, agentId:true, acceptedAt:true, kitchenOfferAgentId:true,kitchenOfferExpiresAt:true } } },
       }),
       prisma.earning.aggregate({ where: { motherId: mother.id, beneficiaryRole: "MOTHER" }, _sum: { netAmount: true } }),
       prisma.kitchenEvidence.findFirst({where:{kitchenId:mother.kitchen.id,kind:"FSSAI"},orderBy:{createdAt:"desc"},select:{reviewStatus:true}}),
@@ -76,7 +76,7 @@ export async function GET() {
       orders: orders.map((order) => ({
         cod:isCashOrder(order.policySnapshot), paymentStatus:order.paymentStatus, weeklyPaymentDueAt:order.weeklyPaymentDueAt?.toISOString() ?? null,id: order.id, orderNumber: order.orderNumber, status: order.status, customer: order.customer.name,
         quantity: order.items.reduce((sum,item)=>sum+item.quantity,0), items: order.items.map((item) => item.quantity + " × " + item.mealName), total: Number(order.totalAmount),
-        scheduledFor: order.scheduledFor.toISOString(), deliveryStatus: order.delivery?.status ?? null,
+        deliveryArea:order.address.locality+", "+order.address.city,scheduledFor: order.scheduledFor.toISOString(), deliveryStatus: order.delivery?.status ?? null,
         ownFleet:order.ownFleet,deliveryOfferUntil:order.delivery?.kitchenOfferAgentId&&order.delivery.kitchenOfferExpiresAt&&order.delivery.kitchenOfferExpiresAt>today?order.delivery.kitchenOfferExpiresAt.toISOString():null,
         canRequestDelivery:order.status==="READY_FOR_PICKUP"&&order.delivery?.status==="ASSIGNED"&&!order.delivery.acceptedAt&&!order.delivery.agentId&&(!order.delivery.kitchenOfferAgentId||!order.delivery.kitchenOfferExpiresAt||order.delivery.kitchenOfferExpiresAt<=today),
       })),
