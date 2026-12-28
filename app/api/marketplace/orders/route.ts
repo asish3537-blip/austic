@@ -1,7 +1,9 @@
+import {MAX_BATCH_MEALS} from "@/lib/dispatch-rules";
+import {orderCommissionPolicy} from "@/lib/order-commission";
 import {allocateCredit} from "@/lib/checkout-allocation";
 import {sameDay} from "@/lib/meal-dispatch-day";
 import {receiptNotice} from "@/lib/meal-email-policy";
-import {sharedMealSnapshot} from "@/lib/delivery-fares";
+import {configuredKitchenFee,kitchenFeeInput,kitchenDeliverySnapshot} from "@/lib/kitchen-delivery-policy";
 import {foodOnlyPrice} from "@/lib/menu-price";
 import {sameWorkspaceIdentity} from "@/lib/role-workspace-policy";
 import {splitFood} from "@/lib/settlement";
@@ -24,7 +26,7 @@ import { customerDeliveryDistance } from "@/lib/customer-service-area";
 import { CUSTOMER_DELIVERY_RADIUS_METERS, CANCELLATION_CUTOFF_HOURS, CANCELLATION_OPERATION_FEE_INR, lockWallet, mealDeliveryInstant, mealPriceAllowed } from "@/lib/marketplace-rules";
 
 export const runtime = "nodejs";
-const orderSchema = z.object({ menuId: z.string().uuid(), cod:z.boolean().optional(), skipWallet:z.literal(true).optional(), quoteId:z.string().uuid().optional(), addressId:z.string().uuid().optional(), couponCode: z.string().max(40).optional(), quantity: z.number().int().min(1).max(8) });
+const orderSchema = z.object({ menuId: z.string().uuid(), cod:z.boolean().optional(), skipWallet:z.literal(true).optional(), quoteId:z.string().uuid().optional(), addressId:z.string().uuid().optional(), couponCode: z.string().max(40).optional(), quantity: z.number().int().min(1).max(MAX_BATCH_MEALS) });
 
 export async function POST(request: Request) {
   const originError = rejectCrossOrigin(request);
@@ -76,8 +78,11 @@ export async function POST(request: Request) {
       await lockWallet(tx, user.id);
       const previous = await previousCheckout(tx, user.id, parsed.data.quoteId, parsed.data);
       if (previous) return previous;
-      if (!await hasOnlineCourier(menu.kitchen, tx)) throw new Error("NO_COURIER");
-      const pricing = await priceCheckout(tx, user.id, { ...(parsed.data.skipWallet?{skipWallet:true}:{}), included:[menu.meal.kitchenNet!=null],target: "menus:" + menu.id + ":" + parsed.data.quantity + ":" + address.id, food: [subtotal], distanceKm: kitchenDistance / 1000, couponCode: parsed.data.couponCode }, parsed.data.quoteId);
+
+      const settings=await tx.kitchen.findUniqueOrThrow({where:{id:menu.kitchenId},select:{id:true,deliveryFeePaise:true,deliveryPerKmPaise:true,ownFleet:true,city:true,latitude:true,longitude:true}});
+      const fee=configuredKitchenFee(settings,kitchenDistance / 1000);
+      if (!await hasOnlineCourier(settings, tx)) throw new Error("NO_COURIER");
+      const pricing = await priceCheckout(tx, user.id, { ...(parsed.data.skipWallet?{skipWallet:true}:{}), included:[menu.meal.kitchenNet!=null],target: "menus:" + menu.id + ":" + parsed.data.quantity + ":" + address.id, food: [subtotal], distanceKm: kitchenDistance / 1000, couponCode: parsed.data.couponCode, ...kitchenFeeInput(fee),...(settings.ownFleet?{ownFleet:true}:{}) }, parsed.data.quoteId);
       if(pricing.platformFee>0 && !parsed.data.quoteId) throw new CheckoutError("Review the total with the platform fee before confirming.");
       const total = pricing.total;
       if(parsed.data.skipWallet&&!parsed.data.quoteId)throw new CheckoutError("Review your payment choice.");
@@ -94,7 +99,7 @@ export async function POST(request: Request) {
           orderNumber,
           customerId: user.id,
           motherId: menu.kitchen.motherId,
-          kitchenId: menu.kitchenId,
+          kitchenId: menu.kitchenId, ownFleet:settings.ownFleet,
           addressId: address.id,
           status: "ORDER_PLACED",
           paymentStatus: amountDue === 0 ? "CAPTURED" : "PENDING",
@@ -105,7 +110,7 @@ export async function POST(request: Request) {
           taxAmount: 0,
           totalAmount: total,
           currency: "INR",
-          policySnapshot: { reservationMinutes: 120, ...(pricing.coinsUsed?{coinsUsed:Math.round(pricing.discounts[0]*100)}:{}), ...DELIVERY_WINDOW_POLICY, ...sharedMealSnapshot(menu.meal.kitchenNet==null?splitFood(subtotal):mealSnapshot(menu.meal.kitchenNet,parsed.data.quantity),pricing.distanceKm,Math.max(0,pricing.delivery[0]-(pricing.deliveryDiscount?pricing.discounts[0]:0))),platformFeePaise:Math.round(pricing.platformFees[0]*100),feeRule: pricing.feeRule, couponCode: pricing.couponCode, mealPeriod:menu.mealPeriod, cancellation: "Cancel at least four hours before the scheduled delivery. Eligible payments return to their original sources, less a fee of up to ₹5.", cutoffHours: CANCELLATION_CUTOFF_HOURS, operationFeeINR: CANCELLATION_OPERATION_FEE_INR, paymentMode: "PAYMENT_PROVIDER_NOT_CONFIGURED" },
+          policySnapshot: { ...orderCommissionPolicy, maxLocalMealUnits:MAX_BATCH_MEALS, reservationMinutes: 120, ...(pricing.coinsUsed?{coinsUsed:Math.round(pricing.discounts[0]*100)}:{}), ...DELIVERY_WINDOW_POLICY, ...kitchenDeliverySnapshot(menu.meal.kitchenNet==null?splitFood(subtotal):mealSnapshot(menu.meal.kitchenNet,parsed.data.quantity),pricing.distanceKm,Math.max(0,pricing.delivery[0]-(pricing.deliveryDiscount?pricing.discounts[0]:0)),fee),platformFeePaise:Math.round(pricing.platformFees[0]*100),feeRule: pricing.feeRule, couponCode: pricing.couponCode, mealPeriod:menu.mealPeriod, cancellation: "Cancel at least four hours before the scheduled delivery. Eligible payments return to their original sources, less a fee of up to ₹5.", cutoffHours: CANCELLATION_CUTOFF_HOURS, operationFeeINR: CANCELLATION_OPERATION_FEE_INR, paymentMode: "PAYMENT_PROVIDER_NOT_CONFIGURED" },
           items: { create: { mealId: menu.mealId, mealName: menu.meal.name, quantity: parsed.data.quantity, unitPrice: foodOnlyPrice(menu.meal), lineTotal: subtotal, dietarySnapshot: { category: menu.meal.category, tier: menu.meal.tier, components: menu.meal.components, allergens: menu.meal.allergens, menuId: menu.id, releasedWeeklyServing: !menu.meal.oneTimeOnly,mealPeriod:menu.mealPeriod } } },
           ...(amountDue > 0 ? { payments: { create: { provider:"not_configured", status: "PENDING", amount: amountDue, currency: "INR" } } } : {}),
           events: { create: { actorUserId: user.id, status: "ORDER_PLACED", detail: amountDue === 0 ? "Customer used wallet credit to settle this order." : "Meal reserved. Pay the outstanding balance from Orders." } },
@@ -126,6 +131,7 @@ export async function POST(request: Request) {
     scheduleCourierOffers([String(result.orderId)]);
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
+    if (error instanceof Error && error.message==="Insufficient kitchen share for delivery")return NextResponse.json({error:"This order does not cover the kitchen delivery share. Review the total again."},{status:409});
     if (error instanceof CheckoutError) return NextResponse.json({ error: error.message }, { status: 409 });
     if(error instanceof Error && error.message === "NO_COURIER")return NextResponse.json({error:NO_COURIER_MESSAGE},{status:409});
     if (error instanceof Error && error.message === "MENU_SOLD_OUT") return NextResponse.json({ error: "That meal just sold out. Refresh the menu to see remaining servings." }, { status: 409 });

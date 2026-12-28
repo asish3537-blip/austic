@@ -112,7 +112,7 @@ async function resolveDropoff(input: z.infer<typeof create>|z.infer<typeof fareR
 
 const handoverId = (id: string, action: string) => `asap:${id}:${action}`;
 const approvedAgent = (userId: string) => prisma.deliveryAgentProfile.findFirst({
-  where: {userId, verificationStatus: "APPROVED", user: {status: "ACTIVE"}}
+  where: {userId, fleetKitchenId:null, verificationStatus: "APPROVED", user: {status: "ACTIVE"}}
 });
 const pickupPin = (shipment: AsapShipment) =>
   ({city: "", latitude: shipment.pickupLatitude, longitude: shipment.pickupLongitude});
@@ -309,7 +309,7 @@ export async function POST(request: Request) {
       if (row.version !== input.version) throw new AsapError("This offer changed. Refresh first.");
       if (action === "accept" || action === "decline") {
         const currentAgent = await tx.deliveryAgentProfile.findFirst({
-          where:{id:agent.id, verificationStatus:"APPROVED", user:{status:"ACTIVE"}}
+          where:{id:agent.id,fleetKitchenId:null, verificationStatus:"APPROVED", user:{status:"ACTIVE"}}
         });
         if (!currentAgent || !asapVehicleAllowed(currentAgent.vehicleType) ||
             !courierCovers(currentAgent,pickupPin(row))) throw new AsapError("Go online with an eligible vehicle and coverage to respond.",403);

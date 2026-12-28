@@ -36,7 +36,7 @@ export function PartnerIncomePanel({ role,compact=false }: { role:"MOTHER"|"DELI
  <div><dt><UiText text="Pending earnings"/></dt><dd>{incomeMoney(data.totals.pending)}</dd></div>
  <div><dt><UiText text="Paid in selected period"/> · {days} <UiText text="days"/></dt><dd>{incomeMoney(data.totals.payoutPaid)}</dd></div>
  </dl>
- <p><UiText text="Estimates are not withdrawable. Only approved earnings from completed weeks may be requested."/></p>
+ <p><UiText text="Estimates are not withdrawable. Only approved earnings from completed weeks may be requested."/><br/><UiText text="New delivered orders carry a 5% total-order commission shared by kitchen and rider, deducted from earnings only."/></p>
  <h3><UiText text="Weekly payout breakdown"/></h3>
  <dl><div><dt><UiText text="Completed before"/> {new Date(data.weekCutoff).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"})}</dt><dd>{incomeMoney(data.weeklyGross)}</dd></div>
  <div><dt><UiText text="Recorded partner fees"/></dt><dd>{incomeMoney(data.weeklyCommission)}</dd></div>
@@ -67,7 +67,7 @@ export function PartnerIncomePanel({ role,compact=false }: { role:"MOTHER"|"DELI
    {deliveries.length>0&&<div className="settled-items">{deliveries.map(row=><div key={row.id}>
     <div><strong>{row.orderNumber}</strong><small>{new Date(row.at).toLocaleDateString(language==="or"?"or-IN":language==="hi"?"hi-IN":"en-IN",{day:"numeric",month:"short",timeZone:"Asia/Kolkata"})} · {states[row.status]??row.status}</small></div>
     <div><b>{row.amount===null||row.status==="REVERSED"?"—":incomeMoney(row.amount)}</b>
-    {!!row.commission&&<small>{incomeMoney(row.gross!)} − {incomeMoney(row.commission)} <UiText text="Platform fee"/></small>}</div>
+    {!!row.commission&&<small>{incomeMoney(row.gross!)} − {incomeMoney(row.commission)} <UiText text="Recorded partner fees"/></small>}{!!row.postDeliveryCommission&&<small><UiText text="Paustik order commission"/>: {incomeMoney(row.postDeliveryCommission)}</small>}</div>
    </div>)}</div>}
    <small>{word("Weekly settlement review · Pending amounts are not yet payable.","साप्ताहिक समीक्षा · लंबित राशि अभी देय नहीं है।","ସାପ୍ତାହିକ ସମୀକ୍ଷା · ବାକି ରାଶି ଏବେ ଉଠାଇ ହେବ ନାହିଁ।")}</small>
    {deliveries.some(r=>r.status==="REVIEW")&&<Link href="/help"><UiText text="Get payout help"/> →</Link>}

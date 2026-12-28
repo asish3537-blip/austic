@@ -108,7 +108,7 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
       <label>{t("Cuisine")}<select value={cuisine} onChange={e=>setCuisine(e.target.value)}><option value="">{t("All cuisines")}</option>{[...new Set(kitchens.map(k=>k.cuisine))].sort().map(c=><option key={c}>{c}</option>)}</select></label>
       <label>{t("Servings needed")}<select value={servings} onChange={e=>setServings(Number(e.target.value))}>
         <option value={0}>{t("Any number of servings")}</option>
-        {Array.from({length:8},(_,index)=>index+1).map(count=><option value={count} key={count}>{count}</option>)}
+        {Array.from({length:5},(_,index)=>index+1).map(count=><option value={count} key={count}>{count}</option>)}
       </select></label>
       <label>{t("Price per serving")}<select value={maxPrice} onChange={e=>setMaxPrice(Number(e.target.value))}><option value={0}>{t("Any price")}</option><option value={79}>{t("Up to ₹79")}</option><option value={99}>{t("Up to ₹99")}</option></select></label>
       <label>{t("Sort kitchens")}<select value={sort} onChange={e=>setSort(e.target.value)}><option value="nearest">{t("Nearest first")}</option><option value="rating">{t("Highest rated")}</option><option value="price">{t("Lowest meal price")}</option></select></label>
@@ -137,7 +137,7 @@ export function KitchenDiscovery({ kitchens, sampleKitchens, hasDeliveryPin, del
     </div> : showMeals ? <><p className="kitchen-result-count" role="status">{mealRows.length} <UiText text="meals"/></p><div className="paustik-kitchen-meal-groups">{results.filter(k=>mealRows.some(row=>row.kitchen.id===k.id)).map(kitchen=><section className="paustik-kitchen-meal-group" key={kitchen.id}>
       <header className="paustik-menu-kitchen-heading"><KitchenAvatar name={kitchen.motherName} image={kitchen.profileImage} kind={kitchen.imageKind}/><div><h3>{kitchen.name} <span className="paustik-menu-approved"><UiText text="Approved kitchen"/></span></h3><p>{kitchen.distanceKm!=null?kitchen.distanceKm+" km":kitchen.locality}{kitchen.rating>0?" · ★ "+kitchen.rating.toFixed(1):" · "+t("New kitchen")}</p>{(!hasDeliveryPin||kitchen.canDeliver!==true)&&<small className="checkout-delivery-note"><UiText text="Check delivery at checkout"/></small>}</div><FavoriteKitchenButton kitchenId={kitchen.id} initiallySaved={Boolean(kitchen.isFavorite)} compact/><button type="button" className="plain-button" onClick={()=>setSelectedKitchenId(kitchen.id)}>{t("View details")}</button></header>
       <div className="paustik-menu-card-grid">{mealRows.filter(row=>row.kitchen.id===kitchen.id).map(({meal})=>{
-        const limit=Math.min(8,meal.servings);
+        const limit=Math.min(5,meal.servings);
         const count=Math.min(limit,quantities[meal.menuId??""]??1);
         const canBook=hasDeliveryPin&&kitchen.canDeliver===true&&meal.servings>0&&!!meal.menuId;
         const href="/customer/kitchens/"+encodeURIComponent(kitchen.id)+"?"+new URLSearchParams(canBook?{mode:"once",meal:meal.menuId!}:{mode:"once",day:meal.serviceDate}).toString()+"#kitchen-menu";

@@ -147,7 +147,7 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
           setSelected(selectedPlanMenus(menus,selected,count).map(menu=>menu.menuId));
           setDates(previous=>previous.filter(date=>groups.find(([day])=>day===date)?.[1].some(menu=>menu.servings>=count)));
           setMessage("");
-        }}>{[1,2,3,4,5,6].map(count=><option key={count} value={count}>{count}</option>)}</select></label>
+        }}>{[1,2,3,4,5].map(count=><option key={count} value={count}>{count}</option>)}</select></label>
       </div>
       {preview?<p role="status"><UiText text="Preview total only. No booking or payment is created."/></p>:
         !canReserve&&!review.addressId&&<p role="status"><UiText text="Set your delivery pin to confirm delivery before reserving."/></p>}

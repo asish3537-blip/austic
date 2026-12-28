@@ -32,7 +32,7 @@ export function KitchenMenu({ meals, sample, canOrder,canRequestBulk=canOrder,ki
   useEffect(()=>{
     if(!canOrder||!ready||!add||!selectedId||!selected)return;
     if(cart?.lines.some(line=>line.kind==="meal"&&line.id===selectedId))return;
-    add({kind:"meal",id:selectedId,name:selected.name,kitchen:kitchenName,kitchenId,tier:selected.tier,mealPeriod:selected.mealPeriod,serviceDate:selected.serviceDate,deliveryTime:selected.deliveryTime,price:selected.price,quantity:1,min:1,max:Math.min(8,selected.servings)});
+    add({kind:"meal",id:selectedId,name:selected.name,kitchen:kitchenName,kitchenId,tier:selected.tier,mealPeriod:selected.mealPeriod,serviceDate:selected.serviceDate,deliveryTime:selected.deliveryTime,price:selected.price,quantity:1,min:1,max:Math.min(5,selected.servings)});
     // The cart updates after adding; don't re-add an item removed after mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[ready,selectedId,canOrder]);
@@ -42,7 +42,7 @@ export function KitchenMenu({ meals, sample, canOrder,canRequestBulk=canOrder,ki
     const same=isAdded(meal);
     if(same)return <Link href="/customer/cart" className="button paustik-order-action paustik-in-cart-action"><UiText text="✓ In cart"/></Link>;
     return <button type="button" className="button meal-add paustik-order-action" disabled={!cart?.ready||meal.servings<1||cart.lines.length>=50} onClick={()=>{
-      cart?.add({kind:"meal",id:meal.menuId!,name:meal.name,kitchen:kitchenName,kitchenId,tier:meal.tier,mealPeriod:meal.mealPeriod,serviceDate:meal.serviceDate,deliveryTime:meal.deliveryTime,price:meal.price,quantity:1,min:1,max:Math.min(8,meal.servings)});
+      cart?.add({kind:"meal",id:meal.menuId!,name:meal.name,kitchen:kitchenName,kitchenId,tier:meal.tier,mealPeriod:meal.mealPeriod,serviceDate:meal.serviceDate,deliveryTime:meal.deliveryTime,price:meal.price,quantity:1,min:1,max:Math.min(5,meal.servings)});
       close?.();
     }}><UiText text={meal.servings<1?"Sold out":"Add to cart"}/></button>;
   }

@@ -381,6 +381,8 @@ model MotherProfile {
 }
 
 model DeliveryAgentProfile {
+  fleetKitchenId String? @map("fleet_kitchen_id") @db.Uuid
+  fleetKitchen Kitchen? @relation("KitchenFleet",fields:[fleetKitchenId],references:[id],onDelete:Restrict)
   businessAfternoon Boolean @default(false) @map("business_afternoon")
   businessEvening Boolean @default(false) @map("business_evening")
   asapShipments AsapShipment[]
@@ -402,6 +404,9 @@ model DeliveryAgentProfile {
   user                User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   deliveries          Delivery[]
   riderFavourites     RiderFavourite[]
+  kitchenFavourites   KitchenFavouriteRider[]
+  kitchenOffers       Delivery[] @relation("KitchenDeliveryOfferRider")
+  @@index([fleetKitchenId])
   offerDeclines       CourierOfferDecline[]
   earnings            Earning[]
 
@@ -436,6 +441,12 @@ model Address {
 }
 
 model Kitchen {
+  deliveryPerKmPaise Int? @map("delivery_per_km_paise")
+  ownFleet Boolean @default(false) @map("own_fleet")
+  fleetRiders DeliveryAgentProfile[] @relation("KitchenFleet")
+  riderInvites KitchenRiderInvite[]
+  deliveryFeePaise Int? @map("delivery_fee_paise")
+  favouriteRiders KitchenFavouriteRider[]
   weeklyCookingLeadMinutes Int @default(60) @map("weekly_cooking_lead_minutes")
   id                      String             @id @default(uuid()) @db.Uuid
   motherId                String             @unique @map("mother_id") @db.Uuid
@@ -607,6 +618,7 @@ model Subscription {
 }
 
 model Order {
+  ownFleet Boolean @default(false) @map("own_fleet")
   weeklyPaymentDueAt DateTime? @map("weekly_payment_due_at") @db.Timestamptz(6)
   discountAmount Decimal @default(0) @map("discount_amount") @db.Decimal(12,2)
   bulkDeliveryRequest BulkDeliveryRequest?
@@ -775,6 +787,9 @@ model WalletLedgerEntry {
 }
 
 model Delivery {
+  kitchenOfferAgentId String? @map("kitchen_offer_agent_id") @db.Uuid
+  kitchenOfferAgent DeliveryAgentProfile? @relation("KitchenDeliveryOfferRider",fields:[kitchenOfferAgentId],references:[id],onDelete:SetNull)
+  kitchenOfferExpiresAt DateTime? @map("kitchen_offer_expires_at") @db.Timestamptz(6)
   batchId String? @map("batch_id") @db.Uuid
   handoverNonce String? @map("handover_nonce")
   handoverAttempts Int @default(0) @map("handover_attempts")
@@ -807,7 +822,20 @@ model Delivery {
 
   @@index([agentId, status, assignedAt])
   @@index([status, assignedAt])
+  @@index([kitchenOfferExpiresAt])
   @@map("deliveries")
+  @@schema("paustik_marketplace")
+}
+
+model KitchenFavouriteRider {
+  kitchenId String @map("kitchen_id") @db.Uuid
+  agentId String @map("agent_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  kitchen Kitchen @relation(fields:[kitchenId],references:[id],onDelete:Cascade)
+  agent DeliveryAgentProfile @relation(fields:[agentId],references:[id],onDelete:Cascade)
+  @@id([kitchenId,agentId])
+  @@index([agentId])
+  @@map("kitchen_favourite_riders")
   @@schema("paustik_marketplace")
 }
 
@@ -972,6 +1000,7 @@ model Earning {
   beneficiaryRole  UserRole              @map("beneficiary_role")
   grossAmount      Decimal               @map("gross_amount") @db.Decimal(12, 2)
   commissionAmount Decimal               @default(0) @map("commission_amount") @db.Decimal(12, 2)
+  postDeliveryCommissionAmount Decimal @default(0) @map("post_delivery_commission_amount") @db.Decimal(12,2)
   netAmount        Decimal               @map("net_amount") @db.Decimal(12, 2)
   currency         String                @default("INR") @db.Char(3)
   status           LedgerStatus          @default(PENDING)
@@ -1518,5 +1547,17 @@ model GrowthDailyEvent {
 
   @@id([day, channel, event])
   @@map("growth_daily_events")
+  @@schema("paustik_marketplace")
+}
+
+model KitchenRiderInvite {
+  tokenHash String @id @map("token_hash")
+  kitchenId String @map("kitchen_id") @db.Uuid
+  kitchen Kitchen @relation(fields:[kitchenId],references:[id],onDelete:Cascade)
+  email String
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  usedAt DateTime? @map("used_at") @db.Timestamptz(6)
+  @@index([kitchenId,expiresAt])
+  @@map("kitchen_rider_invites")
   @@schema("paustik_marketplace")
 }

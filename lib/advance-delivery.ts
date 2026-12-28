@@ -29,7 +29,7 @@ export async function reserveDelivery(orderId:string,agentId:string,userId:strin
    scheduledFor:serviceDay(now),
    orderNumber:{not:{startsWith:"TEST-LIFE-"}},courierDeclines:{none:{agentId}}},
    include:{delivery:true,kitchen:true,address:true,items:true}});
-  if(!agent||!order||!courierCovers(agent,order.kitchen))throw new DispatchError("This offer is no longer available in your pickup area.");
+  if(!agent||agent.fleetKitchenId||!order||order.ownFleet||!courierCovers(agent,order.kitchen))throw new DispatchError("This offer is no longer available in your pickup area.");
   if(order.delivery?.agentId===agentId && order.delivery.acceptedAt)return;
   if(order.delivery)throw new DispatchError("The offer changed. Refresh your jobs.");
   const at=order.scheduledFor.getTime(),windowMs=policy.batchWindowMinutes*60000;

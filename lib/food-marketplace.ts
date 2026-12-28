@@ -1,5 +1,6 @@
 import {productPhotoFingerprint} from "@/lib/food-photo-verification";
 import {hasProductPhoto} from "@/lib/product-photo";
+import {fleetPickupAllowed} from "./kitchen-delivery-policy";
 import {onlineCouriers} from "@/lib/delivery-availability";
 import {courierCovers} from "@/lib/courier-offers";
 import {createHash} from "node:crypto";
@@ -32,7 +33,7 @@ export async function getProductCatalog(userId:string,includeBrowse=false,addres
  ]);
  const local=products.filter(p=>(pin?withinCustomerDeliveryArea(pin,p.meal.kitchen):p.meal.kitchen.city.trim().toLowerCase()===city.toLowerCase())&&availableProduct(p)).map(p=>{
   const eligibility=catalogueDeliveryEligibility(location,p.meal.kitchen);
-  const serviceable=eligibility.canDeliver, courierOnline=agents.some(a=>courierCovers(a,p.meal.kitchen));
+  const serviceable=eligibility.canDeliver, courierOnline=agents.some(a=>fleetPickupAllowed(p.meal.kitchen,a)&&courierCovers(a,p.meal.kitchen));
   return {...productView(p),serviceable,postcodeEligible:eligibility.postcodeEligible,courierOnline,deliveryAvailable:serviceable&&courierOnline};
  });
  return {needsPin,deliveryArea:[address.locality,city].filter(Boolean).join(", "),products:local.length?local:await browse()};

@@ -10,7 +10,7 @@ export async function notifyOffer(tx: Prisma.TransactionClient, shipment: AsapSh
   const slot=businessSlot();
   if(shipment.businessFeePaise && !slot)return;
   const agents = await tx.deliveryAgentProfile.findMany({
-    where: {...(shipment.businessFeePaise && slot?{[slot]:true}:{}),verificationStatus: "APPROVED", isAvailable: true, user: {status: "ACTIVE"},
+    where: {...(shipment.businessFeePaise && slot?{[slot]:true}:{}),fleetKitchenId:null,verificationStatus: "APPROVED", isAvailable: true, user: {status: "ACTIVE"},
       vehicleType: {in:["Motorcycle", "Scooter", "Bike", "Motorbike"], mode: "insensitive"},
       serviceLatitude: {not:null}, serviceLongitude:{not:null},
       asapShipments:{none:{status:{in:ASAP_CARRYING_STATES}}},

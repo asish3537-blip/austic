@@ -51,7 +51,7 @@ export function BulkBookings({ role }: { role: "CUSTOMER" | "MOTHER" | "ADMIN" }
 export function BulkMealRequest({ menuId, stock }: { menuId: string; stock: number }) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  if (stock < 9) return null;
+  if (stock < 6) return null;
   async function request(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -64,5 +64,5 @@ export function BulkMealRequest({ menuId, stock }: { menuId: string; stock: numb
     } catch (cause) { setMessage(cause instanceof Error ? cause.message : "Request could not save."); }
     finally { setBusy(false); }
   }
-  return <details className="bulk-meal-request"><summary>Ordering for a group?</summary><form onSubmit={request}><label>Meals needed<input name="quantity" type="number" min={9} max={Math.min(stock, 100)} defaultValue={Math.min(stock, 15)} required /></label><label>Arrangement notes<input name="notes" maxLength={500} placeholder="Office lunch, packaging or vehicle needs" /></label><button className="button button-quiet" disabled={busy}>Request bulk arrangement</button></form>{message && <p role="status">{message} <Link href="/customer/bulk">My bulk requests →</Link></p>}</details>;
+  return <details className="bulk-meal-request"><summary>Ordering for a group?</summary><form onSubmit={request}><label>Meals needed<input name="quantity" type="number" min={6} max={Math.min(stock, 100)} defaultValue={Math.min(stock, 15)} required /></label><label>Arrangement notes<input name="notes" maxLength={500} placeholder="Office lunch, packaging or vehicle needs" /></label><button className="button button-quiet" disabled={busy}>Request bulk arrangement</button></form>{message && <p role="status">{message} <Link href="/customer/bulk">My bulk requests →</Link></p>}</details>;
 }

@@ -40,6 +40,7 @@ export const registrationSchema = z.object({
   availableDays: z.string().trim().max(120).transform(raw=>selectedDays(raw).join(", ")).refine(Boolean,"Select at least one lunch day.").optional(),
   lunchWindow: z.string().trim().max(80).transform(normalizeWindow).refine(Boolean,"Choose valid lunch times with the end after the start.").optional(),
   vehicleType: z.string().trim().max(40).optional(),
+  kitchenInvite: z.preprocess(v=>v===""?undefined:v,z.string().trim().regex(/^[a-f0-9]{48}$/).optional()),
 }).refine((value) => Boolean(value.password) !== Boolean(value.otp), { message: "Enter your password or phone code." }).refine((value) => value.role !== "MOTHER" || Boolean(value.kitchenName && value.kitchenName.length >= 2), {
   message: "Add your kitchen name.",
   path: ["kitchenName"],
