@@ -1,4 +1,6 @@
 import {customerMealEvent,receiptKinds,mealReceipt} from "./meal-email-policy";
+import {courierOfferTitles,courierOfferEmailKey,eligibleCourierOfferMail} from "./courier-offer-mail-policy";
+import {serviceDay} from "./meal-dispatch-day";
 import {planEmail} from "./plan-summary";
 import { isCurrentPaidMealReminder, paidMealReminderTitle } from "./meal-reminder-email";
 import {brandedEmail} from "./branded-email";
@@ -34,6 +36,14 @@ async function orderDetails(notification:{entityId:string|null;userId:string},ro
  if(!notification.entityId||!uuidPattern.test(notification.entityId))return null;
  return prisma.order.findFirst({where:{id:notification.entityId,...(role==="MOTHER"?{mother:{userId:notification.userId}}:role==="DELIVERY_AGENT"?{delivery:{agent:{userId:notification.userId,verificationStatus:"APPROVED"}}}:{customerId:notification.userId})},select:{subscriptionId:true,policySnapshot:true,id:true,orderNumber:true,status:true,paymentStatus:true,scheduledFor:true,currency:true,subtotal:true,deliveryFee:true,discountAmount:true,taxAmount:true,totalAmount:true,kitchen:{select:{name:true}},items:{select:{mealName:true,quantity:true,unitPrice:true,lineTotal:true}},payments:{where:{status:"CAPTURED"},orderBy:{capturedAt:"desc"},select:{amount:true,capturedAt:true}}}});
 }
+// Offer emails are generic and only sent to a currently eligible rider.
+async function currentCourierOffer(userId:string,orderId:string){
+ if(!uuidPattern.test(orderId))return false;
+ const agent=await prisma.deliveryAgentProfile.findFirst({where:{userId,isAvailable:true,verificationStatus:"APPROVED",user:{status:"ACTIVE",role:"DELIVERY_AGENT",emailVerifiedAt:{not:null},email:{not:{endsWith:"@paustik.invalid"}}}}});
+ if(!agent)return false;
+ const order=await prisma.order.findFirst({where:{id:orderId,paymentStatus:"CAPTURED",orderNumber:{not:{startsWith:"TEST-LIFE-"}},bulkDeliveryRequest:null,scheduledFor:serviceDay(),status:{in:["CONFIRMED","PREPARING","READY_FOR_PICKUP"]}},select:{kitchenId:true,ownFleet:true,paymentStatus:true,status:true,kitchen:{select:{city:true,latitude:true,longitude:true}},delivery:{select:{agentId:true,acceptedAt:true,kitchenOfferAgentId:true,kitchenOfferExpiresAt:true}},courierDeclines:{where:{agentId:agent.id},select:{orderId:true},take:1}}});
+ return !!order&&eligibleCourierOfferMail(order,agent,order.courierDeclines.length>0);
+}
 export function senderBrand(_kind:string,role:string){return role==="MOTHER"?"Paustik Kitchen":role==="DELIVERY_AGENT"?"ASAP Delivery":"Paustik";}
 export function transactionalOrderEmail(notification:{title:string;body:string;kind:string},order:EmailOrder|null,role:string,name="",language:UiLanguage="en"){
  const brand=senderBrand(notification.kind,role);
@@ -47,6 +57,11 @@ export function transactionalOrderEmail(notification:{title:string;body:string;k
     lines:[[tr("Kitchen"),order.kitchen.name],[tr("Scheduled delivery"),date]],
     path:orderUpdatePath(order.id),action:tr("View order"),preferences:true,
     note:tr("Share a delivery code only at handover.")})};
+ }
+ if(role==="DELIVERY_AGENT"&&notification.kind==="DELIVERY"&&courierOfferTitles.includes(notification.title)){
+  const offerTitle=language==="hi"?"नई डिलीवरी उपलब्ध है":language==="or"?"ନୂଆ ଡେଲିଭରି ଉପଲବ୍ଧ":"New delivery available";
+  const intro=language==="hi"?"अपने खाते में उपलब्ध डिलीवरी देखें। उपलब्धता बदल सकती है।":language==="or"?"ଆପଣଙ୍କ ଆକାଉଣ୍ଟରେ ଉପଲବ୍ଧ ଡେଲିଭରି ଦେଖନ୍ତୁ। ଉପଲବ୍ଧତା ବଦଳିପାରେ।":"Review the available delivery in your account. Availability may change.";
+  return {subject:brand+" · "+offerTitle,...brandedEmail({brand,language,category:tr("Delivery update"),title:offerTitle,intro,path:roleInbox(role),action:tr("View deliveries"),note:tr("Check the current status in your account. This update does not confirm payment."),preferences:false})};
  }
  if(role==="DELIVERY_AGENT")return {subject:brand+" · "+tr("Delivery update"),...brandedEmail({brand,language,category:tr("Delivery update"),title:tr("Delivery update"),intro:tr("Your deliveries have an update. Open your account to see the current assignment and available actions."),path:order?orderUpdatePath(order.id):roleInbox(role),action:tr("View deliveries"),note:tr("This is an order update. Check payment status before paying. Share a delivery code only at handover."),preferences:false})};
  if(!order)return {...basic,...brandedEmail({brand,language,category:tr("Order update"),title:tr(notification.title),intro:language==="en"?notification.body:tr("Check the current status in your account. This update does not confirm payment."),path:role==="MOTHER"?"/mother/dashboard":/scoofoo|\bSF-/i.test(notification.body)?"/school-tiffins":/\bPP-/i.test(notification.body)?"/customer/purchases":"/customer/orders",action:tr("View update"),note:tr("Check the current status in your account. This update does not confirm payment."),preferences:role==="CUSTOMER"})};
@@ -116,7 +131,9 @@ export async function sendPendingOrderEmails(userIds?:string[],sender:typeof fet
    }
    const paymentOnly=receiptKinds.includes(n.kind);
    const discard=async()=>{await prisma.notification.updateMany({where:{id:n.id,emailSentAt:null},data:{emailPending:false}});};
-   const order=welcome||isPlan||paymentOnly?null:await orderDetails(n,n.user.role);
+   const offer=n.kind==="DELIVERY"&&courierOfferTitles.includes(n.title);
+   if(offer&&(n.user.role!=="DELIVERY_AGENT"||!n.entityId||!await currentCourierOffer(n.userId,n.entityId)))return discard();
+   const order=welcome||isPlan||paymentOnly||offer?null:await orderDetails(n,n.user.role);
    if(n.kind==="ORDER" && (!order || order.paymentStatus==="PENDING"))return discard();
    if(n.user.role==="CUSTOMER"&&order&&!customerMealEvent(n.kind,n.title,order))return discard();
    let transaction:ReturnType<typeof mealReceipt>|null=null;
@@ -141,7 +158,7 @@ export async function sendPendingOrderEmails(userIds?:string[],sender:typeof fet
    if((n.kind==="PAYMENT"&&!order)||(n.title===paidMealReminderTitle&&!isCurrentPaidMealReminder(order,new Date()))){await prisma.notification.updateMany({where:{id:n.id,emailSentAt:null},data:{emailPending:false}});return;}
    const event=n.user.role==="CUSTOMER"&&order?customerMealEvent(n.kind,n.title,order):null;
    const once=event==="delivered"||event==="cancelled"?event:isPlan?"plan":paymentOnly?n.kind:null;
-   const key=once&&n.entityId?"paustik-meal/"+n.userId+"/"+n.entityId+"/"+once:"paustik-notification/"+n.id;
+   const key=offer&&n.entityId?courierOfferEmailKey(n.userId,n.entityId):once&&n.entityId?"paustik-meal/"+n.userId+"/"+n.entityId+"/"+once:"paustik-notification/"+n.id;
    const response=await sender("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+config.apiKey,"Content-Type":"application/json","Idempotency-Key":key},body:JSON.stringify({from:welcome?config.from:config.from.replace(/^Paustik /,senderBrand(n.kind,n.user.role)+" "),to:[n.user.email],...(welcome?{
     subject:title,
     ...brandedEmail({language,category:application?local("Application","आवेदन","ଆବେଦନ"):local("Welcome","स्वागत","ସ୍ୱାଗତ"),title,intro,path:application?"/account/workspaces":"/customer/dashboard",action:application?local("View roles","भूमिकाएँ देखें","ଭୂମିକା ଦେଖନ୍ତୁ"):local("Explore kitchens","रसोई देखें","ରୋଷେଇଘର ଦେଖନ୍ତୁ"),note:local("Account update only. Offers are optional.","यह खाते की सूचना है। ऑफ़र वैकल्पिक हैं।","ଏହା ଖାତା ସୂଚନା। ଅଫର୍ ଇଚ୍ଛାଧୀନ।"),preferences:!application,welcomeBrowserVersion:!application}),
@@ -152,6 +169,7 @@ export async function sendPendingOrderEmails(userIds?:string[],sender:typeof fet
     const reason=typeof receipt?.name==="string"&&/^[a-z_]{1,60}$/i.test(receipt.name)?receipt.name:undefined;
     console.info("Paustik account mail",{notification:n.id,providerId,reason,status:response.status,attempt:n.emailAttempts+1,result:response.ok?"accepted":n.emailAttempts>=2?"failed":"retry"});
    }
+   if(offer)console.info("Paustik courier offer email",{status:response.status,attempt:n.emailAttempts+1,result:response.ok?"accepted":n.emailAttempts>=2?"failed":"retry"});
    if(response.ok)await prisma.notification.update({where:{id:n.id},data:{emailPending:false,emailSentAt:new Date()}});
    else {
      if(welcome&&n.emailAttempts>=2)await prisma.notification.updateMany({where:{id:n.id,emailSentAt:null,emailAttempts:{gte:3}},data:{emailPending:false}});
