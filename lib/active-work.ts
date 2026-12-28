@@ -46,7 +46,7 @@ export async function loadActiveWork(user:{id:string;role:string},acceptedOnly=f
         id:order.id,title:customer?(order.items.map(item=>item.quantity+" × "+item.mealName).join(", ")||order.kitchen.name):order.kitchen.name,detail:customer?order.kitchen.name:order.items.map(item=>item.quantity+" × "+item.mealName).join(", "),
         status:["PICKED_UP","OUT_FOR_DELIVERY"].includes(order.delivery?.status??"")?order.delivery!.status:order.status,
         scheduledFor:order.scheduledFor.toISOString(),
-        paymentStatus:order.paymentStatus==="PENDING"&&isCashOrder(order.policySnapshot)?"Cash due at delivery":order.paymentStatus,
+        paymentStatus:order.paymentStatus==="PENDING"&&isCashOrder(order.policySnapshot)?"Pay on delivery (UPI)":order.paymentStatus,
         href:customer?(order.productRequest?"/customer/purchases#order-":"/customer/orders#order-")+order.id:target?.href??orderUpdatePath(order.id),action:target?.action,
       };
     }),

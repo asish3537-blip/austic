@@ -1,3 +1,4 @@
+import {requiresFullPlanPayment} from "./full-plan-payment";
 import {ensurePilotWallet} from "./pilot-wallet";
 import {sameDay} from "@/lib/meal-dispatch-day";
 import {receiptNotice} from "@/lib/meal-email-policy";
@@ -43,6 +44,8 @@ export async function createWeeklyCheckout(subscriptionId:string,customerId:stri
       include:{weeklyPayments:{where:{supersededAt:null},include:{payments:{include:{order:true}}}},orders:{include:{payments:true,walletEntries:{where:{userId:customerId},select:{direction:true,amount:true,reference:true,currency:true}}}}},
     });
     if(!subscription)throw new Error("This subscription is unavailable.");
+    const fullPlan=requiresFullPlanPayment(subscription.policySnapshot);
+    if(fullPlan&&subscription.orders.some(order=>closed(order.status)||order.paymentStatus!=="PENDING"||reservationExpired(order)))throw new Error("The subscription reservation has expired or changed.");
     const prior = subscription.weeklyPayments[0];
     const now = new Date();
     if(prior){
@@ -62,6 +65,7 @@ export async function createWeeklyCheckout(subscriptionId:string,customerId:stri
       }
     }
     const orders=subscription.orders.filter(order=>!closed(order.status)&&order.scheduledFor>now&&!reservationExpired(order,now)&&order.paymentStatus==="PENDING");
+    if(fullPlan&&orders.length!==subscription.orders.length)throw new Error("The entire subscription must be payable.");
     if(orders.length<(prior?1:2)||orders.length>7)throw new Error("This plan has no combined payable balance.");
     let usesCredit=false;
     const allocations=orders.map(order=>{
@@ -71,6 +75,7 @@ export async function createWeeklyCheckout(subscriptionId:string,customerId:stri
         ||(payment.weeklyPaymentId && payment.weeklyPaymentId!==prior?.id)||payment.providerPaymentId||payment.idempotencyKey||payment.amount.lte(0)||payment.amount.gt(order.totalAmount)){
         throw new Error("An order needs individual payment review.");
       }
+      if(fullPlan&&!payment.amount.eq(order.totalAmount))throw new Error("The full subscription total must be paid.");
       if(!payment.amount.eq(order.totalAmount)){
         const [debit]=order.walletEntries;
         if(order.walletEntries.length!==1 || debit.direction!=="DEBIT" || debit.currency!=="INR"
@@ -163,12 +168,13 @@ export async function recordWeeklyReceipt(providerOrderId:string,paymentId:strin
       (!group.supersededAt && (row.status!=="PENDING"||row.order.paymentStatus!=="PENDING"))||row.order.customerId!==matched.subscription.customerId
       ||row.order.subscriptionId!==group.subscriptionId||row.currency!=="INR"||isCashOrder(row.order.policySnapshot)))throw new Error("Subscription allocations need payment review.");
     const capturedAt=new Date();
+    const fullPlanInvalid=group.payments.some(row=>requiresFullPlanPayment(row.order.policySnapshot))&&group.payments.some(row=>closed(row.order.status)||reservationExpired(row.order,capturedAt));
     await tx.weeklyPayment.update({where:{id:group.id},data:{capturedAt,providerPaymentId:paymentId}});
     let refundPending=false;
     const fulfilmentOrderIds:string[]=[];
     for(const row of group.payments){
-      const expired = !group.supersededAt && reservationExpired(row.order,capturedAt) ? await expireWeeklyMeal(tx, row.orderId, capturedAt) : false;
-      const orderClosed=Boolean(group.supersededAt)||expired||closed(row.order.status);
+      const expired = !group.supersededAt && (fullPlanInvalid||reservationExpired(row.order,capturedAt)) ? await expireWeeklyMeal(tx, row.orderId, capturedAt,fullPlanInvalid) : false;
+      const orderClosed=Boolean(group.supersededAt)||fullPlanInvalid||expired||closed(row.order.status);
       refundPending ||= orderClosed;
       await tx.payment.update({where:{id:row.id},data:{capturedAt,status:"CAPTURED"}});
       if(!group.supersededAt)await tx.order.update({where:{id:row.orderId},data:{paymentStatus:"CAPTURED"}});

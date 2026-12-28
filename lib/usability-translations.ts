@@ -1,4 +1,10 @@
 export const usabilityTranslations:Record<string,[string,string]>={
+ "Pay subscription total": ["सदस्यता की पूरी राशि चुकाएँ","ସବ୍ସକ୍ରିପ୍ସନ୍‌ର ପୂରା ରାଶି ଦିଅନ୍ତୁ"],
+ "Pay on delivery is currently unavailable. Choose advance payment.":["डिलीवरी पर भुगतान अभी उपलब्ध नहीं है। अग्रिम भुगतान चुनें।","ଡେଲିଭରି ବେଳେ ଦେୟ ବର୍ତ୍ତମାନ ଉପଲବ୍ଧ ନାହିଁ। ଆଗୁଆ ଦେୟ ବାଛନ୍ତୁ।"],
+ "Pay by UPI at delivery. The kitchen can prepare after accepting your order.":["डिलीवरी पर UPI से भुगतान करें। रसोई आपका ऑर्डर स्वीकार करने के बाद खाना बना सकती है।","ଡେଲିଭରି ବେଳେ UPI ରେ ଦେୟ ଦିଅନ୍ତୁ। ଅର୍ଡର ଗ୍ରହଣ ପରେ ରୋଷେଇଘର ଖାଦ୍ୟ ପ୍ରସ୍ତୁତ କରିପାରିବ।"],
+ "Reserve your meal days now. Cooking will begin only after payment is confirmed.":["अभी भोजन के दिन आरक्षित करें। भुगतान की पुष्टि के बाद ही खाना बनना शुरू होगा।","ଏବେ ଭୋଜନ ଦିନ ବୁକ୍ କରନ୍ତୁ। ଦେୟ ନିଶ୍ଚିତ ହେବା ପରେ ହିଁ ରୋଷେଇ ଆରମ୍ଭ ହେବ।"],
+ "Reserved only · cooking has not started. Pay before the deadline to confirm your meal.":["केवल आरक्षित · खाना बनना शुरू नहीं हुआ है। भोजन की पुष्टि के लिए समय सीमा से पहले भुगतान करें।","କେବଳ ବୁକ୍ ହୋଇଛି · ରୋଷେଇ ଆରମ୍ଭ ହୋଇନାହିଁ। ଭୋଜନ ନିଶ୍ଚିତ କରିବାକୁ ସମୟସୀମା ପୂର୍ବରୁ ଦେୟ ଦିଅନ୍ତୁ।"],
+ "Reserved · payment pending":["आरक्षित · भुगतान बाकी","ବୁକ୍ ହୋଇଛି · ଦେୟ ବାକି"],
  "Android test installer":["Android टेस्ट इंस्टॉलर","Android ପରୀକ୍ଷଣ ଇନଷ୍ଟଲର୍"],
  "Build":["बिल्ड","ବିଲ୍ଡ"],
  "Download {version} Test APK":["{version} टेस्ट APK डाउनलोड करें","{version} ପରୀକ୍ଷଣ APK ଡାଉନଲୋଡ୍ କରନ୍ତୁ"],

@@ -8,7 +8,7 @@ import type {CheckoutOffer} from "@/lib/checkout-offers";
 import {SavedDeliveryAddressPicker} from "./saved-delivery-address";
 
 export type CheckoutSelection = { menuIds?: string[]; quantity: number; productRequestId?: string };
-export type CheckoutQuote = { eligibleCredit?:number; scheduledFor?:string; paymentDeadlines?: string[]; availableCoins?:number; coinsUsed?:number; cod?:boolean; skipWallet?:boolean; totals?:number[]; walletReview?:boolean; charges?:{platform:number;gstAdded:number;demand:number}|null; offers?:CheckoutOffer[]; quoteId: string; addressId?:string; deliveryAddress?:string; expiresAt: string; subtotal: number; deliveryFee: number; discount: number; total: number; walletApplied: number; amountDue: number; couponCode: string; distanceKm: number; platformFees?:number[]; delivery?:number[]; feeRule?: {method?:string;included?:boolean;firstDeliveryFree?: boolean}; selectionKey: string };
+export type CheckoutQuote = { fullPlan?:boolean; eligibleCredit?:number; scheduledFor?:string; paymentDeadlines?: string[]; availableCoins?:number; coinsUsed?:number; cod?:boolean; skipWallet?:boolean; totals?:number[]; walletReview?:boolean; charges?:{platform:number;gstAdded:number;demand:number}|null; offers?:CheckoutOffer[]; quoteId: string; addressId?:string; deliveryAddress?:string; expiresAt: string; subtotal: number; deliveryFee: number; discount: number; total: number; walletApplied: number; amountDue: number; couponCode: string; distanceKm: number; platformFees?:number[]; delivery?:number[]; feeRule?: {method?:string;included?:boolean;firstDeliveryFree?: boolean}; selectionKey: string };
 
 export function useCheckoutQuote(selection: CheckoutSelection | null, weekly = false, initialAddressId = "") {
   const [savingEmails,setSavingEmails] = useState(false);
@@ -83,13 +83,13 @@ export function CheckoutReview({ review, foodSubtotal, compact=false }: { review
     {!review.product && <SavedDeliveryAddressPicker value={review.addressId} onChange={review.setAddressId} showAddressSummary={compact}/>}
     {q?.deliveryAddress && <p className="checkout-quoted-address">{review.weekly ? null : <><UiText text="Deliver to"/> · </>}{q.deliveryAddress}</p>}
     <div role="group" aria-label={words("Payment method","भुगतान का तरीका","ଦେୟ ପଦ୍ଧତି")} style={{display:"flex",gap:8,flexWrap:"wrap",marginBlock:12}}>
-      {(review.product ? [false,true] : [false]).map(cash=><button key={String(cash)} type="button" aria-pressed={review.cod===cash}
+      {(review.weekly ? [false] : [false,true]).map(cash=><button key={String(cash)} type="button" aria-pressed={review.cod===cash}
         className={review.cod===cash?"button":"button button-light"} style={{flex:"1 1 135px",minHeight:44}}
         onClick={()=>review.setCod(cash)}>{cash?<UiText text="Pay on delivery (UPI)"/>:review.weekly?words("Online payment","ऑनलाइन भुगतान","ଅନଲାଇନ୍ ଦେୟ"):words("Wallet / online","वॉलेट / ऑनलाइन","ୱାଲେଟ୍ / ଅନଲାଇନ୍")}</button>)}
     </div>
-    {!review.product && <p>{words("Pay in advance to confirm your meals.","भोजन की पुष्टि के लिए पहले भुगतान करें।","ଭୋଜନ ନିଶ୍ଚିତ କରିବାକୁ ଆଗୁଆ ଦେୟ ଦିଅନ୍ତୁ।")}</p>}
-    {q && !q.cod && q.eligibleCredit!==undefined && <p aria-live="polite">{words("Eligible Paustik Pay credit","उपलब्ध पौष्टिक पे क्रेडिट","ଉପଲବ୍ଧ ପୌଷ୍ଟିକ ପେ କ୍ରେଡିଟ୍")} · <strong>{incomeMoney(q.eligibleCredit)}</strong></p>}
-    {!review.cod && <label className="weekly-wallet-choice" style={{display:"flex",minHeight:44,gap:8,alignItems:"center"}}>
+    {!review.product && <p>{(review.weekly?<UiText text="Reserve your meal days now. Cooking will begin only after payment is confirmed."/>:review.cod?<UiText text="Pay by UPI at delivery. The kitchen can prepare after accepting your order."/>:words("Pay in advance to confirm your meals.","भोजन की पुष्टि के लिए पहले भुगतान करें।","ଭୋଜନ ନିଶ୍ଚିତ କରିବାକୁ ଆଗୁଆ ଦେୟ ଦିଅନ୍ତୁ।"))}</p>}
+    {q && !q.fullPlan && !q.cod && q.eligibleCredit!==undefined && <p aria-live="polite">{words("Eligible Paustik Pay credit","उपलब्ध पौष्टिक पे क्रेडिट","ଉପଲବ୍ଧ ପୌଷ୍ଟିକ ପେ କ୍ରେଡିଟ୍")} · <strong>{incomeMoney(q.eligibleCredit)}</strong></p>}
+    {!q?.fullPlan && !review.cod && <label className="weekly-wallet-choice" style={{display:"flex",minHeight:44,gap:8,alignItems:"center"}}>
       <input type="checkbox" checked={review.useWallet} onChange={event => review.setUseWallet(event.target.checked)}/>
       <span>{words("Use available Paustik Pay credit", "उपलब्ध पौष्टिक पे क्रेडिट इस्तेमाल करें", "ଉପଲବ୍ଧ ପୌଷ୍ଟିକ ପେ କ୍ରେଡିଟ୍ ବ୍ୟବହାର କରନ୍ତୁ")}</span>
     </label>}

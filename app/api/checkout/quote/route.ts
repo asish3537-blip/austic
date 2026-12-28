@@ -1,3 +1,6 @@
+import {fullPlanDeadline} from "@/lib/full-plan-payment";
+import {weeklyCheckoutAvailable} from "@/lib/weekly-payment";
+import {razorpayConfig} from "@/lib/razorpay";
 import {MAX_BATCH_MEALS} from "@/lib/dispatch-rules";
 import {allocateCredit} from "@/lib/checkout-allocation";
 import {configuredKitchenFee,kitchenFeeInput,kitchenDeliverySnapshot} from "@/lib/kitchen-delivery-policy";
@@ -31,7 +34,8 @@ export async function POST(request: Request) {
   try {
     const x = parsed.data;
     const weekly = (x.menuIds?.length ?? 0) >= 3;
-    if (!x.productRequestId && x.cod) return NextResponse.json({error:"Meals require advance payment. Pay on delivery is for store products only."},{status:409});
+    if (!x.productRequestId && x.cod && x.menuIds?.length!==1) return NextResponse.json({error:"Weekly plans must be paid before cooking."},{status:409});
+    if (!x.productRequestId && x.cod && !razorpayConfig()?.id.startsWith("rzp_live_")) throw new CheckoutError("Pay on delivery is currently unavailable. Choose advance payment.");
     const address = await prisma.address.findFirst({ where: { userId: user.id, id:x.addressId }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }] });
     const menus = x.menuIds ? await prisma.menu.findMany({ where: { id: { in: x.menuIds } }, include: { meal: true, kitchen: true }, orderBy: { serviceDate: "asc" } }) : [];
     const product = x.productRequestId ? await prisma.productRequest.findFirst({ where: { id: x.productRequestId, customerId: user.id }, include: { address: true, product: { include: { meal: { include: { kitchen: true } } } } } }) : null;
@@ -51,6 +55,8 @@ export async function POST(request: Request) {
     }
     const distanceKm = distance / 1000;
     if (x.skipWallet && x.cod) throw new CheckoutError("Choose an online checkout to change wallet use.");
+    const fullPlan=weekly&&weeklyCheckoutAvailable(user.email);
+    if(fullPlan&&!x.skipWallet) throw new CheckoutError("Reserve first and pay the full subscription total in Orders. Refresh your quote.");
     const paymentDeadlines = weekly ? menus.map(menu => weeklyMealSchedule(mealDeliveryInstant(menu.serviceDate, menu.deliveryTime), kitchen.weeklyCookingLeadMinutes).paymentDueAt) : [];
     if (paymentDeadlines.some(deadline => weeklyPaymentExpired(deadline))) throw new CheckoutError("The payment deadline passed for a selected meal. Choose another day.");
     const baseInput = { ...(x.cod?{cod:true}:{}), ...(x.skipWallet?{skipWallet:true}:{}), ...(product?{}:{included:menus.map(m=>m.meal.kitchenNet!=null)}),target: product ? `product:${product.id}:${product.version}` : `menus:${menus.map(menu => menu.id).sort().join(",")}:${x.quantity}:${destination.id}`, food: product ? [Number(product.unitPrice) * product.quantity] : menus.map(menu => foodOnlyPrice(menu.meal) * x.quantity), distanceKm, couponCode: (x.couponCode || "").trim().toUpperCase() };
@@ -68,7 +74,7 @@ export async function POST(request: Request) {
       const {walletApplied,amountDue}=allocateCredit(pricing.total,funds.available,x.skipWallet);
       const quote = await tx.checkoutQuote.create({ data: { customerId: user.id, inputHash: inputHash(input), payload: {...pricing,walletApplied}, expiresAt: new Date(Date.now() + 15 * 60_000) } });
       const offers=await availableCheckoutOffers(tx,user.id,pricing.subtotal,pricing.deliveryFee);
-      return { ...pricing, ...(product?{scheduledFor:product.scheduledFor.toISOString()}:{}), paymentDeadlines: paymentDeadlines.map(date => new Date(Math.min(date.getTime(),Date.now()+7200000)).toISOString()), addressId:destination.id, skipWallet:x.skipWallet, deliveryAddress:`${destination.label} · ${destination.recipientName} · ${destination.addressLine1}, ${destination.locality}, ${destination.city} ${destination.pinCode}`, availableCoins:pricing.coinsUsed??(await coinAccount(tx,user.id)).total, cod:Boolean(x.cod), walletReview: funds.review, charges:separateCharges(pricing), offers, quoteId: quote.id, expiresAt: quote.expiresAt, walletApplied, amountDue,eligibleCredit:funds.available };
+      return { ...pricing, ...(product?{scheduledFor:product.scheduledFor.toISOString()}:{}), paymentDeadlines: paymentDeadlines.map(date => (fullPlan?fullPlanDeadline(paymentDeadlines):new Date(Math.min(date.getTime(),Date.now()+7200000))).toISOString()), addressId:destination.id, fullPlan, skipWallet:x.skipWallet, deliveryAddress:`${destination.label} · ${destination.recipientName} · ${destination.addressLine1}, ${destination.locality}, ${destination.city} ${destination.pinCode}`, availableCoins:pricing.coinsUsed??(await coinAccount(tx,user.id)).total, cod:Boolean(x.cod), walletReview: funds.review, charges:separateCharges(pricing), offers, quoteId: quote.id, expiresAt: quote.expiresAt, walletApplied, amountDue,eligibleCredit:funds.available };
     });
     return NextResponse.json({ ...result, distanceKm: approximateDistanceKm(result.distanceKm) }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {

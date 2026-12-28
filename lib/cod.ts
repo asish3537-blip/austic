@@ -4,13 +4,23 @@ export const codProvider = "cash_on_delivery";
 export function isCashOrder(snapshot:unknown){
   return !!snapshot && typeof snapshot==="object" && "paymentMode" in snapshot && snapshot.paymentMode==="COD";
 }
-export function canFulfil(order:{paymentStatus:string;policySnapshot:unknown;orderNumber?:string}){
-  return order.paymentStatus==="CAPTURED" || (order.paymentStatus==="PENDING" && order.orderNumber?.startsWith("PP-")===true && isCashOrder(order.policySnapshot));
+// Only newly opted-in one-time meals and existing product COD orders may be
+// prepared before payment. Legacy meal COD records stay in their previous state.
+export const singleMealCodPolicy={paymentMode:"COD",singleMealCodVersion:1} as const;
+export function isFulfillableCod(order:{policySnapshot:unknown;orderNumber?:string;subscriptionId?:string|null}){
+  return !order.subscriptionId && isCashOrder(order.policySnapshot) && (order.orderNumber?.startsWith("PP-")===true ||
+    (order.orderNumber?.startsWith("PS-")===true && typeof order.policySnapshot==="object" && order.policySnapshot!==null &&
+      "singleMealCodVersion" in order.policySnapshot && order.policySnapshot.singleMealCodVersion===1));
+}
+export function canFulfil(order:{paymentStatus:string;policySnapshot:unknown;orderNumber?:string;subscriptionId?:string|null}){
+  return order.paymentStatus==="CAPTURED" || (order.paymentStatus==="PENDING" && isFulfillableCod(order));
 }
 export const fulfilmentFilter = {
-  OR:[{paymentStatus:"CAPTURED"},{paymentStatus:"PENDING",productRequest:{isNot:null},
+  OR:[{paymentStatus:"CAPTURED"},{paymentStatus:"PENDING",subscriptionId:null,
     policySnapshot:{path:["paymentMode"],equals:"COD"},
-    payments:{some:{provider:{in:[codProvider,"razorpay"]},status:"PENDING",currency:"INR"}}}]
+    payments:{some:{provider:{in:[codProvider,"razorpay"]},status:"PENDING",currency:"INR"}},
+    OR:[{orderNumber:{startsWith:"PP-"},productRequest:{isNot:null}},
+      {orderNumber:{startsWith:"PS-"},productRequest:null,bulkDeliveryRequest:null,policySnapshot:{path:["singleMealCodVersion"],equals:1}}]}]
 } satisfies Prisma.OrderWhereInput;
 
 // Called inside the locked delivery transaction, after successful handover verification.

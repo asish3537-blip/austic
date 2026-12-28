@@ -232,7 +232,6 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
       {!preview&&<p className="kitchen-plan-notice" role="status">{t(delivery?.message??"Checking delivery partners…")}</p>}
       {!preview&&!canReserve&&!review.addressId&&<p className="kitchen-plan-notice"><UiText text="Set your delivery pin to confirm delivery before reserving."/></p>}
       {!preview&&readyReview&&delivery?.available&&review.quote&&<p className="kitchen-plan-next"><UiText text={review.quote.amountDue>0?"Next: reserve your meals, then pay from Orders.":"Next: confirm your reservation."}/></p>}
-      {!preview&&!review.quote?.cod&&!!review.quote?.amountDue&&<p className="kitchen-plan-notice"><UiText text="Reserved meals are delivered only after payment. Pay in Orders before the deadline."/></p>}
         <small className="kitchen-plan-terms"><UiText text="Pay within two hours or before the earlier meal deadline. Check Orders for cancellation eligibility. Eligible refunds are subject to the ₹5 cancellation fee."/></small>
       {message&&<div className={"kitchen-plan-message "+(error?"is-error":"")} role={error?"alert":"status"}><p><UiText text={message}/></p>{!error&&<Link href="/customer/orders#order-history"><UiText text="View my orders and plans →"/></Link>}</div>}
       <div className="subscription-step-actions">

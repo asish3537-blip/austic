@@ -67,7 +67,7 @@ export function PostcodeCheck({ postcode, initialPostcode="", settingsHref, poin
             <UiText text={current.watching ? "Remove alert" : "Notify me"}/>
           </button>
         : <Link className="text-link" href="/sign-in"><UiText text="Sign in to set an alert"/> →</Link>)}
-      {settingsHref && <Link className="text-link" href={settingsHref}><UiText text="Set delivery location"/> →</Link>}
+      {settingsHref && <Link className="text-link postcode-location-link" href={settingsHref}><UiText text="Set delivery location"/> →</Link>}
     </div>}
     {message && <p role="alert"><UiText text={message}/></p>}
   </div>;

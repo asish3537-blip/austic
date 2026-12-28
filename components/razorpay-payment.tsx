@@ -18,7 +18,7 @@ export function loadCheckout() {
   });
   return loading;
 }
-export function RazorpayPayment(target: { orderId: string } | { subscriptionId: string; test?: boolean }) {
+export function RazorpayPayment(target: { orderId: string } | { subscriptionId: string; test?: boolean; fullPlan?:boolean }) {
   const weekly = "subscriptionId" in target;
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -56,6 +56,6 @@ export function RazorpayPayment(target: { orderId: string } | { subscriptionId: 
     catch (e) { setMessage(e instanceof Error ? e.message : "Could not check payment."); }
     finally { setBusy(false); }
   }
-  return <div className="upi-payment"><SlideAction label={busy ? "Processing…" : weekly ? (target.test ? "Pay weekly balance · Test" : "Pay weekly balance") : "Pay securely"} onConfirm={()=>void pay()} disabled={busy}/><button type="button" className="plain-button" disabled={busy} onClick={reconcile}><UiText text="Already paid? Check status"/></button>{message && <p role="status"><UiText text={message}/></p>}</div>;
+  return <div className="upi-payment"><SlideAction label={busy ? "Processing…" : weekly ? (target.test ? "Pay weekly balance · Test" : target.fullPlan?"Pay subscription total":"Pay weekly balance") : "Pay securely"} onConfirm={()=>void pay()} disabled={busy}/><button type="button" className="plain-button" disabled={busy} onClick={reconcile}><UiText text="Already paid? Check status"/></button>{message && <p role="status"><UiText text={message}/></p>}</div>;
 }
 

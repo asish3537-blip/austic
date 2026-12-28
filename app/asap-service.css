@@ -64,16 +64,16 @@ html body .account-settings-page :is(.settings-links,.delivery-settings-actions)
 }
 html body .delivery-workspace .delivery-chime-control{margin:12px 0 0}
 html body .delivery-chime-control small{flex-basis:100%;padding:0 3px}
-html body :is(.account-settings-page .settings-links a,.account-settings-page .delivery-area-settings button,#email-preferences button,.delivery-chime-control button,.sf-workspace button.asap-listen,.role-app-shell .account-menu .account-popover nav button,.role-app-shell .account-menu .account-popover nav a){
+html body :is(.account-settings-page .settings-links a,.account-settings-page .delivery-area-settings button,#email-preferences button,.delivery-chime-control button,.sf-workspace button.asap-listen){
  display:inline-flex!important;align-items:center;justify-content:flex-start!important;justify-self:start;flex:0 1 auto;width:fit-content!important;max-width:100%;min-width:0!important;min-height:44px!important;height:auto!important;
  padding:6px 3px!important;text-align:start!important;background:transparent!important;box-shadow:none!important;border:none!important;border-radius:5px!important;
  font-size:14px!important;line-height:1.35!important;font-weight:700;color:#07543e!important;white-space:normal;cursor:pointer
 }
-html body .account-settings-page .settings-links a:is(:hover,:focus-visible),html body .role-app-shell .account-menu .account-popover nav a:hover,html body html body .role-app-shell .delivery-chime-control button[aria-pressed=true],html body .account-settings-page .delivery-settings-actions button.button-quiet{color:#a12323!important}
+html body .account-settings-page .settings-links a:is(:hover,:focus-visible),html body html body .role-app-shell .delivery-chime-control button[aria-pressed=true],html body .account-settings-page .delivery-settings-actions button.button-quiet{color:#a12323!important}
 html body .account-settings-page :is(.settings-links a,button):focus-visible,html body .delivery-chime-control button:focus-visible{outline:2px solid #0c6146;outline-offset:2px}
 html body .account-settings-page button:disabled{cursor:default;opacity:.6}
 html body .account-settings-page .delivery-setting-fields{align-items:end}
-html body .role-app-shell .account-menu .account-popover nav{display:flex;flex-direction:column;align-items:flex-start;gap:0}
+
 
 /* One utility row. The role dock stays available during tasks. */
 html body .role-app-shell .account-navigation-shell{background:linear-gradient(110deg,#fffbf4ed,#f4fbf6ee);box-shadow:0 2px 14px #133f3510;border-bottom:1px solid #0f463817}

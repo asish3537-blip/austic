@@ -3,7 +3,6 @@ import { OrderTracking } from "@/components/order-tracking";
 import { OrderProgressPanel } from "@/components/order-progress";
 import { OrderActions } from "@/components/order-actions";
 import {OrderUpdateCard} from "@/components/order-update-card";
-import { isCashOrder } from "@/lib/cod";
 import {RazorpayPayment} from "@/components/razorpay-payment";
 import {notFound,redirect} from "next/navigation";
 import {getCurrentUser,roleHome} from "@/lib/auth";
@@ -22,7 +21,7 @@ export default async function OrderUpdate({params}:{params:Promise<{orderId:stri
  if(!order){if(user.role==="DELIVERY_AGENT")redirect("/delivery/dashboard#delivery-jobs");notFound();}
  const href=user.role==="ADMIN"?"/admin/orders?q="+encodeURIComponent(order.orderNumber):user.role==="MOTHER"?(order.productRequest?"/mother/marketplace#product-requests":"/mother/dashboard#order-"+order.id):user.role==="DELIVERY_AGENT"?"/delivery/dashboard?delivery="+order.delivery!.id+"#job-"+order.delivery!.id:(order.productRequest?"/customer/purchases":"/customer/orders")+(isFinalOrder(order.status)?"?history=1":"")+"#order-"+order.id;
  const total=new Intl.NumberFormat("en-IN",{style:"currency",currency:order.currency.trim()}).format(Number(order.totalAmount));
- const showPayment=user.role==="CUSTOMER"&&!order.subscriptionId&&!isCashOrder(order.policySnapshot)&&order.paymentStatus==="PENDING"&&!isFinalOrder(order.status);
+ const showPayment=user.role==="CUSTOMER"&&!order.subscriptionId&&order.paymentStatus==="PENDING"&&!isFinalOrder(order.status);
  const events=order.events.toReversed().map(event=>({status:event.status,at:event.createdAt.toISOString()}));
  const tracking=user.role==="CUSTOMER"?<><OrderTracking initiallyOpen orderId={order.id} orderNumber={order.orderNumber}/><OrderActions orderNumber={order.orderNumber} kitchenId={order.kitchen.id} mealName={order.items[0]?.mealName??""} productsOnly={Boolean(order.productRequest)}/></>:<><OrderProgressPanel initiallyOpen orderId={order.id} status={order.status} events={events}/>{user.role==="MOTHER"&&order.status==="DELIVERY_ASSIGNED"&&<PickupLiveRoute orderId={order.id}/>}</>;
  return <OrderUpdateCard order={{orderNumber:order.orderNumber,status:order.status,paymentStatus:order.paymentStatus,scheduledFor:order.scheduledFor.toISOString(),kitchenName:order.kitchen.name,total,items:order.items}} href={href} tracking={tracking} paymentAction={showPayment?<RazorpayPayment orderId={order.id}/>:undefined}/>;

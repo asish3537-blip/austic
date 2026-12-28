@@ -1,3 +1,4 @@
+import {requiresFullPlanPayment} from "@/lib/full-plan-payment";
 import { reservationExpired } from "@/lib/meal-dispatch-day";
 import {ensurePilotWallet} from "@/lib/pilot-wallet";
 import {razorpayMode,razorpayOrderReference,readRazorpayOrderReference} from "@/lib/razorpay-order-reference";
@@ -43,6 +44,7 @@ export async function POST(request: Request) {
       await lockWallet(tx, user.id);
       const order = await tx.order.findFirst({ where: { id: input.data.orderId, customerId: user.id }, include: { payments: true } });
       if (!order || ["CANCELLED", "FAILED"].includes(order.status) || order.paymentStatus !== "PENDING" || order.currency.trim() !== "INR") throw new Error("This order has no payable balance.");
+      if (requiresFullPlanPayment(order.policySnapshot)) throw new Error("Pay the full subscription from Orders.");
       if (reservationExpired(order)) throw new Error("WEEKLY_PAYMENT_EXPIRED");
       const pending = order.payments.filter(p => p.status === "PENDING");
 

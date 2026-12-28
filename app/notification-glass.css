@@ -1029,3 +1029,11 @@ html body .week-preview article {padding:10px 0;border-top:1px solid #899d93;}
 html body .week-preview article p {margin:4px 0;}
 html body .week-preview summary::after {content:"+";margin-left:auto;}
 html body .week-preview[open] summary::after {content:"−";}
+
+/* Keep availability and its address action on distinct lines. */
+.postcode-result > strong[role="status"] {display:block;line-height:1.45;overflow-wrap:anywhere}
+html body .postcode-result > a.postcode-location-link {
+  display:flex !important;box-sizing:border-box;align-items:center;width:100% !important;
+  min-height:44px;margin-top:8px;padding-top:8px;border-top:1px dashed #9ebbaa;
+  white-space:normal;overflow-wrap:anywhere;
+}

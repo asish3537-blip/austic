@@ -1,7 +1,7 @@
 import {checkMealName,lockMenu,DuplicateName} from "@/lib/unique-menu-names";
 import { MAX_COOKING_LEAD_MINUTES } from "@/lib/weekly-meal-schedule";
 import {menuPrice} from "@/lib/menu-price";
-import {isCashOrder} from "@/lib/cod";
+import {isFulfillableCod} from "@/lib/cod";
 import {indiaDate,slotAllowed} from "@/lib/service-windows";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -74,7 +74,7 @@ export async function GET() {
         servings: menu.stockCount, isAvailable: menu.isAvailable, isPublished: menu.cycle.status === "PUBLISHED",
       })),
       orders: orders.map((order) => ({
-        cod:isCashOrder(order.policySnapshot), paymentStatus:order.paymentStatus, weeklyPaymentDueAt:order.weeklyPaymentDueAt?.toISOString() ?? null,id: order.id, orderNumber: order.orderNumber, status: order.status, customer: order.customer.name,
+        cod:order.paymentStatus==="PENDING"&&isFulfillableCod(order), paymentStatus:order.paymentStatus, weeklyPaymentDueAt:order.weeklyPaymentDueAt?.toISOString() ?? null,id: order.id, orderNumber: order.orderNumber, status: order.status, customer: order.customer.name,
         quantity: order.items.reduce((sum,item)=>sum+item.quantity,0), items: order.items.map((item) => item.quantity + " × " + item.mealName), total: Number(order.totalAmount),
         deliveryArea:order.address.locality+", "+order.address.city,scheduledFor: order.scheduledFor.toISOString(), deliveryStatus: order.delivery?.status ?? null,
         ownFleet:order.ownFleet,deliveryOfferUntil:order.delivery?.kitchenOfferAgentId&&order.delivery.kitchenOfferExpiresAt&&order.delivery.kitchenOfferExpiresAt>today?order.delivery.kitchenOfferExpiresAt.toISOString():null,

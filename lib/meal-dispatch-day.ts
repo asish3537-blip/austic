@@ -1,3 +1,4 @@
+import {requiresFullPlanPayment} from "./full-plan-payment";
 export function serviceDay(now=Date.now()){
  const offset=330*60_000;
  const start=Math.floor((now+offset)/86400000)*86400000-offset;
@@ -20,7 +21,8 @@ export function reservationDeadline(order: Reservation) {
   const policy = order.policySnapshot;
   if (!policy || typeof policy !== "object" || !("reservationMinutes" in policy) ||
       policy.reservationMinutes !== 120) return order.weeklyPaymentDueAt;
-  return new Date(Math.min(order.orderedAt.getTime() + 7200000,
+  const shared=requiresFullPlanPayment(policy)&&"planPaymentDeadline" in policy&&typeof policy.planPaymentDeadline==="string"?Date.parse(policy.planPaymentDeadline):NaN;
+  return new Date(Math.min(Number.isFinite(shared)?shared:Infinity,order.orderedAt.getTime() + 7200000,
     order.weeklyPaymentDueAt?.getTime() ?? Infinity));
 }
 

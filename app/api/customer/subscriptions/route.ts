@@ -1,3 +1,5 @@
+import {fullPlanDeadline} from "@/lib/full-plan-payment";
+import {weeklyCheckoutAvailable} from "@/lib/weekly-payment";
 import {MAX_BATCH_MEALS} from "@/lib/dispatch-rules";
 import {orderCommissionPolicy} from "@/lib/order-commission";
 import {allocateCredit} from "@/lib/checkout-allocation";
@@ -77,12 +79,16 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Weekly plans need available menus for upcoming delivery days. Refresh the kitchen menu." }, { status: 409 });
       }
     }
+    const fullPlan=weeklyCheckoutAvailable(user.email);
+    const sharedDeadline=fullPlanDeadline(sorted.map(m=>weeklyMealSchedule(mealDeliveryInstant(m.serviceDate,m.deliveryTime),kitchen.weeklyCookingLeadMinutes).paymentDueAt),now);
+    const planPolicy=fullPlan?{fullPlanPaymentVersion:1,planPaymentDeadline:sharedDeadline.toISOString()}:{};
     const dayNames = sorted.map((menu) => new Intl.DateTimeFormat("en-IN", { weekday: "long", timeZone: "UTC" }).format(menu.serviceDate));
     const result = await prisma.$transaction(async (tx) => {
       await lockWallet(tx, user.id);
       const previous = await previousCheckout<{ subscriptionId: string; orders: { id: string; orderNumber: string; scheduledFor: string; amountDue: number }[] }>(tx, user.id, parsed.data.quoteId, parsed.data);
       if (previous) return previous;
       const skipWallet=parsed.data.skipWallet===true;
+      if(fullPlan&&!skipWallet) throw new CheckoutError("Reserve first and pay the full subscription total in Orders. Refresh your quote.");
       if(skipWallet&&!parsed.data.quoteId) throw new CheckoutError("Review the payment total before confirming.");
       const settings=await tx.kitchen.findUniqueOrThrow({where:{id:kitchenId},select:{id:true,deliveryFeePaise:true,deliveryPerKmPaise:true,ownFleet:true,city:true,latitude:true,longitude:true}});
       const fee=configuredKitchenFee(settings,distance / 1000);
@@ -106,7 +112,7 @@ export async function POST(request: Request) {
         cancellationOperationFee: CANCELLATION_OPERATION_FEE_INR,
         startsAt: firstDelivery, endsAt: lastDelivery,
         preferences: { menuIds: sorted.map((menu) => menu.id), servingsPerDay: parsed.data.quantity, renewal: "MANUAL" },
-        policySnapshot: { ...DELIVERY_WINDOW_POLICY, cutoffHours: CANCELLATION_CUTOFF_HOURS, operationFeeINR: CANCELLATION_OPERATION_FEE_INR, dailyPlatformFeesINR:pricing.platformFees, dailyDeliveryFeesINR: pricing.delivery, feeRule: pricing.feeRule, couponCode: pricing.couponCode },
+        policySnapshot: { ...planPolicy, ...DELIVERY_WINDOW_POLICY, cutoffHours: CANCELLATION_CUTOFF_HOURS, operationFeeINR: CANCELLATION_OPERATION_FEE_INR, dailyPlatformFeesINR:pricing.platformFees, dailyDeliveryFeesINR: pricing.delivery, feeRule: pricing.feeRule, couponCode: pricing.couponCode },
       } });
       const createdOrders = [];
       for (const [index, menu] of sorted.entries()) {
@@ -124,17 +130,17 @@ export async function POST(request: Request) {
           orderNumber: id, customerId: user.id, motherId: kitchen.motherId, kitchenId, ownFleet:settings.ownFleet, addressId: address.id, subscriptionId: subscription.id,
           status: "ORDER_PLACED", paymentStatus: due === 0 ? "CAPTURED" : "PENDING", scheduledFor, weeklyPaymentDueAt: paymentDueAt,
           subtotal: daySubtotal, deliveryFee: pricing.delivery[index], discountAmount: pricing.discounts[index], taxAmount: 0, totalAmount: dayTotal, currency: "INR",
-          policySnapshot: { ...orderCommissionPolicy, maxLocalMealUnits:MAX_BATCH_MEALS, reservationMinutes: 120, ...(pricing.coinsUsed?{coinsUsed:Math.round(pricing.discounts[index]*100)}:{}), ...kitchenDeliverySnapshot(menu.meal.kitchenNet==null?splitFood(daySubtotal):mealSnapshot(menu.meal.kitchenNet,parsed.data.quantity),pricing.distanceKm,Math.max(0,pricing.delivery[index]-(pricing.deliveryDiscount?pricing.discounts[index]:0)),fee),platformFeePaise:Math.round(pricing.platformFees[index]*100),cookingAt: cookingAt.toISOString(), feeRule: pricing.feeRule, couponCode: pricing.couponCode, cutoffHours: CANCELLATION_CUTOFF_HOURS, operationFeeINR: CANCELLATION_OPERATION_FEE_INR, cancellation: "Cancel at least four hours before cooking; eligible paid value less the ₹5 processing fee returns to the original payment sources." },
+          policySnapshot: { ...planPolicy, ...orderCommissionPolicy, maxLocalMealUnits:MAX_BATCH_MEALS, reservationMinutes: 120, ...(pricing.coinsUsed?{coinsUsed:Math.round(pricing.discounts[index]*100)}:{}), ...kitchenDeliverySnapshot(menu.meal.kitchenNet==null?splitFood(daySubtotal):mealSnapshot(menu.meal.kitchenNet,parsed.data.quantity),pricing.distanceKm,Math.max(0,pricing.delivery[index]-(pricing.deliveryDiscount?pricing.discounts[index]:0)),fee),platformFeePaise:Math.round(pricing.platformFees[index]*100),cookingAt: cookingAt.toISOString(), feeRule: pricing.feeRule, couponCode: pricing.couponCode, cutoffHours: CANCELLATION_CUTOFF_HOURS, operationFeeINR: CANCELLATION_OPERATION_FEE_INR, cancellation: "Cancel at least four hours before cooking; eligible paid value less the ₹5 processing fee returns to the original payment sources." },
           items: { create: { mealId: menu.mealId, mealName: menu.meal.name, quantity: parsed.data.quantity, unitPrice: foodOnlyPrice(menu.meal), lineTotal: daySubtotal, dietarySnapshot: { category: menu.meal.category, tier: menu.meal.tier, components: menu.meal.components, allergens: menu.meal.allergens, menuId: menu.id,mealPeriod:menu.mealPeriod } } },
           ...(due > 0 ? { payments: { create: { provider:"not_configured", status: "PENDING", amount: due, currency: "INR" } } } : {}),
-          events: { create: { actorUserId: user.id, status: "ORDER_PLACED", detail: due === 0 ? "Weekly meal day reserved using existing wallet credit." : "Meal reserved. Pay the outstanding balance from Orders." } },
+          events: { create: { actorUserId: user.id, status: "ORDER_PLACED", detail: due === 0 ? "Weekly meal day reserved using existing wallet credit." : "Meal reserved only. Cooking will begin after payment confirmation. Pay the outstanding balance from Orders." } },
         } });
         if (walletUsed > 0) await tx.walletLedgerEntry.create({ data: {
           userId: user.id, orderId: created.id, subscriptionId: subscription.id, direction: "DEBIT", amount: walletUsed,
           reference: "subscription:" + subscription.id + ":order:" + created.id, description: "Wallet applied to " + created.orderNumber,
         } });
         if(due===0 && sameDay(scheduledFor))await tx.notification.create({ data: { userId: kitchen.mother.userId, emailPending:false,title:due===0?"Weekly meal paid":"Weekly meal reserved · do not prepare", body: created.orderNumber + " · " + parsed.data.quantity + " serving(s) of " + menu.meal.name, kind: "ORDER", entityId: created.id } });
-        createdOrders.push({ id: created.id, orderNumber: created.orderNumber, scheduledFor: scheduledFor.toISOString(), paymentDueAt: new Date(Math.min(paymentDueAt.getTime(), Date.now()+7200000)).toISOString(), amountDue: due });
+        createdOrders.push({ id: created.id, orderNumber: created.orderNumber, scheduledFor: scheduledFor.toISOString(), paymentDueAt: fullPlan?sharedDeadline.toISOString():new Date(Math.min(paymentDueAt.getTime(), Date.now()+7200000)).toISOString(), amountDue: due });
       }
       await tx.notification.create({data:{userId:user.id,entityId:subscription.id,kind:"MEAL_PLAN",
         ...planConfirmation(createdOrders),emailPending:false}});
@@ -146,7 +152,7 @@ export async function POST(request: Request) {
     });
     scheduleEntityPush([result.subscriptionId,...result.orders.map(order => order.id)]);
     scheduleCourierOffers(result.orders.map(order => order.id));
-    return NextResponse.json({ created: true, ...result, message: "Your one-week plan is saved for " + sorted.length + " delivery days. Renew manually next week; no automatic payment is scheduled." }, { status: 201 });
+    return NextResponse.json({ created: true, ...result, message: result.orders.some(day=>day.amountDue>0)?"Your meal days are reserved only. Cooking starts after payment confirmation. Pay in Orders before the deadline.":"Your one-week plan is paid for " + sorted.length + " delivery days. Renew manually next week; no automatic payment is scheduled." }, { status: 201 });
   } catch (error) {
     if (error instanceof Error && error.message==="Insufficient kitchen share for delivery")return NextResponse.json({error:"This order does not cover the kitchen delivery share. Review the total again."},{status:409});
     if (error instanceof CheckoutError) return NextResponse.json({ error: error.message }, { status: 409 });

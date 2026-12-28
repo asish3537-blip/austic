@@ -19,7 +19,7 @@ const orderSelect = (customerId:string)=>({
       } satisfies Prisma.OrderSelect);
 const terminal = ["DELIVERED", "CANCELLED", "FAILED"] as const;
 const planSelect = {
-  id: true, kitchenId: true, preferences: true, status: true, startsAt: true, endsAt: true, nextRenewalAt: true,
+  id: true, kitchenId: true, policySnapshot:true, preferences: true, status: true, startsAt: true, endsAt: true, nextRenewalAt: true,
   mealPlan: { select: { name: true, cadence: true, mealCount: true, price: true, currency: true } },
 } as const;
 async function customerPlans(customerId:string) {

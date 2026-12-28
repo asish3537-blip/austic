@@ -112,3 +112,42 @@ html body .role-app-shell .account-menu > .account-popover nav .account-menu-per
 .account-popover nav .account-extras[open] summary::after {content:"−"}
 .account-popover nav .account-extras[open] {background:#174f3c0a;border-radius:12px}
 .account-popover nav :is(a,summary):focus-visible {outline:2px solid #12614c;outline-offset:-2px}
+
+/* Full-row hit targets override the compact text-link utility used elsewhere. */
+html body .role-app-shell .account-menu > .account-popover nav :is(a,summary,button) {
+  display:flex !important;
+  box-sizing:border-box;
+  width:100% !important;
+  max-width:100%;
+  min-width:0 !important;
+  min-height:44px !important;
+  align-self:stretch;
+  justify-content:space-between !important;
+  padding:10px 12px !important;
+  border-radius:9px !important;
+  text-align:start;
+  cursor:pointer;
+}
+html body .role-app-shell .account-menu > .account-popover nav :is(a,summary,button):is(:hover,:focus-visible,:active) {
+  background:#dcece3 !important;
+  color:#164337 !important;
+}
+html body .role-app-shell .account-menu > .account-popover nav .account-extras {
+  box-sizing:border-box;width:100%;min-width:0;padding:0 4px 4px;
+}
+html body .role-app-shell .account-menu > .account-popover nav .account-extras .app-update-control {
+  width:100%;min-width:0;box-sizing:border-box;
+}
+html body .role-app-shell .account-menu > .account-popover nav .account-extras :is(a,button) {
+  padding-inline:16px !important;
+}
+html body .role-app-shell .account-menu > .account-popover nav .account-menu-person {
+  justify-content:flex-start !important;
+}
+
+html body .role-app-shell .account-menu > .account-popover nav .account-extras[open] {
+  display:grid !important;grid-template-columns:minmax(0,1fr);gap:2px;
+}
+html body .role-app-shell .account-menu > .account-popover nav .account-extras > * {
+  grid-column:1 / -1;float:none!important;
+}
