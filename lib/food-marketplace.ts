@@ -5,6 +5,7 @@ import {onlineCouriers} from "@/lib/delivery-availability";
 import {courierCovers} from "@/lib/courier-offers";
 import {createHash} from "node:crypto";
 import {prisma} from "@/lib/prisma";
+import {linkedOrderParties} from "@/lib/workspace-order-eligibility";
 import {CUSTOMER_DELIVERY_RADIUS_METERS} from "@/lib/marketplace-rules";
 import {customerDeliveryBounds,withinCustomerDeliveryArea} from "@/lib/customer-service-area";
 import {customerDiscoveryLocation,catalogueDeliveryEligibility} from "@/lib/customer-discovery-location";
@@ -20,16 +21,17 @@ export function assertProductSlot(p:LoadedProduct,date:Date,now=new Date()){if(!
 export function assertProductArea(p:LoadedProduct,a:{city:string;latitude:unknown;longitude:unknown}){const k=p.meal.kitchen;if(a.latitude==null||a.longitude==null||k.latitude==null||k.longitude==null)throw new MarketError("Set the customer delivery pin and kitchen pickup pin first.");if(!withinCustomerDeliveryArea(a,k))throw new MarketError("This kitchen does not deliver to your saved address.");}
 export function productView(p:LoadedProduct){return {id:p.id,hasImage:hasProductPhoto(p.meal.imageUrl),photoVerified:p.photoVerified===true&&!!p.photoVerificationHash&&p.photoVerificationHash===productPhotoFingerprint(p.meal.imageUrl,p.meal.name,p.category,p.meal.description),diet:p.meal.category,category:p.category,name:p.meal.name,description:p.meal.description,ingredients:p.meal.ingredients,allergens:p.meal.allergens,price:Number(p.meal.price),unitLabel:p.unitLabel,stock:p.stockCount,minQuantity:p.minimumQuantity,mode:p.preparationMode,prepMinutes:p.preparationMinutes,storage:p.storageInstructions,shelfLifeHours:p.shelfLifeHours,readyUntil:p.readyUntil?.toISOString(),published:availableProduct(p),active:p.isActive,updatedAt:p.updatedAt.toISOString(),kitchen:p.meal.kitchen.name,kitchenId:p.meal.kitchenId,locality:p.meal.kitchen.locality,city:p.meal.kitchen.city};}
 export async function getProductCatalog(userId:string,includeBrowse=false,addressId?:string){
+ const {mothers}=await linkedOrderParties(userId);
  const browse=async()=>{
   if(!includeBrowse)return [];
-  const rows=await prisma.foodProduct.findMany({where:{isActive:true,meal:{isAvailable:true,kitchen:{verificationStatus:"APPROVED",isAcceptingOrders:true,mother:{verificationStatus:"APPROVED",user:{status:"ACTIVE"}}}}},include:productInclude,orderBy:{createdAt:"desc"},take:100});
+  const rows=await prisma.foodProduct.findMany({where:{isActive:true,meal:{isAvailable:true,kitchen:{motherId:{notIn:mothers},verificationStatus:"APPROVED",isAcceptingOrders:true,mother:{verificationStatus:"APPROVED",user:{status:"ACTIVE"}}}}},include:productInclude,orderBy:{createdAt:"desc"},take:100});
   return rows.filter(p=>availableProduct(p)).map(p=>({...productView(p),serviceable:false,deliveryAvailable:false}));
  };
  const address=await prisma.address.findFirst({where:{userId,id:addressId},orderBy:[{isDefault:"desc"},{createdAt:"asc"}]});
  if(!address)return {products:await browse(),needsPin:true};
  const city=address.city.trim(),location=await customerDiscoveryLocation(address),pin=location?.point,needsPin=location?.basis!=="saved_pin";
  const [products,agents]=await Promise.all([
-  prisma.foodProduct.findMany({where:{isActive:true,meal:{kitchen:pin?customerDeliveryBounds(pin):{city:{contains:city,mode:"insensitive"}}}},include:productInclude,orderBy:{createdAt:"desc"},take:100}),onlineCouriers()
+  prisma.foodProduct.findMany({where:{isActive:true,meal:{kitchen:{motherId:{notIn:mothers},...(pin?customerDeliveryBounds(pin):{city:{contains:city,mode:"insensitive"}})}}},include:productInclude,orderBy:{createdAt:"desc"},take:100}),onlineCouriers()
  ]);
  const local=products.filter(p=>(pin?withinCustomerDeliveryArea(pin,p.meal.kitchen):p.meal.kitchen.city.trim().toLowerCase()===city.toLowerCase())&&availableProduct(p)).map(p=>{
   const eligibility=catalogueDeliveryEligibility(location,p.meal.kitchen);

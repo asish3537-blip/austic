@@ -34,6 +34,6 @@ test("only new marked single meals can be prepared while payment is due at deliv
  assert.match(route,/x.status==="DELIVERED" && delivery.order.paymentStatus!=="CAPTURED"/);
  assert.match(route,/Cash collection is no longer supported/);
  const order=readFileSync("app/api/marketplace/orders/route.ts","utf8");
- assert.match(order,/cash\?singleMealCodPolicy:\{reservationMinutes:120/);
- assert.match(order,/cash \|\| parsed.data.skipWallet \? \{available:0\}/);
+ assert.match(order,/if\(parsed\.data\.cod\) return NextResponse\.json\(\{error:"Pay on delivery is only available for food products/);
+ assert.match(order,/parsed.data.skipWallet \? \{available:0\}/);
 });

@@ -7,6 +7,7 @@ import { readKitchenBranding } from "@/lib/kitchen-branding";
 import "server-only";
 import { isLocalAuthMode } from "@/lib/local-auth-mode";
 import { prisma } from "@/lib/prisma";
+import { linkedOrderParties } from "@/lib/workspace-order-eligibility";
 import { CUSTOMER_DELIVERY_RADIUS_METERS, mealDeliveryInstant, mealPriceAllowed } from "@/lib/marketplace-rules";
 import { customerDeliveryBounds, customerDeliveryDistance, withinCustomerDeliveryArea } from "@/lib/customer-service-area";
 import { customerDiscoveryLocation, catalogueDeliveryEligibility, type DiscoveryLocation } from "@/lib/customer-discovery-location";
@@ -46,21 +47,22 @@ export function sampleCustomerKitchens(now = new Date()): CustomerKitchen[] {
 export async function loadCustomerKitchenDiscovery(customerId: string, browseOutsideCity = false, requestedKitchenId?:string) {
   if (isLocalAuthMode()) return { kitchens: [] as CustomerKitchen[], hasDeliveryPin: false, deliveryArea: "", deliveryLabel: "", deliveryCity: "", cityHasKitchens: null, areaOperational: null, postalCode: "", available: true };
 
-  const [address, favorites] = await Promise.all([
+  const [address, favorites, linkedParties] = await Promise.all([
     prisma.address.findFirst({ where: { userId: customerId }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }], select: { label: true, locality: true, city: true, pinCode: true, latitude: true, longitude: true } }),
     prisma.favoriteKitchen.findMany({ where: { customerId }, select: { kitchenId: true } }),
+    linkedOrderParties(customerId),
   ]);
   const savedAddress = address && isPracticeDeliveryAddress(address) ? null : address;
   const location = await customerDiscoveryLocation(savedAddress);
   const customerPin = location?.point;
   const favoriteIds = new Set(favorites.map((favorite) => favorite.kitchenId));
-  const kitchens = await publishedKitchens(savedAddress?.city, location, favoriteIds);
+  const kitchens = await publishedKitchens(savedAddress?.city, location, favoriteIds, undefined, undefined, linkedParties.mothers);
   const deliveryCity = savedAddress?.city.trim() ?? "";
   // Coverage is independent of menu stock. Do not confuse a temporarily empty
   // catalogue with a postcode or delivery pin outside the serviced area.
   const activeKitchens = customerPin && !kitchens.some(k => k.canDeliver || k.postcodeEligible)
     ? await prisma.kitchen.findMany({
-        where: { AND:[customerDeliveryBounds(customerPin)], verificationStatus: "APPROVED", isAcceptingOrders: true, latitude: { not: null }, longitude: { not: null }, mother: { user: { status: "ACTIVE" } } },
+        where: { AND:[customerDeliveryBounds(customerPin)], motherId:{notIn:linkedParties.mothers}, verificationStatus: "APPROVED", isAcceptingOrders: true, latitude: { not: null }, longitude: { not: null }, mother: { user: { status: "ACTIVE" } } },
         select: { latitude: true, longitude: true },
       })
     : [];
@@ -69,12 +71,12 @@ export async function loadCustomerKitchenDiscovery(customerId: string, browseOut
   // Keep coverage based on local kitchens only. The fallback is a strictly browse-only catalogue.
   const localIds=new Set(kitchens.map(k=>k.id));
   const browse = browseOutsideCity && (deliveryCity || customerPin) && (!kitchens.some(k=>k.canDeliver||k.postcodeEligible) || (requestedKitchenId&&!localIds.has(requestedKitchenId)))
-    ? (await publishedKitchens(undefined,undefined,favoriteIds,requestedKitchenId,12)).filter(k=>!localIds.has(k.id)).map(k=>({...k,canDeliver:false,postcodeEligible:false,distanceKm:undefined}))
+    ? (await publishedKitchens(undefined,undefined,favoriteIds,requestedKitchenId,12,linkedParties.mothers)).filter(k=>!localIds.has(k.id)).map(k=>({...k,canDeliver:false,postcodeEligible:false,distanceKm:undefined}))
     : [];
   return { kitchens:[...kitchens,...browse], hasDeliveryPin: location?.basis==="saved_pin", deliveryLabel: savedAddress?.label.trim() ?? "", deliveryArea: savedAddress ? [savedAddress.locality, savedAddress.city].filter(Boolean).join(", ") : "", deliveryCity, postalCode: savedAddress?.pinCode ?? "", cityHasKitchens, areaOperational, available: true };
 }
 
-async function publishedKitchens(city: string | null | undefined, location?: DiscoveryLocation | null, favoriteIds = new Set<string>(), requestedKitchenId?:string, limit?:number) {
+async function publishedKitchens(city: string | null | undefined, location?: DiscoveryLocation | null, favoriteIds = new Set<string>(), requestedKitchenId?:string, limit?:number, excludedMotherIds:string[] = []) {
   const customerPin = location?.point;
   const now = new Date();
   const today = new Date(indiaDate(now)+"T00:00:00.000Z");
@@ -82,7 +84,7 @@ async function publishedKitchens(city: string | null | undefined, location?: Dis
   const menuWhere = { isAvailable: true, OR: [{stockCount:{gt:0}},{releasedSingleServings:{gt:0}}], serviceDate: { gte: today, lte: weekEnd }, cycle: { status: "PUBLISHED" as const }, meal: { isAvailable: true } };
   const rows = await prisma.kitchen.findMany({
     where: {
-      verificationStatus: "APPROVED", isAcceptingOrders: true, mother: { user: { status: "ACTIVE" } },
+      motherId: {notIn:excludedMotherIds}, verificationStatus: "APPROVED", isAcceptingOrders: true, mother: { user: { status: "ACTIVE" } },
       ...(requestedKitchenId?{id:requestedKitchenId}:{}),
       // Include nearby kitchens across city/postcode boundaries; preserve city browsing.
       ...(customerPin ? { OR: [customerDeliveryBounds(customerPin), ...(city ? [{city:{contains:city.trim(),mode:"insensitive" as const}}] : [])] } : city ? { city: { contains: city.trim(), mode: "insensitive" as const } } : {}),
