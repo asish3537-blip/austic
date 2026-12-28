@@ -49,7 +49,7 @@
     }
   ],
   "crons": [
-    {"path":"/api/cleanup?handler=meal-expiry","schedule":"* * * * *"},
+    {"path":"/api/meal-expiry","schedule":"* * * * *"},
     {
       "path": "/api/cleanup?handler=sattu-alerts",
       "schedule": "30 4 * * *"

@@ -30,16 +30,6 @@ export async function GET(request: Request) {
   const actual = request.headers.get("authorization") ?? "";
   const token = "Bearer " + expected;
   if (Buffer.byteLength(actual) !== Buffer.byteLength(token) || !timingSafeEqual(Buffer.from(actual), Buffer.from(token))) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  // Keep this frequent check separate from email and gateway reconciliation.
-  if (new URL(request.url).searchParams.get("handler") === "meal-expiry") {
-    try {
-      const expired = await processWeeklyMealDeadlines(new Date(), undefined, true);
-      return NextResponse.json({checked:true, expired}, {headers:{"Cache-Control":"no-store"}});
-    } catch {
-      console.error("Meal expiry check failed");
-      return NextResponse.json({checked:false},{status:503});
-    }
-  }
   const expiredWeeklyMeals = await processWeeklyMealDeadlines().catch(() => {
     console.error("Paustik weekly deadline check was incomplete.");
     return null;
