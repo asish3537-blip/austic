@@ -384,3 +384,78 @@ html[data-theme=dark] body .role-customer .customer-ordering-home #customer-area
 /* Smaller image-menu footprint; preserve readable labels and 44px targets. */
 html body .role-customer .pk-image-menu>button>span {max-height:76px;}
 @media(max-width:600px){html body .role-customer .pk-image-menu>button>span{max-height:56px;}}
+
+/* Partner workspace: the website and app docks use a consistent compact label
+   scale. Reserve room for translations without shifting the icon baseline. */
+html body .role-app-shell:is(.role-mother,.role-delivery_agent) > .glass-dock > a {
+  display:grid;
+  grid-template-rows: 24px minmax(1.25em,auto);
+  align-content:center;
+  justify-items:center;
+  align-items:start;
+  gap:3px;
+  padding-inline:1px;
+  min-height:54px;
+}
+html body .role-app-shell:is(.role-mother,.role-delivery_agent) > .glass-dock > a > .app-nav-label {
+  font-size:clamp(10px,3vw,12px);
+  font-weight:650;
+  line-height:1.25;
+  max-width:100%;
+  overflow-wrap:normal;
+  text-align:center;
+}
+html[lang=en] body .role-app-shell:is(.role-mother,.role-delivery_agent) > .glass-dock > a > .app-nav-label {
+  white-space:nowrap;
+}
+
+/* Six shortcuts: keep three columns and two rows on every viewport.
+   The icon and first text line share a baseline, even with wrapped labels. */
+html body .role-app-shell .pk-partner-shortcuts {
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-auto-rows:1fr;
+  align-items:stretch;
+}
+html body .role-app-shell .pk-partner-shortcuts > a {
+  display:grid;
+  grid-template-rows:26px 1fr;
+  align-items:start;
+  align-content:start;
+  justify-items:center;
+  gap:5px;
+  padding:9px 3px;
+  min-height:76px;
+  font-size:clamp(12px,3.5vw,14px);
+  line-height:1.3;
+  text-wrap:balance;
+  overflow-wrap:normal;
+}
+html body .role-app-shell .pk-partner-shortcuts > a > svg {
+  width:24px;
+  height:24px;
+  align-self:start;
+  flex:none;
+}
+
+/* A separate frosted section for creating, editing or reusing a meal.
+   Style the existing wrapper rather than changing any form behaviour. */
+html body .role-app-shell.role-mother .mother-menu-editor :is(#pk-create,#pk-reuse) {
+  box-sizing:border-box;
+  min-width:0;
+  margin-block:12px 4px;
+  padding:clamp(12px,3vw,22px);
+  border:1px solid rgba(255,255,255,.85);
+  border-radius:18px;
+  background:linear-gradient(135deg,rgba(255,255,255,.67),rgba(247,255,246,.42),rgba(255,245,231,.55));
+  box-shadow:0 4px 18px rgba(34,66,47,.08);
+}
+html body .role-app-shell.role-mother .mother-menu-editor #pk-create > form {
+  margin-block:0;
+}
+html:not([lang=en]) body .role-app-shell:is(.role-mother,.role-delivery_agent) > .glass-dock > a {
+  grid-template-rows:24px minmax(2.5em,auto);
+}
+html:not([lang=en]) body .role-app-shell:is(.role-mother,.role-delivery_agent) > .glass-dock > a > .app-nav-label,
+html:not([lang=en]) body .role-app-shell .pk-partner-shortcuts > a {
+  overflow-wrap:anywhere;
+}
