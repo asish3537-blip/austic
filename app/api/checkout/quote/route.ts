@@ -1,6 +1,5 @@
 import {fullPlanDeadline} from "@/lib/full-plan-payment";
 import {weeklyCheckoutAvailable} from "@/lib/weekly-payment";
-import {razorpayConfig} from "@/lib/razorpay";
 import {MAX_BATCH_MEALS} from "@/lib/dispatch-rules";
 import {allocateCredit} from "@/lib/checkout-allocation";
 import {configuredKitchenFee,kitchenFeeInput,kitchenDeliverySnapshot} from "@/lib/kitchen-delivery-policy";
@@ -34,8 +33,7 @@ export async function POST(request: Request) {
   try {
     const x = parsed.data;
     const weekly = (x.menuIds?.length ?? 0) >= 3;
-    if (!x.productRequestId && x.cod && x.menuIds?.length!==1) return NextResponse.json({error:"Weekly plans must be paid before cooking."},{status:409});
-    if (!x.productRequestId && x.cod && !razorpayConfig()?.id.startsWith("rzp_live_")) throw new CheckoutError("Pay on delivery is currently unavailable. Choose advance payment.");
+    if (x.cod && (!x.productRequestId || x.menuIds?.length)) return NextResponse.json({error:"Pay on delivery is only available for food products. Pay in advance for meals."},{status:409});
     const address = await prisma.address.findFirst({ where: { userId: user.id, id:x.addressId }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }] });
     const menus = x.menuIds ? await prisma.menu.findMany({ where: { id: { in: x.menuIds } }, include: { meal: true, kitchen: true }, orderBy: { serviceDate: "asc" } }) : [];
     const product = x.productRequestId ? await prisma.productRequest.findFirst({ where: { id: x.productRequestId, customerId: user.id }, include: { address: true, product: { include: { meal: { include: { kitchen: true } } } } } }) : null;
