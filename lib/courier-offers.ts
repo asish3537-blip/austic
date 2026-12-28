@@ -1,4 +1,6 @@
 import {kitchenOfferAllows,fleetOfferAllows} from "./kitchen-delivery-policy";
+import {courierOfferTitles,queueOfferMail} from "./courier-offer-mail-policy";
+import {sendPendingOrderEmails} from "@/lib/order-email";
 import {serviceDay} from "@/lib/meal-dispatch-day";
 import {fulfilmentFilter} from "@/lib/cod";
 import {lockCourier} from "@/lib/delivery-batches";
@@ -24,12 +26,14 @@ export function scheduleCourierOffers(orderIds: string[], options:{reofferAt?:st
           const since=options.reofferAt&&Number.isFinite(Date.parse(options.reofferAt))?new Date(options.reofferAt):null;
           const exists=await tx.notification.findFirst({where:{userId:agent.userId,entityId:order.id,title,kind:"DELIVERY",...(since?{createdAt:{gte:since}}:{})}});
           if(exists)return false;
-          await tx.notification.create({data:{userId:agent.userId,entityId:order.id,title,kind:"DELIVERY",emailPending:false,body:order.kitchen.name+" · "+order.kitchen.locality+". Open Your deliveries for the estimated pay and pickup time. Assignment is not guaranteed."}});
+          const priorMail=await tx.notification.findFirst({where:{userId:agent.userId,entityId:order.id,kind:"DELIVERY",title:{in:courierOfferTitles},OR:[{emailPending:true},{emailSentAt:{not:null}},{emailAttempts:{gt:0}}]},select:{id:true}});
+          const emailPending=queueOfferMail(current.paymentStatus,current.delivery?.acceptedAt??null,!!priorMail);
+          await tx.notification.create({data:{userId:agent.userId,entityId:order.id,title,kind:"DELIVERY",emailPending,body:order.kitchen.name+" · "+order.kitchen.locality+". Open Your deliveries for the estimated pay and pickup time. Assignment is not guaranteed."}});
           return true;
         });
         if(offered)recipients.add(agent.userId);
       }
-      await sendPendingPush([...recipients]);
+      if(recipients.size)await Promise.allSettled([sendPendingPush([...recipients]),sendPendingOrderEmails([...recipients])]);
     }catch{console.error("Nearby courier offer dispatch could not finish.");}
   });
 }
