@@ -743,7 +743,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
           if(shown%columns==0)mealRow=homeCardRow();
           LinearLayout card=homeCard(mealRow);shown++;
           foodImage(card,m,pass==1,100);
-          homeCardText(card,m.optString("name")+" · "+money(m.optDouble("price")),15,true);
+          homeCardText(card,m.optString("name")+" · "+mealDisplayPrice(m),15,true);
           homeCardText(card,k.optString("name")+" · "+t(daily?"Daily meals":"Weekly meal plans"),13,false);
           homeCardText(card,m.optString("serviceDate")+" · "+t("Illustrative photo"),12,false);
           if(pass==1)homeCardText(card,"Delivery unavailable",13,true);
@@ -1027,7 +1027,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       label(k.optString("name"), 21, true);
       label(k.optString("locality", k.optString("area")) + " · " + k.optString("cuisine", city), 14, false);
       if (!practiceMode && count > 0) label("Illustrative photo", 12, false);
-      if(cover!=null)label(cover.optString("name")+" · "+money(cover.optDouble("price")),15,true);
+      if(cover!=null)label(cover.optString("name")+" · "+mealDisplayPrice(cover),15,true);
       boolean plan = subscriptionMode;
       button(plan ? "View subscription menu" : "View menu", () -> menu(k, 0, plan, kitchenMatches ? "" : query));
       body = feed;
@@ -1122,8 +1122,8 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       divider();
       foodImage(m,!practiceMode&&!k.optBoolean("canDeliver",false));
       label(m.optString("name"), 21, true);
-      label(money(m.optDouble("price")), 20, true);
-      label("Price per serving · Delivery shown at checkout",13,false);
+      label(mealDisplayPrice(m),20,true);
+      if(!m.has("deliveryContribution"))label(t("Food price; delivery calculated at checkout"),13,false);
       label(m.optString("serviceDate") + " · " + m.optString("deliveryTime") + " · "
           + m.optInt("servings") + " " + t("servings"), 13, false);
       label(nonveg ? "Non-vegetarian" : "Vegetarian", 14, true);
@@ -1158,7 +1158,8 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     foodImage(m);
     label("Illustrative photo", 12, false);
     label(m.optString("name"), 24, true);
-    label(money(m.optDouble("price")) + " · " + t("Price per serving · Delivery shown at checkout"), 16, true);
+    label(mealDisplayPrice(m),16,true);
+    if(!m.has("deliveryContribution"))label(t("Food price; delivery calculated at checkout"),13,false);
     String description = m.optString("description", "");
     if (!description.isEmpty()) label(description, 15, false);
     String components = join(m.optJSONArray("components"));
@@ -1287,7 +1288,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       LinearLayout options=new LinearLayout(this);options.setOrientation(LinearLayout.VERTICAL);options.setVisibility(View.GONE);body.addView(options);
       RadioGroup radios=new RadioGroup(this);options.addView(radios);
       for(JSONObject meal:entry.getValue()){
-        RadioButton radio=new RadioButton(this);radio.setId(View.generateViewId());radio.setText(meal.optString("name")+" · "+money(meal.optDouble("price"))+" · "+meal.optString("deliveryTime")+" IST");radio.setTextColor(INK);radio.setMinHeight(dp(48));radios.addView(radio);
+        RadioButton radio=new RadioButton(this);radio.setId(View.generateViewId());radio.setText(meal.optString("name")+" · "+mealDisplayPrice(meal)+" · "+meal.optString("deliveryTime")+" IST");radio.setTextColor(INK);radio.setMinHeight(dp(48));radios.addView(radio);
         radio.setOnClickListener(v->{int q=Integer.parseInt(portions.getSelectedItem().toString());String required=new String[]{"LUNCH","BREAKFAST","DINNER"}[period.getSelectedItemPosition()];if(meal.optInt("servings")<q||!meal.optString("mealPeriod","LUNCH").equals(required)){radios.clearCheck();choices.remove(day);info("Choose an available meal for your servings and meal period.");}else{choices.put(day,meal);expand.setText(day+" · "+meal.optString("name"));}update.run();});
       }
       refreshDays.add(()->{
@@ -1301,7 +1302,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
           boolean valid=visible && item.optInt("servings")>=q;
           View row=radios.getChildAt(i);
           row.setVisibility(visible?View.VISIBLE:View.GONE);row.setEnabled(valid);
-          if(visible){matched=true;title.append("\n").append(item.optString("name")).append(" · ").append(money(item.optDouble("price"))).append(" · ").append(item.optInt("servings")).append(" ").append(t("servings"));}
+          if(visible){matched=true;title.append("\n").append(item.optString("name")).append(" · ").append(mealDisplayPrice(item)).append(" · ").append(item.optInt("servings")).append(" ").append(t("servings"));}
           available|=valid;
         }
         JSONObject picked=choices.get(day);
@@ -1331,11 +1332,22 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     button("Back to menu",()->menu(kitchen,0,false,""));
   }
 
+  // Catalogue estimate only; the quote contains the authoritative split per delivery.
+  private String mealDisplayPrice(JSONObject meal) {
+    double included=meal.optDouble("deliveryContribution",0);
+    String price=money((Math.round(meal.optDouble("price")*100)+Math.round(included*100))/100.0);
+    return included>0?price+" · "+t("Includes estimated ASAP delivery contribution")+" "+money(included):price;
+  }
+
   private void confirmMeal(JSONArray ids, int quantity, JSONObject quote) {
     page("Checkout");
     label(selectedMeal.optString("name"), 23, true);
-    label(t("Food") + ": " + money(quote.optDouble("subtotal")), 17, false);
-    label(t("Delivery") + ": " + money(quote.optDouble("deliveryFee")), 17, false);
+    JSONObject display=quote.optJSONObject("mealDeliveryDisplay");
+    label(t(display==null?"Food":"Meal subtotal") + ": " + money(display==null?quote.optDouble("subtotal"):display.optDouble("menuSubtotal")), 17, false);
+    if(display!=null&&display.optDouble("includedDelivery")>0)label(t("Includes ASAP delivery contribution")+" "+money(display.optDouble("includedDelivery"))+" · "+t("Food only")+" "+money(quote.optDouble("subtotal")),14,false);
+    label(t("ASAP delivery fee") + ": " + money(display==null?quote.optDouble("deliveryFee"):display.optDouble("itemizedDelivery")), 17, false);
+    if(display!=null&&display.optDouble("fullDelivery")>0)label(t("Total ASAP delivery charge (both portions)")+" "+money(display.optDouble("fullDelivery")),14,false);
+    label(t("Platform fee")+": "+money(quote.optDouble("platformFee",0)),17,false);
     label("ASAP riders handle delivery. Track pickup and drop-off in your Paustik orders.", 15, false);
     label(t("Discount") + ": " + money(quote.optDouble("discount")), 17, false);
     label(t("Total") + ": " + money(quote.optDouble("total")), 22, true);
@@ -2509,7 +2521,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     for(int i=0;meals!=null&&i<meals.length();i++) {
       final JSONObject meal=meals.optJSONObject(i);if(meal==null)continue;
       divider();label(meal.optString("name"),21,true);label(meal.optString("description"),16,false);
-      label(money(meal.optDouble("price")),18,true);
+      label(mealDisplayPrice(meal),18,true);
       label("Price per serving · Delivery shown at checkout",13,false);
       label(t("Allergens")+": "+mealDetailValue(meal,"allergens","Not provided"),14,true);
       button("Ingredients & allergens", () -> mealDetails(meal));
@@ -2791,7 +2803,12 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
         paymentChoice(j("productRequestId", id, "cod", cash), !cash && skip)), quote -> {
       page("Checkout");
       label(t("Total") + ": " + money(quote.getDouble("total")), 24, true);
-      label(t("Delivery") + ": " + money(quote.getDouble("deliveryFee")), 16, false);
+      JSONObject display=quote.optJSONObject("mealDeliveryDisplay");
+      label(t("Meal subtotal")+": "+money(display==null?quote.optDouble("subtotal"):display.optDouble("menuSubtotal")),16,false);
+      if(display!=null&&display.optDouble("includedDelivery")>0)label(t("Includes ASAP delivery contribution")+" "+money(display.optDouble("includedDelivery"))+" · "+t("Food only")+" "+money(quote.optDouble("subtotal")),14,false);
+      label(t("ASAP delivery fee") + ": " + money(display==null?quote.optDouble("deliveryFee"):display.optDouble("itemizedDelivery")), 16, false);
+      if(display!=null&&display.optDouble("fullDelivery")>0)label(t("Total ASAP delivery charge (both portions)")+" "+money(display.optDouble("fullDelivery")),14,false);
+      label(t("Platform fee")+": "+money(quote.optDouble("platformFee",0)),16,false);
       label(cash ? "Pay on delivery" : "Pay online", 16, true);
       creditChoice(quote, () -> productQuote(id, !skip, false));
       button(cash ? "Pay online" : "Pay on delivery", () -> productQuote(id, skip, !cash));
@@ -2874,7 +2891,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
           JSONArray menus = d.optJSONArray("menus");
           for (int i = 0; menus != null && i < menus.length(); i++) {
             JSONObject m = menus.getJSONObject(i);
-            label(m.optString("name")+" · "+money(m.optDouble("price")),17,true).setTextColor(INK);
+            label(m.optString("name")+" · "+mealDisplayPrice(m),17,true).setTextColor(INK);
       label(m.optString("serviceDate")+" · "+m.optString("deliveryTime")+" · "+m.optInt("servings")+" "+t("servings"),15,false).setTextColor(INK);
           }
         });
@@ -2966,7 +2983,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       if(dishes==null||dishes.length()==0)label("No published meals yet",16,false);
       for(int i=0;dishes!=null&&i<dishes.length();i++){
         JSONObject dish=dishes.getJSONObject(i);
-        button(dish.optString("name")+" · "+money(dish.optDouble("price"))+" · "+t(dish.optBoolean("oneTimeOnly")?"Order food":"Meal plans"),()->scheduleDish(dish));
+        button(dish.optString("name")+" · "+mealDisplayPrice(dish)+" · "+t(dish.optBoolean("oneTimeOnly")?"Order food":"Meal plans"),()->scheduleDish(dish));
       }
       button("Back",this::mother);
     });
@@ -2974,7 +2991,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
   private void scheduleDish(JSONObject dish){
     page("Schedule saved dish");
-    label(dish.optString("name")+" · "+money(dish.optDouble("price")),20,true);
+    label(dish.optString("name")+" · "+mealDisplayPrice(dish),20,true);
     EditText start=field("First serving date",PracticeStore.date(1),InputType.TYPE_CLASS_DATETIME);
     start.setFocusable(false);
     start.setOnClickListener(v->{

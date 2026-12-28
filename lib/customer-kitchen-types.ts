@@ -11,6 +11,8 @@ export type KitchenMeal = {
   ingredients?: string[];
   allergens?: string[];
   price: number;
+  deliveryEstimate?: number;
+  deliveryContribution?: number;
   serviceDate: string;
   deliveryTime: string;
   servings: number;

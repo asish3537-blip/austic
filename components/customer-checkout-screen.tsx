@@ -7,7 +7,7 @@ import {CartLineDetails,CartLinePhoto,cancelCartRequest} from "./customer-cart-s
 import {CheckoutReview,useCheckoutQuote} from "./checkout-review";
 import {SavedDeliveryAddressPicker,useAddressDeliveryAvailability} from "./saved-delivery-address";
 import {lineKey,type CartLine} from "@/lib/customer-cart";
-import {cartMoney as kitchenMoney} from "@/lib/customer-cart";
+import {cartDisplayLine,cartMoney as kitchenMoney} from "@/lib/customer-cart";
 import {UiText,UiDate,useUiLanguage} from "./ui-language";
 
 async function post(path:string,payload:object){
@@ -24,7 +24,7 @@ export function CustomerCheckoutScreen({requestedKey}:{requestedKey?:string}){
  return <main className="dashboard-shell paustik-checkout-page">
   <header className="paustik-flow-header"><Link className="text-link" href="/customer/cart">← {t("Back to cart")}</Link><h1>{t("Checkout")}</h1></header>
   {completed?<section className="dashboard-card paustik-checkout-result" role="status"><h2>{completed.due && completed.due>0 && !completed.cod ? "Reserved · payment pending" : t("Order saved")}</h2><p>{completed.name}</p>{completed.due!==null&&completed.due>0&&<p>{t(completed.cod?"Pay on delivery (UPI)":"Pay in Orders")}: {kitchenMoney(completed.due)}</p>}<Link className="button" href={completed.url}>{completed.due && completed.due>0 && !completed.cod ? "Pay to confirm" : t("View order")}</Link>{cart.lines.length>0&&<button type="button" className="button button-quiet" onClick={()=>setCompleted(null)}>{t("Review next item")} ({cart.lines.length}) →</button>}</section>:!selected?<div className="dashboard-card"><p>{t("Your cart is empty")}</p><Link href="/customer/cart">{t("Back to cart")}</Link></div>:<>
-   {cart.lines.length>1&&<section className="paustik-checkout-items"><h2>{cart.lines.length} {t("selected items")}</h2><p>{t("Review each order separately")}</p><nav aria-label={t("Selected items")}>{cart.lines.map(line=><Link className="checkout-item-tab" key={lineKey(line)} aria-current={lineKey(selected)===lineKey(line)?"true":undefined} href={"/customer/checkout?item="+encodeURIComponent(lineKey(line))}><span>{line.quantity} × {line.name}</span><strong>{kitchenMoney(line.price*line.quantity)}</strong></Link>)}</nav></section>}
+   {cart.lines.length>1&&<section className="paustik-checkout-items"><h2>{cart.lines.length} {t("selected items")}</h2><p>{t("Review each order separately")}</p><nav aria-label={t("Selected items")}>{cart.lines.map(line=><Link className="checkout-item-tab" key={lineKey(line)} aria-current={lineKey(selected)===lineKey(line)?"true":undefined} href={"/customer/checkout?item="+encodeURIComponent(lineKey(line))}><span>{line.quantity} × {line.name}</span><strong>{kitchenMoney(cartDisplayLine(line))}</strong></Link>)}</nav></section>}
    <CheckoutLine key={lineKey(selected)+":"+selected.quantity} line={selected} onComplete={data=>{setCompleted({name:selected.name,...data});cart.remove(lineKey(selected));}}/>
   </>}
  </main>;
@@ -56,8 +56,8 @@ function CheckoutLine({line,onComplete}:{line:CartLine;onComplete:(data:{url:str
   finally{submitting.current=false;setBusy(false);}
  }
  return <div className="paustik-checkout-layout"><section className="paustik-checkout-selected">
-   <h2>{t("Selected item")}</h2><article className="paustik-checkout-line"><CartLinePhoto line={line}/><div className="paustik-cart-line-info"><CartLineDetails line={line}/><span>{line.quantity} × {kitchenMoney(line.price)}</span><strong className="checkout-selected-subtotal">{kitchenMoney(line.quantity*line.price)}</strong></div></article>
-   <dl className="checkout-preview-bill"><div><dt>{t("Food subtotal")}</dt><dd>{kitchenMoney(line.price*line.quantity)}</dd></div>{!review.quote&&<div><dt>{t("Delivery and discounts")}</dt><dd>{t("Calculated at checkout")}</dd></div>}</dl>
+   <h2>{t("Selected item")}</h2><article className="paustik-checkout-line"><CartLinePhoto line={line}/><div className="paustik-cart-line-info"><CartLineDetails line={line}/><span>{line.quantity} × {kitchenMoney(line.price)} · {t("Food only")}</span><strong className="checkout-selected-subtotal">{kitchenMoney(review.quote?.mealDeliveryDisplay?.menuSubtotal??cartDisplayLine(line))}</strong>{(review.quote?.mealDeliveryDisplay?.includedDelivery??(line.kind==="meal"?line.deliveryContribution:0)??0)>0&&<small>{t(review.quote?"Includes ASAP delivery contribution":"Includes estimated ASAP delivery contribution")} {kitchenMoney(review.quote?.mealDeliveryDisplay?.includedDelivery??(line.kind==="meal"?line.deliveryContribution??0:0))}</small>}</div></article>
+   {!review.quote&&<dl className="checkout-preview-bill"><div><dt>{t("Estimated meal subtotal")}</dt><dd>{kitchenMoney(cartDisplayLine(line))}</dd></div><div><dt>{t("ASAP delivery fee")}</dt><dd>{t("Calculated at checkout")}</dd></div></dl>}
    <Link className="text-link" href="/customer/cart">{t("Edit cart")} →</Link>
   </section><section className="paustik-checkout-details">
    <h2>{t("Delivery and payment")}</h2>

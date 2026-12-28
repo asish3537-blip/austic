@@ -4,6 +4,7 @@ import Link from "next/link";
 import {useEffect,useId,useRef} from "react";
 import {KitchenCardCover,KitchenCuisineTags} from "./kitchen-card-cover";
 import {UiText,useUiLanguage} from "./ui-language";
+import {mealDisplaySubtotal} from "@/lib/meal-delivery-display";
 import {kitchenMoney,kitchenMenuDate,type CustomerKitchen,type KitchenMeal} from "@/lib/customer-kitchen-types";
 
 export function kitchenMenuHref(kitchenId:string,mode:string) {
@@ -27,7 +28,7 @@ export function KitchenDetailsDialog({kitchen,hasDeliveryPin,mode,onDismiss}:{ki
   const {t,locale,language}=useUiLanguage();
   const word=(en:string,hi:string,or:string)=>language==="hi"?hi:language==="or"?or:en;
   const meals=kitchenMenuHighlights(kitchen.meals);
-  const price=meals.length?Math.min(...meals.map(m=>m.price)):null;
+  const price=meals.length?Math.min(...meals.map(m=>mealDisplaySubtotal(m.price,m.deliveryContribution))):null;
   const deliverable=hasDeliveryPin&&kitchen.canDeliver===true;
   useEffect(()=>{
     const dialog=ref.current;
@@ -56,7 +57,7 @@ export function KitchenDetailsDialog({kitchen,hasDeliveryPin,mode,onDismiss}:{ki
         <h3>{word("Published meals","प्रकाशित भोजन","ପ୍ରକାଶିତ ଖାଦ୍ୟ")} · {meals.length}</h3>
         {meals.length?<ul className="kitchen-details-meals">{meals.map((meal,index)=><li key={meal.id+":"+index}>
           <div><strong>{meal.name}</strong><small>{kitchenMenuDate(meal.serviceDate,locale)} · {meal.deliveryTime} IST</small></div>
-          <strong>{kitchenMoney(meal.price)}</strong>
+          <strong>{kitchenMoney(mealDisplaySubtotal(meal.price,meal.deliveryContribution))}</strong>{!!meal.deliveryContribution&&<small><UiText text="Includes estimated ASAP delivery contribution"/> {kitchenMoney(meal.deliveryContribution)}</small>}
         </li>)}</ul>:<p><UiText text="Menu coming soon"/></p>}
       </div>
       <footer className="kitchen-details-footer">

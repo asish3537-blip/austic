@@ -11,6 +11,7 @@ import { mealDeliveryInstant } from "@/lib/marketplace-rules";
 import {coinAccount} from "@/lib/coin-account";
 import { deliveryPhone } from "@/lib/order-calling";
 import {separateCharges} from "@/lib/bill-lines";
+import {mealDeliveryDisplay} from "@/lib/meal-delivery-display";
 import { checkoutFunds } from "@/lib/pilot-wallet";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -76,7 +77,7 @@ export async function POST(request: Request) {
       const {walletApplied,amountDue}=allocateCredit(pricing.total,funds.available,x.skipWallet);
       const quote = await tx.checkoutQuote.create({ data: { customerId: user.id, inputHash: inputHash(input), payload: {...pricing,walletApplied}, expiresAt: new Date(Date.now() + 15 * 60_000) } });
       const offers=await availableCheckoutOffers(tx,user.id,pricing.subtotal,pricing.deliveryFee);
-      return { ...pricing, ...(product?{scheduledFor:product.scheduledFor.toISOString()}:{}), paymentDeadlines: paymentDeadlines.map(date => (fullPlan?fullPlanDeadline(paymentDeadlines):new Date(Math.min(date.getTime(),Date.now()+7200000))).toISOString()), addressId:destination.id, fullPlan, skipWallet:x.skipWallet, deliveryAddress:`${destination.label} · ${destination.recipientName} · ${destination.addressLine1}, ${destination.locality}, ${destination.city} ${destination.pinCode}`, availableCoins:pricing.coinsUsed??(await coinAccount(tx,user.id)).total, cod:Boolean(x.cod), walletReview: funds.review, charges:separateCharges(pricing), offers, quoteId: quote.id, expiresAt: quote.expiresAt, walletApplied, amountDue,eligibleCredit:funds.available };
+      return { ...pricing, mealDeliveryDisplay:mealDeliveryDisplay(pricing.food,pricing.delivery), ...(product?{scheduledFor:product.scheduledFor.toISOString()}:{}), paymentDeadlines: paymentDeadlines.map(date => (fullPlan?fullPlanDeadline(paymentDeadlines):new Date(Math.min(date.getTime(),Date.now()+7200000))).toISOString()), addressId:destination.id, fullPlan, skipWallet:x.skipWallet, deliveryAddress:`${destination.label} · ${destination.recipientName} · ${destination.addressLine1}, ${destination.locality}, ${destination.city} ${destination.pinCode}`, availableCoins:pricing.coinsUsed??(await coinAccount(tx,user.id)).total, cod:Boolean(x.cod), walletReview: funds.review, charges:separateCharges(pricing), offers, quoteId: quote.id, expiresAt: quote.expiresAt, walletApplied, amountDue,eligibleCredit:funds.available };
     });
     return NextResponse.json({ ...result, distanceKm: approximateDistanceKm(result.distanceKm) }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {

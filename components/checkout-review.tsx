@@ -4,11 +4,12 @@ import {UiText,useUiLanguage} from "@/components/ui-language";
 
 import { useEffect, useState } from "react";
 import { incomeMoney } from "@/lib/earnings-estimates";
+import type {mealDeliveryDisplay} from "@/lib/meal-delivery-display";
 import type {CheckoutOffer} from "@/lib/checkout-offers";
 import {SavedDeliveryAddressPicker} from "./saved-delivery-address";
 
 export type CheckoutSelection = { menuIds?: string[]; quantity: number; productRequestId?: string };
-export type CheckoutQuote = { fullPlan?:boolean; eligibleCredit?:number; scheduledFor?:string; paymentDeadlines?: string[]; availableCoins?:number; coinsUsed?:number; cod?:boolean; skipWallet?:boolean; totals?:number[]; walletReview?:boolean; charges?:{platform:number;gstAdded:number;demand:number}|null; offers?:CheckoutOffer[]; quoteId: string; addressId?:string; deliveryAddress?:string; expiresAt: string; subtotal: number; deliveryFee: number; discount: number; total: number; walletApplied: number; amountDue: number; couponCode: string; distanceKm: number; platformFees?:number[]; delivery?:number[]; feeRule?: {method?:string;included?:boolean;firstDeliveryFree?: boolean}; selectionKey: string };
+export type CheckoutQuote = { mealDeliveryDisplay?:ReturnType<typeof mealDeliveryDisplay>; fullPlan?:boolean; eligibleCredit?:number; scheduledFor?:string; paymentDeadlines?: string[]; availableCoins?:number; coinsUsed?:number; cod?:boolean; skipWallet?:boolean; totals?:number[]; walletReview?:boolean; charges?:{platform:number;gstAdded:number;demand:number}|null; offers?:CheckoutOffer[]; quoteId: string; addressId?:string; deliveryAddress?:string; expiresAt: string; subtotal: number; deliveryFee: number; discount: number; total: number; walletApplied: number; amountDue: number; couponCode: string; distanceKm: number; platformFees?:number[]; delivery?:number[]; feeRule?: {method?:string;included?:boolean;firstDeliveryFree?: boolean}; selectionKey: string };
 
 export function useCheckoutQuote(selection: CheckoutSelection | null, weekly = false, initialAddressId = "") {
   const [savingEmails,setSavingEmails] = useState(false);
@@ -132,11 +133,10 @@ function CheckoutBill({ quote: q, weekly }: { quote: CheckoutQuote; weekly: bool
   return <section className="bill-lines">
     <h3><UiText text="Bill details"/></h3>
     <dl>
-      <div><dt><UiText text="Food subtotal" /></dt><dd>{incomeMoney(q.subtotal)}</dd></div>
-      <div>
-        <dt>{q.feeRule?.method==="KITCHEN_FLAT_V1"?words(q.deliveryFee===0?"Free kitchen delivery":"Kitchen delivery fee",q.deliveryFee===0?"रसोई की मुफ्त डिलीवरी":"रसोई का डिलीवरी शुल्क",q.deliveryFee===0?"ରୋଷେଇଘରର ମାଗଣା ଡେଲିଭରି":"ରୋଷେଇଘରର ଡେଲିଭରି ଶୁଳ୍କ"):q.feeRule?.method==="SHARED_5KM_V1"&&q.deliveryFee>0?words("Delivery fee","डिलीवरी शुल्क","ଡେଲିଭରି ଶୁଳ୍କ"):q.feeRule?.included && q.deliveryFee === 0 ? words("Delivery included", "डिलीवरी शामिल है", "ଡେଲିଭରି ସାମିଲ ଅଛି") : q.feeRule?.firstDeliveryFree && q.deliveryFee===0 ? <UiText text="ASAP Delivery · first delivery free" /> : <UiText text="ASAP Delivery · {distance} km estimate" values={{ distance: q.distanceKm.toFixed(1) }} />}</dt>
-        <dd>{incomeMoney(q.deliveryFee)}</dd>
-      </div>
+      <div><dt>{q.mealDeliveryDisplay?words("Item subtotal","वस्तु का उप-योग","ବସ୍ତୁ ଉପମୋଟ"):<UiText text="Food subtotal"/>}</dt><dd>{incomeMoney(q.mealDeliveryDisplay?.menuSubtotal??q.subtotal)}</dd></div>
+      {q.mealDeliveryDisplay&&q.mealDeliveryDisplay.includedDelivery>0&&<div className="checkout-delivery-contribution"><dt><small>{words("Includes ASAP delivery contribution","ASAP डिलीवरी का हिस्सा शामिल","ASAP ଡେଲିଭରି ଅଂଶ ସାମିଲ")} {incomeMoney(q.mealDeliveryDisplay.includedDelivery)} · {words("Food only","केवल भोजन","କେବଳ ଭୋଜନ")} {incomeMoney(q.subtotal)}</small></dt><dd/></div>}
+      <div><dt>{words("ASAP delivery fee","ASAP डिलीवरी शुल्क","ASAP ଡେଲିଭରି ଶୁଳ୍କ")}</dt><dd>{incomeMoney(q.mealDeliveryDisplay?.itemizedDelivery??q.deliveryFee)}</dd></div>
+      {q.mealDeliveryDisplay&&q.deliveryFee>0&&<div className="checkout-delivery-contribution"><dt><small>{words("Total ASAP delivery charge (both portions)","कुल ASAP डिलीवरी शुल्क (दोनों हिस्से)","ମୋଟ ASAP ଡେଲିଭରି ଶୁଳ୍କ (ଉଭୟ ଅଂଶ)")} {incomeMoney(q.deliveryFee)}</small></dt><dd/></div>}
       {q.charges && <>
         <div><dt><UiText text="Platform fee"/></dt><dd>{incomeMoney(q.charges.platform)}</dd></div>
         {q.charges.gstAdded>0&&<div><dt><UiText text="GST added separately"/></dt><dd>{incomeMoney(q.charges.gstAdded)}</dd></div>}

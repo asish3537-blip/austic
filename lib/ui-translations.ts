@@ -2211,6 +2211,18 @@ Object.assign(uiTranslations,{
   "डिलीवरी और कुल राशि की गणना…",
   "ଡେଲିଭରି ଓ ମୋଟ ଦେୟ ହିସାବ ହେଉଛି…"
  ],
+ "ASAP delivery fee": ["ASAP डिलीवरी शुल्क","ASAP ଡେଲିଭରି ଶୁଳ୍କ"],
+ "Includes estimated ASAP delivery contribution": ["अनुमानित ASAP डिलीवरी का हिस्सा शामिल","ଆନୁମାନିକ ASAP ଡେଲିଭରି ଅଂଶ ସାମିଲ"],
+ "Includes ASAP delivery contribution": ["ASAP डिलीवरी का हिस्सा शामिल","ASAP ଡେଲିଭରି ଅଂଶ ସାମିଲ"],
+ "Food only": ["केवल भोजन","କେବଳ ଭୋଜନ"],
+ "Total ASAP delivery charge (both portions)": ["कुल ASAP डिलीवरी शुल्क (दोनों हिस्से)","ମୋଟ ASAP ଡେଲିଭରି ଶୁଳ୍କ (ଉଭୟ ଅଂଶ)"],
+ "Meal subtotal": ["भोजन का उप-योग","ଭୋଜନ ଉପମୋଟ"],
+ "Estimated meal subtotal": ["अनुमानित भोजन का उप-योग","ଆନୁମାନିକ ଭୋଜନ ଉପମୋଟ"],
+ "ASAP delivery fee estimate": ["अनुमानित ASAP डिलीवरी शुल्क","ଆନୁମାନିକ ASAP ଡେଲିଭରି ଶୁଳ୍କ"],
+ "One serving with estimated delivery contribution": ["एक परोस में अनुमानित डिलीवरी हिस्सा शामिल","ଏକ ପରଷାରେ ଆନୁମାନିକ ଡେଲିଭରି ଅଂଶ ସାମିଲ"],
+ "Estimate before discounts": ["छूट से पहले अनुमान","ରିହାତି ପୂର୍ବ ଆନୁମାନିକ ମୂଲ୍ୟ"],
+ "Food price; delivery calculated at checkout": ["भोजन का मूल्य; डिलीवरी चेकआउट पर तय होगी","ଭୋଜନ ମୂଲ୍ୟ; ଚେକଆଉଟ୍‌ରେ ଡେଲିଭରି ହିସାବ ହେବ"],
+ "Platform fee": ["प्लेटफ़ॉर्म शुल्क","ପ୍ଲାଟଫର୍ମ ଶୁଳ୍କ"],
  "Food subtotal": [
   "भोजन का उप-योग",
   "ଭୋଜନର ଉପମୋଟ"
