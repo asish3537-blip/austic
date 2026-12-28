@@ -274,7 +274,7 @@ export function SignUpForm({ initialRole = "CUSTOMER", channels = [], asap = fal
         </WizardStep>
       </>}
       {role === "DELIVERY_AGENT" && <WizardStep index={1} current={step} title="Delivery vehicle">
-        <div className="form-grid"><div className="field full"><label htmlFor="signup-vehicle"><UiText text="Vehicle type"/></label><select id="signup-vehicle" name="vehicleType" required defaultValue=""><option value="" disabled><UiText text="Select vehicle"/></option>{["Bicycle","Scooter","Motorcycle","Car","Other"].map(vehicle => <option key={vehicle} value={vehicle}><UiText text={vehicle}/></option>)}</select></div></div>
+        <div className="form-grid"><div className="field full"><label htmlFor="signup-kitchen-invite"><UiText text="Kitchen invitation code (optional)"/></label><input id="signup-kitchen-invite" name="kitchenInvite" maxLength={48} autoComplete="off"/></div><div className="field full"><label htmlFor="signup-vehicle"><UiText text="Vehicle type"/></label><select id="signup-vehicle" name="vehicleType" required defaultValue=""><option value="" disabled><UiText text="Select vehicle"/></option>{["Bicycle","Scooter","Motorcycle","Car","Other"].map(vehicle => <option key={vehicle} value={vehicle}><UiText text={vehicle}/></option>)}</select></div></div>
         <p className="form-note"><UiText text="After approval, set your pickup area and go online for delivery jobs."/></p>
       </WizardStep>}
       <WizardStep index={addressStep} current={step} title={role === "MOTHER" ? "Kitchen address" : role === "DELIVERY_AGENT" ? "Your service address" : "Delivery address"}>

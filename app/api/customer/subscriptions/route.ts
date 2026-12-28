@@ -2,7 +2,7 @@ import {allocateCredit} from "@/lib/checkout-allocation";
 import {sameDay} from "@/lib/meal-dispatch-day";
 import {receiptNotice} from "@/lib/meal-email-policy";
 import {planConfirmation} from "@/lib/plan-confirmation";
-import {kitchenFeeInput,kitchenDeliverySnapshot} from "@/lib/kitchen-delivery-policy";
+import {configuredKitchenFee,kitchenFeeInput,kitchenDeliverySnapshot} from "@/lib/kitchen-delivery-policy";
 import {foodOnlyPrice} from "@/lib/menu-price";
 import {sameWorkspaceIdentity} from "@/lib/role-workspace-policy";
 import { weeklyMealSchedule, weeklyPaymentExpired } from "@/lib/weekly-meal-schedule";
@@ -82,11 +82,12 @@ export async function POST(request: Request) {
       if (previous) return previous;
       const skipWallet=parsed.data.skipWallet===true;
       if(skipWallet&&!parsed.data.quoteId) throw new CheckoutError("Review the payment total before confirming.");
-      const fee=(await tx.kitchen.findUniqueOrThrow({where:{id:kitchenId},select:{deliveryFeePaise:true}})).deliveryFeePaise;
-      const pricing = await priceCheckout(tx, user.id, { ...(skipWallet?{skipWallet:true}:{}), included:sorted.map(m=>m.meal.kitchenNet!=null),target: "menus:" + sorted.map(m => m.id).sort().join(",") + ":" + parsed.data.quantity + ":" + address.id, food: sorted.map(m => foodOnlyPrice(m.meal) * parsed.data.quantity), distanceKm: distance / 1000, couponCode: parsed.data.couponCode, ...kitchenFeeInput(fee) }, parsed.data.quoteId);
+      const settings=await tx.kitchen.findUniqueOrThrow({where:{id:kitchenId},select:{id:true,deliveryFeePaise:true,deliveryPerKmPaise:true,ownFleet:true,city:true,latitude:true,longitude:true}});
+      const fee=configuredKitchenFee(settings,distance / 1000);
+      const pricing = await priceCheckout(tx, user.id, { ...(skipWallet?{skipWallet:true}:{}), included:sorted.map(m=>m.meal.kitchenNet!=null),target: "menus:" + sorted.map(m => m.id).sort().join(",") + ":" + parsed.data.quantity + ":" + address.id, food: sorted.map(m => foodOnlyPrice(m.meal) * parsed.data.quantity), distanceKm: distance / 1000, couponCode: parsed.data.couponCode, ...kitchenFeeInput(fee),...(settings.ownFleet?{ownFleet:true}:{}) }, parsed.data.quoteId);
       if(pricing.platformFee>0 && !parsed.data.quoteId) throw new CheckoutError("Review the total with the platform fee before confirming.");
       const total = pricing.total;
-      if(!await hasOnlineCourier(kitchen,tx))throw new Error("NO_COURIER");
+      if(!await hasOnlineCourier(settings,tx))throw new Error("NO_COURIER");
       const funds = skipWallet ? {available:0} : await checkoutFunds(tx, user.id);
       checkWalletQuote(pricing,funds.available,parsed.data.quoteId);
       let remainingWallet = funds.available;
@@ -118,7 +119,7 @@ export async function POST(request: Request) {
         remainingWallet=remaining;
         const id = orderNumber();
         const created = await tx.order.create({ data: {
-          orderNumber: id, customerId: user.id, motherId: kitchen.motherId, kitchenId, addressId: address.id, subscriptionId: subscription.id,
+          orderNumber: id, customerId: user.id, motherId: kitchen.motherId, kitchenId, ownFleet:settings.ownFleet, addressId: address.id, subscriptionId: subscription.id,
           status: "ORDER_PLACED", paymentStatus: due === 0 ? "CAPTURED" : "PENDING", scheduledFor, weeklyPaymentDueAt: paymentDueAt,
           subtotal: daySubtotal, deliveryFee: pricing.delivery[index], discountAmount: pricing.discounts[index], taxAmount: 0, totalAmount: dayTotal, currency: "INR",
           policySnapshot: { reservationMinutes: 120, ...(pricing.coinsUsed?{coinsUsed:Math.round(pricing.discounts[index]*100)}:{}), ...kitchenDeliverySnapshot(menu.meal.kitchenNet==null?splitFood(daySubtotal):mealSnapshot(menu.meal.kitchenNet,parsed.data.quantity),pricing.distanceKm,Math.max(0,pricing.delivery[index]-(pricing.deliveryDiscount?pricing.discounts[index]:0)),fee),platformFeePaise:Math.round(pricing.platformFees[index]*100),cookingAt: cookingAt.toISOString(), feeRule: pricing.feeRule, couponCode: pricing.couponCode, cutoffHours: CANCELLATION_CUTOFF_HOURS, operationFeeINR: CANCELLATION_OPERATION_FEE_INR, cancellation: "Cancel at least four hours before cooking; eligible paid value less the ₹5 processing fee returns to the original payment sources." },

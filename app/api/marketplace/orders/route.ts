@@ -1,7 +1,7 @@
 import {allocateCredit} from "@/lib/checkout-allocation";
 import {sameDay} from "@/lib/meal-dispatch-day";
 import {receiptNotice} from "@/lib/meal-email-policy";
-import {kitchenFeeInput,kitchenDeliverySnapshot} from "@/lib/kitchen-delivery-policy";
+import {configuredKitchenFee,kitchenFeeInput,kitchenDeliverySnapshot} from "@/lib/kitchen-delivery-policy";
 import {foodOnlyPrice} from "@/lib/menu-price";
 import {sameWorkspaceIdentity} from "@/lib/role-workspace-policy";
 import {splitFood} from "@/lib/settlement";
@@ -76,9 +76,11 @@ export async function POST(request: Request) {
       await lockWallet(tx, user.id);
       const previous = await previousCheckout(tx, user.id, parsed.data.quoteId, parsed.data);
       if (previous) return previous;
-      if (!await hasOnlineCourier(menu.kitchen, tx)) throw new Error("NO_COURIER");
-      const fee=(await tx.kitchen.findUniqueOrThrow({where:{id:menu.kitchenId},select:{deliveryFeePaise:true}})).deliveryFeePaise;
-      const pricing = await priceCheckout(tx, user.id, { ...(parsed.data.skipWallet?{skipWallet:true}:{}), included:[menu.meal.kitchenNet!=null],target: "menus:" + menu.id + ":" + parsed.data.quantity + ":" + address.id, food: [subtotal], distanceKm: kitchenDistance / 1000, couponCode: parsed.data.couponCode, ...kitchenFeeInput(fee) }, parsed.data.quoteId);
+
+      const settings=await tx.kitchen.findUniqueOrThrow({where:{id:menu.kitchenId},select:{id:true,deliveryFeePaise:true,deliveryPerKmPaise:true,ownFleet:true,city:true,latitude:true,longitude:true}});
+      const fee=configuredKitchenFee(settings,kitchenDistance / 1000);
+      if (!await hasOnlineCourier(settings, tx)) throw new Error("NO_COURIER");
+      const pricing = await priceCheckout(tx, user.id, { ...(parsed.data.skipWallet?{skipWallet:true}:{}), included:[menu.meal.kitchenNet!=null],target: "menus:" + menu.id + ":" + parsed.data.quantity + ":" + address.id, food: [subtotal], distanceKm: kitchenDistance / 1000, couponCode: parsed.data.couponCode, ...kitchenFeeInput(fee),...(settings.ownFleet?{ownFleet:true}:{}) }, parsed.data.quoteId);
       if(pricing.platformFee>0 && !parsed.data.quoteId) throw new CheckoutError("Review the total with the platform fee before confirming.");
       const total = pricing.total;
       if(parsed.data.skipWallet&&!parsed.data.quoteId)throw new CheckoutError("Review your payment choice.");
@@ -95,7 +97,7 @@ export async function POST(request: Request) {
           orderNumber,
           customerId: user.id,
           motherId: menu.kitchen.motherId,
-          kitchenId: menu.kitchenId,
+          kitchenId: menu.kitchenId, ownFleet:settings.ownFleet,
           addressId: address.id,
           status: "ORDER_PLACED",
           paymentStatus: amountDue === 0 ? "CAPTURED" : "PENDING",

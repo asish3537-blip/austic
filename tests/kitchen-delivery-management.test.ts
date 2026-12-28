@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {inputHash,priceCheckout,type PricingInput} from "../lib/checkout-pricing";
-import {kitchenFeeInput,kitchenDeliverySnapshot,validKitchenFee,kitchenOfferAllows,preferredOfferOpen} from "../lib/kitchen-delivery-policy";
+import {kitchenFeeInput,kitchenDeliverySnapshot,validKitchenFee,configuredKitchenFee,fleetOfferAllows,fleetPickupAllowed,kitchenOfferAllows,preferredOfferOpen} from "../lib/kitchen-delivery-policy";
 import {sharedMealSnapshot,groupSharePaise} from "../lib/delivery-fares";
 import {splitFood,retainedValue} from "../lib/settlement";
 import type {Prisma} from "../app/generated/prisma/client";
@@ -56,4 +56,28 @@ test("active kitchen offers grant only the nominated rider eligibility, never as
  assert.equal(kitchenOfferAllows(offer,"other",expires),true);
  assert.equal(kitchenOfferAllows({...offer,kitchenOfferAgentId:null,kitchenOfferExpiresAt:null},"other",now),true);
  assert.equal(preferredOfferOpen({...offer,agentId:"preferred",acceptedAt:now},now),false);
+});
+
+test("paid custom fees start at ₹9; free stays distinct from standard and distance fee caps at ₹200",()=>{
+ for(const n of [1,899,8.99])assert.equal(validKitchenFee(n),false);
+ assert.equal(validKitchenFee(900),true);
+ assert.equal(configuredKitchenFee({deliveryFeePaise:0},10),0);
+ assert.equal(configuredKitchenFee({deliveryFeePaise:null},10),null);
+ assert.equal(configuredKitchenFee({deliveryFeePaise:900,deliveryPerKmPaise:300},2.5),1650);
+ assert.equal(configuredKitchenFee({deliveryFeePaise:900,deliveryPerKmPaise:20000},5),20000);
+ assert.throws(()=>configuredKitchenFee({deliveryFeePaise:0,deliveryPerKmPaise:300},1));
+});
+test("private kitchen fleet requires kitchen ownership and active explicit offer; expiry cannot publish the job",()=>{
+ const now=new Date(), expires=new Date(now.getTime()+300000);
+ const own={id:"own",fleetKitchenId:"k1"}, other={id:"other",fleetKitchenId:"k2"}, general={id:"general",fleetKitchenId:null};
+ const order={ownFleet:true,kitchenId:"k1",delivery:{kitchenOfferAgentId:"own",kitchenOfferExpiresAt:expires}};
+ assert.equal(fleetOfferAllows(order,own,now),true);
+ assert.equal(fleetOfferAllows(order,other,now),false);
+ assert.equal(fleetOfferAllows(order,general,now),false);
+ assert.equal(fleetOfferAllows(order,own,expires),false);
+ assert.equal(fleetOfferAllows({...order,delivery:null},own,now),false);
+ assert.equal(fleetOfferAllows({...order,ownFleet:false},general,now),true);
+ assert.equal(fleetOfferAllows({...order,ownFleet:false},own,now),false);
+ assert.equal(fleetPickupAllowed({id:"k1",ownFleet:true},own),true);
+ assert.equal(fleetPickupAllowed({id:"k1",ownFleet:true},general),false);
 });

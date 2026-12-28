@@ -38,7 +38,7 @@ export async function GET(request:Request){
   const bookings=await prisma.scoofooBooking.findMany({where,include:{events:{orderBy:{createdAt:"asc"}},school:true},orderBy:[{serviceDate:"desc"},{createdAt:"desc"}],take:100});
   const canBook=["CUSTOMER","MOTHER"].includes(user.role)&&!desk;
   const addresses=canBook?await prisma.address.findMany({where:{userId:user.id},select:{id:true,label:true,addressLine1:true,locality:true,city:true},orderBy:{isDefault:"desc"}}):[];
-  const couriers=user.role==="ADMIN"?await prisma.deliveryAgentProfile.findMany({where:{verificationStatus:"APPROVED",user:{status:"ACTIVE"}},select:{id:true,mealCapacity:true,user:{select:{name:true}}},take:100}):[];
+  const couriers=user.role==="ADMIN"?await prisma.deliveryAgentProfile.findMany({where:{fleetKitchenId:null,verificationStatus:"APPROVED",user:{status:"ACTIVE"}},select:{id:true,mealCapacity:true,user:{select:{name:true}}},take:100}):[];
   const staffIds=user.role==="ADMIN"?[...new Set(schools.flatMap(s=>s.staffUserIds))]:[];
   const staff=staffIds.length?await prisma.user.findMany({where:{id:{in:staffIds}},select:{id:true,email:true}}):[];
   const mapped=bookings.map(b=>{
@@ -118,7 +118,7 @@ export async function POST(request:Request){
     if(!["CONFIRMED","READY"].includes(b.status)||b.school.status!=="APPROVED"||new Date()>=b.pickupDeadline)throw new ScoofooError("Confirm the school and booking before assigning; the pickup deadline must still be open.");
     await lockCourier(tx,x.courierId);
     const courier=await tx.deliveryAgentProfile.findUnique({where:{id:x.courierId},include:{user:true}});
-    if(!courier||courier.verificationStatus!=="APPROVED"||courier.user.status!=="ACTIVE")throw new ScoofooError("Choose an approved active courier.");
+    if(!courier||courier.fleetKitchenId||courier.verificationStatus!=="APPROVED"||courier.user.status!=="ACTIVE")throw new ScoofooError("Choose an approved active courier.");
     if((await linkedOrderParties(courier.userId,tx)).customers.includes(b.guardianId))throw new ScoofooError("Choose an independent school courier.");
     if(await tx.delivery.count({where:{agentId:courier.id,status:{notIn:["DELIVERED","FAILED","CANCELLED"]}}}))throw new ScoofooError("This courier has an active Paustik delivery. Use a dedicated available school courier.");
     if (await tx.asapShipment.count({where:{courierId:courier.id,status:{in:ASAP_CARRYING_STATES}}})) throw new ScoofooError("Choose a courier without an active ASAP shipment.");

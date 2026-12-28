@@ -40,6 +40,7 @@ export async function POST(request: Request) {
   }
 
   const input = parsed.data;
+  if(input.kitchenInvite&&(localAuth||input.role!=="DELIVERY_AGENT"))return NextResponse.json({error:"Kitchen invitations require a regular rider registration."},{status:400});
   const emailSignup = input.password !== undefined;
   const demoAuth = !emailSignup && !localAuth && isDemoAuthEnabled();
   const phoneCustomerSignup = !emailSignup && input.role === "CUSTOMER";
@@ -138,6 +139,15 @@ export async function POST(request: Request) {
     const passwordHash = await bcrypt.hash(input.password ?? randomBytes(32).toString("base64url"), 12);
     const status = input.role === "CUSTOMER" ? "ACTIVE" : "PENDING";
     const user = await prisma.$transaction(async (tx) => {
+      let fleetKitchenId:string|undefined;
+      if(input.kitchenInvite){
+        const tokenHash=createHash("sha256").update(input.kitchenInvite).digest("hex");
+        const invite=await tx.kitchenRiderInvite.findUnique({where:{tokenHash},include:{kitchen:true}});
+        if(!invite||invite.email!==email||invite.usedAt||invite.expiresAt<=new Date()||invite.kitchen.verificationStatus!=="APPROVED")throw Error("KITCHEN_INVITE_INVALID");
+        const result=await tx.kitchenRiderInvite.updateMany({where:{tokenHash,usedAt:null,expiresAt:{gt:new Date()}},data:{usedAt:new Date()}});
+        if(result.count!==1)throw Error("KITCHEN_INVITE_INVALID");
+        fleetKitchenId=invite.kitchenId;
+      }
       const created = await tx.user.create({
         data: {
           name: input.name, email, username: emailSignup ? input.username : undefined, phone: emailSignup ? null : phone,
@@ -187,7 +197,7 @@ export async function POST(request: Request) {
         });
       } else {
         await tx.deliveryAgentProfile.create({
-          data: { userId: created.id, vehicleType: input.vehicleType!, verificationStatus: "PENDING" },
+          data: { userId: created.id, vehicleType: input.vehicleType!, verificationStatus: "PENDING",fleetKitchenId },
         });
       }
       if (signupCode) {
@@ -250,6 +260,7 @@ export async function POST(request: Request) {
       message: emailSent ? "Check your inbox and confirm your email to sign in." : "Account saved. Request a fresh confirmation email to finish signing up.",
     }, { status: 201 });
   } catch (error) {
+    if(error instanceof Error&&error.message==="KITCHEN_INVITE_INVALID")return NextResponse.json({error:"Kitchen invitation is invalid, used, expired, or belongs to another email."},{status:409});
     if(error instanceof DuplicateName)return NextResponse.json({error:error.message},{status:409});
     if (error instanceof AdminAuthError) return NextResponse.json({ error: error.message }, { status: error.status });
     if (error && typeof error === "object" && "code" in error && error.code === "P2002") {

@@ -31,7 +31,7 @@ export async function GET() {
     const rows = await prisma.bulkDeliveryRequest.findMany({ where, include: { order: { select: { orderNumber: true, status: true, delivery: { select: { status: true } } } } }, orderBy: { createdAt: "desc" }, take: 50 });
     const [menus, couriers, names] = await Promise.all([
       prisma.menu.findMany({ where: { id: { in: rows.map(row => row.menuId) } }, select: { id: true, meal: { select: { name: true } }, kitchen: { select: { name: true } } } }),
-      user.role === "ADMIN" ? prisma.deliveryAgentProfile.findMany({ where: { verificationStatus: "APPROVED", user: { status: "ACTIVE" } }, select: { id: true, vehicleType: true, user: { select: { name: true } } } }) : Promise.resolve([]),
+      user.role === "ADMIN" ? prisma.deliveryAgentProfile.findMany({ where: { fleetKitchenId:null,verificationStatus: "APPROVED", user: { status: "ACTIVE" } }, select: { id: true, vehicleType: true, user: { select: { name: true } } } }) : Promise.resolve([]),
       user.role === "ADMIN" ? prisma.user.findMany({ where: { id: { in: rows.map(row => row.customerId) } }, select: { id: true, name: true } }) : Promise.resolve([]),
     ]);
     return NextResponse.json({ requests: rows.map(row => ({ ...row, customerName: names.find(person => person.id === row.customerId)?.name, meal: menus.find(menu => menu.id === row.menuId)?.meal.name, kitchen: menus.find(menu => menu.id === row.menuId)?.kitchen.name })), couriers }, { headers: { "Cache-Control": "private, no-store" } });
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
         status = "OPERATIONS_REVIEW";
       } else if (x.action === "quote") {
         if (!admin || !["OPERATIONS_REVIEW", "QUOTED"].includes(status)) throw new DispatchError("The kitchen must approve capacity before an operations quote.");
-        const agent = await tx.deliveryAgentProfile.findFirst({ where: { id: x.agentId, verificationStatus: "APPROVED", user: { status: "ACTIVE" } } });
+        const agent = await tx.deliveryAgentProfile.findFirst({ where: { id: x.agentId, fleetKitchenId:null, verificationStatus: "APPROVED", user: { status: "ACTIVE" } } });
         if (!agent) throw new DispatchError("Choose an approved courier for the arranged vehicle.");
         await tx.bulkDeliveryRequest.update({ where: { id: row.id }, data: { status: "QUOTED", agentId: agent.id, vehicle: x.vehicle, deliveryFee: x.deliveryFee, courierPay: x.courierPay, expiresAt: new Date(Date.now() + 30 * 60_000), version: { increment: 1 } } });
         await tx.adminActivityLog.create({ data: { adminId: user.id, action: "BULK_QUOTE", entityType: "BulkDeliveryRequest", entityId: row.id, newValue: x } });
@@ -108,7 +108,7 @@ export async function POST(request: Request) {
         await lockWallet(tx, row.customerId);
         await lockCourier(tx, row.agentId);
         if (await tx.asapShipment.count({where:{courierId:row.agentId,status:{in:ASAP_CARRYING_STATES}}})) throw new DispatchError("Finish the courier’s active ASAP shipment before bulk dispatch.");
-        const agent = await tx.deliveryAgentProfile.findFirst({ where: { id: row.agentId, verificationStatus: "APPROVED", user: { status: "ACTIVE" } } });
+        const agent = await tx.deliveryAgentProfile.findFirst({ where: { id: row.agentId, fleetKitchenId:null, verificationStatus: "APPROVED", user: { status: "ACTIVE" } } });
         if(await tx.scoofooBooking.count({where:{courierId:row.agentId,status:{in:["CONFIRMED","READY","PICKED_UP","AT_SCHOOL","EXCEPTION"]}}}))throw new DispatchError("Complete the dedicated ScooFoo school route before bulk dispatch.");
         if (!agent || await tx.delivery.count({ where: { agentId: row.agentId, status: { notIn: ["DELIVERED", "CANCELLED", "FAILED"] } } })) throw new DispatchError("The arranged courier must be approved and free of other active deliveries.");
         const delivery = await tx.delivery.findUnique({ where: { orderId: row.orderId }, include: { order: true } });

@@ -1,8 +1,9 @@
 import {distanceFare,sharedMealSnapshot} from "./delivery-fares";
+export const MIN_KITCHEN_DELIVERY_PAISE=900;
 export const MAX_KITCHEN_DELIVERY_PAISE=20000;
 export const PREFERRED_OFFER_MINUTES=5;
 export function validKitchenFee(value:unknown):value is number|null {
-  return value===null || typeof value==="number"&&Number.isSafeInteger(value)&&value>=0&&value<=MAX_KITCHEN_DELIVERY_PAISE;
+  return value===null || typeof value==="number"&&Number.isSafeInteger(value)&&(value===0||value>=MIN_KITCHEN_DELIVERY_PAISE)&&value<=MAX_KITCHEN_DELIVERY_PAISE;
 }
 export function kitchenFeeInput(fee:number|null|undefined) {
   if(fee==null)return {};
@@ -25,4 +26,20 @@ export function preferredOfferOpen(offer:{status:string;acceptedAt:Date|null;age
 
 export function kitchenOfferAllows(offer:{kitchenOfferAgentId:string|null;kitchenOfferExpiresAt:Date|null},agentId:string,now=new Date()){
  return !offer.kitchenOfferAgentId||!offer.kitchenOfferExpiresAt||offer.kitchenOfferExpiresAt<=now||offer.kitchenOfferAgentId===agentId;
+}
+
+export function configuredKitchenFee(settings:{deliveryFeePaise:number|null;deliveryPerKmPaise?:number|null},km:number){
+ const base=settings.deliveryFeePaise,rate=settings.deliveryPerKmPaise;
+ if(!validKitchenFee(base)||!Number.isFinite(km)||km<0)throw Error("Invalid kitchen fee or distance");
+ if(rate==null)return base;
+ if(base==null||base<MIN_KITCHEN_DELIVERY_PAISE||!Number.isSafeInteger(rate)||rate<1||rate>MAX_KITCHEN_DELIVERY_PAISE)throw Error("Invalid distance fee");
+ return Math.min(MAX_KITCHEN_DELIVERY_PAISE,base+Math.round(km*rate));
+}
+// Kitchen fleet orders can only be offered by the owner, even after an offer expires.
+export function fleetOfferAllows(order:{ownFleet:boolean;kitchenId:string;delivery?:{kitchenOfferAgentId:string|null;kitchenOfferExpiresAt:Date|null}|null},agent:{id:string;fleetKitchenId:string|null},now=new Date()){
+ if(order.ownFleet)return agent.fleetKitchenId===order.kitchenId&&order.delivery?.kitchenOfferAgentId===agent.id&&!!order.delivery.kitchenOfferExpiresAt&&order.delivery.kitchenOfferExpiresAt>now;
+ return agent.fleetKitchenId===null;
+}
+export function fleetPickupAllowed(kitchen:{id?:string;ownFleet?:boolean},agent:{fleetKitchenId:string|null}){
+ return kitchen.ownFleet===true?agent.fleetKitchenId===kitchen.id:agent.fleetKitchenId===null;
 }

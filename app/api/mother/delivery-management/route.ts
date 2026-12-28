@@ -1,3 +1,4 @@
+import {createHash,randomBytes} from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
@@ -11,10 +12,12 @@ import { fulfilmentFilter } from "@/lib/cod";
 import { serviceDay } from "@/lib/meal-dispatch-day";
 import { scheduleEntityPush } from "@/lib/web-push";
 import { scheduleCourierOffers } from "@/lib/courier-offers";
-import { MAX_KITCHEN_DELIVERY_PAISE, PREFERRED_OFFER_MINUTES,preferredOfferOpen } from "@/lib/kitchen-delivery-policy";
+import { MAX_KITCHEN_DELIVERY_PAISE, MIN_KITCHEN_DELIVERY_PAISE,validKitchenFee,PREFERRED_OFFER_MINUTES,preferredOfferOpen } from "@/lib/kitchen-delivery-policy";
 
 const action=z.discriminatedUnion("action",[
- z.object({action:z.literal("fee"),feePaise:z.number().int().min(0).max(MAX_KITCHEN_DELIVERY_PAISE).nullable()}),
+ z.object({action:z.literal("fee"),feePaise:z.number().int().min(0).max(MAX_KITCHEN_DELIVERY_PAISE).nullable().refine(validKitchenFee),perKmPaise:z.number().int().min(1).max(MAX_KITCHEN_DELIVERY_PAISE).nullable().optional()}),
+ z.object({action:z.literal("fleet"),ownFleet:z.boolean()}),
+ z.object({action:z.literal("invite"),email:z.string().trim().email().max(254)}),
  z.object({action:z.literal("save"),agentId:z.string().uuid()}),
  z.object({action:z.literal("remove"),agentId:z.string().uuid()}),
  z.object({action:z.literal("offer"),agentId:z.string().uuid(),orderId:z.string().uuid()}),
@@ -33,7 +36,9 @@ export async function GET(){
   if(!context)return NextResponse.json({error:"Approved mother kitchen required."},{status:403});
   const {kitchen}=context;
   const rows=await prisma.kitchenFavouriteRider.findMany({where:{kitchenId:kitchen.id},orderBy:{createdAt:"desc"},take:30,include:{agent:{include:{user:{select:{name:true,status:true}}}}}});
-  return NextResponse.json({feePaise:kitchen.deliveryFeePaise,riders:rows.map(({agent})=>({id:agent.id,name:agent.user.name,available:agent.verificationStatus==="APPROVED"&&agent.user.status==="ACTIVE"&&courierCovers(agent,kitchen)}))},{headers});
+  const own=await prisma.deliveryAgentProfile.findMany({where:{fleetKitchenId:kitchen.id},include:{user:{select:{name:true,status:true}}},orderBy:{createdAt:"desc"},take:100});
+  const view=(agent:typeof own[number])=>({id:agent.id,name:agent.user.name,own:agent.fleetKitchenId===kitchen.id,approved:agent.verificationStatus==="APPROVED"&&agent.user.status==="ACTIVE",available:agent.verificationStatus==="APPROVED"&&agent.user.status==="ACTIVE"&&courierCovers(agent,kitchen)});
+  return NextResponse.json({feePaise:kitchen.deliveryFeePaise,perKmPaise:kitchen.deliveryPerKmPaise,ownFleet:kitchen.ownFleet,riders:[...own.map(view),...rows.filter(({agent})=>agent.fleetKitchenId===null).map(({agent})=>view(agent))]},{headers});
  }catch(e){console.error("Kitchen delivery settings failed",e instanceof Error?e.name:"");return serviceUnavailable();}
 }
 export async function POST(request:Request){
@@ -44,16 +49,29 @@ export async function POST(request:Request){
   const context=await kitchenForUser();
   if(!context)return NextResponse.json({error:"Approved mother kitchen required."},{status:403});
   const {user,kitchen}=context,x=parsed.data;
-  if(x.action==="fee"||x.action==="save"||x.action==="remove"){
-   await prisma.$transaction(async tx=>{
+  if(x.action==="fee"||x.action==="save"||x.action==="remove"||x.action==="fleet"||x.action==="invite"){
+   const inviteCode=await prisma.$transaction(async tx=>{
     // Serializes the bounded favourites list and fee settings for this kitchen.
     await tx.$queryRaw`SELECT id FROM paustik_marketplace.kitchens WHERE id=${kitchen.id}::uuid FOR UPDATE`;
     const current=await tx.kitchen.findFirst({where:{id:kitchen.id,mother:{userId:user.id},verificationStatus:"APPROVED"}});
     if(!current)throw new DispatchError("Kitchen approval required.");
-    if(x.action==="fee"){await tx.kitchen.update({where:{id:kitchen.id},data:{deliveryFeePaise:x.feePaise}});return;}
+    if(x.action==="fee"){
+     if(x.perKmPaise!=null&&(x.feePaise==null||x.feePaise<MIN_KITCHEN_DELIVERY_PAISE))throw new DispatchError("Distance pricing needs a base fee of at least ₹9.");
+     await tx.kitchen.update({where:{id:kitchen.id},data:{deliveryFeePaise:x.feePaise,deliveryPerKmPaise:x.perKmPaise??null}});return;
+    }
+    if(x.action==="fleet"){
+     if(x.ownFleet&&!await tx.deliveryAgentProfile.count({where:{fleetKitchenId:kitchen.id,verificationStatus:"APPROVED",user:{status:"ACTIVE"}}}))throw new DispatchError("Register and approve at least one kitchen rider first.");
+     await tx.kitchen.update({where:{id:kitchen.id},data:{ownFleet:x.ownFleet}});return;
+    }
+    if(x.action==="invite"){
+     if(await tx.kitchenRiderInvite.count({where:{kitchenId:kitchen.id,expiresAt:{gt:new Date()},usedAt:null}})>=30)throw new DispatchError("Too many active invitations.");
+     const code=randomBytes(24).toString("hex");
+     await tx.kitchenRiderInvite.create({data:{tokenHash:createHash("sha256").update(code).digest("hex"),kitchenId:kitchen.id,email:x.email.toLowerCase(),expiresAt:new Date(Date.now()+48*3600000)}});
+     return code;
+    }
     const key={kitchenId:kitchen.id,agentId:x.agentId};
     if(x.action==="remove"){await tx.kitchenFavouriteRider.deleteMany({where:key});return;}
-    const agent=await tx.deliveryAgentProfile.findFirst({where:{id:x.agentId,verificationStatus:"APPROVED",user:{status:"ACTIVE",email:{not:{endsWith:"@paustik.invalid"}}}},select:{id:true,userId:true}});
+    const agent=await tx.deliveryAgentProfile.findFirst({where:{id:x.agentId,fleetKitchenId:null,verificationStatus:"APPROVED",user:{status:"ACTIVE",email:{not:{endsWith:"@paustik.invalid"}}}},select:{id:true,userId:true}});
     if(!agent)throw new DispatchError("Enter the code shared by an approved delivery partner.");
     const parties=await linkedOrderParties(agent.userId,tx);
     if(parties.mothers.includes(kitchen.motherId))throw new DispatchError("Use a separate approved rider, not your own linked account.");
@@ -61,7 +79,7 @@ export async function POST(request:Request){
     if(await tx.kitchenFavouriteRider.count({where:{kitchenId:kitchen.id}})>=30)throw new DispatchError("Remove a favourite before adding another.");
     await tx.kitchenFavouriteRider.create({data:key});
    });
-   return NextResponse.json({saved:true},{headers});
+   return NextResponse.json({saved:true,...(inviteCode?{inviteCode}:{})},{headers});
   }
   await prisma.$transaction(async tx=>{
    const owner=await tx.order.findFirst({where:{id:x.orderId,kitchenId:kitchen.id,motherId:kitchen.motherId},select:{customerId:true}});
@@ -77,8 +95,8 @@ export async function POST(request:Request){
     if(result.count!==1)throw new DispatchError("No pending kitchen request. The rider may already have accepted.");
     return;
    }
-   const saved=await tx.kitchenFavouriteRider.findUnique({where:{kitchenId_agentId:{kitchenId:kitchen.id,agentId:x.agentId}},include:{agent:{include:{user:{select:{status:true}}}}}});
-   if(!saved||saved.agent.verificationStatus!=="APPROVED"||saved.agent.user.status!=="ACTIVE"||!courierCovers(saved.agent,order.kitchen))throw new DispatchError("Choose a saved, online rider who covers your kitchen.");
+   const saved=order.ownFleet?{agent:await tx.deliveryAgentProfile.findFirst({where:{id:x.agentId,fleetKitchenId:kitchen.id},include:{user:{select:{status:true}}}})}:await tx.kitchenFavouriteRider.findUnique({where:{kitchenId_agentId:{kitchenId:kitchen.id,agentId:x.agentId}},include:{agent:{include:{user:{select:{status:true}}}}}});
+   if(!saved?.agent||(!order.ownFleet&&saved.agent.fleetKitchenId!==null)||saved.agent.verificationStatus!=="APPROVED"||saved.agent.user.status!=="ACTIVE"||!courierCovers(saved.agent,order.kitchen))throw new DispatchError("Choose a saved, online rider who covers your kitchen.");
    const parties=await linkedOrderParties(saved.agent.userId,tx);
    if(parties.customers.includes(order.customerId)||parties.mothers.includes(order.motherId))throw new DispatchError("This rider cannot deliver an order involving their own account.");
    if(await tx.courierOfferDecline.findUnique({where:{agentId_orderId:{agentId:x.agentId,orderId:x.orderId}}}))throw new DispatchError("That rider already declined this order.");

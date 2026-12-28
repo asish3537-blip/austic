@@ -1,5 +1,5 @@
 import {allocateCredit} from "@/lib/checkout-allocation";
-import {kitchenFeeInput,kitchenDeliverySnapshot} from "@/lib/kitchen-delivery-policy";
+import {configuredKitchenFee,kitchenFeeInput,kitchenDeliverySnapshot} from "@/lib/kitchen-delivery-policy";
 import {splitFood} from "@/lib/settlement";
 import {foodOnlyPrice} from "@/lib/menu-price";
 import { approximateDistanceKm } from "@/lib/location-privacy";
@@ -56,8 +56,9 @@ export async function POST(request: Request) {
     const result = await prisma.$transaction(async tx => {
       await lockWallet(tx, user.id);
       const funds = x.cod ? {review:false,available:0} : await checkoutFunds(tx, user.id);
-      const fee=(await tx.kitchen.findUniqueOrThrow({where:{id:kitchen.id},select:{deliveryFeePaise:true}})).deliveryFeePaise;
-      const input={...baseInput,...kitchenFeeInput(fee)};
+      const settings=await tx.kitchen.findUniqueOrThrow({where:{id:kitchen.id},select:{id:true,deliveryFeePaise:true,deliveryPerKmPaise:true,ownFleet:true,city:true,latitude:true,longitude:true}});
+      const fee=configuredKitchenFee(settings,distanceKm);
+      const input={...baseInput,...kitchenFeeInput(fee),...(settings.ownFleet?{ownFleet:true}:{})};
       const pricing = await priceCheckout(tx, user.id, input);
       try { if(product)kitchenDeliverySnapshot(splitFood(pricing.food[0]),distanceKm,pricing.delivery[0],fee,true); else menus.forEach((menu,index)=>{
         const net=menu.meal.kitchenNet==null?splitFood(pricing.food[index]).kitchenNetPaise:Math.round(Number(menu.meal.kitchenNet)*100)*x.quantity;

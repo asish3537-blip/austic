@@ -32,3 +32,22 @@ Object.assign(uiTranslations,{
  "Delivery settings saved.":["डिलीवरी सेटिंग सहेजी गई।","ଡେଲିଭରି ସେଟିଂ ସଞ୍ଚୟ ହେଲା।"],
  "Kitchen requested you":["रसोई ने आपको अनुरोध भेजा","ରୋଷେଇଘର ଆପଣଙ୍କୁ ଅନୁରୋଧ ପଠାଇଛି"]
 });
+
+Object.assign(uiTranslations,{
+ "Kitchen invitation code (optional)":["रसोई निमंत्रण कोड (वैकल्पिक)","ରୋଷେଇଘର ଆମନ୍ତ୍ରଣ କୋଡ୍ (ଇଚ୍ଛାଧୀନ)"],
+ "Free delivery":["मुफ्त डिलीवरी","ମାଗଣା ଡେଲିଭରି"],
+ "Kitchen distance fee":["दूरी आधारित शुल्क","ଦୂରତା ଅନୁସାରେ ଶୁଳ୍କ"],
+ "Additional fee per kilometre (₹)":["प्रति किलोमीटर अतिरिक्त शुल्क (₹)","ପ୍ରତି କିଲୋମିଟର ଅତିରିକ୍ତ ଶୁଳ୍କ (₹)"],
+ "Minimum paid fee ₹9. Distance fees are capped at ₹200.":["न्यूनतम सशुल्क शुल्क ₹9। दूरी शुल्क अधिकतम ₹200।","ସର୍ବନିମ୍ନ ଦେୟ ₹9। ଦୂରତା ଶୁଳ୍କ ସର୍ବାଧିକ ₹200।"],
+ "Your kitchen covers any shortfall in rider pay. Existing orders keep their prices.":["राइडर भुगतान की कमी रसोई वहन करेगी। पुराने ऑर्डर की कीमत नहीं बदलेगी।","ରାଇଡର ଦେୟର ତଫାତ ରୋଷେଇଘର ବହନ କରିବ। ପୁରୁଣା ଅର୍ଡର ମୂଲ୍ୟ ବଦଳିବ ନାହିଁ।"],
+ "Kitchen delivery team":["रसोई डिलीवरी टीम","ରୋଷେଇଘର ଡେଲିଭରି ଦଳ"],
+ "Assign my own riders only for new orders":["नए ऑर्डर केवल अपने राइडर को दें","ନୂଆ ଅର୍ଡର କେବଳ ନିଜ ରାଇଡରଙ୍କୁ ଦିଅନ୍ତୁ"],
+ "Own-team orders wait for kitchen assignment. Unaccepted offers return to the kitchen, not the public pool.":["अपने दल के ऑर्डर रसोई असाइन करेगी। अस्वीकृत ऑफर रसोई को लौटेंगे।","ନିଜ ଦଳର ଅର୍ଡର ରୋଷେଇଘର ନିଯୁକ୍ତ କରିବ। ଗ୍ରହଣ ନହୋଇଥିବା ଅଫର ରୋଷେଇଘରକୁ ଫେରିବ।"],
+ "Register a kitchen rider":["रसोई राइडर पंजीकृत करें","ରୋଷେଇଘର ରାଇଡର ପଞ୍ଜୀକରଣ"],
+ "Rider email":["राइडर ईमेल","ରାଇଡର ଇମେଲ୍"],
+ "Create registration invitation":["पंजीकरण निमंत्रण बनाएं","ପଞ୍ଜୀକରଣ ଆମନ୍ତ୍ରଣ ସୃଷ୍ଟି କରନ୍ତୁ"],
+ "Share this single-use code privately. The rider enters it during ASAP registration within 48 hours.":["यह एक बार का कोड निजी रूप से साझा करें। राइडर 48 घंटे में ASAP पंजीकरण में डाले।","ଏହି ଏକଥର କୋଡ୍ ବ୍ୟକ୍ତିଗତ ଭାବେ ଦିଅନ୍ତୁ। ରାଇଡର 48 ଘଣ୍ଟା ଭିତରେ ASAP ପଞ୍ଜୀକରଣରେ ଦିଅନ୍ତୁ।"],
+ "Choose a ready order and an eligible rider. Own-team orders return to the kitchen if not accepted in five minutes.":["तैयार ऑर्डर और योग्य राइडर चुनें। पाँच मिनट में स्वीकार न हो तो अपने दल का ऑर्डर रसोई को लौटेगा।","ପ୍ରସ୍ତୁତ ଅର୍ଡର ଓ ଯୋଗ୍ୟ ରାଇଡର ବାଛନ୍ତୁ। ପାଞ୍ଚ ମିନିଟ୍ ଭିତରେ ଗ୍ରହଣ ନହେଲେ ନିଜ ଦଳର ଅର୍ଡର ଫେରିବ।"],
+ "Cancel rider request":["राइडर अनुरोध रद्द करें","ରାଇଡର ଅନୁରୋଧ ବାତିଲ କରନ୍ତୁ"],
+ "Rider request released.":["राइडर अनुरोध वापस लिया गया।","ରାଇଡର ଅନୁରୋଧ ଫେରାଗଲା।"]
+});

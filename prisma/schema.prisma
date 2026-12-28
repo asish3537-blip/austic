@@ -381,6 +381,8 @@ model MotherProfile {
 }
 
 model DeliveryAgentProfile {
+  fleetKitchenId String? @map("fleet_kitchen_id") @db.Uuid
+  fleetKitchen Kitchen? @relation("KitchenFleet",fields:[fleetKitchenId],references:[id],onDelete:Restrict)
   businessAfternoon Boolean @default(false) @map("business_afternoon")
   businessEvening Boolean @default(false) @map("business_evening")
   asapShipments AsapShipment[]
@@ -404,6 +406,7 @@ model DeliveryAgentProfile {
   riderFavourites     RiderFavourite[]
   kitchenFavourites   KitchenFavouriteRider[]
   kitchenOffers       Delivery[] @relation("KitchenDeliveryOfferRider")
+  @@index([fleetKitchenId])
   offerDeclines       CourierOfferDecline[]
   earnings            Earning[]
 
@@ -438,6 +441,10 @@ model Address {
 }
 
 model Kitchen {
+  deliveryPerKmPaise Int? @map("delivery_per_km_paise")
+  ownFleet Boolean @default(false) @map("own_fleet")
+  fleetRiders DeliveryAgentProfile[] @relation("KitchenFleet")
+  riderInvites KitchenRiderInvite[]
   deliveryFeePaise Int? @map("delivery_fee_paise")
   favouriteRiders KitchenFavouriteRider[]
   weeklyCookingLeadMinutes Int @default(60) @map("weekly_cooking_lead_minutes")
@@ -611,6 +618,7 @@ model Subscription {
 }
 
 model Order {
+  ownFleet Boolean @default(false) @map("own_fleet")
   weeklyPaymentDueAt DateTime? @map("weekly_payment_due_at") @db.Timestamptz(6)
   discountAmount Decimal @default(0) @map("discount_amount") @db.Decimal(12,2)
   bulkDeliveryRequest BulkDeliveryRequest?
@@ -1538,5 +1546,17 @@ model GrowthDailyEvent {
 
   @@id([day, channel, event])
   @@map("growth_daily_events")
+  @@schema("paustik_marketplace")
+}
+
+model KitchenRiderInvite {
+  tokenHash String @id @map("token_hash")
+  kitchenId String @map("kitchen_id") @db.Uuid
+  kitchen Kitchen @relation(fields:[kitchenId],references:[id],onDelete:Cascade)
+  email String
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  usedAt DateTime? @map("used_at") @db.Timestamptz(6)
+  @@index([kitchenId,expiresAt])
+  @@map("kitchen_rider_invites")
   @@schema("paustik_marketplace")
 }
