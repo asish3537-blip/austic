@@ -133,7 +133,7 @@ function CheckoutBill({ quote: q, weekly }: { quote: CheckoutQuote; weekly: bool
     <dl>
       <div><dt><UiText text="Food subtotal" /></dt><dd>{incomeMoney(q.subtotal)}</dd></div>
       <div>
-        <dt>{q.feeRule?.method==="SHARED_5KM_V1"&&q.deliveryFee>0?words("Your half of delivery","डिलीवरी का आपका आधा हिस्सा","ଡେଲିଭରିରେ ଆପଣଙ୍କ ଅଧା ଅଂଶ"):q.feeRule?.included && q.deliveryFee === 0 ? words("Delivery included", "डिलीवरी शामिल है", "ଡେଲିଭରି ସାମିଲ ଅଛି") : q.feeRule?.firstDeliveryFree && q.deliveryFee===0 ? <UiText text="ASAP Delivery · first delivery free" /> : <UiText text="ASAP Delivery · {distance} km estimate" values={{ distance: q.distanceKm.toFixed(1) }} />}</dt>
+        <dt>{q.feeRule?.method==="KITCHEN_FLAT_V1"?words(q.deliveryFee===0?"Free kitchen delivery":"Kitchen delivery fee",q.deliveryFee===0?"रसोई की मुफ्त डिलीवरी":"रसोई का डिलीवरी शुल्क",q.deliveryFee===0?"ରୋଷେଇଘରର ମାଗଣା ଡେଲିଭରି":"ରୋଷେଇଘରର ଡେଲିଭରି ଶୁଳ୍କ"):q.feeRule?.method==="SHARED_5KM_V1"&&q.deliveryFee>0?words("Your half of delivery","डिलीवरी का आपका आधा हिस्सा","ଡେଲିଭରିରେ ଆପଣଙ୍କ ଅଧା ଅଂଶ"):q.feeRule?.included && q.deliveryFee === 0 ? words("Delivery included", "डिलीवरी शामिल है", "ଡେଲିଭରି ସାମିଲ ଅଛି") : q.feeRule?.firstDeliveryFree && q.deliveryFee===0 ? <UiText text="ASAP Delivery · first delivery free" /> : <UiText text="ASAP Delivery · {distance} km estimate" values={{ distance: q.distanceKm.toFixed(1) }} />}</dt>
         <dd>{incomeMoney(q.deliveryFee)}</dd>
       </div>
       {q.charges && <>
@@ -148,6 +148,7 @@ function CheckoutBill({ quote: q, weekly }: { quote: CheckoutQuote; weekly: bool
       {(!weekly || q.walletApplied > 0) && <div><dt><UiText text="Paustik Pay"/> · <UiText text="Wallet credit" /></dt><dd>−{incomeMoney(q.walletApplied)}</dd></div>}
       {<div className="checkout-payable"><dt>{!q.cod && "Razorpay · "}<UiText text={q.cod?"Pay on delivery (UPI)":"Remaining payable"} /></dt><dd>{incomeMoney(q.amountDue)}</dd></div>}
     </dl>
+    {q.feeRule?.method==="KITCHEN_FLAT_V1"&&<small>{words("Delivery fee set by this kitchen. Your confirmed price does not increase if a different rider delivers.","इस रसोई ने डिलीवरी शुल्क तय किया है। राइडर बदलने पर पुष्टि की गई कीमत नहीं बढ़ेगी।","ଏହି ରୋଷେଇଘର ଡେଲିଭରି ଶୁଳ୍କ ସ୍ଥିର କରିଛି। ରାଇଡର ବଦଳିଲେ ନିଶ୍ଚିତ ମୂଲ୍ୟ ବଢ଼ିବ ନାହିଁ।")}</small>}
     {q.feeRule?.method==="SHARED_5KM_V1"&&<small>{words("₹29 up to 5 km, then ₹10 per started 5 km. You and the kitchen share delivery equally. Confirmed extra-stop savings are shared after delivery.","5 किमी तक ₹29, फिर हर अगले 5 किमी पर ₹10। आप और रसोई आधा-आधा देंगे। समूह बचत डिलीवरी के बाद मिलेगी।","୫ କିମି ଯାଏଁ ₹୨୯, ପରବର୍ତ୍ତୀ ପ୍ରତି ୫ କିମି ପାଇଁ ₹୧୦। ଆପଣ ଓ ରୋଷେଇଘର ଅଧା ଲେଖାଏଁ ଦେବେ। ସଞ୍ଚୟ ଡେଲିଭରି ପରେ ମିଳିବ।")}</small>}
     {!weekly && <small><UiText text="Quote valid for 15 minutes. Delivery uses the distance between saved pins. Wallet credit is checked again when you confirm." /></small>}
   </section>;

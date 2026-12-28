@@ -1,4 +1,5 @@
 "use client";
+import {KitchenDeliveryManagement} from "@/components/kitchen-delivery-management";
 import {OrderChoice} from "@/components/order-choice";
 import "@/components/order-choice.css";
 import {mealSuggestions} from "../lib/meal-suggestions";
@@ -35,8 +36,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 type MenuItem = {deliveryIncluded?:boolean; ingredients?:string[]; allergens?:string[]; oneTimeOnly?:boolean; mealPeriod?:string; id: string; mealId: string; name: string; description: string | null; category: string; tier: string; components: string[]; deliveryTime: string; price: number; serviceDate: string; servings: number; isAvailable: boolean; isPublished: boolean };
-type KitchenInfo = { weeklyCookingLeadMinutes:number; id:string; name: string; approved: boolean; acceptingOrders: boolean; hasLocation: boolean; marketplaceRadiusKm: number; hasFssai:boolean; fssaiReview:string|null };
-type MotherOrder = { paymentStatus:string; weeklyPaymentDueAt:string|null; cod?:boolean; quantity:number; id: string; orderNumber: string; status: string; customer: string; items: string[]; total: number; scheduledFor: string; deliveryStatus: string | null };
+type KitchenInfo = { deliveryFeePaise?:number|null; weeklyCookingLeadMinutes:number; id:string; name: string; approved: boolean; acceptingOrders: boolean; hasLocation: boolean; marketplaceRadiusKm: number; hasFssai:boolean; fssaiReview:string|null };
+type MotherOrder = { canRequestDelivery?:boolean; deliveryOfferUntil?:string|null; paymentStatus:string; weeklyPaymentDueAt:string|null; cod?:boolean; quantity:number; id: string; orderNumber: string; status: string; customer: string; items: string[]; total: number; scheduledFor: string; deliveryStatus: string | null };
 type Workspace = { kitchen: KitchenInfo; menus: MenuItem[]; orders: MotherOrder[]; earningsRecorded: number; currency: string };
 
 function dateLabel(value: string) {
@@ -318,6 +319,7 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
     <nav className="pk-partner-shortcuts" aria-label="Kitchen tools">
       <a href="#weekly-menu"><AppIcon name="menu"/><UiText text="Manage menu"/></a><a href="#repeat-week"><AppIcon name="calendar"/><UiText text="Repeat weekly menu"/></a><a href="#incoming-orders"><AppIcon name="orders"/><UiText text="Today’s orders"/></a><a href="#incoming-orders"><AppIcon name="calendar"/><UiText text="Upcoming orders"/></a><a href="#kitchen-income"><AppIcon name="pay"/><UiText text="Earnings"/></a><a href="#partner-feedback"><AppIcon name="people"/><UiText text="Feedback"/></a>
     </nav>
+    {workspace.kitchen.approved&&<KitchenDeliveryManagement orders={workspace.orders} onChanged={refresh}/>}
     {message && <p className="workspace-message" role="status"><UiText text={message}/></p>}
     {problem && <p className="workspace-message is-error" role="alert"><UiText text={problem}/></p>}
     {!workspace.kitchen.approved&&<aside className="mother-approval-banner"><strong><UiText text="Waiting for Paustik approval"/></strong><span><UiText text="You can add meals and products as drafts while we review your kitchen."/></span><Link href="/mother/quality"><UiText text="View application status"/> →</Link></aside>}
@@ -419,7 +421,7 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
           {mealSave&&<p className="mother-menu-result" role={mealSave.error?"alert":"status"}><UiText text={mealSave.text}/>{!mealSave.error&&<> <a href="#scheduled-menu"><UiText text="See scheduled meals"/> →</a></>}</p>}
           <details className="pk-price-guide">
             <summary><UiText text="Pricing & delivery fees"/></summary>
-            {(!editing||editing.deliveryIncluded)&&<small>{menuLang==="hi"?"शुल्क से पहले भोजन मूल्य":menuLang==="or"?"ଶୁଳ୍କ ପୂର୍ବରୁ ଖାଦ୍ୟ ମୂଲ୍ୟ":"Food price before fees"} · ₹{menuPrice(Math.max(1,priceDraft??editing?.price??69),8,0)}</small>}<small>{menuLang==="hi"?"हर डिलीवरी का आधा खर्च आपका है।":menuLang==="or"?"ପ୍ରତି ଡେଲିଭରିର ଅଧା ଖର୍ଚ୍ଚ ଆପଣଙ୍କର।":"Your delivery share starts at ₹14.50 per order. Confirmed group savings reduce it."}</small><small><UiText text="Breakfast starts at ₹50. Veg lunch and dinner start at ₹49 (₹69 suggested). Non-veg starts at ₹89."/></small>
+            {(!editing||editing.deliveryIncluded)&&<small>{menuLang==="hi"?"शुल्क से पहले भोजन मूल्य":menuLang==="or"?"ଶୁଳ୍କ ପୂର୍ବରୁ ଖାଦ୍ୟ ମୂଲ୍ୟ":"Food price before fees"} · ₹{menuPrice(Math.max(1,priceDraft??editing?.price??69),8,0)}</small>}<small>{workspace.kitchen.deliveryFeePaise!=null?<><UiText text="Kitchen flat fee"/> · ₹{(workspace.kitchen.deliveryFeePaise/100).toFixed(2)}. <UiText text="Manage in Delivery management."/></>:menuLang==="hi"?"हर डिलीवरी का आधा खर्च आपका है।":menuLang==="or"?"ପ୍ରତି ଡେଲିଭରିର ଅଧା ଖର୍ଚ୍ଚ ଆପଣଙ୍କର।":"Your delivery share starts at ₹14.50 per order. Confirmed group savings reduce it."}</small><small><UiText text="Breakfast starts at ₹50. Veg lunch and dinner start at ₹49 (₹69 suggested). Non-veg starts at ₹89."/></small>
           </details>
           <p className="mother-menu-support"><UiText text="Timing or delivery problem?"/> <Link href="/help"><UiText text="Help & support"/> →</Link></p>
         </form>

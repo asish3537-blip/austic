@@ -402,6 +402,8 @@ model DeliveryAgentProfile {
   user                User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   deliveries          Delivery[]
   riderFavourites     RiderFavourite[]
+  kitchenFavourites   KitchenFavouriteRider[]
+  kitchenOffers       Delivery[] @relation("KitchenDeliveryOfferRider")
   offerDeclines       CourierOfferDecline[]
   earnings            Earning[]
 
@@ -436,6 +438,8 @@ model Address {
 }
 
 model Kitchen {
+  deliveryFeePaise Int? @map("delivery_fee_paise")
+  favouriteRiders KitchenFavouriteRider[]
   weeklyCookingLeadMinutes Int @default(60) @map("weekly_cooking_lead_minutes")
   id                      String             @id @default(uuid()) @db.Uuid
   motherId                String             @unique @map("mother_id") @db.Uuid
@@ -775,6 +779,9 @@ model WalletLedgerEntry {
 }
 
 model Delivery {
+  kitchenOfferAgentId String? @map("kitchen_offer_agent_id") @db.Uuid
+  kitchenOfferAgent DeliveryAgentProfile? @relation("KitchenDeliveryOfferRider",fields:[kitchenOfferAgentId],references:[id],onDelete:SetNull)
+  kitchenOfferExpiresAt DateTime? @map("kitchen_offer_expires_at") @db.Timestamptz(6)
   batchId String? @map("batch_id") @db.Uuid
   handoverNonce String? @map("handover_nonce")
   handoverAttempts Int @default(0) @map("handover_attempts")
@@ -807,7 +814,20 @@ model Delivery {
 
   @@index([agentId, status, assignedAt])
   @@index([status, assignedAt])
+  @@index([kitchenOfferExpiresAt])
   @@map("deliveries")
+  @@schema("paustik_marketplace")
+}
+
+model KitchenFavouriteRider {
+  kitchenId String @map("kitchen_id") @db.Uuid
+  agentId String @map("agent_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  kitchen Kitchen @relation(fields:[kitchenId],references:[id],onDelete:Cascade)
+  agent DeliveryAgentProfile @relation(fields:[agentId],references:[id],onDelete:Cascade)
+  @@id([kitchenId,agentId])
+  @@index([agentId])
+  @@map("kitchen_favourite_riders")
   @@schema("paustik_marketplace")
 }
 
