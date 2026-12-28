@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { rejectCrossOrigin, serviceUnavailable } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
+import { addressIdentityKey, distinctSavedAddresses } from "@/lib/saved-address-identity";
 
 export const runtime = "nodejs";
 const addressSchema = z.object({
@@ -22,8 +23,8 @@ export async function GET(request: Request) {
   try {
     if (new URL(request.url).searchParams.get("list") === "1") {
       const addresses = await prisma.address.findMany({ where:{userId:user.id}, orderBy:[{isDefault:"desc"},{createdAt:"desc"}], take:60,
-        select:{id:true,label:true,recipientName:true,addressLine1:true,locality:true,city:true,pinCode:true,isDefault:true,latitude:true,longitude:true} });
-      return NextResponse.json({ addresses:addresses.filter(address => !isPracticeDeliveryAddress(address)).map(({latitude,longitude,...address}) => ({...address,pinned:latitude!==null&&longitude!==null})) }, { headers:{"Cache-Control":"private, no-store"} });
+        select:{id:true,label:true,recipientName:true,phone:true,addressLine1:true,addressLine2:true,locality:true,city:true,pinCode:true,isDefault:true,latitude:true,longitude:true} });
+      return NextResponse.json({ addresses:distinctSavedAddresses(addresses.filter(address => !isPracticeDeliveryAddress(address))).map(({latitude,longitude,phone,addressLine2,...address}) => ({...address,pinned:latitude!==null&&longitude!==null})) }, { headers:{"Cache-Control":"private, no-store"} });
     }
     const found = await prisma.address.findFirst({ where: { userId: user.id }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }], select: { id: true, label:true, latitude: true, longitude: true, locality: true, city: true, pinCode: true, addressLine1: true, recipientName: true, phone: true } });
     const address = found && !isPracticeDeliveryAddress(found) ? found : null;
@@ -51,24 +52,28 @@ export async function POST(request: Request) {
   try {
     // Pin the selected saved address, not a postcode estimate or another address.
     // Preserve the historical address referenced by existing orders.
-    if (parsed.data.addressId) {
-      const pin = parsed.data;
-      const addressId = await prisma.$transaction(async tx => {
-        await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"customer-address:" + user.id}, 0))`;
-        const address = await tx.address.findFirst({where:{id:pin.addressId,userId:user.id}});
-        if (!address || isPracticeDeliveryAddress(address)) return null;
-        if (address.latitude !== null && address.longitude !== null) return address.id;
-        const {id,userId,label,recipientName,phone,addressLine1,addressLine2,locality,city,pinCode,isDefault} = address;
-        if (isDefault) await tx.address.update({where:{id},data:{isDefault:false}});
-        const saved=await tx.address.create({data:{userId,label,recipientName,phone,addressLine1,addressLine2,locality,city,pinCode,isDefault,latitude:pin.latitude,longitude:pin.longitude},select:{id:true}});
-        return saved.id;
-      });
-      return addressId ? NextResponse.json({saved:true,addressId,message:"Delivery pin saved."},{headers:{"Cache-Control":"private, no-store"}}) : NextResponse.json({error:"Address not found."},{status:404});
-    }
-    const address = await prisma.address.findFirst({ where: { userId: user.id }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }] });
-    if (!address) return NextResponse.json({ error: "Add a delivery address before setting a drop-off pin." }, { status: 409 });
-    await prisma.address.update({ where: { id: address.id }, data: { latitude: parsed.data.latitude, longitude: parsed.data.longitude } });
-    return NextResponse.json({ saved: true, message: "Delivery pin saved. It will be shared with the courier assigned to your order." });
+    const pin = parsed.data;
+    const result = await prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"customer-address:" + user.id}, 0))`;
+      const address = await tx.address.findFirst({where:{userId:user.id,...(pin.addressId?{id:pin.addressId}:{})},orderBy:[{isDefault:"desc"},{createdAt:"asc"}]});
+      if (!address || isPracticeDeliveryAddress(address)) return null;
+      // The explicit picker never moves an already pinned historical address.
+      if (pin.addressId && address.latitude !== null && address.longitude !== null) return address.id;
+      const {userId,label,recipientName,phone,addressLine1,addressLine2,locality,city,pinCode,isDefault} = address;
+      const value={userId,label,recipientName,phone,addressLine1,addressLine2,locality,city,pinCode,latitude:pin.latitude,longitude:pin.longitude};
+      const candidates=await tx.address.findMany({where:{userId,pinCode},orderBy:[{isDefault:"desc"},{createdAt:"desc"}]});
+      const existing=candidates.find(candidate=>addressIdentityKey(candidate)===addressIdentityKey(value));
+      if (existing?.id===address.id) return address.id;
+      if (isDefault) await tx.address.updateMany({where:{userId,isDefault:true},data:{isDefault:false}});
+      if (existing) {
+        if(isDefault) await tx.address.update({where:{id:existing.id},data:{isDefault:true}});
+        return existing.id;
+      }
+      const saved=await tx.address.create({data:{...value,isDefault},select:{id:true}});
+      return saved.id;
+    });
+    return result ? NextResponse.json({saved:true,addressId:result,message:"Delivery pin saved."},{headers:{"Cache-Control":"private, no-store"}}) :
+      NextResponse.json({error:pin.addressId?"Address not found.":"Add a delivery address before setting a drop-off pin."},{status:pin.addressId?404:409});
   } catch (error) {
     console.error("Paustik customer delivery pin save failed.", error instanceof Error ? error.name : "unknown error");
     return serviceUnavailable();
@@ -88,14 +93,13 @@ export async function PATCH(request: Request) {
   try {
     await prisma.$transaction(async tx => {
       await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"customer-address:" + user.id}, 0))`;
-      const current = await tx.address.findFirst({ where: { userId: user.id, isDefault: true } });
       const value = input.data;
-      if (current && current.label === value.label && current.recipientName === value.recipientName && current.phone === value.phone &&
-          current.addressLine1 === value.addressLine1 && current.locality === value.locality && current.city === value.city && current.pinCode === value.pinCode &&
-          (current.latitude == null ? null : Number(current.latitude)) === value.latitude &&
-          (current.longitude == null ? null : Number(current.longitude)) === value.longitude) return;
-      await tx.address.updateMany({ where: { userId: user.id, isDefault: true }, data: { isDefault: false } });
-      await tx.address.create({ data: { ...value, userId: user.id, isDefault: true } });
+      const candidates=await tx.address.findMany({where:{userId:user.id,pinCode:value.pinCode},orderBy:[{isDefault:"desc"},{createdAt:"desc"}]});
+      const existing=candidates.find(address=>addressIdentityKey(address)===addressIdentityKey(value));
+      if(existing?.isDefault)return;
+      await tx.address.updateMany({where:{userId:user.id,isDefault:true},data:{isDefault:false}});
+      if(existing) await tx.address.update({where:{id:existing.id},data:{isDefault:true}});
+      else await tx.address.create({data:{...value,userId:user.id,isDefault:true}});
     });
     return NextResponse.json({ saved: true }, { headers: { "Cache-Control": "private, no-store" } });
   } catch {

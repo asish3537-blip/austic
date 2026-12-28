@@ -21,6 +21,7 @@ import { CUSTOMER_DELIVERY_RADIUS_METERS, lockWallet } from "@/lib/marketplace-r
 import { customerDeliveryDistance } from "@/lib/customer-service-area";
 import { CheckoutError, inputHash, priceCheckout } from "@/lib/checkout-pricing";
 import {availableCheckoutOffers} from "@/lib/checkout-offers";
+import {linkedOrderParties} from "@/lib/workspace-order-eligibility";
 
 const schema = z.object({ cod:z.boolean().optional(), skipWallet:z.literal(true).optional(), addressId:z.string().uuid().optional(), menuIds: z.array(z.string().uuid()).min(1).max(7).optional(), productRequestId: z.string().uuid().optional(), quantity: z.number().int().min(1).max(MAX_BATCH_MEALS).default(1), couponCode: z.string().max(40).optional() }).refine(value => Boolean(value.menuIds) !== Boolean(value.productRequestId));
 export async function POST(request: Request) {
@@ -41,6 +42,9 @@ export async function POST(request: Request) {
     if (x.productRequestId && (!product || product.status !== "CUSTOMER_CONFIRM" || product.expiresAt <= new Date())) throw new CheckoutError("This product checkout has expired or is not ready. Choose the product again.");
     const destination = product?.address ?? address;
     const kitchen = product?.product.meal.kitchen ?? menus[0]?.kitchen;
+    // Keep review eligibility aligned with both meal and product order authorization.
+    const {mothers} = await linkedOrderParties(user.id);
+    if (kitchen && mothers.includes(kitchen.motherId)) return NextResponse.json({error:"Choose another kitchen. You cannot order from your own kitchen."},{status:409});
     if (destination && !deliveryPhone(destination.phone)) {
       return NextResponse.json({ error: "Add a valid delivery phone number before checkout.", code: "DELIVERY_ADDRESS_UNAVAILABLE" }, { status: 409 });
     }
