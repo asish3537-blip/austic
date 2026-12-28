@@ -158,7 +158,7 @@ export default async function AdminDashboardPage() {
       <article className="admin-kpi"><span>Deliveries in progress</span><strong>{activeDeliveries}</strong><small>Assigned through out for delivery</small></article>
     </section>
 
-    <section className="admin-section" aria-label="Partner onboarding review"><AdminPartnerReview /></section>
+    <section id="partner-review" className="admin-section" aria-label="Partner onboarding review"><AdminPartnerReview /></section>
 
     <section className="admin-section" aria-labelledby="admin-finance-title">
       <div className="admin-section-heading"><div><span className="eyebrow">Finance</span><h2 id="admin-finance-title">Income and payouts</h2></div><span className="admin-section-note">Amounts come from saved Paustik payment and ledger records.</span></div>
@@ -170,7 +170,7 @@ export default async function AdminDashboardPage() {
         <article className="admin-panel"><h3>Courier earnings awaiting payout</h3><MoneyRows rows={unpaidEarnings("DELIVERY_AGENT")} empty="No unpaid courier earnings." /></article>
         <article className="admin-panel"><h3>Payouts completed</h3><MoneyRows rows={paidPayouts} empty="No completed payouts yet." /></article>
       </div>
-      <p className="admin-finance-note">This view reports recorded transactions; it does not collect payments or send bank payouts. Live checkout and payout processing still need a payment-provider integration.</p>
+      <p className="admin-finance-note">This view reports recorded transactions. These summary cards do not collect payments or send bank payouts. Check payment settings for the current provider configuration; the ledger alone does not establish bank settlement.</p>
     </section>
 
     <AdminPaymentCapture orders={ordersNeedingPayment.map((order) => ({
@@ -180,7 +180,7 @@ export default async function AdminDashboardPage() {
     }))} />
 
     <section className="admin-lower-grid">
-      <article className="admin-panel admin-status-panel">
+      <article id="order-status" className="admin-panel admin-status-panel">
         <div className="admin-section-heading"><div><span className="eyebrow">Operations</span><h2>Order and delivery status</h2></div></div>
         <div className="admin-status-columns">
           <div><h3><UiText text="Orders"/></h3>{orderStatusRows.length ? <ul className="admin-status-list">{orderStatusRows.map((row) => <li key={row.status}><span>{label(row.status)}</span><strong>{row._count._all}</strong></li>)}</ul> : <p className="admin-empty-inline">No orders recorded yet.</p>}</div>
