@@ -1,4 +1,4 @@
-# Combined cart checkout — phase 1, internal pricing foundation
+# Combined cart checkout — internal catalogue and pricing foundation
 
 Approved grouping: one actual delivery per kitchen ID, saved customer address ID
 and exact scheduled delivery instant. Different kitchens, addresses or instants
@@ -15,11 +15,20 @@ policy before launch. The first-order offer is not duplicated across groups.
 Coupon/coin and wallet eligibility must be determined and verified on the server;
 the module only allocates the already validated rupee values in whole paise.
 
+## Phase two: server catalogue resolution (internal only)
+`lib/combined-cart-catalog.ts` resolves real meal, plan and product selections
+from the isolated database. It validates customer-owned addresses, kitchen and
+courier eligibility, stock across address groups, plan dates and product request
+versions/terms. It produces a canonical fingerprint; no stock, order, payment,
+or wallet state is modified. The PostgreSQL regression covers a mixed meal and
+product delivery, a 3-day plan sharing one slot, changed terms, forged prices,
+foreign addresses, duplicate selections, and stock preservation. Production
+confirmation must still lock and revalidate all relevant records.
+
 ## Remaining release gates
-1. Resolve catalogue lines and customer-owned addresses, active kitchen and
-   service-area eligibility, exact meal/product time, product request version and
-   current terms, kitchen capacity and courier availability. Revalidate all on
-   confirmation; reject any changed quote. Lock stock, requests, wallet and
+1. The internal catalogue resolver is implemented and isolated-tested. Wire it
+   to quote and confirmation, revalidate all on confirmation, and reject changed
+   quotes. Lock stock, requests, wallet and
    coupon in consistent order, allocate once; idempotent quote/receipt.
 2. Create one Order per delivery group with multi-line OrderItems. Preserve
    each product request and meal stock relationship; the current ProductRequest
