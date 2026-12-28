@@ -6,7 +6,7 @@ import {AppIcon} from "@/components/app-icon";
 type Rider={id:string;name:string;available:boolean;own:boolean;approved:boolean};
 type Order={ownFleet?:boolean;id:string;orderNumber:string;status:string;deliveryOfferUntil?:string|null;canRequestDelivery?:boolean;quantity?:number;deliveryArea?:string;scheduledFor?:string};
 type Settings={feePaise:number|null;perKmPaise:number|null;ownFleet:boolean;riders:Rider[]};
-export function KitchenDeliveryManagement({orders,onChanged}:{orders:Order[];onChanged:()=>void|Promise<void>}){
+export function KitchenDeliveryManagement({orders,ownFleet,onChanged}:{orders:Order[];ownFleet:boolean;onChanged:()=>void|Promise<void>}){
  const [data,setData]=useState<Settings|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
  const [mode,setMode]=useState<"ASAP"|"FLAT"|"DISTANCE"|"FREE">("ASAP"),[fee,setFee]=useState("0"),[code,setCode]=useState(""),[orderIds,setOrderIds]=useState<string[]>([]),[riderId,setRiderId]=useState(""),[rate,setRate]=useState("3"),[email,setEmail]=useState(""),[invite,setInvite]=useState("");
  async function load(reset=false){
@@ -31,13 +31,20 @@ export function KitchenDeliveryManagement({orders,onChanged}:{orders:Order[];onC
  const selection=ready.find(o=>o.id===orderIds[0]);
  const selectedUnits=ready.filter(o=>orderIds.includes(o.id)).reduce((n,o)=>n+(o.quantity??1),0);
  const eligible=data?.riders.filter(r=>!!selection&&r.available&&r.own===Boolean(selection.ownFleet))??[];
+ const visibleRiders=data?.riders.filter(r=>!data.ownFleet||r.own)??[];
  const pending=orders.filter(o=>o.deliveryOfferUntil&&o.status==="READY_FOR_PICKUP");
  return <details id="kitchen-delivery-management" className="dashboard-card kitchen-delivery-management" onToggle={e=>{if(e.currentTarget.open&&!data&&!busy)void initialise();}}>
-  <summary><AppIcon name="jobs"/> <UiText text="Delivery management"/></summary>
+  <summary className="kitchen-dashboard-summary"><AppIcon name="jobs"/><span><strong><UiText text="Delivery management"/></strong><small><UiText text={(data?.ownFleet??ownFleet)?"Own kitchen riders":"ASAP delivery partners"}/> · <UiText text="{count} ready orders" values={{count:ready.length}}/></small></span><span className="kitchen-disclosure-arrow" aria-hidden="true">›</span></summary>
   {busy&&!data?<p role="status"><UiText text="Loading…"/></p>:null}
   {error&&<p role="alert">{error}</p>}{message&&<p role="status"><UiText text={message}/></p>}
   {!data&&!busy&&<button type="button" className="button button-quiet" onClick={()=>void initialise()}><UiText text="Refresh"/></button>}
   {data&&<>
+   <fieldset className="kitchen-delivery-settings kitchen-fleet-options">
+    <legend><UiText text="Delivery method for new orders"/></legend>
+    <label className="kitchen-fleet-option"><input type="radio" name="kitchen-fleet-mode" checked={!data.ownFleet} disabled={busy} onChange={()=>void submit({action:"fleet",ownFleet:false})}/><span><strong><UiText text="ASAP delivery partners"/></strong><small><UiText text="Use approved ASAP riders or request a favourite."/></small></span></label>
+    <label className="kitchen-fleet-option"><input type="radio" name="kitchen-fleet-mode" checked={data.ownFleet} disabled={busy} onChange={()=>void submit({action:"fleet",ownFleet:true})}/><span><strong><UiText text="Own kitchen riders"/></strong><small><UiText text="Register and assign your own delivery team only."/></small></span></label>
+    <small><UiText text="Own-team orders wait for kitchen assignment. Unaccepted offers return to the kitchen, not the public pool."/></small>
+   </fieldset>
    <form className="kitchen-delivery-settings" onSubmit={e=>{e.preventDefault();void submit({action:"fee",feePaise:mode==="ASAP"?null:mode==="FREE"?0:Math.round(Number(fee)*100),perKmPaise:mode==="DISTANCE"?Math.round(Number(rate)*100):null});}}>
     <h3><UiText text="Delivery charges"/></h3><small><UiText text="New delivered orders carry a 5% total-order commission shared by kitchen and rider, deducted from earnings only."/></small>
     <label><UiText text="Customer delivery fee"/><select value={mode} onChange={e=>setMode(e.target.value as "ASAP"|"FLAT"|"DISTANCE"|"FREE")}><option value="ASAP"><UiText text="Standard Paustik pricing"/></option><option value="FREE"><UiText text="Free delivery"/></option><option value="FLAT"><UiText text="Kitchen flat fee"/></option><option value="DISTANCE"><UiText text="Kitchen distance fee"/></option></select></label>
@@ -45,10 +52,6 @@ export function KitchenDeliveryManagement({orders,onChanged}:{orders:Order[];onC
      {mode==="DISTANCE"&&<label><UiText text="Additional fee per kilometre (₹)"/><input type="number" min="0.01" max="200" step="0.01" required value={rate} onChange={e=>setRate(e.target.value)}/></label>}<small><UiText text="Minimum paid fee ₹9. Distance fees are capped at ₹200."/></small></>}
     <small><UiText text="Your kitchen covers any shortfall in rider pay. Existing orders keep their prices."/></small><button type="submit" className="button button-quiet" disabled={busy}><UiText text="Save delivery fee"/></button>
    </form>
-   <div className="kitchen-delivery-settings"><h3><UiText text="Kitchen delivery team"/></h3>
-    <label><input type="checkbox" checked={data.ownFleet} disabled={busy} onChange={e=>void submit({action:"fleet",ownFleet:e.target.checked})}/> <UiText text="Assign my own riders only for new orders"/></label>
-    <small><UiText text="Own-team orders wait for kitchen assignment. Unaccepted offers return to the kitchen, not the public pool."/></small>
-   </div>
    <form className="kitchen-delivery-settings" onSubmit={e=>{e.preventDefault();void submit({action:"invite",email});}}>
     <h3><UiText text="Register a kitchen rider"/></h3>
     <label><UiText text="Rider email"/><input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label>
@@ -60,7 +63,7 @@ export function KitchenDeliveryManagement({orders,onChanged}:{orders:Order[];onC
     <label><UiText text="Rider code"/><input value={code} onChange={e=>setCode(e.target.value)} required autoComplete="off" maxLength={36}/></label>
     <button className="button button-quiet" disabled={busy||!code.trim()}><UiText text="Add rider"/></button>
    </form>}
-   {data.riders.length>0?<ul className="kitchen-favourite-rider-list">{data.riders.filter(r=>!data.ownFleet||r.own).map(r=><li key={r.id}><span><strong>{r.name}</strong><small><UiText text={r.available?"Online":r.approved?"Unavailable":"Pending approval"}/></small></span>{!r.own&&<button type="button" className="button button-quiet" disabled={busy} onClick={()=>void submit({action:"remove",agentId:r.id})}><UiText text="Remove"/></button>}</li>)}</ul>:<p><UiText text="No saved riders yet."/></p>}
+   {visibleRiders.length>0?<ul className="kitchen-favourite-rider-list">{visibleRiders.map(r=><li key={r.id}><span><strong>{r.name}</strong><small><UiText text={r.available?"Online":r.approved?"Unavailable":"Pending approval"}/></small></span>{!r.own&&<button type="button" className="button button-quiet" disabled={busy} onClick={()=>void submit({action:"remove",agentId:r.id})}><UiText text="Remove"/></button>}</li>)}</ul>:<p><UiText text="No saved riders yet."/></p>}
    <form className="kitchen-delivery-settings" onSubmit={e=>{e.preventDefault();void submit(orderIds.length===1?{action:"offer",orderId:orderIds[0],agentId:riderId}:{action:"offerGroup",orderIds,agentId:riderId});}}>
     <h3><UiText text="Assign delivery"/></h3>
     <small><UiText text="Assign nearby ready meals to the same rider for a group trip (maximum five meal units). Own-team orders return to the kitchen if not accepted in five minutes."/></small>

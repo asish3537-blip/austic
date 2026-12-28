@@ -57,3 +57,17 @@ Object.assign(uiTranslations,{
  "Gross before shared 5% order commission":["साझा 5% ऑर्डर कमीशन से पहले","5% ଅର୍ଡର କମିଶନ ବାଦ ପୂର୍ବରୁ"],
  "New delivered orders carry a 5% total-order commission shared by kitchen and rider, deducted from earnings only.":["नए डिलीवर किए गए ऑर्डर की कुल राशि का 5% कमीशन रसोई और राइडर की कमाई से ही काटा जाता है।","ନୂଆ ପହଞ୍ଚିଥିବା ଅର୍ଡରର ମୋଟ ମୂଲ୍ୟର 5% କମିଶନ କେବଳ ରୋଷେଇଘର ଏବଂ ରାଇଡରଙ୍କ ଆୟରୁ କଟାଯାଏ।"]
 });
+
+Object.assign(uiTranslations,{
+ "Own kitchen riders":["रसोई के अपने राइडर","ରୋଷେଇଘରର ନିଜ ରାଇଡର"],
+ "ASAP delivery partners":["ASAP डिलीवरी पार्टनर","ASAP ଡେଲିଭରି ସାଥୀ"],
+ "Delivery method for new orders":["नए ऑर्डर के लिए डिलीवरी का तरीका","ନୂଆ ଅର୍ଡର ପାଇଁ ଡେଲିଭରି ପଦ୍ଧତି"],
+ "Use approved ASAP riders or request a favourite.":["स्वीकृत ASAP राइडर चुनें या पसंदीदा राइडर से अनुरोध करें।","ଅନୁମୋଦିତ ASAP ରାଇଡର ବାଛନ୍ତୁ ବା ପସନ୍ଦର ରାଇଡରଙ୍କୁ ଅନୁରୋଧ କରନ୍ତୁ।"],
+ "Register and assign your own delivery team only.":["केवल अपनी डिलीवरी टीम को पंजीकृत और असाइन करें।","କେବଳ ନିଜ ଡେଲିଭରି ଦଳକୁ ପଞ୍ଜୀକରଣ ଓ ନିଯୁକ୍ତ କରନ୍ତୁ।"],
+ "{count} ready orders":["{count} तैयार ऑर्डर","{count} ପ୍ରସ୍ତୁତ ଅର୍ଡର"],
+ "{count} live meals":["{count} उपलब्ध भोजन","{count} ଉପଲବ୍ଧ ଭୋଜନ"],
+ "{count} scheduled meals":["{count} निर्धारित भोजन","{count} ନିର୍ଦ୍ଧାରିତ ଭୋଜନ"],
+ "Overdue orders":["समय सीमा पार ऑर्डर","ବିଳମ୍ବିତ ଅର୍ଡର"],
+ "Today’s menu":["आज का मेन्यू","ଆଜିର ମେନୁ"],
+ "Plan tomorrow’s menu":["कल का मेन्यू तैयार करें","ଆସନ୍ତାକାଲିର ମେନୁ ଯୋଜନା"],
+});

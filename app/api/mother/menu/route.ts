@@ -66,7 +66,7 @@ export async function GET() {
       prisma.kitchenEvidence.findFirst({where:{kitchenId:mother.kitchen.id,kind:"FSSAI"},orderBy:{createdAt:"desc"},select:{reviewStatus:true}}),
     ]);
     return NextResponse.json({
-      kitchen: { deliveryFeePaise:mother.kitchen.deliveryFeePaise,id:mother.kitchen.id, name: mother.kitchen.name, approved: mother.kitchen.verificationStatus === "APPROVED", acceptingOrders: mother.kitchen.isAcceptingOrders, hasLocation: mother.kitchen.latitude !== null && mother.kitchen.longitude !== null, marketplaceRadiusKm: 25, weeklyCookingLeadMinutes: mother.kitchen.weeklyCookingLeadMinutes, hasFssai:Boolean(mother.fssaiNumber), fssaiReview:fssaiEvidence?.reviewStatus??null },
+      kitchen: { ownFleet:mother.kitchen.ownFleet, deliveryFeePaise:mother.kitchen.deliveryFeePaise,id:mother.kitchen.id, name: mother.kitchen.name, approved: mother.kitchen.verificationStatus === "APPROVED", acceptingOrders: mother.kitchen.isAcceptingOrders, hasLocation: mother.kitchen.latitude !== null && mother.kitchen.longitude !== null, marketplaceRadiusKm: 25, weeklyCookingLeadMinutes: mother.kitchen.weeklyCookingLeadMinutes, hasFssai:Boolean(mother.fssaiNumber), fssaiReview:fssaiEvidence?.reviewStatus??null },
       menus: menus.map((menu) => ({
         id: menu.id, mealId: menu.mealId, name: menu.meal.name, description: menu.meal.description,
         ingredients:menu.meal.ingredients,allergens:menu.meal.allergens,category: menu.meal.category, deliveryIncluded:menu.meal.kitchenNet!=null, price: Number(menu.meal.kitchenNet??menu.meal.price), serviceDate: menu.serviceDate.toISOString().slice(0, 10),
