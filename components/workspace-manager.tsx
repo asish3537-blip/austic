@@ -14,7 +14,7 @@ type RoleInfo={role:WorkspaceRole;status:string};
 type WorkspaceInfo={email:string|null;profileId:string;activeRole:WorkspaceRole;roles:RoleInfo[];verified:boolean;name:string;defaults:Record<string,string>};
 function draftExpiry(){ return Date.now()+3_600_000; }
 export function WorkspaceManager({requestedRole,back}:{requestedRole?:WorkspaceRole;back:string}){
- const {t}=useUiLanguage();
+ const {t,language}=useUiLanguage();
  const [info,setInfo]=useState<WorkspaceInfo|null>(null),[application,setApplication]=useState<WorkspaceRole|null>(null),[pending,setPending]=useState(false),[error,setError]=useState("");
  const [reload,setReload]=useState(0);
  useEffect(()=>{const controller=new AbortController();fetch("/api/account/workspaces",{cache:"no-store",signal:controller.signal}).then(async r=>{const d=await r.json();if(!r.ok)throw Error(d.error);if(controller.signal.aborted)return;setInfo(d);if(requestedRole&&d.verified&&!d.roles.some((role:RoleInfo)=>role.role===requestedRole))setApplication(requestedRole);}).catch(e=>{if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Roles could not load.");});return()=>controller.abort();},[requestedRole,reload]);
@@ -25,7 +25,7 @@ export function WorkspaceManager({requestedRole,back}:{requestedRole?:WorkspaceR
   catch(e){setError(e instanceof Error?e.message:"Could not change role.");setPending(false);}
  }
  return <main className="dashboard-shell paustik-workspace-select">
-  <header className="paustik-flow-header"><Link className="text-link" href={back}>← {t("Back")}</Link><h1>{t(application?"Join Paustik":"Choose your role")}</h1><p>{t("Use one login to order, cook or deliver. Switch roles here anytime.")}</p></header>
+  <header className="paustik-flow-header"><Link className="text-link" href={back}>← {t("Back")}</Link><h1>{t(application?"Join Paustik":"Choose your role")}</h1><p>{t("Use one login to order, cook or deliver. Switch roles here anytime.")}</p><Link className="button button-quiet" href="/user-guide"><AppIcon name="menu"/>{language==="hi"?"उपयोगकर्ता मार्गदर्शिका":language==="or"?"ବ୍ୟବହାରକାରୀ ମାର୍ଗଦର୍ଶିକା":"User guide"} →</Link></header>
   {error&&<p className="checkout-review-error" role="alert">{t(error)} {!info&&<button className="plain-button" onClick={()=>{setError("");setReload(n=>n+1);}}>{t("Retry")}</button>}</p>}
   {!info&&!error&&<p role="status">{t("Loading roles…")}</p>}
   {info&&!info.verified&&<section className="dashboard-card"><h2>{t("Verify your email first")}</h2><p>{t("For your security, sign out and sign in using an email verification code before creating another role.")}</p><Link className="text-link" href="/account/settings">{t("Account settings")} →</Link></section>}

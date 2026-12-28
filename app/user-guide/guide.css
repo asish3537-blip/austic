@@ -1,0 +1,19 @@
+.paustik-user-guide{max-width:960px;margin-inline:auto;display:grid;gap:1rem;padding-bottom:100px}
+.paustik-user-guide h1,.paustik-user-guide h2,.paustik-user-guide h3{margin:0 0 .5rem;line-height:1.35;overflow-wrap:anywhere}
+.paustik-user-guide .guide-header{display:grid;gap:.8rem}
+.guide-header label{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;justify-content:space-between}
+.guide-header select{max-width:100%;min-height:44px}
+.guide-role-picker,.guide-links{display:flex;gap:.5rem;flex-wrap:wrap}
+.guide-role-picker button{flex:1 1 120px;min-height:44px;border:1px solid #9cbca9;border-radius:12px;padding:.65rem;color:#164638;background:rgba(255,255,255,.65);font:inherit;font-weight:600;cursor:pointer}
+.guide-role-picker button[aria-pressed=true]{background:#145245;color:white;border-color:#145245}
+.guide-role-picker button:focus-visible{outline:3px solid #af2936;outline-offset:2px}
+.paustik-user-guide .guide-links{margin-bottom:1rem}
+.guide-steps ol{list-style:none;counter-reset:guide;display:grid;gap:1rem;padding:0;margin:0}
+.guide-steps li{counter-increment:guide;position:relative;padding:1rem 1rem 1rem 3.25rem;background:rgba(255,255,255,.63);border:1px solid rgba(35,83,65,.2);border-radius:16px;display:grid;gap:.75rem}
+.guide-steps li:before{content:counter(guide);position:absolute;top:1rem;left:.75rem;width:1.8rem;height:1.8rem;display:grid;place-items:center;background:#145245;color:white;border-radius:50%;font-weight:700}
+.guide-steps li p{margin:0;line-height:1.65;overflow-wrap:anywhere}
+.guide-steps figure{margin:0;max-width:390px;width:100%;justify-self:center}
+.guide-steps img{display:block;width:100%;height:auto;max-height:420px;object-fit:contain;border:1px solid rgba(35,83,65,.22);border-radius:9px;background:#f7f7ef}
+@media(min-width:700px){.guide-steps li:has(figure){grid-template-columns:minmax(0,1fr) minmax(0, .8fr);align-items:center}}
+.guide-section-link{display:inline-flex;align-items:center;min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.guide-steps figure{display:grid;gap:8px}

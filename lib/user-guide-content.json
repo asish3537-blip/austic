@@ -1,0 +1,393 @@
+[
+  {
+    "key": "mother",
+    "title": {
+      "en": "Mother Kitchen",
+      "or": "ମା’ଙ୍କ ରୋଷେଇଘର"
+    },
+    "join": "/join/mother",
+    "workspace": "/mother/dashboard",
+    "steps": [
+      {
+        "screen": "motherjoin",
+        "en": {
+          "title": "Register or sign in",
+          "body": "Open Paustik. Choose Mother Kitchen, create an account or sign in. Existing users can open Profile → Switch role → Apply. Complete kitchen, schedule and address details; verify your account."
+        },
+        "or": {
+          "title": "ପଞ୍ଜୀକରଣ କିମ୍ବା ସାଇନ୍ ଇନ୍",
+          "body": "Paustik ଖୋଲନ୍ତୁ। Mother Kitchen ବାଛି ଖାତା ଖୋଲନ୍ତୁ କିମ୍ବା ସାଇନ୍ ଇନ୍ କରନ୍ତୁ। ପୁରୁଣା ଖାତାରେ Profile → Switch role → Apply ବାଛନ୍ତୁ। ରୋଷେଇଘର, ସମୟ ଓ ଠିକଣା ଭରି ଖାତା ଯାଞ୍ଚ କରନ୍ତୁ।"
+        },
+        "href": "/join/mother",
+        "extraScreens": []
+      },
+      {
+        "screen": "",
+        "en": {
+          "title": "Set up your kitchen",
+          "body": "Set the pickup map pin. In Quality & evidence, provide FSSAI details and requested documents. Wait for approval; save meals as drafts until approved."
+        },
+        "or": {
+          "title": "ରୋଷେଇଘର ସେଟ୍ କରନ୍ତୁ",
+          "body": "ପିକ୍‌ଅପ୍ ମ୍ୟାପ୍ ପିନ୍ ସେଟ୍ କରନ୍ତୁ। Quality & evidence ରେ FSSAI ତଥ୍ୟ ଓ ଆବଶ୍ୟକ କାଗଜପତ୍ର ଦିଅନ୍ତୁ। ଅନୁମୋଦନ ପର୍ଯ୍ୟନ୍ତ ମେନୁ ଡ୍ରାଫ୍ଟରେ ରଖନ୍ତୁ।"
+        },
+        "href": "/mother/quality",
+        "extraScreens": []
+      },
+      {
+        "screen": "mother_tools",
+        "en": {
+          "title": "Open Manage menu",
+          "body": "On the Kitchen dashboard tap Manage menu. Choose Add a meal or Reuse a saved dish. Today’s menu and Plan tomorrow’s menu are quick shortcuts."
+        },
+        "or": {
+          "title": "ମେନୁ ଖୋଲନ୍ତୁ",
+          "body": "Kitchen ଡ୍ୟାଶବୋର୍ଡରେ Manage menu ଟ୍ୟାପ୍ କରନ୍ତୁ। Add a meal କିମ୍ବା Reuse a saved dish ବାଛନ୍ତୁ। ଆଜି ଓ କାଲିର ମେନୁ ପାଇଁ ସର୍ଟକଟ୍ ମଧ୍ୟ ଅଛି।"
+        },
+        "href": "/mother/dashboard#weekly-menu",
+        "extraScreens": [
+          "mother_editor"
+        ]
+      },
+      {
+        "screen": "mother_form",
+        "en": {
+          "title": "Enter meal details",
+          "body": "Select breakfast, lunch or dinner. Enter the dish name, description, category, ingredients, allergens, meal price, servings, date and delivery time."
+        },
+        "or": {
+          "title": "ଭୋଜନ ବିବରଣୀ ଭରନ୍ତୁ",
+          "body": "ଜଳଖିଆ, ମଧ୍ୟାହ୍ନ କିମ୍ବା ରାତିର ଭୋଜନ ବାଛନ୍ତୁ। ନାମ, ବିବରଣୀ, ଶ୍ରେଣୀ, ଉପାଦାନ, ଆଲର୍ଜି, ଖାଦ୍ୟ ମୂଲ୍ୟ, ପରିମାଣ, ତାରିଖ ଓ ଡେଲିଭରି ସମୟ ଦିଅନ୍ତୁ।"
+        },
+        "href": "/mother/dashboard#weekly-menu",
+        "extraScreens": []
+      },
+      {
+        "screen": "mother_save",
+        "en": {
+          "title": "Publish and repeat",
+          "body": "Tap Save and publish meal (or Save draft). Check Today’s menu. Use Plan tomorrow’s menu or Repeat weekly menu to schedule future meals."
+        },
+        "or": {
+          "title": "ମେନୁ ପ୍ରକାଶ କରନ୍ତୁ",
+          "body": "Save and publish meal କିମ୍ବା Save draft ଟ୍ୟାପ୍ କରନ୍ତୁ। Today’s menu ଦେଖନ୍ତୁ। ଆଗାମୀ ଦିନ ପାଇଁ Plan tomorrow’s menu କିମ୍ବା Repeat weekly menu ବାଛନ୍ତୁ।"
+        },
+        "href": "/mother/dashboard#today-menu",
+        "extraScreens": [
+          "mother_menu"
+        ]
+      },
+      {
+        "screen": "mother_orders",
+        "en": {
+          "title": "Accept and prepare",
+          "body": "Open Today’s orders or Upcoming orders. Accept eligible orders; start subscription cooking only after payment is confirmed. Mark packed food Ready for courier."
+        },
+        "or": {
+          "title": "ଅର୍ଡର ଗ୍ରହଣ ଓ ପ୍ରସ୍ତୁତ କରନ୍ତୁ",
+          "body": "Today’s orders କିମ୍ବା Upcoming orders ଖୋଲନ୍ତୁ। ଯୋଗ୍ୟ ଅର୍ଡର ଗ୍ରହଣ କରନ୍ତୁ। ସଦସ୍ୟତାର ଦେୟ ନିଶ୍ଚିତ ହେଲେ ମାତ୍ର ରୋଷେଇ କରନ୍ତୁ। ପ୍ୟାକ୍ ହେଲେ Ready for courier କରନ୍ତୁ।"
+        },
+        "href": "/mother/dashboard#today-orders",
+        "extraScreens": []
+      },
+      {
+        "screen": "mother_fleet",
+        "en": {
+          "title": "Choose delivery method",
+          "body": "Expand Delivery management. Choose ASAP delivery partners or Own kitchen riders. New orders use the selected method."
+        },
+        "or": {
+          "title": "ଡେଲିଭରି ପଦ୍ଧତି ବାଛନ୍ତୁ",
+          "body": "Delivery management ଖୋଲନ୍ତୁ। ASAP delivery partners କିମ୍ବା Own kitchen riders ବାଛନ୍ତୁ। ନୂଆ ଅର୍ଡରରେ ସେହି ପଦ୍ଧତି ଲାଗୁ ହେବ।"
+        },
+        "href": "/mother/dashboard#kitchen-delivery-management",
+        "extraScreens": []
+      },
+      {
+        "screen": "mother_invite",
+        "en": {
+          "title": "Register your own rider",
+          "body": "Tap Register a kitchen rider, enter the rider’s email and choose Create registration invitation. Share the invitation code privately; the rider applies with it and awaits approval. ASAP riders can also be saved as favourites using their rider code."
+        },
+        "or": {
+          "title": "ନିଜ ରାଇଡର ଯୋଡ଼ନ୍ତୁ",
+          "body": "Register a kitchen rider ରେ ରାଇଡରଙ୍କ ଇମେଲ୍ ଦେଇ Create registration invitation ଟ୍ୟାପ୍ କରନ୍ତୁ। କୋଡ୍ ଗୋପନୀୟ ଭାବେ ଦିଅନ୍ତୁ; ସେ ଆବେଦନ କରି ଅନୁମୋଦନକୁ ଅପେକ୍ଷା କରିବେ। ASAP ରାଇଡରଙ୍କ କୋଡ୍‌ରେ ପସନ୍ଦର ରାଇଡର ଯୋଡ଼ିପାରିବେ।"
+        },
+        "href": "/mother/dashboard#kitchen-delivery-management",
+        "extraScreens": []
+      },
+      {
+        "screen": "mother_assign",
+        "en": {
+          "title": "Assign and hand over",
+          "body": "Under Assign delivery select ready orders, choose an eligible favourite or own rider and Send delivery request. Group compatible nearby orders, at most five meal units. Share the pickup code when the rider arrives."
+        },
+        "or": {
+          "title": "ଡେଲିଭରି ଦାୟିତ୍ୱ ଦିଅନ୍ତୁ",
+          "body": "Assign delivery ରେ ପ୍ରସ୍ତୁତ ଅର୍ଡର ବାଛି ଯୋଗ୍ୟ ପସନ୍ଦର କିମ୍ବା ନିଜ ରାଇଡରଙ୍କୁ Send delivery request କରନ୍ତୁ। ନିକଟସ୍ଥ ସର୍ବାଧିକ ପାଞ୍ଚ ଭୋଜନ ଏକାଠି ପଠାନ୍ତୁ। ରାଇଡର ପହଞ୍ଚିଲେ ପିକ୍‌ଅପ୍ କୋଡ୍ ଦିଅନ୍ତୁ।"
+        },
+        "href": "/mother/dashboard#kitchen-delivery-management",
+        "extraScreens": []
+      },
+      {
+        "screen": "mother_income",
+        "en": {
+          "title": "Earn and view income",
+          "body": "Sell daily meals, weekly plans and homemade products in Food shop. Open Earnings or Kitchen income to review completed orders and payouts; request withdrawal when eligible."
+        },
+        "or": {
+          "title": "ଆୟ ଦେଖନ୍ତୁ",
+          "body": "ଦୈନିକ ଭୋଜନ, ସାପ୍ତାହିକ ଯୋଜନା ଓ Food shop ରେ ଘରୋଇ ଖାଦ୍ୟ ବିକ୍ରି କରନ୍ତୁ। Earnings କିମ୍ବା Kitchen income ରେ ଆୟ ଦେଖନ୍ତୁ; ଯୋଗ୍ୟ ହେଲେ ଟଙ୍କା ଉଠାନ୍ତୁ।"
+        },
+        "href": "/mother/dashboard#kitchen-income",
+        "extraScreens": []
+      }
+    ],
+    "pdfs": {
+      "en": "/user-guide/Paustik_Mother_Kitchen_Guide_English.pdf",
+      "or": "/user-guide/Paustik_Mother_Kitchen_Guide_Odia.pdf"
+    }
+  },
+  {
+    "key": "rider",
+    "title": {
+      "en": "ASAP Delivery Partner",
+      "or": "ASAP ଡେଲିଭରି ସାଥୀ"
+    },
+    "join": "/join/delivery",
+    "workspace": "/delivery/dashboard",
+    "steps": [
+      {
+        "screen": "riderjoin",
+        "en": {
+          "title": "Register and get approved",
+          "body": "Choose Delivery partner. Enter personal, vehicle and address details. If invited by a kitchen, enter the invitation code during registration. Verify the account and await approval."
+        },
+        "or": {
+          "title": "ପଞ୍ଜୀକରଣ ଓ ଅନୁମୋଦନ",
+          "body": "Delivery partner ବାଛନ୍ତୁ। ବ୍ୟକ୍ତିଗତ, ଯାନ ଓ ଠିକଣା ତଥ୍ୟ ଭରନ୍ତୁ। ରୋଷେଇଘର ଆମନ୍ତ୍ରଣ କରିଥିଲେ ତାଙ୍କ କୋଡ୍ ଦିଅନ୍ତୁ। ଖାତା ଯାଞ୍ଚ କରି ଅନୁମୋଦନକୁ ଅପେକ୍ଷା କରନ୍ତୁ।"
+        },
+        "href": "/join/delivery",
+        "extraScreens": []
+      },
+      {
+        "screen": "rider_settings",
+        "en": {
+          "title": "Set location and capacity",
+          "body": "Sign in to ASAP Delivery. Open Settings, save the pickup area, allow location access and set carrying capacity. Tap Go online when ready."
+        },
+        "or": {
+          "title": "ସ୍ଥାନ ଓ କ୍ଷମତା ସେଟ୍ କରନ୍ତୁ",
+          "body": "ASAP Delivery ରେ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ। Settings ରେ ପିକ୍‌ଅପ୍ ଅଞ୍ଚଳ ସେଭ୍ କରି ଲୋକେସନ୍ ଅନୁମତି ଓ ବହନ କ୍ଷମତା ସେଟ୍ କରନ୍ତୁ। ପ୍ରସ୍ତୁତ ହେଲେ Go online ଟ୍ୟାପ୍ କରନ୍ତୁ।"
+        },
+        "href": "/account/settings#delivery-preferences",
+        "extraScreens": []
+      },
+      {
+        "screen": "rider_tools",
+        "en": {
+          "title": "Find a delivery",
+          "body": "Tap Available deliveries or check incoming alerts. Review pickup, drop-off, distance and time. Own-kitchen riders receive jobs assigned by their kitchen."
+        },
+        "or": {
+          "title": "ଡେଲିଭରି ଖୋଜନ୍ତୁ",
+          "body": "Available deliveries କିମ୍ବା ନୂଆ ସୂଚନା ଦେଖନ୍ତୁ। ପିକ୍‌ଅପ୍, ଗନ୍ତବ୍ୟ, ଦୂରତା ଓ ସମୟ ଯାଞ୍ଚ କରନ୍ତୁ। ନିଜ କିଚନ୍ ରାଇଡରଙ୍କୁ ନିଜ କିଚନ୍‌ରୁ କାମ ମିଳେ।"
+        },
+        "href": "/delivery/dashboard#available-jobs",
+        "extraScreens": []
+      },
+      {
+        "screen": "rider_accept",
+        "en": {
+          "title": "Accept or decline",
+          "body": "Use Accept delivery or Decline. Slide the action if shown. View your accepted jobs under Assigned deliveries. Tap Head to pickup when ready."
+        },
+        "or": {
+          "title": "ଗ୍ରହଣ କିମ୍ବା ଅସ୍ୱୀକାର",
+          "body": "Accept delivery କିମ୍ବା Decline ବାଛନ୍ତୁ। ସ୍ଲାଇଡ୍ ବଟନ୍ ଥିଲେ ସ୍ଲାଇଡ୍ କରନ୍ତୁ। Assigned deliveries ରେ କାମ ଦେଖନ୍ତୁ। Head to pickup ଟ୍ୟାପ୍ କରନ୍ତୁ।"
+        },
+        "href": "/delivery/dashboard#available-jobs",
+        "extraScreens": []
+      },
+      {
+        "screen": "rider_pickup",
+        "en": {
+          "title": "Collect and verify",
+          "body": "At the kitchen, check the packed meals. Enter Kitchen pickup code and tap Verify code & collect. Then tap Start delivery."
+        },
+        "or": {
+          "title": "ପିକ୍‌ଅପ୍ ଓ ଯାଞ୍ଚ",
+          "body": "ରୋଷେଇଘରରେ ପ୍ୟାକ୍ ଭୋଜନ ଯାଞ୍ଚ କରନ୍ତୁ। Kitchen pickup code ଦେଇ Verify code & collect ଟ୍ୟାପ୍ କରନ୍ତୁ। ପରେ Start delivery କରନ୍ତୁ।"
+        },
+        "href": "/delivery/dashboard#delivery-route",
+        "extraScreens": []
+      },
+      {
+        "screen": "rider_drop",
+        "en": {
+          "title": "Complete the handover",
+          "body": "Follow the route. For eligible pay-at-delivery meals, let the customer complete secure online payment. Enter Customer delivery code; tap Verify code & complete. Add a photo if available."
+        },
+        "or": {
+          "title": "ହସ୍ତାନ୍ତର ସମ୍ପୂର୍ଣ୍ଣ କରନ୍ତୁ",
+          "body": "ରୁଟ୍ ଅନୁସରଣ କରନ୍ତୁ। ଯୋଗ୍ୟ ଅର୍ଡରରେ ଗ୍ରାହକ ସୁରକ୍ଷିତ ଅନଲାଇନ୍ ଦେୟ କରିବେ। Customer delivery code ଦେଇ Verify code & complete ଟ୍ୟାପ୍ କରନ୍ତୁ। ଥିଲେ ଫଟୋ ଯୋଡ଼ନ୍ତୁ।"
+        },
+        "href": "/delivery/dashboard#delivery-route",
+        "extraScreens": []
+      },
+      {
+        "screen": "rider_batch",
+        "en": {
+          "title": "Group nearby meals",
+          "body": "Use Add to collection batch to group compatible nearby orders. Carry at most five meal units, or fewer if your vehicle capacity is lower. Review route before accepting."
+        },
+        "or": {
+          "title": "ନିକଟସ୍ଥ ଭୋଜନ ଏକାଠି ନିଅନ୍ତୁ",
+          "body": "Add to collection batch ରେ ନିକଟସ୍ଥ ଉପଯୁକ୍ତ ଅର୍ଡର ଯୋଡ଼ନ୍ତୁ। ସର୍ବାଧିକ ପାଞ୍ଚଟି ଭୋଜନ କିମ୍ବା ଯାନ କ୍ଷମତା କମ୍ ଥିଲେ କମ୍ ନିଅନ୍ତୁ। ଗ୍ରହଣ ପୂର୍ବରୁ ରୁଟ୍ ଦେଖନ୍ତୁ।"
+        },
+        "href": "/delivery/dashboard#available-jobs",
+        "extraScreens": []
+      },
+      {
+        "screen": "rider_tools",
+        "en": {
+          "title": "Earn and view completed jobs",
+          "body": "Deliver meals, home tiffins and local parcels where available. Tap Earnings to see completed jobs and eligible withdrawals. Use SCOFOO for approved school routes."
+        },
+        "or": {
+          "title": "ଆୟ ଓ ସମ୍ପୂର୍ଣ୍ଣ କାମ ଦେଖନ୍ତୁ",
+          "body": "ଯେଉଁଠି ଉପଲବ୍ଧ ଭୋଜନ, ଘରୋଇ ଟିଫିନ୍ ଓ ସ୍ଥାନୀୟ ପାର୍ସଲ୍ ପହଞ୍ଚାନ୍ତୁ। Earnings ରେ ସମ୍ପୂର୍ଣ୍ଣ କାମ ଓ ଯୋଗ୍ୟ ଟଙ୍କା ଉଠାଣ ଦେଖନ୍ତୁ। ଅନୁମୋଦିତ ସ୍କୁଲ୍ ରୁଟ୍ ପାଇଁ SCOFOO ବାଛନ୍ତୁ।"
+        },
+        "href": "/delivery/dashboard#rider-income",
+        "extraScreens": []
+      }
+    ],
+    "pdfs": {
+      "en": "/user-guide/Paustik_Delivery_Partner_Guide_English.pdf",
+      "or": "/user-guide/Paustik_Delivery_Partner_Guide_Odia.pdf"
+    }
+  },
+  {
+    "key": "customer",
+    "title": {
+      "en": "Customer",
+      "or": "ଗ୍ରାହକ"
+    },
+    "join": "/sign-up",
+    "workspace": "/customer/dashboard",
+    "steps": [
+      {
+        "screen": "join",
+        "en": {
+          "title": "Create an account or sign in",
+          "body": "Open Paustik. Choose Create account or Sign in. Use Google or email where offered and complete verification."
+        },
+        "or": {
+          "title": "ଖାତା ଖୋଲନ୍ତୁ କିମ୍ବା ସାଇନ୍ ଇନ୍",
+          "body": "Paustik ଖୋଲନ୍ତୁ। Create account କିମ୍ବା Sign in ବାଛନ୍ତୁ। ଉପଲବ୍ଧ Google କିମ୍ବା ଇମେଲ୍ ବିକଳ୍ପ ବ୍ୟବହାର କରି ଯାଞ୍ଚ ସମ୍ପୂର୍ଣ୍ଣ କରନ୍ତୁ।"
+        },
+        "href": "/sign-up",
+        "extraScreens": []
+      },
+      {
+        "screen": "profile",
+        "en": {
+          "title": "Set your location and browse",
+          "body": "Open Profile & settings and add the delivery address, contact number and map pin. On the customer dashboard browse nearby kitchens; check ingredients and allergens."
+        },
+        "or": {
+          "title": "ସ୍ଥାନ ସେଟ୍ କରି ଭୋଜନ ଦେଖନ୍ତୁ",
+          "body": "Profile & settings ରେ ଡେଲିଭରି ଠିକଣା, ଫୋନ୍ ଓ ମ୍ୟାପ୍ ପିନ୍ ଯୋଡ଼ନ୍ତୁ। ଗ୍ରାହକ ଡ୍ୟାଶବୋର୍ଡରେ ପାଖ ରୋଷେଇଘର ଦେଖନ୍ତୁ। ଉପାଦାନ ଓ ଆଲର୍ଜି ଯାଞ୍ଚ କରନ୍ତୁ।"
+        },
+        "href": "/account/settings",
+        "extraScreens": []
+      },
+      {
+        "screen": "customer_cart",
+        "en": {
+          "title": "Order a single meal",
+          "body": "Select Daily meals, choose a dish and tap Add to cart. Open your cart, review the order and address, and continue to checkout. Eligible single orders can use online payment at delivery."
+        },
+        "or": {
+          "title": "ଗୋଟିଏ ଥର ଭୋଜନ ମଗାନ୍ତୁ",
+          "body": "Daily meals ବାଛି ଖାଦ୍ୟ ଚୟନ କରନ୍ତୁ ଓ Add to cart କରନ୍ତୁ। କାର୍ଟ ଖୋଲି ଅର୍ଡର ଓ ଠିକଣା ଯାଞ୍ଚ କରି ଚେକ୍‌ଆଉଟ୍ କରନ୍ତୁ। ଯୋଗ୍ୟ ଅର୍ଡରରେ ଡେଲିଭରି ବେଳେ ଅନଲାଇନ୍ ଦେୟ କରିପାରିବେ।"
+        },
+        "href": "/customer/dashboard?mode=once#customer-discover",
+        "extraScreens": [
+          "customer_filters"
+        ]
+      },
+      {
+        "screen": "customer_plan",
+        "en": {
+          "title": "Choose a subscription",
+          "body": "Tap Weekly plans and Choose plan. Pick breakfast, lunch or dinner and available days. Choose meals for each selected day."
+        },
+        "or": {
+          "title": "ସଦସ୍ୟତା ବାଛନ୍ତୁ",
+          "body": "Weekly plans ଓ Choose plan ଟ୍ୟାପ୍ କରନ୍ତୁ। ଜଳଖିଆ, ମଧ୍ୟାହ୍ନ କିମ୍ବା ରାତି ଓ ଉପଲବ୍ଧ ଦିନ ବାଛନ୍ତୁ। ପ୍ରତି ଦିନର ଭୋଜନ ବାଛନ୍ତୁ।"
+        },
+        "href": "/customer/dashboard?mode=subscription#customer-discover",
+        "extraScreens": []
+      },
+      {
+        "screen": "customer_dates",
+        "en": {
+          "title": "Review and reserve",
+          "body": "Choose available dates, then Next: choose meals. Review the plan and select Reserve meals. Reservation is not confirmation to start cooking."
+        },
+        "or": {
+          "title": "ସମୀକ୍ଷା ଓ ସଂରକ୍ଷଣ",
+          "body": "ଉପଲବ୍ଧ ତାରିଖ ବାଛି Next: choose meals ଟ୍ୟାପ୍ କରନ୍ତୁ। ଯୋଜନା ଯାଞ୍ଚ କରି Reserve meals ବାଛନ୍ତୁ। କେବଳ ସଂରକ୍ଷଣରେ ରୋଷେଇ ଆରମ୍ଭ ହୁଏ ନାହିଁ।"
+        },
+        "href": "/customer/dashboard?mode=subscription#customer-discover",
+        "extraScreens": [
+          "customer_next"
+        ]
+      },
+      {
+        "screen": "profile",
+        "en": {
+          "title": "Complete payment",
+          "body": "Open Orders and follow payment instructions before the displayed deadline. Subscription cooking begins only after payment confirmation; unpaid reservations are cancelled at the deadline."
+        },
+        "or": {
+          "title": "ଦେୟ ସମ୍ପୂର୍ଣ୍ଣ କରନ୍ତୁ",
+          "body": "Orders ଖୋଲି ଦେଖାଯାଇଥିବା ସମୟ ସୀମା ପୂର୍ବରୁ ଦେୟ ନିର୍ଦ୍ଦେଶ ଅନୁସରଣ କରନ୍ତୁ। ଦେୟ ନିଶ୍ଚିତ ପରେ ସଦସ୍ୟତାର ରୋଷେଇ ଆରମ୍ଭ ହେବ। ଦେୟ ନହେଲେ ସଂରକ୍ଷଣ ବାତିଲ ହେବ।"
+        },
+        "href": "/customer/orders",
+        "extraScreens": []
+      },
+      {
+        "screen": "profile",
+        "en": {
+          "title": "Track and receive",
+          "body": "Open Orders to follow preparation, pickup and delivery. For eligible single meals, complete secure online payment at delivery. Give the delivery code only on safe handover."
+        },
+        "or": {
+          "title": "ଟ୍ରାକ୍ କରି ଭୋଜନ ନିଅନ୍ତୁ",
+          "body": "Orders ରେ ପ୍ରସ୍ତୁତି, ପିକ୍‌ଅପ୍ ଓ ଡେଲିଭରି ଦେଖନ୍ତୁ। ଯୋଗ୍ୟ ଏକକ ଭୋଜନ ପାଇଁ ଡେଲିଭରି ବେଳେ ସୁରକ୍ଷିତ ଅନଲାଇନ୍ ଦେୟ କରନ୍ତୁ। ଭୋଜନ ମିଳିଲେ ମାତ୍ର ଡେଲିଭରି କୋଡ୍ ଦିଅନ୍ତୁ।"
+        },
+        "href": "/customer/orders",
+        "extraScreens": []
+      },
+      {
+        "screen": "customer_filters",
+        "en": {
+          "title": "Explore more and get support",
+          "body": "Browse Paustik Pantry for homemade products, ASAP for local deliveries and SCOFOO for school tiffins where offered. In Orders & history, reorder or get help."
+        },
+        "or": {
+          "title": "ଅନ୍ୟ ସୁବିଧା ଓ ସହାୟତା",
+          "body": "Paustik Pantry ରେ ଘରୋଇ ଖାଦ୍ୟ, ASAP ରେ ସ୍ଥାନୀୟ ଡେଲିଭରି ଓ ଉପଲବ୍ଧ SCOFOO ରେ ସ୍କୁଲ୍ ଟିଫିନ୍ ଦେଖନ୍ତୁ। Orders & history ରେ ପୁଣି ଅର୍ଡର କିମ୍ବା ସହାୟତା ନିଅନ୍ତୁ।"
+        },
+        "href": "/customer/orders#order-history",
+        "extraScreens": []
+      }
+    ],
+    "pdfs": {
+      "en": "/user-guide/Paustik_Customer_Guide_English.pdf",
+      "or": "/user-guide/Paustik_Customer_Guide_Odia.pdf"
+    }
+  }
+]

@@ -12,6 +12,6 @@ export function isAccountEntryPath(path: string | null) {
 export function needsWebsiteLogin(path: string) {
   const normalized = path.replace(/\/+$/, "") || "/";
   return !isAccountEntryPath(normalized) &&
-    !/^\/(help|privacy|terms|disclaimer|refund-policy|contact|delete-account|account-deletion|support|install)$/.test(normalized) &&
+    !/^\/(help|user-guide|privacy|terms|disclaimer|refund-policy|contact|delete-account|account-deletion|support|install)$/.test(normalized) &&
     !/^\/(admin|customer|mother|delivery|account|notifications|school-desk|school-tiffins)(\/|$)/.test(normalized);
 }
