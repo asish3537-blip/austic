@@ -133,7 +133,7 @@ function CheckoutBill({ quote: q, weekly }: { quote: CheckoutQuote; weekly: bool
     <dl>
       <div><dt><UiText text="Food subtotal" /></dt><dd>{incomeMoney(q.subtotal)}</dd></div>
       <div>
-        <dt>{q.feeRule?.method==="KITCHEN_FLAT_V1"?words(q.deliveryFee===0?"Free kitchen delivery":"Kitchen delivery fee",q.deliveryFee===0?"रसोई की मुफ्त डिलीवरी":"रसोई का डिलीवरी शुल्क",q.deliveryFee===0?"ରୋଷେଇଘରର ମାଗଣା ଡେଲିଭରି":"ରୋଷେଇଘରର ଡେଲିଭରି ଶୁଳ୍କ"):q.feeRule?.method==="SHARED_5KM_V1"&&q.deliveryFee>0?words("Your half of delivery","डिलीवरी का आपका आधा हिस्सा","ଡେଲିଭରିରେ ଆପଣଙ୍କ ଅଧା ଅଂଶ"):q.feeRule?.included && q.deliveryFee === 0 ? words("Delivery included", "डिलीवरी शामिल है", "ଡେଲିଭରି ସାମିଲ ଅଛି") : q.feeRule?.firstDeliveryFree && q.deliveryFee===0 ? <UiText text="ASAP Delivery · first delivery free" /> : <UiText text="ASAP Delivery · {distance} km estimate" values={{ distance: q.distanceKm.toFixed(1) }} />}</dt>
+        <dt>{q.feeRule?.method==="KITCHEN_FLAT_V1"?words(q.deliveryFee===0?"Free kitchen delivery":"Kitchen delivery fee",q.deliveryFee===0?"रसोई की मुफ्त डिलीवरी":"रसोई का डिलीवरी शुल्क",q.deliveryFee===0?"ରୋଷେଇଘରର ମାଗଣା ଡେଲିଭରି":"ରୋଷେଇଘରର ଡେଲିଭରି ଶୁଳ୍କ"):q.feeRule?.method==="SHARED_5KM_V1"&&q.deliveryFee>0?words("Delivery fee","डिलीवरी शुल्क","ଡେଲିଭରି ଶୁଳ୍କ"):q.feeRule?.included && q.deliveryFee === 0 ? words("Delivery included", "डिलीवरी शामिल है", "ଡେଲିଭରି ସାମିଲ ଅଛି") : q.feeRule?.firstDeliveryFree && q.deliveryFee===0 ? <UiText text="ASAP Delivery · first delivery free" /> : <UiText text="ASAP Delivery · {distance} km estimate" values={{ distance: q.distanceKm.toFixed(1) }} />}</dt>
         <dd>{incomeMoney(q.deliveryFee)}</dd>
       </div>
       {q.charges && <>
