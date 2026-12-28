@@ -72,7 +72,7 @@ export async function expireWeeklyMeal(tx: Prisma.TransactionClient, orderId: st
   return true;
 }
 
-export async function processWeeklyMealDeadlines(now = new Date(), customerId?: string) {
+export async function processWeeklyMealDeadlines(now = new Date(), customerId?: string, expiryOnly=false) {
   const candidates = await prisma.order.findMany({
     where: { ...activeReservation, customerId, ...due(now), orderNumber: { not: { startsWith: "TEST-LIFE-" } } },
     select: { id: true, customerId: true, subscriptionId:true, policySnapshot:true, mother: { select: { userId: true } } }, orderBy: { weeklyPaymentDueAt: "asc" }, take: 75,
@@ -92,11 +92,11 @@ export async function processWeeklyMealDeadlines(now = new Date(), customerId?: 
     if (changed) {
       expired+=changed;
       recipients.add(candidate.customerId);
-      recipients.add(candidate.mother.userId);
+      // Unpaid reservations generate a customer notice only.
     }
   }
 
-  if (!customerId) {
+  if (!customerId && !expiryOnly) {
     const reminders = await prisma.order.findMany({
       where: {
         ...activeReservation, weeklyPaymentDueAt: { gt: now, lte: new Date(now.getTime() + 60 * 60_000) },
