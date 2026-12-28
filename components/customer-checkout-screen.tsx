@@ -56,7 +56,7 @@ function CheckoutLine({line,onComplete}:{line:CartLine;onComplete:(data:{url:str
   finally{submitting.current=false;setBusy(false);}
  }
  return <div className="paustik-checkout-layout"><section className="paustik-checkout-selected">
-   <h2>{t("Selected item")}</h2><article className="paustik-checkout-line"><CartLinePhoto line={line}/><div className="paustik-cart-line-info"><CartLineDetails line={line}/><span>{line.quantity} × {kitchenMoney(line.price)} · {t("Food only")}</span><strong className="checkout-selected-subtotal">{kitchenMoney(review.quote?.mealDeliveryDisplay?.menuSubtotal??cartDisplayLine(line))}</strong>{(review.quote?.mealDeliveryDisplay?.includedDelivery??(line.kind==="meal"?line.deliveryContribution:0)??0)>0&&<small>{t(review.quote?"Includes ASAP delivery contribution":"Includes estimated ASAP delivery contribution")} {kitchenMoney(review.quote?.mealDeliveryDisplay?.includedDelivery??(line.kind==="meal"?line.deliveryContribution??0:0))}</small>}</div></article>
+   <h2>{t("Selected item")}</h2><article className="paustik-checkout-line"><CartLinePhoto line={line}/><div className="paustik-cart-line-info"><CartLineDetails line={line}/><span>{t("Quantity")}: {line.quantity}</span><strong className="checkout-selected-subtotal">{kitchenMoney(review.quote?.mealDeliveryDisplay?.menuSubtotal??cartDisplayLine(line))}</strong></div></article>
    {!review.quote&&<dl className="checkout-preview-bill"><div><dt>{t("Estimated meal subtotal")}</dt><dd>{kitchenMoney(cartDisplayLine(line))}</dd></div><div><dt>{t("ASAP delivery fee")}</dt><dd>{t("Calculated at checkout")}</dd></div></dl>}
    <Link className="text-link" href="/customer/cart">{t("Edit cart")} →</Link>
   </section><section className="paustik-checkout-details">

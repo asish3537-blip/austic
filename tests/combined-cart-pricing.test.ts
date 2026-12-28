@@ -14,8 +14,8 @@ test("same kitchen, address and exact slot groups meals and products; quantity d
   assert.equal(quote.subtotalPaise,20000);
   assert.equal(quote.deliveryPaise,1950);
   assert.equal(quote.platformPaise,1200);
-  assert.equal(quote.menuPaise,20975);
-  assert.equal(quote.itemizedDeliveryPaise,975);
+  assert.equal(quote.menuPaise,21000);
+  assert.equal(quote.itemizedDeliveryPaise,950);
   assert.equal(quote.totalPaise,23150);
   assert.equal(quote.groups[0].items.reduce((s,x)=>s+x.menuPaise,0),quote.menuPaise);
 });
@@ -35,10 +35,10 @@ test("configured fare stays unchanged; ₹100 + ₹30 + ₹7 = ₹115 + ₹15 + 
   assert.deepEqual([q.menuPaise,q.itemizedDeliveryPaise,q.platformPaise,q.totalPaise],[11500,1500,700,13700]);
 });
 
-test("odd paisa remains itemized and no inflation across servings",()=>{
+test("rounded group price redistributes odd paise without inflating the fare across servings",()=>{
   const q=combinedCartPricing([line({quantity:2,unitFoodPaise:5000,configuredDeliveryPaise:2901})],options);
-  assert.equal(q.menuPaise,11450);
-  assert.equal(q.itemizedDeliveryPaise,1451);
+  assert.equal(q.menuPaise,11500);
+  assert.equal(q.itemizedDeliveryPaise,1401);
   assert.equal(q.totalPaise,13601);
 });
 
@@ -85,4 +85,15 @@ test("display allocation is proportional even when delivery exceeds food value",
   assert.deepEqual(q.groups[0].items.map(i=>i.includedDeliveryPaise),[375,1125]);
   assert.equal(q.menuPaise,1900);
   assert.equal(q.itemizedDeliveryPaise,1500);
+});
+
+test("PR #151 presentation applies once per delivery group, with unchanged payable",()=>{
+  const rows=[line({unitFoodPaise:7500,configuredDeliveryPaise:2950}),line({key:"other",addressId:"a2",unitFoodPaise:7500,configuredDeliveryPaise:2850})];
+  const q=combinedCartPricing(rows,options);
+  assert.deepEqual(q.groups.map(g=>[g.menuPaise,g.itemizedDeliveryPaise]).sort((a,b)=>a[0]-b[0]),[[8900,1450],[9000,1450]]);
+  assert.equal(q.menuPaise+q.itemizedDeliveryPaise,q.subtotalPaise+q.deliveryPaise);
+  assert.equal(q.totalPaise,q.subtotalPaise+q.deliveryPaise+q.platformPaise);
+  const free=combinedCartPricing([line({unitFoodPaise:8975,configuredDeliveryPaise:0})],options);
+  assert.equal(free.menuPaise,8975);
+  assert.equal(free.itemizedDeliveryPaise,0);
 });

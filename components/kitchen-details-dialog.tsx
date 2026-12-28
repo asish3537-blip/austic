@@ -57,7 +57,7 @@ export function KitchenDetailsDialog({kitchen,hasDeliveryPin,mode,onDismiss}:{ki
         <h3>{word("Published meals","प्रकाशित भोजन","ପ୍ରକାଶିତ ଖାଦ୍ୟ")} · {meals.length}</h3>
         {meals.length?<ul className="kitchen-details-meals">{meals.map((meal,index)=><li key={meal.id+":"+index}>
           <div><strong>{meal.name}</strong><small>{kitchenMenuDate(meal.serviceDate,locale)} · {meal.deliveryTime} IST</small></div>
-          <strong>{kitchenMoney(mealDisplaySubtotal(meal.price,meal.deliveryContribution))}</strong>{!!meal.deliveryContribution&&<small><UiText text="Includes estimated ASAP delivery contribution"/> {kitchenMoney(meal.deliveryContribution)}</small>}
+          <strong>{kitchenMoney(mealDisplaySubtotal(meal.price,meal.deliveryContribution))}</strong>
         </li>)}</ul>:<p><UiText text="Menu coming soon"/></p>}
       </div>
       <footer className="kitchen-details-footer">

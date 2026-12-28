@@ -8,8 +8,9 @@ production cart, quote API, checkout, APK or settlement flow.
 The pricing foundation accepts **server-resolved** lines only. It groups
 canonically, applies the existing configured fee once, uses the shared meal
 fare for mixed meal/product groups, retains the product-only rule, applies a
-platform fee once per delivery, and splits displayed delivery once (odd paise
-remain itemized). Confirm mixed-group kitchen contribution and product capacity
+platform fee once per delivery, and applies PR #151's nearest-rupee display
+once per group, transferring the exact rounding difference to itemized delivery
+without changing the total. Confirm mixed-group kitchen contribution and product capacity
 policy before launch. The first-order offer is not duplicated across groups.
 Coupon/coin and wallet eligibility must be determined and verified on the server;
 the module only allocates the already validated rupee values in whole paise.

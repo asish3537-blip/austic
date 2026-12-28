@@ -2,7 +2,7 @@ import { DEFAULT_DISPATCH, deliveryQuote, MAX_BATCH_MEALS, type DispatchSettings
 import { distanceFare } from "./delivery-fares";
 import { splitFood } from "./settlement";
 import { validKitchenFee } from "./kitchen-delivery-policy";
-import { splitDeliveryDisplay } from "./meal-delivery-display";
+import { mealDeliveryDisplay } from "./meal-delivery-display";
 
 // Only construct these lines from fresh server-owned catalogue, address, and slot
 // records, never from the cart's cached prices, names, or claimed kitchen IDs.
@@ -113,9 +113,11 @@ export function combinedCartPricing(lines: readonly ResolvedCartLine[], options:
     // Mixed groups use the existing shared meal fare, not an extra product fare.
     const deliveryPaise = money(group.configuredDeliveryPaise ?? (firstDeliveryFree ? 0 : meal ? distanceFare(group.distanceMeters) * 50 : included ? 0 : Math.round(deliveryQuote(group.distanceMeters/1000, options.dispatch ?? DEFAULT_DISPATCH) * 100)));
     const platformPaise = money(splitFood(foodPaise / 100).platformFeePaise);
-    const display = splitDeliveryDisplay(deliveryPaise / 100);
-    const includedDeliveryPaise = money(Math.round(display.included * 100));
-    const itemizedDeliveryPaise = money(Math.round(display.itemized * 100));
+    // Apply PR #151's rounded display once per actual delivery group. The
+    // authoritative fare, settlement and payable total remain untouched.
+    const display = mealDeliveryDisplay([foodPaise / 100], [deliveryPaise / 100]);
+    const includedDeliveryPaise = money(Math.round(display.includedDelivery * 100));
+    const itemizedDeliveryPaise = money(Math.round(display.itemizedDelivery * 100));
     const totalBeforeDiscountPaise = sum([foodPaise, deliveryPaise, platformPaise]);
     // Distribute the included part proportionally across displayed line totals;
     // don't replicate it per item or quantity.

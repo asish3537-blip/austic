@@ -27,7 +27,7 @@ export function CatalogMealFacts({ meal, locale, sample }: {
     <MealCatalogPhoto tier={meal.tier} name={meal.name} mealPeriod={meal.mealPeriod} category={meal.category}/>
     <div className="catalog-detail-body">
       <dl className="catalog-facts">
-        <div><dt><UiText text={meal.deliveryContribution!==undefined?"One serving with estimated delivery contribution":"Price per serving"}/></dt><dd>{kitchenMoney(mealDisplaySubtotal(meal.price,meal.deliveryContribution))}</dd></div>{!!meal.deliveryContribution&&<div><dt><UiText text="Includes estimated ASAP delivery contribution"/></dt><dd>{kitchenMoney(meal.deliveryContribution)}</dd></div>}
+        <div><dt><UiText text="Price"/></dt><dd>{kitchenMoney(mealDisplaySubtotal(meal.price,meal.deliveryContribution))}</dd></div>
         <div><dt><UiText text="Delivery"/></dt><dd>{meal.mealPeriod && <><UiText text={meal.mealPeriod}/> · </>}{kitchenMenuDate(meal.serviceDate, locale)}{meal.deliveryTime && " · " + meal.deliveryTime + " IST"}</dd></div>
         {meal.category && <div><dt><UiText text="Meal preference"/></dt><dd><UiText text={mealCategoryLabel(meal.category)}/></dd></div>}
         <div><dt><UiText text="Availability"/></dt><dd><UiText text={sample ? "Sample availability" : meal.servings ? (meal.servings===1?"{count} serving left":"{count} servings left") : "Sold out"} values={{count: meal.servings}}/></dd></div>
