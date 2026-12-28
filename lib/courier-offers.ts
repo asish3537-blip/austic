@@ -20,7 +20,7 @@ export function scheduleCourierOffers(orderIds: string[], options:{reofferAt?:st
           await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"courier-offer:"+order.id+":"+agent.userId},0))`;
           await lockCourier(tx,agent.id);
           if(await tx.courierOfferDecline.findUnique({where:{agentId_orderId:{agentId:agent.id,orderId:order.id}}}))return false;
-          const current=await tx.order.findFirst({where:{id:order.id,...fulfilmentFilter,bulkDeliveryRequest:null,scheduledFor:serviceDay(),status:{in:["CONFIRMED","PREPARING","READY_FOR_PICKUP"]}},include:{delivery:{select:{agentId:true,kitchenOfferAgentId:true,kitchenOfferExpiresAt:true}},kitchen:true}});
+          const current=await tx.order.findFirst({where:{id:order.id,...fulfilmentFilter,bulkDeliveryRequest:null,scheduledFor:serviceDay(),status:{in:["CONFIRMED","PREPARING","READY_FOR_PICKUP"]}},include:{delivery:{select:{agentId:true,acceptedAt:true,kitchenOfferAgentId:true,kitchenOfferExpiresAt:true}},kitchen:true}});
           if(!current||(current.delivery?.agentId?current.delivery.agentId!==agent.id:(!fleetOfferAllows(current,agent)||!courierCovers(agent,current.kitchen)||current.delivery&&!kitchenOfferAllows(current.delivery,agent.id))))return false;
           const title=current.status==="READY_FOR_PICKUP"?"Nearby delivery ready for pickup":"New upcoming delivery nearby";
           const since=options.reofferAt&&Number.isFinite(Date.parse(options.reofferAt))?new Date(options.reofferAt):null;
