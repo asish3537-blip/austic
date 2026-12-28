@@ -1333,20 +1333,24 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   }
 
   // Catalogue estimate only; the quote contains the authoritative split per delivery.
+  private String mealMoney(double value) {
+    return Math.round(value*100)%100==0? "₹"+Math.round(value):money(value);
+  }
   private String mealDisplayPrice(JSONObject meal) {
-    double included=meal.optDouble("deliveryContribution",0);
-    String price=money((Math.round(meal.optDouble("price")*100)+Math.round(included*100))/100.0);
-    return included>0?price+" · "+t("Includes estimated ASAP delivery contribution")+" "+money(included):price;
+    long food=Math.round(meal.optDouble("price")*100);
+    long included=Math.round(meal.optDouble("deliveryContribution",0)*100);
+    long fare=Math.round(meal.optDouble("deliveryEstimate",included*2/100.0)*100);
+    long exact=food+included, rounded=((exact+50)/100)*100;
+    long shown=fare>0&&rounded>=food&&rounded<=food+fare?rounded:exact;
+    return mealMoney(shown/100.0);
   }
 
   private void confirmMeal(JSONArray ids, int quantity, JSONObject quote) {
     page("Checkout");
     label(selectedMeal.optString("name"), 23, true);
     JSONObject display=quote.optJSONObject("mealDeliveryDisplay");
-    label(t(display==null?"Food":"Meal subtotal") + ": " + money(display==null?quote.optDouble("subtotal"):display.optDouble("menuSubtotal")), 17, false);
-    if(display!=null&&display.optDouble("includedDelivery")>0)label(t("Includes ASAP delivery contribution")+" "+money(display.optDouble("includedDelivery"))+" · "+t("Food only")+" "+money(quote.optDouble("subtotal")),14,false);
+    label(t(display==null?"Food":"Meal subtotal") + ": " + mealMoney(display==null?quote.optDouble("subtotal"):display.optDouble("menuSubtotal")), 17, false);
     label(t("ASAP delivery fee") + ": " + money(display==null?quote.optDouble("deliveryFee"):display.optDouble("itemizedDelivery")), 17, false);
-    if(display!=null&&display.optDouble("fullDelivery")>0)label(t("Total ASAP delivery charge (both portions)")+" "+money(display.optDouble("fullDelivery")),14,false);
     label(t("Platform fee")+": "+money(quote.optDouble("platformFee",0)),17,false);
     label("ASAP riders handle delivery. Track pickup and drop-off in your Paustik orders.", 15, false);
     label(t("Discount") + ": " + money(quote.optDouble("discount")), 17, false);
@@ -2804,10 +2808,8 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       page("Checkout");
       label(t("Total") + ": " + money(quote.getDouble("total")), 24, true);
       JSONObject display=quote.optJSONObject("mealDeliveryDisplay");
-      label(t("Meal subtotal")+": "+money(display==null?quote.optDouble("subtotal"):display.optDouble("menuSubtotal")),16,false);
-      if(display!=null&&display.optDouble("includedDelivery")>0)label(t("Includes ASAP delivery contribution")+" "+money(display.optDouble("includedDelivery"))+" · "+t("Food only")+" "+money(quote.optDouble("subtotal")),14,false);
+      label(t("Meal subtotal")+": "+mealMoney(display==null?quote.optDouble("subtotal"):display.optDouble("menuSubtotal")),16,false);
       label(t("ASAP delivery fee") + ": " + money(display==null?quote.optDouble("deliveryFee"):display.optDouble("itemizedDelivery")), 16, false);
-      if(display!=null&&display.optDouble("fullDelivery")>0)label(t("Total ASAP delivery charge (both portions)")+" "+money(display.optDouble("fullDelivery")),14,false);
       label(t("Platform fee")+": "+money(quote.optDouble("platformFee",0)),16,false);
       label(cash ? "Pay on delivery" : "Pay online", 16, true);
       creditChoice(quote, () -> productQuote(id, !skip, false));
