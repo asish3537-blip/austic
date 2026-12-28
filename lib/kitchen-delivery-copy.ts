@@ -71,3 +71,10 @@ Object.assign(uiTranslations,{
  "Today’s menu":["आज का मेन्यू","ଆଜିର ମେନୁ"],
  "Plan tomorrow’s menu":["कल का मेन्यू तैयार करें","ଆସନ୍ତାକାଲିର ମେନୁ ଯୋଜନା"],
 });
+
+Object.assign(uiTranslations,{
+ "50% of the standard delivery fare is deducted from kitchen earnings. The customer pays the other half unless a discount applies.":["मानक डिलीवरी शुल्क का 50% रसोई की कमाई से कटता है। छूट न होने पर ग्राहक शेष आधा देता है।","ସାଧାରଣ ଡେଲିଭରି ଶୁଳ୍କର ୫୦% ରୋଷେଇଘରର ଆୟରୁ କଟାଯାଏ। ରିହାତି ନଥିଲେ ଗ୍ରାହକ ଅନ୍ୟ ଅଧା ଦିଅନ୍ତି।"],
+ "Your contribution per delivery":["प्रति डिलीवरी आपका योगदान","ପ୍ରତି ଡେଲିଭରିରେ ଆପଣଙ୍କ ଅଂଶ"],
+ "Confirmed group savings reduce your share after delivery.":["डिलीवरी के बाद पुष्टि की गई समूह बचत से आपका हिस्सा कम होता है।","ଡେଲିଭରି ପରେ ନିଶ୍ଚିତ ହୋଇଥିବା ଗୋଷ୍ଠୀ ସଞ୍ଚୟ ଆପଣଙ୍କ ଅଂଶ କମାଏ।"],
+ "Your kitchen funds the shortfall against the standard delivery fare. Existing orders keep their prices.":["मानक डिलीवरी शुल्क से कम राशि का अंतर रसोई वहन करती है। पुराने ऑर्डर के दाम नहीं बदलते।","ସାଧାରଣ ଡେଲିଭରି ଶୁଳ୍କରୁ କମ୍ ଥିବା ରାଶି ରୋଷେଇଘର ବହନ କରେ। ପୁରୁଣା ଅର୍ଡରର ମୂଲ୍ୟ ବଦଳେ ନାହିଁ।"]
+});
