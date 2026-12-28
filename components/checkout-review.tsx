@@ -133,10 +133,8 @@ function CheckoutBill({ quote: q, weekly }: { quote: CheckoutQuote; weekly: bool
   return <section className="bill-lines">
     <h3><UiText text="Bill details"/></h3>
     <dl>
-      <div><dt>{q.mealDeliveryDisplay?words("Item subtotal","वस्तु का उप-योग","ବସ୍ତୁ ଉପମୋଟ"):<UiText text="Food subtotal"/>}</dt><dd>{incomeMoney(q.mealDeliveryDisplay?.menuSubtotal??q.subtotal)}</dd></div>
-      {q.mealDeliveryDisplay&&q.mealDeliveryDisplay.includedDelivery>0&&<div className="checkout-delivery-contribution"><dt><small>{words("Includes ASAP delivery contribution","ASAP डिलीवरी का हिस्सा शामिल","ASAP ଡେଲିଭରି ଅଂଶ ସାମିଲ")} {incomeMoney(q.mealDeliveryDisplay.includedDelivery)} · {words("Food only","केवल भोजन","କେବଳ ଭୋଜନ")} {incomeMoney(q.subtotal)}</small></dt><dd/></div>}
+      <div><dt>{q.mealDeliveryDisplay?words("Item subtotal","वस्तु का उप-योग","ବସ୍ତୁ ଉପମୋଟ"):<UiText text="Food subtotal"/>}</dt><dd>{incomeMoney(q.mealDeliveryDisplay?.menuSubtotal??q.subtotal).replace(/\.00$/,"")}</dd></div>
       <div><dt>{words("ASAP delivery fee","ASAP डिलीवरी शुल्क","ASAP ଡେଲିଭରି ଶୁଳ୍କ")}</dt><dd>{incomeMoney(q.mealDeliveryDisplay?.itemizedDelivery??q.deliveryFee)}</dd></div>
-      {q.mealDeliveryDisplay&&q.deliveryFee>0&&<div className="checkout-delivery-contribution"><dt><small>{words("Total ASAP delivery charge (both portions)","कुल ASAP डिलीवरी शुल्क (दोनों हिस्से)","ମୋଟ ASAP ଡେଲିଭରି ଶୁଳ୍କ (ଉଭୟ ଅଂଶ)")} {incomeMoney(q.deliveryFee)}</small></dt><dd/></div>}
       {q.charges && <>
         <div><dt><UiText text="Platform fee"/></dt><dd>{incomeMoney(q.charges.platform)}</dd></div>
         {q.charges.gstAdded>0&&<div><dt><UiText text="GST added separately"/></dt><dd>{incomeMoney(q.charges.gstAdded)}</dd></div>}
@@ -150,7 +148,7 @@ function CheckoutBill({ quote: q, weekly }: { quote: CheckoutQuote; weekly: bool
       {<div className="checkout-payable"><dt>{!q.cod && "Razorpay · "}<UiText text={q.cod?"Pay on delivery (UPI)":"Remaining payable"} /></dt><dd>{incomeMoney(q.amountDue)}</dd></div>}
     </dl>
     {q.feeRule?.method==="KITCHEN_FLAT_V1"&&<small style={{display:"block"}}>{words("Delivery fee set by this kitchen. Your confirmed price does not increase if a different rider delivers.","इस रसोई ने डिलीवरी शुल्क तय किया है। राइडर बदलने पर पुष्टि की गई कीमत नहीं बढ़ेगी।","ଏହି ରୋଷେଇଘର ଡେଲିଭରି ଶୁଳ୍କ ସ୍ଥିର କରିଛି। ରାଇଡର ବଦଳିଲେ ନିଶ୍ଚିତ ମୂଲ୍ୟ ବଢ଼ିବ ନାହିଁ।")}</small>}
-    {q.feeRule?.method==="SHARED_5KM_V1"&&<small style={{display:"block"}}><strong>{words("Standard Paustik delivery","सामान्य पौष्टिक डिलीवरी","ସାଧାରଣ ପୌଷ୍ଟିକ ଡେଲିଭରି")} · {q.distanceKm.toFixed(1)} km</strong>{" · "}{words("₹29 up to 5 km, then ₹10 per started 5 km. You and the kitchen share delivery equally. Confirmed extra-stop savings are shared after delivery.","5 किमी तक ₹29, फिर हर अगले 5 किमी पर ₹10। आप और रसोई आधा-आधा देंगे। समूह बचत डिलीवरी के बाद मिलेगी।","୫ କିମି ଯାଏଁ ₹୨୯, ପରବର୍ତ୍ତୀ ପ୍ରତି ୫ କିମି ପାଇଁ ₹୧୦। ଆପଣ ଓ ରୋଷେଇଘର ଅଧା ଲେଖାଏଁ ଦେବେ। ସଞ୍ଚୟ ଡେଲିଭରି ପରେ ମିଳିବ।")}</small>}
+    {q.feeRule?.method==="SHARED_5KM_V1"&&<small style={{display:"block"}}><strong>{words("Standard Paustik delivery","सामान्य पौष्टिक डिलीवरी","ସାଧାରଣ ପୌଷ୍ଟିକ ଡେଲିଭରି")} · {q.distanceKm.toFixed(1)} km</strong>{" · "}{words("Delivery is calculated using your saved address.","डिलीवरी शुल्क आपके सहेजे गए पते के आधार पर तय होता है।","୫ କିମି ଯାଏଁ ₹୨୯, ପରବର୍ତ୍ତୀ ପ୍ରତି ୫ କିମି ପାଇଁ ₹୧୦। ଆପଣ ଓ ରୋଷେଇଘର ଅଧା ଲେଖାଏଁ ଦେବେ। ସଞ୍ଚୟ ଡେଲିଭରି ପରେ ମିଳିବ।")}</small>}
     {!weekly && <small style={{display:"block",marginTop:8}}><UiText text="Quote valid for 15 minutes. Delivery uses the distance between saved pins. Wallet credit is checked again when you confirm." /></small>}
   </section>;
 }

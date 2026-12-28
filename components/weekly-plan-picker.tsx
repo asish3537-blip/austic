@@ -202,7 +202,7 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
             <label className={(checked?"is-selected ":"")+(unavailable?"is-unavailable":"")}>
               <input type="radio" name="subscription-meal-for-date" checked={checked} disabled={unavailable} onChange={()=>choose(menu)}/>
               <span><strong>{t(menu.name)}</strong>{menu.category&&<small className={menu.category==="NON_VEGETARIAN"?"kitchen-option-nonveg":"kitchen-option-veg"}><UiText text={mealCategoryLabel(menu.category)}/></small>}{menu.components&&<small>{menu.components.map(part=>t(part)).join(" · ")}</small>}<small>{menu.deliveryTime??"12:30"} <UiText text="IST ·"/> <UiText text={preview?"Sample availability":menu.servings===1?"{count} serving left":"{count} servings left"} values={{count:menu.servings}}/></small></span>
-              <b>{kitchenMoney(mealDisplaySubtotal(menu.price,menu.deliveryContribution))}<small><UiText text={menu.deliveryContribution!==undefined?"One serving with estimated delivery contribution":"/ serving"}/></small></b>
+              <b>{kitchenMoney(mealDisplaySubtotal(menu.price,menu.deliveryContribution))}</b>
             </label>
             <CatalogDetail title={t(menu.name)} triggerContent={<><span className="catalog-detail-text"><UiText text="View details"/></span><span className="catalog-detail-symbol" aria-hidden="true">ⓘ</span></>}>{close=><><CatalogMealFacts meal={menu} locale={locale} sample={preview}/><div className="catalog-detail-footer"><button type="button" className="button" disabled={busy||unavailable} onClick={()=>{choose(menu);close();}}><UiText text={checked?"Remove from subscription":"Add to subscription"}/></button></div></>}</CatalogDetail>
           </div>;

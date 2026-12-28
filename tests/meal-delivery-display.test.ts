@@ -14,11 +14,29 @@ test("29, 49, odd paise, free delivery and multi-day delivery preserve every pai
  }
  const d=mealDeliveryDisplay([300,300,300],[29,0,49]);
  assert.equal(d.menuSubtotal+d.itemizedDelivery,978);
- assert.equal(d.includedDelivery,39);assert.equal(d.itemizedDelivery,39);
- assert.equal(mealDisplaySubtotal(100,14.5,3),314.5);
+ assert.equal(d.includedDelivery,40);assert.equal(d.itemizedDelivery,38);
+ assert.equal(mealDisplaySubtotal(100,14.5,3),315);
 });
 test("no delivery contribution changes coupon base, platform fee or paid amount",()=>{
  const d=mealDeliveryDisplay([100],[49]), platform=splitFood(100).platformFeePaise/100;
- assert.equal(d.menuSubtotal,124.5);assert.equal(d.itemizedDelivery,24.5);
+ assert.equal(d.menuSubtotal,125);assert.equal(d.itemizedDelivery,24);
  assert.equal(d.menuSubtotal+d.itemizedDelivery+platform,156);
+});
+
+test("menu prices round half-up and the remaining delivery absorbs the delta",()=>{
+ const d=mealDeliveryDisplay([75,99],[29.5,29.5]);
+ assert.deepEqual(d.lines.map(x=>[x.menu,x.itemized]),[[90,14.5],[114,14.5]]);
+ assert.equal(d.menuSubtotal+d.itemizedDelivery,233);
+ const down=mealDeliveryDisplay([75],[28.5]);
+ assert.deepEqual([down.menuSubtotal,down.itemizedDelivery],[89,14.5]);
+});
+test("no fake delivery fees for free, unknown or tiny delivery; total remains exact",()=>{
+ assert.equal(mealDeliveryDisplay([89.75],[0]).menuSubtotal,89.75);
+ assert.equal(mealDisplaySubtotal(89.75,undefined),89.75);
+ assert.equal(mealDeliveryDisplay([89.75],[0.01]).menuSubtotal,89.75);
+ for(let food=1;food<300;food+=7)for(let fare=0;fare<5000;fare+=13){
+  const d=mealDeliveryDisplay([food/100],[fare/100]);
+  assert.equal(Math.round(d.menuSubtotal*100)+Math.round(d.itemizedDelivery*100),food+fare);
+  assert.ok(d.itemizedDelivery>=0&&Math.round(d.itemizedDelivery*100)<=fare);
+ }
 });
