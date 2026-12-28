@@ -25,6 +25,7 @@ export function AccountMenu({name,role}:{name:string;role:string}){
      {role==="DELIVERY_AGENT"&&<Link href="/delivery/dashboard#school-deliveries">SCOFOO · {local("School pickups","स्कूल पिकअप","ସ୍କୁଲ୍ ପିକଅପ୍")}</Link>}
      {role==="ADMIN"&&<Link href="/school-desk"><UiText text="School reception desk"/></Link>}
      {role!=="ADMIN"&&<Link href="/account/workspaces"><UiText text="Switch role"/></Link>}
+     <Link href="/user-guide">{local("User guide","उपयोगकर्ता मार्गदर्शिका","ବ୍ୟବହାରକାରୀ ମାର୍ଗଦର୍ଶିକା")}</Link>
      <Link href="/help"><UiText text="Help"/></Link>
      <details className="account-extras">
        <summary>{local("More options","अन्य विकल्प","ଅଧିକ ବିକଳ୍ପ")}</summary>
