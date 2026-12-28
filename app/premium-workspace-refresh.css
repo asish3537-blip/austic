@@ -218,22 +218,28 @@ html body .role-customer .menu-first-location>div {min-width:0;overflow-wrap:any
 html body .role-customer .menu-first-location .menu-location-description {grid-column:1/-1;}
 html body .role-customer .menu-first-location .menu-location-link {max-width:110px;text-align:center;overflow-wrap:anywhere;}
 
-/* Keep the single customer utility rail below content and above the fixed dock.
-   Fixed popovers are viewport-relative; the measured rail reserves scroll space. */
+/* Give Orders and Cart their own place in the header, outside meal content. */
 html body .role-customer .customer-home-navigation {position:sticky;top:0;z-index:90;background:var(--paustik-control-surface);}
 html body .customer-home-navigation .customer-app-header {position:relative;top:auto;}
+html body .customer-header-actions {
+ display:flex;justify-content:flex-end;padding:0 max(12px,env(safe-area-inset-right)) 6px max(12px,env(safe-area-inset-left));
+}
+html body .customer-header-actions .customer-quick-tools {
+ position:relative;inset:auto;max-width:100%;width:auto;gap:8px;pointer-events:auto;
+}
+html body .customer-header-actions .customer-quick-tools .customer-orders-shortcut {
+ min-width:44px;min-height:44px;max-width:none;height:auto;white-space:normal;overflow-wrap:anywhere;
+}
+html body .customer-header-actions .customer-quick-tools > .notification-orders-shortcut > .updates-panel {
+ position:absolute;inset:calc(100% + 6px) 0 auto auto;
+ width:min(390px,calc(100vw - max(12px,env(safe-area-inset-right)) - max(12px,env(safe-area-inset-left))));
+ max-height:min(55dvh,420px);
+}
+/* Keep help above the dock and reserve room to scroll the final content clear of it. */
 html body .customer-home-utility-row {
  position:fixed;z-index:86;bottom:var(--paustik-rail-bottom);left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));
- max-width:48rem;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 6px;
+ max-width:48rem;margin:0 auto;display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:4px 6px;
  background:transparent;box-shadow:none;border:0;box-sizing:border-box;min-width:0;pointer-events:none;
-}
-html body .customer-home-utility-row .customer-quick-tools {
- position:static;inset:auto;width:auto;max-width:none;display:flex;gap:6px;flex:0 1 auto;min-width:0;pointer-events:auto;
-}
-html body .customer-home-utility-row .customer-quick-tools .customer-orders-shortcut {max-width:none;min-width:44px;min-height:44px;white-space:normal;overflow-wrap:anywhere;}
-html body .customer-home-utility-row .customer-quick-tools > .notification-orders-shortcut > .updates-panel {
- position:fixed;top:auto;bottom:calc(var(--paustik-rail-bottom) + var(--paustik-home-utility-height,54px) + 6px);left:max(8px,env(safe-area-inset-left));right:auto;
- max-height:min(65dvh,calc(100dvh - var(--paustik-rail-bottom) - var(--paustik-home-utility-height,54px) - 76px));
 }
 html body:has(.customer-home-utility-row) .customer-home-utility-row .workspace-utilities {
  position:static;inset:auto;display:flex;align-items:center;justify-content:flex-end;gap:5px!important;min-width:0;
@@ -244,10 +250,7 @@ html body .customer-home-utility-row .workspace-utilities #paustik-help-panel.pa
 }
 html body:has(.customer-home-utility-row) .role-customer {padding-bottom:calc(var(--paustik-rail-bottom) + var(--paustik-home-utility-height,54px) + 16px);}
 html:has(.customer-home-utility-row) {scroll-padding-bottom:calc(max(8px,env(safe-area-inset-bottom)) + var(--paustik-dock-height,70px) + var(--paustik-home-utility-height,54px) + 24px);}
-html body:has(.customer-home-utility-row) :is(#customer-discover-filters,.pk-home-carousel) {scroll-margin-top:76px;}
-@media(max-width:355px){
- html body .customer-home-utility-row .customer-quick-tools .customer-orders-shortcut {padding-inline:7px;max-width:calc(100vw - 190px);}
-}
+html body:has(.customer-home-utility-row) :is(#customer-discover-filters,.pk-home-carousel) {scroll-margin-top:144px;}
 
 /* Match Cart's circular control, with a stronger arrow and shared alignment. */
 html body .workspace-utilities .go-to-top {
