@@ -1,3 +1,4 @@
+import {sameDay} from "./meal-dispatch-day";
 import { expireWeeklyMeal } from "@/lib/weekly-meal-deadlines";
 import {scheduleCourierOffers} from "./courier-offers";
 import {razorpayMode,razorpayOrderReference} from "@/lib/razorpay-order-reference";
@@ -40,7 +41,7 @@ export async function recordKnownReceipt(providerOrderId:string,paymentId:string
   if (remote.status !== "captured" || remote.captured !== true) return { paid: false };
   const receipt = await prisma.$transaction(async tx => {
     await lockWallet(tx, row.order.customerId);
-    const current = await tx.payment.findUniqueOrThrow({ where: { id: row.id }, include: { order: true } });
+    const current = await tx.payment.findUniqueOrThrow({ where: { id: row.id }, include: { order: {include:{mother:{select:{userId:true}}}} } });
     if (["CAPTURED", "REFUNDED", "PARTIALLY_REFUNDED"].includes(current.status) && current.providerPaymentId === paymentId) return { paid: true, refundPending: ["CANCELLED","FAILED"].includes(current.order.status) };
     if (current.status !== "PENDING") throw new Error("Payment already changed. Contact support.");
     const deadlineExpired = await expireWeeklyMeal(tx, row.orderId, new Date());
@@ -54,6 +55,15 @@ export async function recordKnownReceipt(providerOrderId:string,paymentId:string
     await tx.order.update({ where: { id: row.orderId }, data: { paymentStatus: "CAPTURED" } });
     await tx.paymentLedgerEntry.create({ data: { paymentId: row.id, orderId: row.orderId, category: "CUSTOMER_CHARGE", amount: row.amount, currency: "INR", reference: "razorpay:" + paymentId, metadata: { providerOrderId, paymentMode:mode, refundReviewRequired: closed && !sourceRefundQueued, sourceRefundQueued } } });
     await tx.orderEvent.create({ data: { orderId: row.orderId, status: deadlineExpired ? "CANCELLED" : current.order.status, detail: sourceRefundQueued ? "Late payment received. A refund to the original payment method was queued." : closed ? "Razorpay receipt confirmed after order closure. Operations must review a refund." : "Razorpay confirmed the captured payment." } });
+    if (!closed && mode==="live" && current.order.orderNumber.startsWith("PS-") &&
+        !current.order.subscriptionId && current.order.status==="ORDER_PLACED" &&
+        sameDay(current.order.scheduledFor)) {
+      await tx.notification.create({data:{
+        userId:current.order.mother.userId,entityId:row.orderId,kind:"ORDER",
+        title:"New paid meal order",emailPending:false,
+        body:current.order.orderNumber+" is paid. Review today's order in your kitchen."
+      }});
+    }
     await tx.notification.create({ data: { userId: current.order.customerId, kind: "PAYMENT", entityId: row.orderId, title: sourceRefundQueued ? "Late payment refund queued" : closed ? "Payment needs review" : "Payment received", body: sourceRefundQueued ? "Your meal was cancelled. The Razorpay payment will go back to the original payment method." : closed ? "Payment arrived after this order closed. Contact Paustik for a refund review." : "Payment received for " + current.order.orderNumber + "." } });
     return { paid: true, refundReviewRequired: closed && !sourceRefundQueued, refundPending: sourceRefundQueued };
   });
