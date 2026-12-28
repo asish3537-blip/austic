@@ -310,8 +310,8 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       bell.setBackground(shape(Color.TRANSPARENT));
       bell.setOnClickListener(v -> {
         if (busy || paymentInProgress) { info(t("Loading…")); return; }
-        request(() -> api.get("/api/notifications?active=1"), data -> {
-          if (bell.isAttachedToWindow()) showInbox(data, bell);
+        request(() -> api.get("/api/notifications"), data -> {
+          if (bell.isAttachedToWindow()) showInbox(data, bell, false);
         });
       });
       header.addView(bell, new LinearLayout.LayoutParams(dp(48), dp(48)));
@@ -337,6 +337,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     header.addView(lang);
     root.addView(header);
     ScrollView scroll = new ScrollView(this);
+    scroll.setVerticalScrollBarEnabled(false);
     scroll.setFillViewport(true);
     body = new LinearLayout(this);
     body.setOrientation(1);
@@ -355,7 +356,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     website.setText(t("Explore our website"));
     website.setAllCaps(false);
     website.setOnClickListener(v -> openWebsite());
-    if (user != null && !BuildConfig.STORE_DISTRIBUTION) content.addView(website);
+    if (user != null && !BuildConfig.STORE_DISTRIBUTION && !"CUSTOMER".equals(role())) content.addView(website);
     scroll.addView(content);
     logo.setContentDescription(t("Back to top"));
     logo.setFocusable(true);
@@ -373,13 +374,20 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     nav.setPadding(dp(6), dp(6), dp(6), dp(6));
     nav.setBackground(shape(0xffffffff));
     nav.setElevation(dp(7));
-    if (BuildConfig.RIDER_ONLY) {
+    if (BuildConfig.RIDER_ONLY || (!practiceMode && user!=null && role().equals("DELIVERY_AGENT"))) {
       navButton(nav, "Deliveries", this::home);
+      if(user!=null)navButton(nav,"Orders",this::activeOrders);
       navButton(nav, "Account", this::account);
+    } else if (!practiceMode && user!=null && "CUSTOMER".equals(role()) && !BuildConfig.TEST_PAYMENTS_ONLY) {
+      navButton(nav,"Home",()->chooseHomeType("all"));
+      navButton(nav,"Daily",()->chooseHomeType("once"));
+      navButton(nav,"Weekly",()->chooseHomeType("subscription"));
+      navButton(nav,"Paustik Pay",()->walletHistory(""));
+      navButton(nav,"ASAP",this::asapMealDelivery);
     } else {
       navButton(nav, "Home", this::home);
-      navButton(nav, "Orders", this::orders);
-      navButton(nav, "Paustik Pantry", this::products);
+      navButton(nav, "Orders", practiceMode||user==null?this::orders:this::activeOrders);
+      if(user==null||role().equals("CUSTOMER")||practiceMode)navButton(nav, "Paustik Pantry", this::products);
       navButton(nav, "Account", this::account);
       if (user == null || role().equals("CUSTOMER")) navButton(nav, "SCOFOO", this::scoofoo);
     }
@@ -389,21 +397,31 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     setContentView(root);
   }
 
+  private void chooseHomeType(String type) {
+    homeType=type;homePeriod="ALL";homeDelivery=0;homeLimit=12;
+    if(workspace!=null&&"home".equals(screen))renderMenuHome(workspace);else home();
+  }
+
   private void navButton(LinearLayout nav, String title, Runnable action) {
     Button b = new Button(this);
     b.setText(t(title));
     b.setTag("nav:" + title);
     boolean selected = title.equals(screen) || (title.equals("Home") && screen.equals("home"));
+    if("home".equals(screen)&&user!=null&&"CUSTOMER".equals(role())&&!practiceMode&&!BuildConfig.TEST_PAYMENTS_ONLY)
+      selected=title.equals("Home")&&"all".equals(homeType)||title.equals("Daily")&&"once".equals(homeType)||title.equals("Weekly")&&"subscription".equals(homeType);
+    if("ASAP".equals(title)){selected="ASAP Delivery".equals(screen);b.setContentDescription(t("ASAP Delivery"));}
     b.setSelected(selected);
     b.setTextColor(selected ? RED : GREEN);
-    b.setTextSize(12);
+    b.setTextSize(13);
     b.setTypeface(font(true));
     String iconName =
         title.equals("Home")
             ? "home"
-            : title.equals("Orders") ? "orders" : title.equals("Paustik Pantry") || title.equals("SCOFOO") ? "shop" : "account";
+            : title.equals("Orders") ? "orders" : title.equals("Daily") ? "meal" : title.equals("Weekly") ? "calendar" : title.equals("Paustik Pay") ? "pay" : title.equals("Paustik Pantry") || title.equals("SCOFOO") ? "shop" : "account";
     int iconId = getResources().getIdentifier("nav_" + iconName, "drawable", getPackageName());
-    if (iconId != 0) {
+    if("ASAP".equals(title)){
+      android.graphics.drawable.Drawable mark=getDrawable(R.drawable.asap_wordmark);if(mark!=null){mark.setBounds(0,0,dp(45),dp(19));b.setCompoundDrawables(null,mark,null,null);b.setCompoundDrawablePadding(dp(3));}
+    } else if (iconId != 0) {
       android.graphics.drawable.Drawable icon = getDrawable(iconId).mutate();
       icon.setTint(selected ? RED : GREEN);
       b.setCompoundDrawablesWithIntrinsicBounds(null, icon, null, null);
@@ -651,8 +669,12 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     scroll.addView(rail,new android.widget.FrameLayout.LayoutParams(-2,-2));
     for(int i=0;i<labels.length;i++){
       final int n=i; Button chip=new Button(this); chip.setAllCaps(false); chip.setText(t(labels[i]));
-      chip.setMinHeight(dp(44)); chip.setTextSize(13); chip.setPadding(dp(8),0,dp(8),0);
-      chip.setTextColor(selected.test(i)?Color.WHITE:(darkCustomerHome()?0xffffeee3:INK)); chip.setBackground(shape(selected.test(i)?RED:darkCustomerHome()?0xff443b3e:0xfffff4e8));
+      chip.setMinHeight(dp(44)); chip.setTextSize(14); chip.setPadding(dp(8),0,dp(8),0);
+      String filter=labels[i];
+      int accent=Arrays.asList("Breakfast","Lunch","Dinner","All meals").contains(filter)?0xff94601b:
+          "Vegetarian".equals(filter)?0xff266242:"Non-vegetarian".equals(filter)?0xff974c2d:
+          filter.contains("delivery")||filter.contains("Delivery")?0xff41627e:"More filters".equals(filter)?0xff76516f:RED;
+      chip.setTextColor(selected.test(i)?Color.WHITE:(darkCustomerHome()?0xffffeee3:INK)); chip.setBackground(shape(selected.test(i)?accent:darkCustomerHome()?0xff443b3e:0xfffff4e8));
       chip.setSelected(selected.test(i)); chip.setOnClickListener(v->select.accept(n));
       LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.setMargins(dp(2),dp(1),dp(2),dp(1));rail.addView(chip,lp);
     }
@@ -709,11 +731,10 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
 
   private void renderMenuHome(JSONObject data) {
     page("Home");
-    label(customerGreeting(),22,true);
-    addArtwork(body,R.drawable.odia_thali,82);
     JSONArray kitchens=data.optJSONArray("kitchens");
     int nearby=0;
     for(int i=0;kitchens!=null&&i<kitchens.length();i++){JSONObject k=kitchens.optJSONObject(i);if(k!=null&&k.optBoolean("canDeliver",false))nearby++;}
+    nativeHomeHero(nearby);
     String[] types={"All","Daily meals","Weekly plans","Paustik Pantry","All meals","Breakfast","Lunch","Dinner"}, ids={"all","once","subscription","pantry"}, periods={"ALL","BREAKFAST","LUNCH","DINNER"};
     homeFilterRail("pantry".equals(homeType)?Arrays.copyOf(types,4):types,i->i<4?ids[i].equals(homeType):periods[i-4].equals(homePeriod),i->{
       if(i<4){homeType=ids[i];if("pantry".equals(homeType)){homePeriod="ALL";homeDelivery=0;}}else homePeriod=periods[i-4];homeLimit=12;renderMenuHome(data);});
@@ -723,66 +744,139 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       if(i<4)homeDiet=i-1;else homeDelivery=i-4;homeLimit=12;renderMenuHome(data);});
     if(!kitchenSearch.isEmpty())label(t("Search")+": "+kitchenSearch,13,false);
     String query=kitchenSearch.toLowerCase(Locale.ROOT);
-    int found=0;
-    int columns=getResources().getConfiguration().screenWidthDp>=600?3:2, shown=0;
-    LinearLayout mealRow=null;
+    List<Runnable> explore=new ArrayList<>(),todayMeals=new ArrayList<>(),weekly=new ArrayList<>();
     Set<String> seen=new HashSet<>();
+    SimpleDateFormat dayFormat=new SimpleDateFormat("yyyy-MM-dd",Locale.US);dayFormat.setTimeZone(TimeZone.getTimeZone("Asia/Kolkata"));
+    String today=dayFormat.format(new Date());
     if(!"pantry".equals(homeType)){
-      label("Explore meals",21,true);
-      // Locally reachable kitchens first, then browse-only published menus.
       for(int pass=0;pass<2;pass++) for(int i=0;kitchens!=null&&i<kitchens.length();i++){
         JSONObject k=kitchens.optJSONObject(i);if(k==null||k.optBoolean("canDeliver",false)!=(pass==0)||(homeDelivery==1&&pass==1)||(homeDelivery==2&&pass==0))continue;
         JSONArray meals=k.optJSONArray("meals");
         for(int j=0;meals!=null&&j<meals.length();j++){
           JSONObject m=meals.optJSONObject(j);if(m==null||m.optInt("servings")<1)continue;
           boolean daily=m.optBoolean("oneTimeOnly"),nonveg="NON_VEGETARIAN".equals(m.optString("category"));
-          if(("once".equals(homeType)&&!daily)||("subscription".equals(homeType)&&daily)||(homeDiet==1&&nonveg)||(homeDiet==2&&!nonveg)||(!"ALL".equals(homePeriod)&&!homePeriod.equals(m.optString("mealPeriod","LUNCH"))))continue;
+          int days=OrderChoices.availablePlanDays(meals,m.optString("mealPeriod","LUNCH"),1).size();
+          if(("once".equals(homeType)&&!daily)||("subscription".equals(homeType)&&(daily||days<3))||(homeDiet==1&&nonveg)||(homeDiet==2&&!nonveg)||(!"ALL".equals(homePeriod)&&!homePeriod.equals(m.optString("mealPeriod","LUNCH"))))continue;
           if(!(k.optString("name")+" "+m.optString("name")).toLowerCase(Locale.ROOT).contains(query))continue;
-          if(!seen.add(k.optString("id")+"|"+m.optString("name")+"|"+m.optString("mealPeriod")+"|"+daily))continue;
-          if(++found>homeLimit)continue;
-          if(shown%columns==0)mealRow=homeCardRow();
-          LinearLayout card=homeCard(mealRow);shown++;
-          foodImage(card,m,pass==1,100);
-          homeCardText(card,m.optString("name")+" · "+money(m.optDouble("price")),15,true);
-          homeCardText(card,k.optString("name")+" · "+t(daily?"Daily meals":"Weekly meal plans"),13,false);
-          homeCardText(card,m.optString("serviceDate")+" · "+t("Illustrative photo"),12,false);
-          if(pass==1)homeCardText(card,"Delivery unavailable",13,true);
-          homeCardAction(card,daily?"View details":"View subscription menu",()->{if(daily)meal(k,m,false,homeDiet,"");else menu(k,homeDiet,true,"");});
+          boolean isToday=daily&&today.equals(m.optString("serviceDate"));
+          if(!seen.add(k.optString("id")+"|"+m.optString("name")+"|"+m.optString("mealPeriod")+"|"+daily+"|"+isToday))continue;
+          final boolean outside=pass==1;
+          Runnable card=()->renderHomeMealCard(k,m,days,outside);
+          if(isToday)todayMeals.add(card);else if(!daily&&days>=3)weekly.add(card);else explore.add(card);
         }
       }
-      if(shown%columns!=0)fillHomeRow(mealRow,shown%columns,columns);
-      if(found==0)label("No meals match these filters",15,false);
-      if(found>homeLimit)button("View more",()->{homeLimit+=12;renderMenuHome(data);});
+      if("subscription".equals(homeType))homeCardRail("Weekly meal plans",weekly,"No weekly plans match these filters",0x55e8f0e3);
+      else {
+        boolean todayFirst=explore.isEmpty()&&!todayMeals.isEmpty();
+        boolean weeklyFirst=explore.isEmpty()&&todayMeals.isEmpty()&&!weekly.isEmpty();
+        homeCardRail("Explore meals",todayFirst?todayMeals:weeklyFirst?weekly:explore,"No meals match these filters",0x00000000);
+        if(todayFirst){label("Order a meal for today",20,true);button("Order a meal",()->scrollToHomeShelf("Explore meals"));}
+        else homeCardRail("Order a meal for today",todayMeals,"No meals available today",0x33ffe8cd);
+        if("all".equals(homeType)){if(weeklyFirst){label("Weekly meal plans",20,true);button("Choose plan",()->scrollToHomeShelf("Explore meals"));}else homeCardRail("Weekly meal plans",weekly,"No weekly plans match these filters",0x55e8f0e3);}
+      }
+      if(explore.size()>homeLimit||todayMeals.size()>homeLimit||weekly.size()>homeLimit)button("View more",()->{homeLimit+=12;renderMenuHome(data);});
     }
     homeImageMenus(data);
     if(("all".equals(homeType)||"pantry".equals(homeType))&&homeDelivery==0&&"ALL".equals(homePeriod)){
-      label("Paustik Pantry",21,true);
-      label("Pickles, snacks & packaged foods",14,false);
-      JSONArray products=data.optJSONArray("homeProducts");int count=0;LinearLayout pantryRow=null;
-      for(int i=0;products!=null&&i<products.length()&&count<8;i++){
+      JSONArray products=data.optJSONArray("homeProducts");List<Runnable> previews=new ArrayList<>();
+      for(int i=0;products!=null&&i<products.length();i++){
         JSONObject p=products.optJSONObject(i);if(p==null)continue;
         if(!(p.optString("name")+" "+p.optString("kitchen")).toLowerCase(Locale.ROOT).contains(query))continue;
         boolean nonveg="NON_VEGETARIAN".equals(p.optString("diet"));
         if((homeDiet==1&&nonveg)||(homeDiet==2&&!nonveg))continue;
-        if(count%columns==0)pantryRow=homeCardRow();
-        LinearLayout card=homeCard(pantryRow);count++;productImage(card,p,100);
-        homeCardText(card,p.optString("name")+" · "+money(p.optDouble("price")),15,true);
-        if(!p.optBoolean("serviceable",false)||!p.optBoolean("deliveryAvailable",false))homeCardText(card,"Delivery unavailable",13,true);
-        homeCardAction(card,"View details",()->productDetails(p));
+        previews.add(()->{productImage(body,p,100);homeCardText(body,p.optString("name")+" · "+money(p.optDouble("price")),15,true);
+          if(!p.optBoolean("serviceable",false)||!p.optBoolean("deliveryAvailable",false))homeCardText(body,"Delivery unavailable",13,true);
+          homeCardAction(body,"View details",()->productDetails(p));});
       }
-      if(count%columns!=0)fillHomeRow(pantryRow,count%columns,columns);
-      if(count==0)label(data.optBoolean("pantryUnavailable")?"Marketplace could not load.":"No products match your filters.",15,false);
+      homeCardRail("Paustik Pantry",previews,data.optBoolean("pantryUnavailable")?"Marketplace could not load.":"No products match your filters.",0x55f4e8d7);
       button("Paustik Pantry",this::products);
     }
+    button("Orders",this::activeOrders);
     showAvailableCredit();
     if(!BuildConfig.STORE_DISTRIBUTION)button("View coupons & vouchers",()->openPaustikPage("customer/dashboard"));
+    nativeEarnCard();
     label("Kitchens near you",18,true);
     label(nearby>0?t("{count} kitchens available").replace("{count}",String.valueOf(nearby)):t(data.optBoolean("hasDeliveryPin")?"Delivery unavailable":"Check postcode & location"),15,true);
     label(data.optString("deliveryArea"),13,false);
-    button("Check delivery address",this::address);
-    button("Earn with Paustik",this::roles);homeServices();
+    button("Check delivery address",this::address);homeServices();
     button("Feature previews",this::featurePreviews);
-    button("Test payments & refunds",this::pilotHome);
+    if(BuildConfig.TEST_PAYMENTS_ONLY)button("Test payments & refunds",this::pilotHome);
+  }
+
+  private void nativeEarnCard() {
+    LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.HORIZONTAL);
+    card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding(dp(14),dp(12),dp(14),dp(12));
+    GradientDrawable red=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xf0aa242d,0xe6881c2b});
+    red.setCornerRadius(dp(16));red.setStroke(dp(1),0x5cffffff);card.setBackground(red);
+    card.setMinimumHeight(dp(58));card.setFocusable(true);card.setClickable(true);
+    card.setTag("action:Earn with Paustik");card.setContentDescription(t("Earn with Paustik")+". "+t("Cook at home or deliver nearby"));
+    LinearLayout copy=new LinearLayout(this);copy.setOrientation(LinearLayout.VERTICAL);
+    TextView title=new TextView(this);title.setText(t("Earn with Paustik"));title.setTextColor(Color.WHITE);title.setTextSize(17);title.setTypeface(font(true));copy.addView(title);
+    TextView sub=new TextView(this);sub.setText(t("Cook at home or deliver nearby"));sub.setTextColor(0xffffeee5);sub.setTextSize(13);copy.addView(sub);
+    card.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+    TextView arrow=new TextView(this);arrow.setText("→");arrow.setTextColor(Color.WHITE);arrow.setTextSize(22);arrow.setPadding(dp(8),0,0,0);card.addView(arrow);
+    LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.setMargins(0,dp(8),0,dp(6));body.addView(card,params);
+    card.setOnClickListener(v->{if(!busy&&!paymentInProgress)roles();});
+  }
+
+  private void nativeHomeHero(int nearby) {
+    FrameLayout frame=new FrameLayout(this);frame.setBackground(shape(0xff4d282e));frame.setClipToOutline(true);
+    ImageView photo=new ImageView(this);photo.setImageResource(R.drawable.odia_thali);photo.setScaleType(ImageView.ScaleType.CENTER_CROP);photo.setAlpha(.25f);photo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);frame.addView(photo,new FrameLayout.LayoutParams(-1,-1));
+    LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(15),dp(15),dp(15),dp(8));frame.addView(content,new FrameLayout.LayoutParams(-1,-2));
+    String[] titles={customerGreeting(),t("Order a meal for today"),t("Plan meals for your week"),t("ASAP Delivery")};
+    String[] messages={t("Welcome to Paustik. Discover your favourite home-cooked meals from nearby Mother Kitchens.")+(nearby>0?"\n"+t("{count} kitchens available").replace("{count}",String.valueOf(nearby)):""),t("Choose a published meal, select servings and review the price and delivery time at checkout."),t("Choose 3, 5 or 7 available days with one Mother Kitchen and select your meals date by date."),t("Track your ASAP rider’s pickup and delivery status here.")};
+    String[] actions={t("Explore meals"),t("Daily meals"),t("Weekly meal plans"),t("ASAP Delivery")};
+    TextView title=new TextView(this);title.setTextSize(24);title.setTypeface(font(true));title.setTextColor(Color.WHITE);content.addView(title);
+    TextView copy=new TextView(this);copy.setTextSize(16);copy.setTextColor(0xfffff4e5);copy.setPadding(0,dp(8),0,dp(8));copy.setLineSpacing(dp(2),1);content.addView(copy);
+    Button action=new Button(this);action.setAllCaps(false);action.setMinHeight(dp(44));action.setTextSize(15);action.setBackground(shape(PAPER));action.setTextColor(INK);content.addView(action,new LinearLayout.LayoutParams(-2,-2));
+    LinearLayout controls=new LinearLayout(this);controls.setGravity(Gravity.CENTER);content.addView(controls);
+    int[] index={0}; TextView indicator=new TextView(this);indicator.setTextColor(Color.WHITE);indicator.setTextSize(14);
+    Button previous=new Button(this),next=new Button(this);
+    Runnable render=()->{int i=index[0];title.setText(titles[i]);copy.setText(messages[i]);action.setText(actions[i]);indicator.setText((i+1)+" / "+titles.length);previous.setEnabled(i>0);next.setEnabled(i<titles.length-1);};
+    for(Button b:new Button[]{previous,next}){b.setTextColor(Color.WHITE);b.setTextSize(24);b.setBackground(shape(Color.TRANSPARENT));b.setPadding(0,0,0,0);}
+    previous.setText("‹");previous.setContentDescription(t("Previous items"));previous.setOnClickListener(v->{if(index[0]>0){index[0]--;render.run();}});
+    next.setText("›");next.setContentDescription(t("Next items"));next.setOnClickListener(v->{if(index[0]<titles.length-1){index[0]++;render.run();}});
+    controls.addView(previous,new LinearLayout.LayoutParams(dp(44),dp(44)));controls.addView(indicator);controls.addView(next,new LinearLayout.LayoutParams(dp(44),dp(44)));
+    action.setOnClickListener(v->{if(index[0]==3)asapMealDelivery();else {int i=index[0];chooseHomeType(i==1?"once":i==2?"subscription":"all");scrollToHomeShelf(i==2?"Weekly meal plans":"Explore meals");}});
+    render.run();body.addView(frame,new LinearLayout.LayoutParams(-1,-2));
+  }
+
+  private void renderHomeMealCard(JSONObject k,JSONObject m,int days,boolean outside) {
+    boolean daily=m.optBoolean("oneTimeOnly");
+    foodImage(body,m,outside,100);
+    homeCardText(body,m.optString("name")+" · "+money(m.optDouble("price")),15,true);
+    homeCardText(body,k.optString("name")+" · "+t(daily?"Daily meals":days>=3?"Weekly meal plans":"Menu"),13,false);
+    if(!daily&&days>=3)homeCardText(body,(days>=7?"3 / 5 / 7":days>=5?"3 / 5":"3")+" "+t("days"),13,true);
+    homeCardText(body,m.optString("serviceDate")+" · "+t("Illustrative photo"),12,false);
+    if(outside)homeCardText(body,"Delivery unavailable",13,true);
+    homeCardAction(body,daily?"View details":days>=3?"View subscription menu":"View menu",()->{if(daily)meal(k,m,false,homeDiet,"");else menu(k,homeDiet,true,"");});
+  }
+
+  private void scrollToHomeShelf(String title){
+    View target=body.findViewWithTag("home:shelf:"+title);if(target==null)return;
+    target.post(()->{ViewParent parent=target.getParent();while(parent!=null&&!(parent instanceof ScrollView))parent=parent.getParent();if(parent instanceof ScrollView){ScrollView scroll=(ScrollView)parent;Rect rect=new Rect();target.getDrawingRect(rect);scroll.offsetDescendantRectToMyCoords(target,rect);scroll.smoothScrollTo(0,rect.top);}});
+  }
+
+  private void homeCardRail(String title,List<Runnable> cards,String empty,int tint) {
+    LinearLayout section=body;
+    LinearLayout heading=new LinearLayout(this);heading.setTag("home:shelf:"+title);heading.setGravity(Gravity.CENTER_VERTICAL);heading.setPadding(dp(5),dp(3),dp(2),dp(3));heading.setBackground(shape(tint));
+    TextView name=new TextView(this);name.setText(t(title));name.setTextSize(20);name.setTextColor(darkCustomerHome()?0xffcce9d8:GREEN);name.setTypeface(font(true));
+    heading.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+    HorizontalScrollView scroll=new HorizontalScrollView(this);scroll.setHorizontalScrollBarEnabled(false);scroll.setClipToPadding(false);
+    LinearLayout rail=new LinearLayout(this);rail.setOrientation(LinearLayout.HORIZONTAL);rail.setTag("home-card-row");scroll.addView(rail,new FrameLayout.LayoutParams(-2,-2));
+    int cardWidth=Math.max(dp(132),Math.min(dp(220),(getResources().getDisplayMetrics().widthPixels-dp(48))/2));
+    if(cards.size()>1){for(int direction:new int[]{-1,1}){
+      Button arrow=new Button(this);arrow.setText(direction<0?"‹":"›");arrow.setContentDescription(t(direction<0?"Previous items":"Next items")+" · "+t(title));arrow.setTextSize(24);arrow.setTextColor(GREEN);arrow.setBackground(shape(Color.TRANSPARENT));arrow.setPadding(0,0,0,0);
+      arrow.setOnClickListener(v->scroll.scrollBy(direction*(cardWidth+dp(8)),0));heading.addView(arrow,new LinearLayout.LayoutParams(dp(44),dp(44)));
+    }}
+    section.addView(heading,new LinearLayout.LayoutParams(-1,-2));
+    if(cards.isEmpty()){label(empty,15,false);return;}
+    for(int i=0;i<cards.size()&&i<homeLimit;i++){
+      LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(7),dp(7),dp(7),dp(7));card.setBackground(shape(darkCustomerHome()?0xff3c4140:0xfffffdf7));
+      LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(cardWidth,-1);params.setMargins(0,dp(4),dp(8),dp(4));rail.addView(card,params);
+      body=card;try{cards.get(i).run();}finally{body=section;}
+    }
+    section.addView(scroll,new LinearLayout.LayoutParams(-1,-2));
   }
 
   private void featurePreviews() {
@@ -875,6 +969,12 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   }
 
   private void homeMenu() {
+    if(user!=null&&"CUSTOMER".equals(role())&&!practiceMode){
+      String[] actions={t("Orders"),t("Paustik Pantry"),t("Account"),t("Delivery address"),t("School tiffins"),t("How local delivery works"),t("Earn with Paustik"),t("Help"),t("Try a practice order")};
+      new AlertDialog.Builder(this).setTitle(t("Menu")).setItems(actions,(dialog,i)->{switch(i){
+        case 0:activeOrders();break;case 1:products();break;case 2:account();break;case 3:address();break;case 4:scoofoo();break;case 5:deliveryInformation();break;case 6:roles();break;case 7:accountHelp();break;case 8:startPracticeOrder();break;
+      }}).show();return;
+    }
     String[] options = {t("Browse meals"), t("School tiffins"), t("How local delivery works"),
         t("Open kitchen guide"), t("Join as a Mother Kitchen"), t("Open delivery guide"),
         t("Join as a delivery partner"), t("Try a practice order")};
@@ -1009,6 +1109,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       for (int j = 0; meals != null && j < meals.length(); j++) {
         JSONObject meal = meals.optJSONObject(j);
         if(meal==null || (!practiceMode && meal.has("oneTimeOnly") && subscriptionMode==meal.optBoolean("oneTimeOnly")))continue;
+        if(!practiceMode&&subscriptionMode&&OrderChoices.availablePlanDays(meals,meal.optString("mealPeriod","LUNCH"),1).size()<3)continue;
         if (kitchenMatches || meal.optString("name").toLowerCase(Locale.ROOT).contains(query)) {count++;if(cover==null)cover=meal;}
       }
       if (count == 0 && (subscriptionMode || !query.isEmpty())) continue;
@@ -1053,14 +1154,37 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
           });
   }
 
+  private JSONArray mealIllustrationRules;
+  private String mealIllustrationAsset(JSONObject meal) {
+    String title=java.text.Normalizer.normalize(meal.optString("name"),java.text.Normalizer.Form.NFKC).toLowerCase(Locale.ROOT);
+    String tier=meal.optString("tier","BASE"),category=meal.optString("category");
+    boolean plant="VEGETARIAN".equals(category)||"VEGAN".equals(category);
+    boolean meatName=java.util.regex.Pattern.compile("chicken|mutton|egg|fish|prawn|seafood|non[ -]?veg|चिकन|अंडा|ମାଛ|ଚିକେନ|ଅଣ୍ଡା").matcher(title).find();
+    boolean meatTier=java.util.Arrays.asList("EGG","CHICKEN","DESI_CHICKEN","MUTTON","SEAFOOD").contains(tier);
+    boolean veg=!meatName&&!meatTier&&!"NON_VEGETARIAN".equals(category)&&(plant||java.util.Arrays.asList("BASE","CHEESE","MUSHROOM").contains(tier)||java.util.regex.Pattern.compile("\\b(?:veg|vegetarian|vegan|paneer|cheese)\\b").matcher(title).find());
+    try {
+      if(mealIllustrationRules==null)mealIllustrationRules=new JSONArray(assetText("food/meal-illustrations.json"));
+      for(int i=0;i<mealIllustrationRules.length();i++){
+        JSONObject rule=mealIllustrationRules.getJSONObject(i);
+        if(!java.util.regex.Pattern.compile(rule.getString("pattern"),java.util.regex.Pattern.CASE_INSENSITIVE|java.util.regex.Pattern.UNICODE_CASE).matcher(title).find())continue;
+        if("chicken".equals(rule.optString("diet"))&&(plant||java.util.Arrays.asList("EGG","MUTTON","SEAFOOD").contains(tier)))continue;
+        if("veg".equals(rule.optString("diet"))&&!veg)continue;
+        return "food/"+rule.getString("file");
+      }
+    }catch(Exception ignored){}
+    if(java.util.regex.Pattern.compile("\\bsattu\\b|सत्तू|ଛତୁଆ").matcher(title).find()&&!java.util.regex.Pattern.compile("drink|sharbat|sherbet|shake|शरबत|ଶରବତ").matcher(title).find())return "food/sattu.webp";
+    if((plant&&meatTier)||"BASE".equals(tier)||"SEAFOOD".equals(tier))return "food/default.webp";
+    String name=tier.toLowerCase(Locale.ROOT);
+    if("cheese".equals(name))name="paneer";else if("desi_chicken".equals(name))name="desi-chicken";
+    return "food/"+name+".jpg";
+  }
+
   private void foodImage(JSONObject meal) { foodImage(meal,false); }
   private void foodImage(JSONObject meal,boolean unavailable) { foodImage(body,meal,unavailable,155); }
   private void foodImage(LinearLayout parent,JSONObject meal,boolean unavailable,int height) {
-    String tier = meal.optString("tier", "BASE").toLowerCase(Locale.US);
-    String name =
-        tier.equals("cheese") ? "paneer" : tier.equals("desi_chicken") ? "desi-chicken" : tier;
     try {
-      InputStream in = getAssets().open("food/" + name + ".jpg");
+      InputStream in;
+      try{in=getAssets().open(mealIllustrationAsset(meal));}catch(Exception missing){in=getAssets().open("food/default.webp");}
       ImageView view = new ImageView(this);
       view.setImageBitmap(BitmapFactory.decodeStream(in));
       in.close();
@@ -1250,7 +1374,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
   private void subscriptionDates(JSONObject kitchen) {
     page("Meal plans");
     label(kitchen.optString("name"), 24, true);
-    label("Select 3–7 dates, then expand each selected day to choose one meal.", 15, false);
+    label("Choose a 3, 5 or 7-day plan, or select dates yourself.", 16, false);
     Spinner portions = choice("Servings per day", new String[]{"1","2","3","4","5","6"});
     Spinner period = choice("Subscription meal period", new String[]{t("Lunch"),t("Breakfast"),t("Light dinner")});
     Map<String,List<JSONObject>> byDate = new TreeMap<>();
@@ -1277,12 +1401,21 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       }catch(ParseException ignored){ /* Keep the published dates. */ }
     }
     List<Runnable> refreshDays=new ArrayList<>();
+    Map<String,CheckBox> dayChecks=new TreeMap<>();
+    List<Button> presets=new ArrayList<>();
+    int[] planLengths={3,5,7};
+    LinearLayout presetRow=new LinearLayout(this);presetRow.setOrientation(LinearLayout.HORIZONTAL);body.addView(presetRow);
+    for(int n:planLengths){Button preset=new Button(this);preset.setText(n+" "+t("days"));preset.setMinHeight(dp(48));preset.setTag("plan-preset:"+n);presetRow.addView(preset,new LinearLayout.LayoutParams(0,-2,1));presets.add(preset);preset.setOnClickListener(v->{
+      String required=new String[]{"LUNCH","BREAKFAST","DINNER"}[period.getSelectedItemPosition()];int q=Integer.parseInt(portions.getSelectedItem().toString());
+      SortedSet<String> available=OrderChoices.availablePlanDays(menus,required,q);if(available.size()<n)return;
+      for(CheckBox check:dayChecks.values())check.setChecked(false);int added=0;for(String date:available){CheckBox check=dayChecks.get(date);if(check!=null&&check.isEnabled()){check.setChecked(true);if(++added==n)break;}}
+    });}
     TextView progress=label("0 "+t("dates selected"),15,true);
     Runnable update=()->progress.setText(dates.size()+" "+t("dates selected")+" · "+choices.size()+" "+t("meals chosen"));
     if(byDate.isEmpty())label("No published meals yet",16,true);
     for(Map.Entry<String,List<JSONObject>> entry:byDate.entrySet()){
       String day=entry.getKey();
-      CheckBox date=new CheckBox(this);date.setText(day);date.setMinHeight(dp(48));date.setTextColor(INK);date.setTag("subscription-date:"+day);body.addView(date);
+      CheckBox date=new CheckBox(this);date.setText(day);date.setMinHeight(dp(48));date.setTextColor(INK);date.setTag("subscription-date:"+day);body.addView(date);dayChecks.put(day,date);
       Button expand=new Button(this);expand.setText(t("Choose a meal")+" · "+day);expand.setVisibility(View.GONE);body.addView(expand);
       LinearLayout options=new LinearLayout(this);options.setOrientation(LinearLayout.VERTICAL);options.setVisibility(View.GONE);body.addView(options);
       RadioGroup radios=new RadioGroup(this);options.addView(radios);
@@ -1313,12 +1446,12 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       date.setOnCheckedChangeListener((v,checked)->{if(checked&&dates.size()>=7){date.setChecked(false);return;}if(checked){dates.add(day);expand.setVisibility(View.VISIBLE);}else{dates.remove(day);choices.remove(day);radios.clearCheck();expand.setText(t("Choose a meal")+" · "+day);expand.setVisibility(View.GONE);options.setVisibility(View.GONE);}update.run();});
     }
     AdapterView.OnItemSelectedListener filter=new AdapterView.OnItemSelectedListener(){
-      public void onItemSelected(AdapterView<?> p,View v,int n,long id){for(Runnable refresh:refreshDays)refresh.run();}
+      public void onItemSelected(AdapterView<?> p,View v,int n,long id){for(Runnable refresh:refreshDays)refresh.run();String required=new String[]{"LUNCH","BREAKFAST","DINNER"}[period.getSelectedItemPosition()];int count=OrderChoices.availablePlanDays(menus,required,Integer.parseInt(portions.getSelectedItem().toString())).size();for(int i=0;i<presets.size();i++)presets.get(i).setEnabled(count>=planLengths[i]);}
       public void onNothingSelected(AdapterView<?> p){}
     };
     portions.setOnItemSelectedListener(filter);
     period.setOnItemSelectedListener(filter);
-    for(Runnable refresh:refreshDays)refresh.run();
+    filter.onItemSelected(period,null,period.getSelectedItemPosition(),0);
     button("Review selected meal days",()->{
       int q=Integer.parseInt(portions.getSelectedItem().toString());
       if(dates.size()<3||dates.size()>7||choices.size()!=dates.size()){info("Choose one meal for each selected date. A subscription needs 3–7 days.");return;}
@@ -1833,7 +1966,9 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     worker.execute(() -> {
       try {
         JSONObject result = api.get("/api/customer/wallet?summary=1");
-        String amount = money(result.getDouble("balance"));
+        JSONObject pilot=result.optJSONObject("pilot");
+        boolean review=result.optBoolean("testHistory")&&(pilot==null||!pilot.optBoolean("enabled"));
+        String amount = money(review?0:result.getDouble("balance"));
         runOnUiThread(() -> {
           if (line.isAttachedToWindow() && customer == user && !practiceMode && "CUSTOMER".equals(role()))
             line.setText("Paustik Pay · " + t("Available credit") + " " + amount + "  ›");
@@ -2083,15 +2218,20 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     } catch (ParseException invalid) { return ""; }
   }
 
-  private void showInbox(JSONObject data, Button bell) {
+  private void activeOrders() {
+    if(busy||paymentInProgress)return;
+    request(()->api.get("/api/notifications?ordersOnly=1"),data->showInbox(data,null,true));
+  }
+
+  private void showInbox(JSONObject data, Button bell, boolean ordersOnly) {
     int unread = Math.max(0, data.optInt("unread"));
-    String heading = t("Notifications") + " · " + unread + " " + t("unread");
-    bell.setContentDescription(heading);
+    String heading = ordersOnly?t("Active orders"):t("Notifications") + " · " + unread + " " + t("unread");
+    if(bell!=null)bell.setContentDescription(heading);
     List<String> rows = new ArrayList<>();
     List<Runnable> actions = new ArrayList<>();
     boolean customer = role().equals("CUSTOMER");
     Runnable workspaceOrders = customer ? this::orders : this::home;
-    for (String key : new String[]{"activeWork", "items"}) {
+    for (String key : new String[]{ordersOnly?"activeWork":"items"}) {
       JSONArray list = data.optJSONArray(key);
       boolean active = key.equals("activeWork");
       for (int i=0; list!=null && i<list.length(); i++) {
@@ -2116,7 +2256,8 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
         if (customer && href.matches("/order-updates/[0-9a-fA-F-]{36}")) {
           String id = href.substring("/order-updates/".length());
           target = () -> track(j("id", id));
-        } else if (href.startsWith("/delivery/dashboard#school-deliveries")) target = this::riderSchool;
+        } else if(customer&&href.startsWith("/customer/orders#order-"))target=workspaceOrders;
+        else if (href.startsWith("/delivery/dashboard#school-deliveries")) target = this::riderSchool;
         else if (href.equals("/delivery/dashboard#asap-deliveries")) target = this::asapParcels;
         else if (href.equals("/asap")) target = this::asapMealDelivery;
         else if (href.equals("/school-tiffins")) target = this::scoofoo;
@@ -2128,21 +2269,22 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
         });
       }
     }
-    AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle(heading)
-        .setPositiveButton(t("Orders"), (d, which) -> workspaceOrders.run())
-        .setNegativeButton(t("Close"), null);
-    if (rows.isEmpty()) dialog.setMessage(t(data.isNull("activeWork") ? "Refresh orders" : "No updates"));
+    AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle(heading).setNegativeButton(t("Close"), null);
+    if(ordersOnly)dialog.setPositiveButton(t("View all orders"),(d,which)->workspaceOrders.run());
+    if (rows.isEmpty()) dialog.setMessage(t(ordersOnly?"No active orders":"No updates"));
     else dialog.setAdapter(new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, rows) {
       @Override public View getView(int position, View convertView, ViewGroup parent) {
         TextView row = (TextView) super.getView(position, convertView, parent);
         row.setSingleLine(false);
-        row.setTextSize(15);
+        row.setTextSize(16);
+        row.setTextColor(INK);
         row.setPadding(dp(16), dp(12), dp(16), dp(12));
         row.setLayoutParams(new AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return row;
       }
     }, (d, index) -> actions.get(index).run());
-    dialog.show();
+    AlertDialog inbox=dialog.show();
+    if(inbox.getWindow()!=null)inbox.getWindow().setBackgroundDrawable(shape(ordersOnly?0xffedf6ef:0xfffffaf2));
   }
 
   private void orders() {
@@ -2195,6 +2337,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       label(money(o.optDouble("total")), 18, true);
       button("Track order", () -> track(o));
       button("Order again", () -> repeatOrder(o));
+      if(!practiceMode&&"DELIVERED".equals(o.optString("status")))button("Share feedback",()->orderFeedback(o));
       button("Get help with this order", () -> orderHelp(o));
       if (!BuildConfig.TEST_PAYMENTS_ONLY && !practiceMode
           && o.optString("paymentStatus").equals("PENDING")
@@ -2817,6 +2960,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     button("Refresh orders", () -> mother());
     button("Add a meal", () -> mealEditor(false));
     button("Reuse a saved dish",this::savedDishes);
+    button("Repeat weekly menu",this::repeatWeeklyMenu);
     button("One-day special", () -> mealEditor(true));
     button("Add homemade product", () -> motherProduct());
     button("How local delivery works", this::deliveryInformation);
@@ -2872,11 +3016,13 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
           }
           label("Scheduled meals", 23, true);
           JSONArray menus = d.optJSONArray("menus");
+          label("Publish at least three different dates in the same meal period to show a subscription.",16,false);
           for (int i = 0; menus != null && i < menus.length(); i++) {
             JSONObject m = menus.getJSONObject(i);
             label(m.optString("name")+" · "+money(m.optDouble("price")),17,true).setTextColor(INK);
       label(m.optString("serviceDate")+" · "+m.optString("deliveryTime")+" · "+m.optInt("servings")+" "+t("servings"),15,false).setTextColor(INK);
           }
+          button("Customer feedback",this::partnerFeedback);
         });
   }
 
@@ -2959,6 +3105,79 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
     });
   }
 
+  private void repeatWeeklyMenu(){
+    page("Repeat weekly menu");
+    request(()->api.get("/api/mother/menu/repeat-week"),data->{
+      JSONArray weeks=data.optJSONArray("weeks");
+      if(weeks==null||weeks.length()==0){label("No published meals yet",16,false);button("Back",this::mother);return;}
+      String[] options=new String[weeks.length()];
+      for(int i=0;i<weeks.length();i++){JSONObject w=weeks.optJSONObject(i);options[i]=w.optString("start")+" – "+w.optString("end")+" · "+w.optInt("count");}
+      Spinner source=choice("Source week",options);
+      Calendar monday=Calendar.getInstance(TimeZone.getTimeZone("Asia/Kolkata"));do{monday.add(Calendar.DATE,1);}while(monday.get(Calendar.DAY_OF_WEEK)!=Calendar.MONDAY);
+      EditText target=field("Destination week",String.format(Locale.US,"%04d-%02d-%02d",monday.get(Calendar.YEAR),monday.get(Calendar.MONTH)+1,monday.get(Calendar.DAY_OF_MONTH)),InputType.TYPE_CLASS_DATETIME);
+      target.setFocusable(false);target.setOnClickListener(v->new DatePickerDialog(this,(picker,y,m,d)->target.setText(String.format(Locale.US,"%04d-%02d-%02d",y,m+1,d)),monday.get(Calendar.YEAR),monday.get(Calendar.MONTH),monday.get(Calendar.DAY_OF_MONTH)).show());
+      EditText stock=field("Servings per day","10",InputType.TYPE_CLASS_NUMBER);
+      label("Saved as draft. Review and publish when ready.",16,false);
+      button("Save draft",()->{
+        int count;try{count=Integer.parseInt(stock.getText().toString());}catch(NumberFormatException e){count=0;}
+        if(count<1||count>200){stock.setError("1–200");return;}
+        JSONObject body=j("cycleId",weeks.optJSONObject(source.getSelectedItemPosition()).optString("id"),"target",target.getText().toString(),"servings",count,"publish",false);
+        new AlertDialog.Builder(this).setTitle(t("Repeat weekly menu")).setMessage(t("Save draft")+" · "+target.getText()).setNegativeButton(t("Cancel"),null)
+          .setPositiveButton(t("Confirm"),(dialog,which)->request(()->api.post("/api/mother/menu/repeat-week",body),result->{mother();info(result.optString("message"));})).show();
+      });
+      button("Back",this::mother);
+    });
+  }
+
+  private void orderFeedback(JSONObject order){
+    page("Share feedback");
+    label(order.optString("orderNumber"),17,true);
+    String[] scores={"—","1","2","3","4","5"};
+    Spinner food=choice("Food rating",scores),delivery=choice("Delivery rating",scores);
+    EditText foodComment=field("Food feedback","",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+    EditText deliveryComment=field("Delivery feedback","",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+    foodComment.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(1000)});
+    deliveryComment.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(1000)});
+    button("Save feedback",()->{
+      if(food.getSelectedItemPosition()==0||delivery.getSelectedItemPosition()==0){info("Give food and delivery a score from 1 to 5.");return;}
+      JSONObject body=j("mealScore",food.getSelectedItemPosition(),"deliveryScore",delivery.getSelectedItemPosition(),"foodComment",foodComment.getText().toString(),"deliveryComment",deliveryComment.getText().toString());
+      request(()->api.post("/api/customer/orders/"+Uri.encode(order.optString("id"))+"/feedback",body),data->{orders();info(data.optString("message"));});
+    });button("Back",this::orders);
+  }
+
+  private void partnerFeedback(){
+    page("Customer feedback");
+    request(()->api.get("/api/partner/feedback"),data->{
+      JSONArray rows=data.optJSONArray("rows");
+      if(rows==null||rows.length()==0)label("Customer feedback will appear after completed orders are rated.",16,false);
+      for(int i=0;rows!=null&&i<rows.length();i++){
+        JSONObject row=rows.getJSONObject(i);divider();label(row.optString("meals")+" · ★ "+row.optInt("score")+"/5",17,true);
+        label(inboxTime(row.optString("createdAt")),15,false);if(!row.isNull("comment"))label(row.optString("comment"),16,false);
+      }
+      button("Back",this::home);
+    });
+  }
+
+  private void riderFavourites(int pageNumber){
+    page("Private favourites");
+    label("Only you can see your favourites. They do not change delivery assignment.",16,false);
+    request(()->api.get("/api/delivery/favourites?page="+pageNumber),data->{
+      JSONArray rows=data.optJSONArray("history");
+      if(rows==null||rows.length()==0)label("No completed deliveries yet",16,false);
+      for(int i=0;rows!=null&&i<rows.length();i++){
+        JSONObject row=rows.getJSONObject(i);divider();label(row.optString("kitchen"),18,true);label(row.optString("meals")+" · "+inboxTime(row.optString("date")),15,false);
+        Set<String> saved=new HashSet<>();JSONArray flags=row.optJSONArray("favorites");for(int n=0;flags!=null&&n<flags.length();n++)saved.add(flags.optString(n));
+        String[] kinds={"KITCHEN","CUSTOMER","ORDER"},labels={"Kitchen","Past customer","Delivery"};
+        for(int n=0;n<kinds.length;n++){String kind=kinds[n];boolean selected=saved.contains(kind);
+          button((selected?"♥ ":"♡ ")+t(labels[n]),()->request(()->api.post("/api/delivery/favourites",j("deliveryId",row.optString("deliveryId"),"kind",kind,"favorite",!selected)),result->riderFavourites(pageNumber)));
+        }
+      }
+      if(pageNumber>1)button("Previous",()->riderFavourites(pageNumber-1));
+      if(pageNumber<data.optInt("pages",1))button("Next",()->riderFavourites(pageNumber+1));
+      button("Back",this::courier);
+    });
+  }
+
   private void savedDishes(){
     page("Reuse a saved dish");
     request(()->api.get("/api/mother/menu/repeat"),data->{
@@ -2982,7 +3201,8 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       new DatePickerDialog(this,(picker,y,m,d)->start.setText(String.format(Locale.US,"%04d-%02d-%02d",y,m+1,d)),
         now.get(Calendar.YEAR),now.get(Calendar.MONTH),now.get(Calendar.DAY_OF_MONTH)).show();
     });
-    Spinner days=choice("Number of days",new String[]{"1","2","3","4","5","6","7"});
+    Spinner days=choice("Number of days",dish.optBoolean("oneTimeOnly")?new String[]{"1","2","3","4","5","6","7"}:new String[]{"3","5","7","1","2","4","6"});
+    if(!dish.optBoolean("oneTimeOnly"))label("Publish at least three different dates in the same meal period to show a subscription.",15,false);
     EditText stock=field("Servings per day",String.valueOf(Math.max(1,dish.optInt("servings",10))),InputType.TYPE_CLASS_NUMBER);
     String[] slots={"BREAKFAST","LUNCH","DINNER"};
     Spinner slot=choice("Meal period",new String[]{t("Breakfast"),t("Lunch"),t("Light dinner")});
@@ -2995,7 +3215,7 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
       int n;
       try{n=Integer.parseInt(stock.getText().toString());}catch(NumberFormatException ex){n=0;}
       if(n<1||n>200){stock.setError("1–200");return;}
-      JSONObject payload=j("mealId",dish.optString("id"),"start",start.getText().toString(),"days",days.getSelectedItemPosition()+1,
+      JSONObject payload=j("mealId",dish.optString("id"),"start",start.getText().toString(),"days",Integer.parseInt(days.getSelectedItem().toString()),
         "servings",n,"mealPeriod",slots[slot.getSelectedItemPosition()],"deliveryTime",time.getText().toString());
       request(()->api.post("/api/mother/menu/repeat",payload),result->{mother();info(result.optString("message",t("Scheduled meals")));});
     });
@@ -3294,6 +3514,13 @@ public final class KitchenActivity extends Activity implements PaymentResultWith
               }
             }
           }
+          JSONArray declined=d.optJSONArray("declined");
+          for(int i=0;declined!=null&&i<declined.length();i++){
+            JSONObject offer=declined.getJSONObject(i);if(!offer.optBoolean("available"))continue;
+            button("Reopen delivery offer",()->request(()->api.post("/api/delivery/offers/decline",j("orderId",offer.optString("orderId"),"reopen",true)),result->courier()));
+          }
+          button("Private favourites",()->riderFavourites(1));
+          button("Customer feedback",this::partnerFeedback);
         });
   }
 

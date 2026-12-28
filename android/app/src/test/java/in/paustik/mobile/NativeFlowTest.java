@@ -35,8 +35,13 @@ public class NativeFlowTest {
         java.lang.reflect.Method method=KitchenActivity.class.getDeclaredMethod("renderMenuHome",JSONObject.class);method.setAccessible(true);method.invoke(app,data);
         ViewGroup row=(ViewGroup)view("home-card-row"),tiles=(ViewGroup)view("home-image-menu");
         assertTrue(row.getChildCount()>=2);assertEquals(3,tiles.getChildCount());
-        assertSame(row.getParent(),tiles.getParent());
-        assertTrue(((ViewGroup)row.getParent()).indexOfChild(row)<((ViewGroup)tiles.getParent()).indexOfChild(tiles));
+        View railScroll=(View)row.getParent();
+        assertSame(railScroll.getParent(),tiles.getParent());
+        assertTrue(((ViewGroup)tiles.getParent()).indexOfChild(railScroll)<((ViewGroup)tiles.getParent()).indexOfChild(tiles));
+        View earn=view("action:Earn with Paustik");
+        assertTrue(earn instanceof ViewGroup);
+        assertTrue(earn.getBackground() instanceof android.graphics.drawable.GradientDrawable);
+        assertTrue(((ViewGroup)tiles.getParent()).indexOfChild(earn)>((ViewGroup)tiles.getParent()).indexOfChild(tiles));
         assertTrue(((ViewGroup)tiles.getParent()).indexOfChild(tiles)<((ViewGroup)tiles.getParent()).indexOfChild(view("action:Check delivery address")));
         for(int i=0;i<3;i++)assertEquals(1f,((android.widget.LinearLayout.LayoutParams)tiles.getChildAt(i).getLayoutParams()).weight,0f);
         assertNotNull(view("action:View details"));
@@ -76,6 +81,16 @@ public class NativeFlowTest {
         Field noticeField=KitchenActivity.class.getDeclaredField("notice");noticeField.setAccessible(true);assertTrue(((android.widget.TextView)noticeField.get(app)).getText().toString().contains("Choose one meal for each selected date"));
     }
 
+    @Test public void nativeSubscriptionCountsOnlyDistinctStockedRegularDates()throws Exception{
+        JSONArray menus=new JSONArray();
+        for(int i=1;i<=7;i++)menus.put(new JSONObject().put("serviceDate","2026-12-0"+i).put("servings",5).put("mealPeriod","LUNCH"));
+        menus.put(new JSONObject().put("serviceDate","2026-12-08").put("servings",5).put("oneTimeOnly",true));
+        menus.put(new JSONObject().put("serviceDate","2026-12-09").put("servings",0));
+        menus.put(new JSONObject().put("serviceDate","2026-12-01").put("servings",5));
+        assertEquals(7,OrderChoices.availablePlanDays(menus,"LUNCH",1).size());
+        assertEquals(0,OrderChoices.availablePlanDays(menus,"LUNCH",6).size());
+        assertEquals(0,OrderChoices.availablePlanDays(menus,"DINNER",1).size());
+    }
     @Test public void repeatOrderFetchesCurrentStockAndDoesNotPlaceAnOrder()throws Exception{
         FixtureApi api=new FixtureApi(app){@Override JSONObject get(String path)throws Exception{
             assertEquals("/api/mobile/workspace",path);
@@ -324,8 +339,11 @@ public class NativeFlowTest {
     @Test public void notificationBellOpensRoleInboxWithoutWriting() throws Exception {
         FixtureApi fixture = new FixtureApi(app) {
             @Override JSONObject get(String path) throws Exception {
-                if (path.equals("/api/notifications?active=1"))
-                    return new JSONObject().put("unread",1).put("items",new JSONArray())
+                if (path.equals("/api/notifications"))
+                    return new JSONObject().put("unread",1).put("items",new JSONArray().put(new JSONObject().put("title","Example notification")))
+                        .put("activeWork",new JSONArray().put(new JSONObject().put("title","Practice meal")));
+                if(path.equals("/api/notifications?ordersOnly=1"))
+                    return new JSONObject()
                         .put("activeWork",new JSONArray().put(new JSONObject().put("title","Practice meal")
                         .put("scheduledFor","2026-12-21T07:00:00.000Z").put("paymentStatus","PAID")
                         .put("status","CONFIRMED")));
@@ -333,8 +351,13 @@ public class NativeFlowTest {
             }
         };
         loginAs("CUSTOMER",fixture);waitIdle();click("action:Notifications");waitIdle();
+        AlertDialog notifications = ShadowAlertDialog.getLatestAlertDialog();
+        assertTrue(notifications.getListView().getItemAtPosition(0).toString().contains("Example notification"));
+        assertEquals(1,notifications.getListView().getCount());notifications.dismiss();
+        click(BuildConfig.TEST_PAYMENTS_ONLY?"nav:Orders":"action:Orders");waitIdle();
         AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
         String row = dialog.getListView().getItemAtPosition(0).toString();
+        assertEquals(1,dialog.getListView().getCount());
         // Locale providers vary in day-period case and non-breaking spaces.
         String normalized = row.replace('\u202f',' ').replace('\u00a0',' ').toUpperCase(Locale.ROOT);
         assertTrue(row,normalized.contains("12:30 PM IST"));
