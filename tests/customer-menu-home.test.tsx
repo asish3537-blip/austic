@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {renderToStaticMarkup} from "react-dom/server";
+import {HomeCarousel} from "../components/home-carousel";
 import {CustomerMenuHome} from "../components/customer-menu-home";
 import {CustomerProductCard} from "../components/food-marketplace";
 import {CustomerMealCard} from "../components/customer-meal-card";
@@ -78,3 +79,12 @@ test("Pantry estimated cards show full colour, cart action and map-pin note",()=
  const remote=renderToStaticMarkup(<CustomerProductCard product={{...product,postcodeEligible:false}} addressId=""/>);
  assert.match(remote,/Delivery unavailable/);assert.match(remote,/menu-product-outside/);
 });
+
+ test("three-card shelf exposes its count and places accessible navigation inside the track",()=>{
+ const html=renderToStaticMarkup(<HomeCarousel id="sample-rail" count={3} title="Explore meals" meal>{["A","B","C"].map(name=><article key={name}>{name}</article>)}</HomeCarousel>);
+ assert.match(html,/class="pk-shelf-track"><div id="sample-rail" data-card-count="3"/);
+ assert.match(html,/<\/div><div class="pk-shelf-arrows"/);
+ assert.match(html,/aria-controls="sample-rail" aria-label="Previous items/);
+ assert.match(html,/aria-controls="sample-rail" aria-label="Next items/);
+ assert.ok(html.indexOf("<article>C</article>")<html.indexOf('class="pk-shelf-arrows"'));
+ });

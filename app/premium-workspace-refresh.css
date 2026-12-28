@@ -530,3 +530,31 @@ html body .role-mother .kitchen-delivery-settings input:is([type=radio],[type=ch
   html body .role-mother .kitchen-daily-action > span:last-child {grid-area:1/3}
   html body .role-mother .kitchen-daily-action strong {font-size:14px}
 }
+
+/* Center carousel navigation over the rail, with a deliberate next-card preview.
+   Only the buttons receive pointer events; touch swiping and card actions still work. */
+html body .role-customer .pk-shelf-track {position:relative;min-width:0;max-width:100%;}
+html body .role-customer .pk-shelf-track .pk-shelf-arrows {
+ position:absolute;top:50%;left:0;right:0;transform:translateY(-50%);z-index:2;
+ justify-content:space-between;pointer-events:none;
+}
+html body .role-customer .pk-shelf-track .pk-shelf-arrows button {
+ pointer-events:auto;background:rgba(35,44,37,.68)!important;color:white!important;
+ min-width:44px;min-height:44px;box-shadow:0 1px 6px #0003!important;
+ backdrop-filter:blur(5px);border:1px solid #ffffff55!important;
+}
+html body .role-customer .pk-shelf-track .pk-shelf-arrows button:disabled {opacity:.28;pointer-events:none;}
+html body .role-customer .pk-shelf-track .pk-shelf-arrows button:not(:disabled):hover {background:rgba(35,44,37,.88)!important;}
+html body .role-customer .pk-shelf-track .pk-shelf-arrows button:focus-visible {outline:2px solid #fff;outline-offset:-4px;}
+@media(max-width:759px){
+ html body .role-customer .menu-first-results .pk-home-carousel.pk-meal-carousel .pk-shelf-rail:not([data-card-count="1"]):not([data-card-count="2"]),
+ html body .role-customer .menu-first-pantry .pk-home-carousel .pk-shelf-rail:not([data-card-count="1"]):not([data-card-count="2"]) {grid-auto-columns:calc((100% - 16px - 28px)/2);}
+}
+@media(min-width:760px) and (max-width:1099px){
+ html body .role-customer .menu-first-results .pk-home-carousel.pk-meal-carousel .pk-shelf-rail:not([data-card-count="1"]):not([data-card-count="2"]):not([data-card-count="3"]),
+ html body .role-customer .menu-first-pantry .pk-home-carousel .pk-shelf-rail:not([data-card-count="1"]):not([data-card-count="2"]):not([data-card-count="3"]) {grid-auto-columns:calc((100% - 24px - 32px)/3);}
+}
+@media(min-width:1100px){
+ html body .role-customer .menu-first-results .pk-home-carousel.pk-meal-carousel .pk-shelf-rail:not([data-card-count="1"]):not([data-card-count="2"]):not([data-card-count="3"]):not([data-card-count="4"]) {grid-auto-columns:calc((100% - 32px - 36px)/4);}
+ html body .role-customer .menu-first-pantry .pk-home-carousel .pk-shelf-rail:not([data-card-count="1"]):not([data-card-count="2"]):not([data-card-count="3"]) {grid-auto-columns:calc((100% - 24px - 32px)/3);}
+}
