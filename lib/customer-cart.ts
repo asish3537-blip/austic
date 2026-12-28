@@ -36,7 +36,7 @@ export function cartQuantity(lines:CartLine[],key:string,quantity:number){
 }
 export function cartSubtotal(lines:CartLine[]){return Math.round(lines.reduce((sum,line)=>sum+line.price*line.quantity,0)*100)/100;}
 
-export const cartMoney=(n:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(n);
+export const cartMoney=(n:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",minimumFractionDigits:Number.isInteger(n)?0:2,maximumFractionDigits:2}).format(n);
 
-export function cartDisplayLine(line:CartLine){return mealDisplaySubtotal(line.price,line.kind==="meal"?line.deliveryContribution:undefined,line.quantity);}
+export function cartDisplayLine(line:CartLine){return mealDisplaySubtotal(line.price,line.kind==="meal"?line.deliveryContribution:undefined,line.quantity,line.kind==="meal"?line.deliveryEstimate:undefined);}
 export function cartDisplaySubtotal(lines:CartLine[]){return lines.reduce((total,line)=>total+Math.round(cartDisplayLine(line)*100),0)/100;}
