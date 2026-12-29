@@ -4,14 +4,16 @@ import {readFileSync} from "node:fs";
 import {freshOrderSoundNotice} from "../lib/notification-sound";
 const src=(file:string)=>readFileSync(file,"utf8");
 
-test("compact header preserves logical tab order and full language picker",()=>{
+test("compact header preserves logical tab order and full language picker, without duplicate home search",()=>{
  const header=src("components/workspace-controls.tsx");
  const account=src("components/account-navigation.tsx");
  assert.ok(header.indexOf('<HeaderBrand')<header.indexOf('quick-search-trigger'));
  assert.ok(header.indexOf('quick-search-trigger')<header.indexOf('data-language-code'));
  assert.ok(header.indexOf('{beforeMenu}')<header.indexOf('workspace-menu-trigger'));
  assert.ok(header.indexOf('workspace-menu-trigger')<header.indexOf('{afterMenu}'));
- assert.match(account,/beforeMenu=\{<AppNotificationLink/);
+ assert.match(account,/beforeMenu=\{role==="ADMIN"\?<AppNotificationLink/);
+ assert.match(account,/utility-help[\s\S]*?role!=="ADMIN"&&<AppNotificationLink placement="dock"\/>/);
+ assert.match(header,/role === "CUSTOMER" && pathname!=="\/customer\/dashboard"/);
  assert.doesNotMatch(account,/CustomerCartButton/);
  assert.match(src("components/customer-orders-shortcut.tsx"),/<WorkspaceOrdersShortcut role="CUSTOMER"\/><CustomerCartButton\/>/);
  assert.match(account,/afterMenu=\{<AccountMenu/);
@@ -42,4 +44,21 @@ test("temporary popup mute also silences the current repeating kitchen or rider 
  assert.match(chime,/mutedKey\.current=key;silence\(\)/);
  assert.match(chime,/announcedKey\.current!==key[\s\S]*?newOfferAlertEvent/);
  assert.match(src("components/nearby-delivery-bell.ts"),/dispatchEvent\(new Event\(muteCurrentAlertEvent\)\)/);
+});
+
+test("footer inbox keeps one accessible trigger, an upward panel and the shared feed",()=>{
+ const account=src("components/account-navigation.tsx"),center=src("components/notification-center.tsx"),css=src("app/compact-footer.css");
+ assert.equal((account.match(/placement="dock"/g)||[]).length,1);
+ assert.match(center,/placement==="dock"\?"notification-dock":"notification-header"/);
+ assert.match(center,/aria-controls=\{panelId\} aria-expanded=\{open\}/);
+ assert.match(css,/\.notification-dock>\.updates-panel\s*\{[\s\S]*?position:fixed!important;inset:auto[\s\S]*?--utility-height/);
+ assert.match(css,/\.notification-dock>\.app-notification-link\s*\{[\s\S]*?width:44px!important;height:44px!important/);
+});
+test("home hero has a single search and keeps address and both service destinations",()=>{
+ const home=src("components/customer-menu-home.tsx");
+ assert.match(home,/pk-discovery-address" href="\/account\/settings#delivery-address"/);
+ assert.match(home,/pk-hero-asap" href="\/asap"/);
+ assert.match(home,/pk-hero-school" href="\/scoofoo\/app"/);
+ assert.equal((home.match(/role="search"/g)||[]).length,1);
+ assert.doesNotMatch(home,/⌄/);
 });

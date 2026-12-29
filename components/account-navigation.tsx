@@ -15,6 +15,7 @@ import { AppNotificationLink } from "@/components/app-notification-link";
 import { AccountMenu } from "@/components/account-menu";
 import { GoToTop } from "@/components/go-to-top";
 import { PaustikHelp } from "@/components/paustik-help";
+import { OrderRecipient } from "@/components/order-greeting";
 
 function customerHome(path:string,role:AppRole){return role==="CUSTOMER"&&path==="/customer/dashboard";}
 export function WorkspaceUtilities(){
@@ -29,9 +30,9 @@ export function AccountNavigation({ name, role }: Account) {
   const home=customerHome(usePathname(),role);
   return (
     <div className={"account-navigation-shell"+(home?" customer-home-navigation":"")}>
-      <header className="customer-app-header compact-app-row">
+      <header className="customer-app-header compact-app-row" data-notification-placement={role==="ADMIN"?"header":"dock"}>
         <WorkspaceControls role={role}
-          beforeMenu={<AppNotificationLink />}
+          beforeMenu={role==="ADMIN"?<AppNotificationLink />:undefined}
           afterMenu={<AccountMenu name={name} role={role} />}
         />
       </header>
@@ -50,10 +51,10 @@ function WorkspaceUtilityRow({role}:{role:AppRole}){
     measure();observer.observe(element);
     return ()=>{observer.disconnect();document.documentElement.style.removeProperty("--paustik-home-utility-height");};
   },[]);
-  return <div ref={row} className="workspace-utility-row" role="group" aria-label={t("Quick actions")}>
+  return <div ref={row} className="workspace-utility-row" data-role={role} role="group" aria-label={t("Quick actions")}>
     <div className="utility-orders">{role==="CUSTOMER"?<CustomerOrdersShortcut/>:role==="ADMIN"?<Link className="utility-role-link" href="/admin/orders" aria-label={t("Orders")} title={t("Orders")}><AppIcon name="orders"/></Link>:<WorkspaceOrdersShortcut role={role}/>}<WorkspaceDockTriggerSlot/></div>
     <div className="utility-scroll"><GoToTop revealOnScroll/></div>
-    <div className="utility-help">{role!=="ADMIN"&&<Link className="utility-role-link utility-switch" href="/account/workspaces" aria-label={t("Switch role")} title={t("Switch role")}><AppIcon name="people"/></Link>}<PaustikHelp/></div>
+    <div className="utility-help">{role!=="ADMIN"&&<AppNotificationLink placement="dock"/>}{role!=="ADMIN"&&<Link className="utility-role-link utility-switch" href="/account/workspaces" aria-label={t("Switch role")} title={t("Switch role")}><AppIcon name="people"/></Link>}<PaustikHelp/></div>
   </div>;
 }
 
@@ -61,7 +62,7 @@ export function SignedInWebsite({ name, role, userId, children }: Account & { us
   // Protected routes already provide their own workspace or admin console.
   const path=usePathname();
   const [group] = useSelectedLayoutSegments();
-  const wrap=(content:React.ReactNode)=><WorkspaceDockProvider>{role==="CUSTOMER"?<CustomerCartProvider key={userId} userId={userId}>{content}<WorkspaceUtilityRow role={role}/></CustomerCartProvider>:<>{content}<WorkspaceUtilityRow role={role}/></>}</WorkspaceDockProvider>;
+  const wrap=(content:React.ReactNode)=><OrderRecipient name={name}><WorkspaceDockProvider>{role==="CUSTOMER"?<CustomerCartProvider key={userId} userId={userId}>{content}<WorkspaceUtilityRow role={role}/></CustomerCartProvider>:<>{content}<WorkspaceUtilityRow role={role}/></>}</WorkspaceDockProvider></OrderRecipient>;
   if (group === "(protected)") return wrap(children);
 
   return wrap(
