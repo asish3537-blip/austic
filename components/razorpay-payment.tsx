@@ -18,9 +18,11 @@ export function loadCheckout() {
   });
   return loading;
 }
-export function RazorpayPayment(target: { orderId: string } | { subscriptionId: string; test?: boolean; fullPlan?:boolean }) {
+type PaymentTarget=({orderId:string}|{subscriptionId:string;test?:boolean;fullPlan?:boolean})&{onPaid?:()=>void};
+export function RazorpayPayment({onPaid,...target}:PaymentTarget) {
   const weekly = "subscriptionId" in target;
   const [busy, setBusy] = useState(false);
+  const [paid,setPaid]=useState(false);
   const [message, setMessage] = useState("");
   const router = useRouter();
   async function request(body: unknown) {
@@ -40,6 +42,7 @@ export function RazorpayPayment(target: { orderId: string } | { subscriptionId: 
           try {
             const confirmation = await request({ action: "confirm", ...target, ...(weekly ? { providerOrderId:d.providerOrderId } : {}), paymentId: result.razorpay_payment_id, signature: result.razorpay_signature });
             setMessage(confirmation.paid ? confirmation.refundPending ? "Payment received. Affected meals have a refund queued to the original payment method." : confirmation.refundReviewRequired ? "Payment received after order closure. Contact support for refund review." : "Payment confirmed." : confirmation.checkoutChanged ? "Your meal plan changed. Open a new weekly checkout for the remaining days." : "Payment is awaiting capture. Check your orders again shortly.");
+            if(confirmation.paid){setPaid(!weekly);if(!confirmation.refundPending&&!confirmation.refundReviewRequired&&!confirmation.checkoutChanged)onPaid?.();window.dispatchEvent(new Event("paustik-cart-refresh"));window.dispatchEvent(new Event("paustik-wallet-updated"));}
             router.refresh();
           } catch (e) { setMessage(e instanceof Error ? e.message + " Keep your payment reference if money was debited." : "Confirmation pending. Contact support."); }
           finally { setBusy(false); }
@@ -52,10 +55,10 @@ export function RazorpayPayment(target: { orderId: string } | { subscriptionId: 
   }
   async function reconcile() {
     setBusy(true); setMessage("");
-    try { const d = await request({ action: "reconcile", ...target }); setMessage(d.paid ? d.refundPending ? "Payment received. Affected meals have a refund queued to the original payment method." : "Payment confirmed. Refreshing your order." : "No captured payment found yet. Check your bank before retrying."); router.refresh(); }
+    try { const d = await request({ action: "reconcile", ...target }); if(d.paid){setPaid(!weekly);if(!d.refundPending&&!d.refundReviewRequired&&!d.checkoutChanged)onPaid?.();window.dispatchEvent(new Event("paustik-cart-refresh"));window.dispatchEvent(new Event("paustik-wallet-updated"));}setMessage(d.paid ? d.refundPending ? "Payment received. Affected meals have a refund queued to the original payment method." : "Payment confirmed. Refreshing your order." : "No captured payment found yet. Check your bank before retrying."); router.refresh(); }
     catch (e) { setMessage(e instanceof Error ? e.message : "Could not check payment."); }
     finally { setBusy(false); }
   }
-  return <div className="upi-payment"><SlideAction label={busy ? "Processing…" : weekly ? (target.test ? "Pay weekly balance · Test" : target.fullPlan?"Pay subscription total":"Pay weekly balance") : "Pay securely"} onConfirm={()=>void pay()} disabled={busy}/><button type="button" className="plain-button" disabled={busy} onClick={reconcile}><UiText text="Already paid? Check status"/></button>{message && <p role="status"><UiText text={message}/></p>}</div>;
+  return <div className="upi-payment">{paid?<p role="status"><UiText text="Payment confirmed."/></p>:<SlideAction label={busy ? "Processing…" : weekly ? (target.test ? "Pay weekly balance · Test" : target.fullPlan?"Pay subscription total":"Pay weekly balance") : "Pay securely"} onConfirm={()=>void pay()} disabled={busy}/>}<button type="button" className="plain-button" disabled={busy||paid} onClick={reconcile}><UiText text="Already paid? Check status"/></button>{message && <p role="status"><UiText text={message}/></p>}</div>;
 }
 

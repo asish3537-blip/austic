@@ -12,12 +12,12 @@ import { loadDispatchPolicy } from "@/lib/dispatch-policy";
 
 type Tx = Prisma.TransactionClient;
 export class CheckoutError extends Error {}
-export type PricingInput = { ownFleet?:boolean; kitchenDeliveryFeePaise?:number; cod?:boolean; skipWallet?:boolean; included?:boolean[]; target: string; food: number[]; distanceKm: number; couponCode?: string };
+export type PricingInput = { groupedDelivery?:boolean; ownFleet?:boolean; kitchenDeliveryFeePaise?:number; cod?:boolean; skipWallet?:boolean; included?:boolean[]; target: string; food: number[]; distanceKm: number; couponCode?: string };
 export type CheckoutPricing = {
   deliveryDiscount?:boolean; walletApplied?:number; coinsUsed?:number; platformFees: number[]; platformFee: number; food: number[]; delivery: number[]; discounts: number[]; totals: number[];
   subtotal: number; deliveryFee: number; discount: number; total: number;
   couponId: string | null; couponCode: string; distanceKm: number;
-  feeRule: { baseFee: number; includedKm: number; perKm: number; maximumFee: number; method: string; included?:boolean; firstDeliveryFree?: boolean; configuredFeePaise?:number };
+  feeRule: { baseFee: number; includedKm: number; perKm: number; maximumFee: number; method: string; included?:boolean; firstDeliveryFree?: boolean; configuredFeePaise?:number; groupedDeliveryPaise?:number };
 };
 const round = (value: number) => Math.round(value * 100) / 100;
 export const inputHash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -51,6 +51,7 @@ export async function priceCheckout(tx: Tx, customerId: string, input: PricingIn
     if (!quote || quote.customerId !== customerId || quote.inputHash !== inputHash(normalized) || quote.expiresAt <= new Date()) throw new CheckoutError("Your checkout quote changed or expired. Review the total again.");
     const saved = quote.payload as unknown as CheckoutPricing;
     if((flat!==undefined ? saved.feeRule.method!=="KITCHEN_FLAT_V1"||saved.feeRule.configuredFeePaise!==flat : saved.feeRule.method==="KITCHEN_FLAT_V1"||input.target.startsWith("menus:")&&saved.feeRule.method!=="SHARED_5KM_V1")||!Array.isArray(saved.platformFees)||saved.platformFees.length!==input.food.length||input.food.some((amount,i)=>Math.round(saved.platformFees[i]*100)!==splitFood(amount).platformFeePaise)) throw new CheckoutError("Review the updated checkout total before confirming.");
+    if((saved.feeRule.groupedDeliveryPaise??0)!==(input.groupedDelivery?1000:0))throw new CheckoutError("Review the updated grouped delivery fee.");
     if(saved.feeRule.firstDeliveryFree && await tx.order.count({where:{customerId,status:{notIn:["CANCELLED","FAILED"]}}})>0) throw new CheckoutError("Your first-order delivery offer changed. Review a fresh checkout total.");
     if(coins){
       if(!saved.coinsUsed||saved.coinsUsed!==Math.round(saved.discount*100)||saved.coinsUsed>(await coinAccount(tx,customerId)).total)throw new CheckoutError("Your coin balance changed. Review a fresh total.");
@@ -61,11 +62,13 @@ export async function priceCheckout(tx: Tx, customerId: string, input: PricingIn
     return saved;
   }
   const shared=input.target.startsWith("menus:");
+  if(input.groupedDelivery&&input.food.length!==1)throw new CheckoutError("A grouped delivery must have one fulfilment date and time.");
   const policy = shared||flat!==undefined?DEFAULT_DISPATCH:await loadDispatchPolicy();
   const food = input.food.map(round);
   const firstDeliveryFree=flat===undefined&&!includedDelivery(food[0],input.included?.[0])&&await tx.order.count({where:{customerId,status:{notIn:["CANCELLED","FAILED"]}}})===0;
 
-  const delivery = flat!==undefined?food.map(()=>flat/100):shared?food.map((_,i)=>firstDeliveryFree&&i===0?0:distanceFare(input.distanceKm*1000)/2):food.map((_,index) => includedDelivery(food[index],input.included?.[index]) || firstDeliveryFree && index===0 ? 0 : deliveryQuote(input.distanceKm, policy));
+  const normalDelivery = flat!==undefined?food.map(()=>flat/100):shared?food.map((_,i)=>firstDeliveryFree&&i===0?0:distanceFare(input.distanceKm*1000)/2):food.map((_,index) => includedDelivery(food[index],input.included?.[index]) || firstDeliveryFree && index===0 ? 0 : deliveryQuote(input.distanceKm, policy));
+  const delivery = normalDelivery.map(value=>round(value+(input.groupedDelivery?10:0)));
   const subtotal = round(food.reduce((a, b) => a + b, 0));
   const deliveryFee = round(delivery.reduce((a, b) => a + b, 0));
   const reward=coins?coinSavings((await coinAccount(tx,customerId)).total,delivery):null;
@@ -79,7 +82,7 @@ export async function priceCheckout(tx: Tx, customerId: string, input: PricingIn
   const platformFees = food.map(amount=>splitFood(amount).platformFeePaise/100);
   const platformFee = round(platformFees.reduce((sum,value)=>sum+value,0));
   const totals = food.map((amount, index) => round(amount + platformFees[index] + delivery[index] - discounts[index]));
-  return { deliveryDiscount, ...(reward?{coinsUsed:Math.round(discount*100)}:{}), platformFee, platformFees, food, delivery, discounts, totals, subtotal, deliveryFee, discount, total: round(subtotal + platformFee + deliveryFee - discount), couponId: eligible?.coupon.id ?? null, couponCode: code, distanceKm: input.distanceKm, feeRule: flat!==undefined?{baseFee:flat/100,includedKm:0,perKm:0,maximumFee:flat/100,method:"KITCHEN_FLAT_V1",configuredFeePaise:flat,firstDeliveryFree:false}:shared?{baseFee:29,includedKm:5,perKm:0,maximumFee:distanceFare(input.distanceKm*1000),method:"SHARED_5KM_V1",firstDeliveryFree,included:false}:{ baseFee: policy.baseFee, includedKm: policy.includedKm, perKm: policy.perKm, maximumFee: policy.maximumFee, method: "STRAIGHT_LINE_DISTANCE", firstDeliveryFree,included:!!input.included?.length&&input.included.every(Boolean) } };
+  return { deliveryDiscount, ...(reward?{coinsUsed:Math.round(discount*100)}:{}), platformFee, platformFees, food, delivery, discounts, totals, subtotal, deliveryFee, discount, total: round(subtotal + platformFee + deliveryFee - discount), couponId: eligible?.coupon.id ?? null, couponCode: code, distanceKm: input.distanceKm, feeRule: { ...(input.groupedDelivery?{groupedDeliveryPaise:1000}:{}), ...(flat!==undefined?{baseFee:flat/100,includedKm:0,perKm:0,maximumFee:flat/100,method:"KITCHEN_FLAT_V1",configuredFeePaise:flat,firstDeliveryFree:false}:shared?{baseFee:29,includedKm:5,perKm:0,maximumFee:distanceFare(input.distanceKm*1000),method:"SHARED_5KM_V1",firstDeliveryFree,included:false}:{ baseFee: policy.baseFee, includedKm: policy.includedKm, perKm: policy.perKm, maximumFee: policy.maximumFee, method: "STRAIGHT_LINE_DISTANCE", firstDeliveryFree,included:!!input.included?.length&&input.included.every(Boolean) }) } };
 }
 
 export function checkWalletQuote(pricing:CheckoutPricing,available:number,quoteId?:string){

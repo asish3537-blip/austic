@@ -8,8 +8,8 @@ import type {mealDeliveryDisplay} from "@/lib/meal-delivery-display";
 import type {CheckoutOffer} from "@/lib/checkout-offers";
 import {SavedDeliveryAddressPicker} from "./saved-delivery-address";
 
-export type CheckoutSelection = { menuIds?: string[]; quantity: number; productRequestId?: string };
-export type CheckoutQuote = { mealDeliveryDisplay?:ReturnType<typeof mealDeliveryDisplay>; fullPlan?:boolean; eligibleCredit?:number; scheduledFor?:string; paymentDeadlines?: string[]; availableCoins?:number; coinsUsed?:number; cod?:boolean; skipWallet?:boolean; totals?:number[]; walletReview?:boolean; charges?:{platform:number;gstAdded:number;demand:number}|null; offers?:CheckoutOffer[]; quoteId: string; addressId?:string; deliveryAddress?:string; expiresAt: string; subtotal: number; deliveryFee: number; discount: number; total: number; walletApplied: number; amountDue: number; couponCode: string; distanceKm: number; platformFees?:number[]; delivery?:number[]; feeRule?: {method?:string;included?:boolean;firstDeliveryFree?: boolean}; selectionKey: string };
+export type CheckoutSelection = { menuIds?: string[]; quantity: number; productRequestId?: string; group?: {kind:"meal"|"product";lines:{id:string;quantity:number}[];scheduledFor?:string}; };
+export type CheckoutQuote = { mealDeliveryDisplay?:ReturnType<typeof mealDeliveryDisplay>; fullPlan?:boolean; eligibleCredit?:number; scheduledFor?:string; paymentDeadlines?: string[]; availableCoins?:number; coinsUsed?:number; cod?:boolean; skipWallet?:boolean; totals?:number[]; walletReview?:boolean; charges?:{platform:number;gstAdded:number;demand:number}|null; offers?:CheckoutOffer[]; quoteId: string; addressId?:string; deliveryAddress?:string; expiresAt: string; subtotal: number; deliveryFee: number; discount: number; total: number; walletApplied: number; amountDue: number; couponCode: string; distanceKm: number; platformFees?:number[]; delivery?:number[]; feeRule?: {method?:string;included?:boolean;firstDeliveryFree?: boolean;groupedDeliveryPaise?:number}; selectionKey: string };
 
 export function useCheckoutQuote(selection: CheckoutSelection | null, weekly = false, initialAddressId = "") {
   const [savingEmails,setSavingEmails] = useState(false);
@@ -28,7 +28,8 @@ export function useCheckoutQuote(selection: CheckoutSelection | null, weekly = f
     const controller = new AbortController();
     async function refresh() {
       try {
-        const response = await fetch("/api/checkout/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: selectionKey, signal: controller.signal });
+        const encoded=JSON.parse(selectionKey);
+        const response = await fetch(encoded.group?"/api/checkout/group":"/api/checkout/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: encoded.group?JSON.stringify({...encoded.group,addressId:encoded.addressId,cod:false,skipWallet:encoded.skipWallet,couponCode:encoded.couponCode}):selectionKey, signal: controller.signal });
         const data = await response.json();
         if (controller.signal.aborted) return;
         if (!response.ok) {
@@ -50,7 +51,7 @@ export function useCheckoutQuote(selection: CheckoutSelection | null, weekly = f
   }, [selectionKey, enabled, revision]);
   const quote = enabled && result?.selectionKey === selectionKey ? result : null;
   const currentFailure = enabled && failure?.selectionKey === selectionKey ? failure : null;
-  return { savingEmails,setSavingEmails,quote,cod,setCod,weekly,useWallet,setUseWallet,addressId,setAddressId, product:Boolean(selection?.productRequestId), error: currentFailure?.message ?? "", addressBlocked: currentFailure?.addressBlocked ?? false, code, setCode, retry:()=>{setResult(null);setFailure(null);setRevision(n=>n+1);}, useOffer:(value:string)=>{setCode(value==="PAUSTIK:COINS"?"":value);setAppliedCode(value);setRevision(n=>n+1);}, apply: () => { setAppliedCode(code.trim().toUpperCase()); setRevision(n => n + 1); }, clear: () => { setCode(""); setAppliedCode(""); setRevision(n => n + 1); } };
+  return { savingEmails,setSavingEmails,quote,cod,setCod,weekly,useWallet,setUseWallet,addressId,setAddressId, product:Boolean(selection?.productRequestId), grouped:Boolean(selection?.group), error: currentFailure?.message ?? "", addressBlocked: currentFailure?.addressBlocked ?? false, code, setCode, retry:()=>{setResult(null);setFailure(null);setRevision(n=>n+1);}, useOffer:(value:string)=>{setCode(value==="PAUSTIK:COINS"?"":value);setAppliedCode(value);setRevision(n=>n+1);}, apply: () => { setAppliedCode(code.trim().toUpperCase()); setRevision(n => n + 1); }, clear: () => { setCode(""); setAppliedCode(""); setRevision(n => n + 1); } };
 }
 
 export function AvailableCheckoutOffers({quote,onUse}:{quote:CheckoutQuote;onUse:(code:string)=>void}){
@@ -83,12 +84,12 @@ export function CheckoutReview({ review, foodSubtotal, compact=false }: { review
     </dl>))}
     {!review.product && <SavedDeliveryAddressPicker value={review.addressId} onChange={review.setAddressId} showAddressSummary={compact}/>}
     {q?.deliveryAddress && <p className="checkout-quoted-address">{review.weekly ? null : <><UiText text="Deliver to"/> · </>}{q.deliveryAddress}</p>}
-    <div role="group" aria-label={words("Payment method","भुगतान का तरीका","ଦେୟ ପଦ୍ଧତି")} style={{display:"flex",gap:8,flexWrap:"wrap",marginBlock:12}}>
+    {review.product&&<div role="group" aria-label={words("Payment method","भुगतान का तरीका","ଦେୟ ପଦ୍ଧତି")} style={{display:"flex",gap:8,flexWrap:"wrap",marginBlock:12}}>
       {(review.product ? [false,true] : [false]).map(cash=><button key={String(cash)} type="button" aria-pressed={review.cod===cash}
         className={review.cod===cash?"button":"button button-light"} style={{flex:"1 1 135px",minHeight:44}}
         onClick={()=>review.setCod(cash)}>{cash?<UiText text="Pay on delivery (UPI)"/>:review.weekly?words("Online payment","ऑनलाइन भुगतान","ଅନଲାଇନ୍ ଦେୟ"):words("Wallet / online","वॉलेट / ऑनलाइन","ୱାଲେଟ୍ / ଅନଲାଇନ୍")}</button>)}
-    </div>
-    {!review.product && <p>{(review.weekly?<UiText text="Reserve your meal days now. Cooking will begin only after payment is confirmed."/>:words("Pay in advance to confirm your meals.","भोजन की पुष्टि के लिए पहले भुगतान करें।","ଭୋଜନ ନିଶ୍ଚିତ କରିବାକୁ ଆଗୁଆ ଦେୟ ଦିଅନ୍ତୁ।"))}</p>}
+    </div>}
+    {!review.product && <p>{(review.grouped?<UiText text="Pay once to confirm all selected items."/>:review.weekly?<UiText text="Reserve your meal days now. Cooking will begin only after payment is confirmed."/>:words("Pay in advance to confirm your meals.","भोजन की पुष्टि के लिए पहले भुगतान करें।","ଭୋଜନ ନିଶ୍ଚିତ କରିବାକୁ ଆଗୁଆ ଦେୟ ଦିଅନ୍ତୁ।"))}</p>}
     {q && !q.fullPlan && !q.cod && q.eligibleCredit!==undefined && <p aria-live="polite">{words("Eligible Paustik Pay credit","उपलब्ध पौष्टिक पे क्रेडिट","ଉପଲବ୍ଧ ପୌଷ୍ଟିକ ପେ କ୍ରେଡିଟ୍")} · <strong>{incomeMoney(q.eligibleCredit)}</strong></p>}
     {!q?.fullPlan && !review.cod && <label className="weekly-wallet-choice" style={{display:"flex",minHeight:44,gap:8,alignItems:"center"}}>
       <input type="checkbox" checked={review.useWallet} onChange={event => review.setUseWallet(event.target.checked)}/>
@@ -117,7 +118,7 @@ export function CheckoutReview({ review, foodSubtotal, compact=false }: { review
     </details>
     {q && review.weekly && !q.cod && q.amountDue > 0 && <p className="checkout-handoff">{words("Pay from Orders by the listed deadline to keep each meal reservation.", "हर भोजन का आरक्षण बनाए रखने के लिए दिखाई गई समय-सीमा से पहले ऑर्डर से भुगतान करें।", "ପ୍ରତ୍ୟେକ ଭୋଜନର ବୁକିଂ ରଖିବାକୁ ଦର୍ଶାଯାଇଥିବା ସମୟ ପୂର୍ବରୁ ଅର୍ଡରରୁ ଦେୟ ଦିଅନ୍ତୁ।")}</p>}
     {q && review.weekly && !q.cod && q.amountDue === 0 && <p role="status">{words("Your wallet covers the full plan. No payment is due at delivery.", "आपका वॉलेट पूरी योजना का भुगतान करेगा। डिलीवरी पर कोई भुगतान देय नहीं है।", "ଆପଣଙ୍କ ୱାଲେଟ୍ ପୂରା ପ୍ଲାନ୍‌ର ଦେୟ ଦେବ। ଡେଲିଭରି ବେଳେ କୌଣସି ଦେୟ ନାହିଁ।")}</p>}
-    {q&&!review.weekly&&!q.cod&&!q.walletReview&&q.amountDue>0&&!q.selectionKey.includes('"productRequestId"')&&<p className="checkout-handoff">{words("After placing your order, select Pay securely in Orders to open Razorpay for the remaining amount.","ऑर्डर देने के बाद Razorpay के लिए ऑर्डर में सुरक्षित भुगतान चुनें।","ଅର୍ଡର ପରେ ଅବଶିଷ୍ଟ ରାଶି ପାଇଁ ଅର୍ଡରରୁ ସୁରକ୍ଷିତ ପେମେଣ୍ଟ ବାଛନ୍ତୁ।")}</p>}
+    {q&&!review.weekly&&!q.cod&&!q.walletReview&&q.amountDue>0&&!q.selectionKey.includes('"productRequestId"')&&<p className="checkout-handoff">{words("After placing your order, pay the remaining amount securely. You can resume payment in Orders.","ऑर्डर देने के बाद बाकी राशि सुरक्षित रूप से चुकाएँ। ऑर्डर से भुगतान फिर शुरू कर सकते हैं।","ଅର୍ଡର ପରେ ବାକି ରାଶି ସୁରକ୍ଷିତ ଭାବେ ପୈଠ କରନ୍ତୁ। ଅର୍ଡରରୁ ପୁଣି ପେମେଣ୍ଟ କରିପାରିବେ।")}</p>}
     {!review.weekly && !compact && bill}
     {q && <button type="button" className="button button-quiet" onClick={review.retry}>{words("Refresh bill total","बिल फिर से देखें","ବିଲ୍ ପୁଣି ଯାଞ୍ଚ କରନ୍ତୁ")}</button>}
     {review.error && <p className="checkout-review-error" role="alert"><UiText text={review.error} /> {review.error.includes("pilot test credit") ?
@@ -133,8 +134,8 @@ function CheckoutBill({ quote: q, weekly }: { quote: CheckoutQuote; weekly: bool
   return <section className="bill-lines">
     <h3><UiText text="Bill details"/></h3>
     <dl>
-      <div><dt>{q.mealDeliveryDisplay?words("Item subtotal","वस्तु का उप-योग","ବସ୍ତୁ ଉପମୋଟ"):<UiText text="Food subtotal"/>}</dt><dd>{incomeMoney(q.mealDeliveryDisplay?.menuSubtotal??q.subtotal).replace(/\.00$/,"")}</dd></div>
-      <div><dt>{words("ASAP delivery fee","ASAP डिलीवरी शुल्क","ASAP ଡେଲିଭରି ଶୁଳ୍କ")}</dt><dd>{incomeMoney(q.mealDeliveryDisplay?.itemizedDelivery??q.deliveryFee)}</dd></div>
+      <div><dt><UiText text="Food subtotal"/></dt><dd>{incomeMoney(q.subtotal).replace(/\.00$/,"")}</dd></div>
+      <div><dt>{words("ASAP delivery fee","ASAP डिलीवरी शुल्क","ASAP ଡେଲିଭରି ଶୁଳ୍କ")}</dt><dd>{incomeMoney(q.deliveryFee)}</dd></div>
       {q.charges && <>
         <div><dt><UiText text="Platform fee"/></dt><dd>{incomeMoney(q.charges.platform)}</dd></div>
         {q.charges.gstAdded>0&&<div><dt><UiText text="GST added separately"/></dt><dd>{incomeMoney(q.charges.gstAdded)}</dd></div>}
@@ -147,6 +148,7 @@ function CheckoutBill({ quote: q, weekly }: { quote: CheckoutQuote; weekly: bool
       {(!weekly || q.walletApplied > 0) && <div><dt><UiText text="Paustik Pay"/> · <UiText text="Wallet credit" /></dt><dd>−{incomeMoney(q.walletApplied)}</dd></div>}
       {<div className="checkout-payable"><dt>{!q.cod && "Razorpay · "}<UiText text={q.cod?"Pay on delivery (UPI)":"Remaining payable"} /></dt><dd>{incomeMoney(q.amountDue)}</dd></div>}
     </dl>
+    {!!q.feeRule?.groupedDeliveryPaise&&<small style={{display:"block"}}><UiText text="One delivery · includes ₹10 grouped delivery fee"/></small>}
     {q.feeRule?.method==="KITCHEN_FLAT_V1"&&<small style={{display:"block"}}>{words("Delivery fee set by this kitchen. Your confirmed price does not increase if a different rider delivers.","इस रसोई ने डिलीवरी शुल्क तय किया है। राइडर बदलने पर पुष्टि की गई कीमत नहीं बढ़ेगी।","ଏହି ରୋଷେଇଘର ଡେଲିଭରି ଶୁଳ୍କ ସ୍ଥିର କରିଛି। ରାଇଡର ବଦଳିଲେ ନିଶ୍ଚିତ ମୂଲ୍ୟ ବଢ଼ିବ ନାହିଁ।")}</small>}
     {q.feeRule?.method==="SHARED_5KM_V1"&&<small style={{display:"block"}}><strong>{words("Standard Paustik delivery","सामान्य पौष्टिक डिलीवरी","ସାଧାରଣ ପୌଷ୍ଟିକ ଡେଲିଭରି")} · {q.distanceKm.toFixed(1)} km</strong>{" · "}{words("Delivery is calculated using your saved address.","डिलीवरी शुल्क आपके सहेजे गए पते के आधार पर तय होता है।","ଆପଣଙ୍କ ସଞ୍ଚିତ ଠିକଣା ଅନୁସାରେ ଡେଲିଭରି ଶୁଳ୍କ ଗଣନା କରାଯାଏ।")}</small>}
     {!weekly && <small style={{display:"block",marginTop:8}}><UiText text="Quote valid for 15 minutes. Delivery uses the distance between saved pins. Wallet credit is checked again when you confirm." /></small>}

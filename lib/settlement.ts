@@ -4,7 +4,7 @@ export function splitFood(food: number) {
   if (!Number.isSafeInteger(gross) || gross <= 0) throw Error("Invalid food amount");
   const variable = Math.round(gross / 20);
   const kitchenCommissionPaise = Math.min(gross, 500 + variable);
-  return { kitchenNetPaise: gross - kitchenCommissionPaise, kitchenCommissionPaise, platformFeePaise: 200 + variable };
+  return { kitchenNetPaise: gross - kitchenCommissionPaise, kitchenCommissionPaise, platformFeePaise: Math.min(900, 200 + variable) };
 }
 export function snapshotFee(snapshot: unknown, key: "platformFeePaise" | "kitchenCommissionPaise" = "platformFeePaise") {
   const fee = (snapshot as Record<string,unknown> | null)?.[key];
