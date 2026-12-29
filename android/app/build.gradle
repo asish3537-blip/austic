@@ -66,7 +66,17 @@ android {
     compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
     testOptions { unitTests.includeAndroidResources = true }
 }
+// Only the official website variant advances. Store and debug variants retain their version.
+androidComponents {
+    onVariants(selector().withBuildType("website")) { variant ->
+        variant.outputs.each { output ->
+            output.versionCode.set(32)
+            output.versionName.set("3.0.0")
+        }
+    }
+}
 dependencies {
+    websiteImplementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
     debugImplementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
     implementation 'androidx.credentials:credentials:1.5.0'
     implementation 'androidx.credentials:credentials-play-services-auth:1.5.0'

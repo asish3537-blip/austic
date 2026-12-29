@@ -48,7 +48,7 @@
       ]
     },
     {
-      "source": "/downloads/Paustik-3.0.0-Test-32.apk",
+      "source": "/downloads/Paustik-3.0.0-Android.apk",
       "headers": [
         {
           "key": "Content-Type",
@@ -56,7 +56,7 @@
         },
         {
           "key": "Content-Disposition",
-          "value": "attachment; filename=\"Paustik-3.0.0-Test-32.apk\""
+          "value": "attachment; filename=\"Paustik-3.0.0-Android.apk\""
         }
       ]
     }
