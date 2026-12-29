@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 const source=(path:string)=>readFileSync(path,"utf8");
 test("mother workspace puts daily planning, aligned tools, today's details and delivery in requested order",()=>{
  const s=source("components/mother-workspace.tsx");
- const ordered=["<PartnerWorkHighlights", 'className="kitchen-daily-actions"', 'className="pk-partner-shortcuts"', 'id="today-menu"', "<KitchenDeliveryManagement"];
+ const ordered=["<PartnerWorkHighlights", 'className="kitchen-daily-actions"', 'className="pk-partner-shortcuts pk-partner-shortcuts-rail"', 'id="today-menu"', "<KitchenDeliveryManagement"];
  const offsets=ordered.map(x=>s.indexOf(x));
  assert.ok(offsets.every((x,i)=>x>=0&&(!i||x>offsets[i-1])));
  assert.match(s,/href="#today-orders"/);

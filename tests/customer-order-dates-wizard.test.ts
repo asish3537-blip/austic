@@ -57,8 +57,10 @@ test("dedicated checkout shows selected items and exact quoted bill before confi
  const cart=readFileSync("components/customer-cart-screen.tsx","utf8");
  const checkout=readFileSync("components/customer-checkout-screen.tsx","utf8");
  const review=readFileSync("components/checkout-review.tsx","utf8");
- assert.match(cart,/href="\/customer\/checkout"/);
- assert.match(cart,/\/customer\/checkout\?item=/);
+ assert.match(cart,/href=\{url\}/);
+ assert.match(cart,/\/customer\/checkout\?items=/);
+ assert.match(checkout,/CheckoutReview review=\{review\} compact foodSubtotal=\{cartSubtotal\(lines\)\}/);
+ assert.match(checkout,/\/api\/checkout\/group/);
  assert.match(checkout,/CheckoutReview review=\{review\} compact foodSubtotal=/);
  assert.match(checkout,/!review\.quote\|\|review\.savingEmails/);
  assert.match(checkout,/Review delivery and total/);
