@@ -1,3 +1,4 @@
+import {normalizeRiderShareCode,resolveRiderShareCode} from "@/lib/rider-share-code";
 import {MAX_BATCH_ORDERS} from "@/lib/dispatch-rules";
 import {loadDispatchPolicy} from "@/lib/dispatch-policy";
 import {createHash,randomBytes} from "node:crypto";
@@ -20,7 +21,7 @@ const action=z.discriminatedUnion("action",[
  z.object({action:z.literal("fee"),feePaise:z.number().int().min(0).max(MAX_KITCHEN_DELIVERY_PAISE).nullable().refine(validKitchenFee),perKmPaise:z.number().int().min(1).max(MAX_KITCHEN_DELIVERY_PAISE).nullable().optional()}),
  z.object({action:z.literal("fleet"),ownFleet:z.boolean()}),
  z.object({action:z.literal("invite"),email:z.string().trim().email().max(254)}),
- z.object({action:z.literal("save"),agentId:z.string().uuid()}),
+ z.object({action:z.literal("save"),agentId:z.string().max(36).transform(value=>z.string().uuid().safeParse(value.trim()).success?value.trim():normalizeRiderShareCode(value)).pipe(z.union([z.string().uuid(),z.string().regex(/^S\d{6}[A-Z]$/)]))}),
  z.object({action:z.literal("remove"),agentId:z.string().uuid()}),
  z.object({action:z.literal("offer"),agentId:z.string().uuid(),orderId:z.string().uuid()}),
  z.object({action:z.literal("release"),orderId:z.string().uuid()}),
@@ -72,9 +73,11 @@ export async function POST(request:Request){
      await tx.kitchenRiderInvite.create({data:{tokenHash:createHash("sha256").update(code).digest("hex"),kitchenId:kitchen.id,email:x.email.toLowerCase(),expiresAt:new Date(Date.now()+48*3600000)}});
      return code;
     }
-    const key={kitchenId:kitchen.id,agentId:x.agentId};
-    if(x.action==="remove"){await tx.kitchenFavouriteRider.deleteMany({where:key});return;}
-    const agent=await tx.deliveryAgentProfile.findFirst({where:{id:x.agentId,fleetKitchenId:null,verificationStatus:"APPROVED",user:{status:"ACTIVE",email:{not:{endsWith:"@paustik.invalid"}}}},select:{id:true,userId:true}});
+    if(x.action==="remove"){await tx.kitchenFavouriteRider.deleteMany({where:{kitchenId:kitchen.id,agentId:x.agentId}});return;}
+    const agentId=/^S\d{6}[A-Z]$/.test(x.agentId)?await resolveRiderShareCode(tx,x.agentId):x.agentId;
+    if(!agentId)throw new DispatchError("Rider code not found or ambiguous. Recheck the code or contact support.");
+    const key={kitchenId:kitchen.id,agentId};
+    const agent=await tx.deliveryAgentProfile.findFirst({where:{id:agentId,fleetKitchenId:null,verificationStatus:"APPROVED",user:{status:"ACTIVE",email:{not:{endsWith:"@paustik.invalid"}}}},select:{id:true,userId:true}});
     if(!agent)throw new DispatchError("Enter the code shared by an approved delivery partner.");
     const parties=await linkedOrderParties(agent.userId,tx);
     if(parties.mothers.includes(kitchen.motherId))throw new DispatchError("Use a separate approved rider, not your own linked account.");

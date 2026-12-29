@@ -231,7 +231,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
       {mode==="sender"&&row.status==="UNCLAIMED"&&<form className="workspace-form" onSubmit={event=>{
         event.preventDefault();const extra=Number(new FormData(event.currentTarget).get("extra"));
         if(window.confirm(`Offer ${incomeMoney(routeCash(row.payoutRupees+extra,row.discountPaise))} to rider, payable in cash at ${row.cashAtDropoff ? "drop-off" : "pickup"}?`+(row.businessFeePaise?" "+feeLabel(routeCash(row.payoutRupees+extra,row.discountPaise),businessFee(row.payoutRupees+extra),row.serviceFeePaise):"")))void save({action:"reoffer",feePaise:row.businessFeePaise?businessFee(row.payoutRupees+extra):0,id:row.id,version:row.version,extra});
-      }}><label><UiText text="Extra rider pay (₹)"/><input name="extra" type="number" min={0} max={ASAP_MAX_RUPEES-row.payoutRupees} defaultValue={0} required/></label>
+      }}><label><UiText text="Extra rider pay (₹)"/><input name="extra" type="number" min={0} max={Math.max(0,ASAP_MAX_RUPEES-row.payoutRupees)} defaultValue={0} required/></label>
         <button className="button" disabled={busy}><UiText text="Review and send new offer"/></button></form>}
       {!rider&&["FEE_PENDING","OFFERED","UNCLAIMED","ACCEPTED"].includes(row.status)&&<button className="button button-quiet" disabled={busy}
         onClick={()=>{if(window.confirm(t("Cancel this request before pickup?")))void save({action:"cancel",id:row.id,version:row.version});}}><UiText text="Cancel request"/></button>}
@@ -285,7 +285,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
             {data.offers?.filter(o=>o.code==="PAUSTIK:WALLET").map(o=><option disabled={!o.discountPaise} value={o.code} key={o.code}>{creditName(o.code)} · {incomeMoney(Math.min(fare,o.discountPaise/100))}</option>)}
           </select></label>
           {coupon&&<small>{words("Funded wallet credit is reserved until delivery or cancellation.","वॉलेट क्रेडिट डिलीवरी या रद्द होने तक आरक्षित है।","ୱାଲେଟ୍ କ୍ରେଡିଟ୍ ଡେଲିଭରି ବା ବାତିଲ୍ ପର୍ଯ୍ୟନ୍ତ ସଂରକ୍ଷିତ।")}</small>}
-          <small>{words("₹29 up to 5 km, then ₹10 per started 5 km.","5 किमी तक ₹29, फिर हर अगले 5 किमी पर ₹10।","୫ କିମି ଯାଏଁ ₹୨୯, ପରବର୍ତ୍ତୀ ପ୍ରତି ୫ କିମି ପାଇଁ ₹୧୦।")}</small>
+          <small>{words("₹29 maximum base rider fare within the eligible delivery radius.","योग्य डिलीवरी क्षेत्र में राइडर का अधिकतम मूल किराया ₹29।","ଯୋଗ୍ୟ ଡେଲିଭରି ଅଞ୍ଚଳରେ ରାଇଡରଙ୍କ ମୂଳ ଭଡ଼ା ସର୍ବାଧିକ ₹୨୯।")}</small>
           <strong>{words("Cash due","देय नकद","ଦେୟ ନଗଦ")} {incomeMoney(cash)}</strong>
           <p>{words("Paustik platform fee before dispatch","डिस्पैच से पहले पौष्टिक सेवा शुल्क दें","ଡିସ୍ପାଚ୍ ପୂର୍ବରୁ ପୌଷ୍ଟିକ ସେବା ଶୁଳ୍କ ଦିଅନ୍ତୁ")} · <strong>{incomeMoney(ASAP_INTERNAL_FEE_PAISE/100)}</strong></p>
           <p>{words("Total due after wallet credit","वॉलेट क्रेडिट के बाद कुल देय","ୱାଲେଟ୍ କ୍ରେଡିଟ୍ ପରେ ମୋଟ ଦେୟ")} · <strong>{incomeMoney(cash+(business?businessFee(fare):ASAP_INTERNAL_FEE_PAISE)/100)}</strong></p>

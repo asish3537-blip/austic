@@ -3,7 +3,7 @@ import {orderCommissionPolicy} from "@/lib/order-commission";
 import {allocateCredit} from "@/lib/checkout-allocation";
 import {sameDay} from "@/lib/meal-dispatch-day";
 import {receiptNotice} from "@/lib/meal-email-policy";
-import {configuredKitchenFee,kitchenFeeInput,kitchenDeliverySnapshot} from "@/lib/kitchen-delivery-policy";
+import {configuredKitchenFee,kitchenFeeInput,promotionalKitchenSnapshot} from "@/lib/kitchen-delivery-policy";
 import {foodOnlyPrice} from "@/lib/menu-price";
 import {sameWorkspaceIdentity} from "@/lib/role-workspace-policy";
 import {splitFood} from "@/lib/settlement";
@@ -110,7 +110,7 @@ export async function POST(request: Request) {
           taxAmount: 0,
           totalAmount: total,
           currency: "INR",
-          policySnapshot: { ...orderCommissionPolicy, maxLocalMealUnits:MAX_BATCH_MEALS, reservationMinutes:120,paymentMode:"PAYMENT_PROVIDER_NOT_CONFIGURED", ...(pricing.coinsUsed?{coinsUsed:Math.round(pricing.discounts[0]*100)}:{}), ...DELIVERY_WINDOW_POLICY, ...kitchenDeliverySnapshot(menu.meal.kitchenNet==null?splitFood(subtotal):mealSnapshot(menu.meal.kitchenNet,parsed.data.quantity),pricing.distanceKm,Math.max(0,pricing.delivery[0]-(pricing.deliveryDiscount?pricing.discounts[0]:0)),fee),platformFeePaise:Math.round(pricing.platformFees[0]*100),feeRule: pricing.feeRule, couponCode: pricing.couponCode, mealPeriod:menu.mealPeriod, cancellation: "Cancel at least four hours before the scheduled delivery. Eligible payments return to their original sources, less a fee of up to ₹5.", cutoffHours: CANCELLATION_CUTOFF_HOURS, operationFeeINR: CANCELLATION_OPERATION_FEE_INR },
+          policySnapshot: { ...orderCommissionPolicy, maxLocalMealUnits:MAX_BATCH_MEALS, reservationMinutes:120,paymentMode:"PAYMENT_PROVIDER_NOT_CONFIGURED", ...(pricing.coinsUsed?{coinsUsed:Math.round(pricing.discounts[0]*100)}:{}), ...DELIVERY_WINDOW_POLICY, ...promotionalKitchenSnapshot(menu.meal.kitchenNet==null?splitFood(subtotal):mealSnapshot(menu.meal.kitchenNet,parsed.data.quantity),pricing.distanceKm,Math.max(0,pricing.delivery[0]-(pricing.deliveryDiscount?pricing.discounts[0]:0)),fee,false,pricing.deliveryValueSavings[0]),platformFeePaise:Math.round(pricing.platformFees[0]*100),feeRule: pricing.feeRule, couponCode: pricing.couponCode, mealPeriod:menu.mealPeriod, cancellation: "Cancel at least four hours before the scheduled delivery. Eligible payments return to their original sources, less a fee of up to ₹5.", cutoffHours: CANCELLATION_CUTOFF_HOURS, operationFeeINR: CANCELLATION_OPERATION_FEE_INR },
           items: { create: { mealId: menu.mealId, mealName: menu.meal.name, quantity: parsed.data.quantity, unitPrice: foodOnlyPrice(menu.meal), lineTotal: subtotal, dietarySnapshot: { category: menu.meal.category, tier: menu.meal.tier, components: menu.meal.components, allergens: menu.meal.allergens, menuId: menu.id, releasedWeeklyServing: !menu.meal.oneTimeOnly,mealPeriod:menu.mealPeriod } } },
           ...(amountDue > 0 ? { payments: { create: { provider:"not_configured", status: "PENDING", amount: amountDue, currency: "INR" } } } : {}),
           events: { create: { actorUserId: user.id, status: "ORDER_PLACED", detail: amountDue === 0 ? "Customer used wallet credit to settle this order." : "Meal reserved. Cooking starts only after payment confirmation." } },

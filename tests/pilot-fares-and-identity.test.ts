@@ -9,8 +9,8 @@ import {applicationEmailKind,welcomeEmailKind} from "../lib/customer-email-kinds
 import {weeklyPayoutCutoff} from "../lib/weekly-payout-policy";
 import type {Prisma} from "../app/generated/prisma/client";
 
-test("distance bands include exact endpoints",()=>{
- assert.deepEqual([0,5000,5001,10000,10001,15000,15001,20000,25000].map(distanceFare),[29,29,39,39,49,49,59,59,69]);
+test("new gross fare is capped at ₹29 at all eligible distances",()=>{
+ assert.deepEqual([0,5000,5001,10000,10001,15000,15001,20000,25000].map(distanceFare),[29,29,29,29,29,29,29,29,29]);
  assert.throws(()=>distanceFare(NaN));
  assert.throws(()=>distanceFare(-1));
 });
@@ -23,7 +23,7 @@ test("weekly quote is the sum of individual days with a platform fee per order",
  for(const km of [5,5.001,10,20]){
   const q=await priceCheckout(tx,"fixture",{target:"menus:test",distanceKm:km,food:[100,50,80],included:[true,false,true]});
   assert.deepEqual(q.platformFees,[7,4.5,6]);assert.equal(q.platformFee,17.5);
-  assert.deepEqual(q.delivery,Array(3).fill(distanceFare(km*1000)/2));
+  assert.deepEqual(q.delivery,Array(3).fill(Math.min(19,distanceFare(km*1000)/2)));
   assert.equal(q.total,q.totals.reduce((a,b)=>a+b,0));
  }
 });

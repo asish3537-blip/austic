@@ -18,7 +18,7 @@ test("live checkout keeps pilot credit and prior test captures out of spendable 
 
 test("weekly quote binds wallet choice and rejects a change in spendable credit", async () => {
  const input: PricingInput = {skipWallet:true, target:"menus:a,b,c:1:local", food:[99,99,99], distanceKm:1, couponCode:""};
- const payload = {total:361.35, discount:0, walletApplied:0, platformFees:[6.95,6.95,6.95], feeRule:{method:"SHARED_5KM_V1"}} as CheckoutPricing;
+ const payload:CheckoutPricing = {...await priceCheckout({order:{count:async()=>1}} as unknown as Prisma.TransactionClient,"customer",input),walletApplied:0};
  const tx = {checkoutQuote:{findUnique:async()=>({
    customerId:"customer", inputHash:inputHash(input), payload, expiresAt:new Date(Date.now()+60_000),
  })}} as unknown as Prisma.TransactionClient;
@@ -27,8 +27,8 @@ test("weekly quote binds wallet choice and rejects a change in spendable credit"
  assert.equal(walletChoice,true);
  await assert.rejects(priceCheckout(tx,"customer",withWallet,"quote"),/quote changed/);
  checkWalletQuote(payload,0,"quote");
- assert.throws(()=>checkWalletQuote({...payload,walletApplied:361.35},361,"quote"),/Wallet balance changed/);
- checkWalletQuote({...payload,walletApplied:361.35},400,"quote");
+ assert.throws(()=>checkWalletQuote({...payload,walletApplied:payload.total},payload.total-0.01,"quote"),/Wallet balance changed/);
+ checkWalletQuote({...payload,walletApplied:payload.total},400,"quote");
 });
 
 import {estimateDelivery} from "../lib/route-economics";

@@ -2,7 +2,7 @@ import {fullPlanDeadline} from "@/lib/full-plan-payment";
 import {weeklyCheckoutAvailable} from "@/lib/weekly-payment";
 import {MAX_BATCH_MEALS} from "@/lib/dispatch-rules";
 import {allocateCredit} from "@/lib/checkout-allocation";
-import {configuredKitchenFee,kitchenFeeInput,kitchenDeliverySnapshot} from "@/lib/kitchen-delivery-policy";
+import {configuredKitchenFee,kitchenFeeInput,promotionalKitchenSnapshot} from "@/lib/kitchen-delivery-policy";
 import {splitFood} from "@/lib/settlement";
 import {foodOnlyPrice} from "@/lib/menu-price";
 import { approximateDistanceKm } from "@/lib/location-privacy";
@@ -70,9 +70,9 @@ export async function POST(request: Request) {
       const fee=configuredKitchenFee(settings,distanceKm);
       const input={...baseInput,...kitchenFeeInput(fee),...(settings.ownFleet?{ownFleet:true}:{})};
       const pricing = await priceCheckout(tx, user.id, input);
-      try { if(product)kitchenDeliverySnapshot(splitFood(pricing.food[0]),distanceKm,pricing.delivery[0],fee,true); else menus.forEach((menu,index)=>{
+      try { if(product)promotionalKitchenSnapshot(splitFood(pricing.food[0]),distanceKm,pricing.delivery[0],fee,true,pricing.deliveryValueSavings[0]); else menus.forEach((menu,index)=>{
         const net=menu.meal.kitchenNet==null?splitFood(pricing.food[index]).kitchenNetPaise:Math.round(Number(menu.meal.kitchenNet)*100)*x.quantity;
-        kitchenDeliverySnapshot({kitchenNetPaise:net},distanceKm,pricing.delivery[index],fee);
+        promotionalKitchenSnapshot({kitchenNetPaise:net},distanceKm,pricing.delivery[index],fee,false,pricing.deliveryValueSavings[index]);
       }); } catch {throw new CheckoutError("This serving quantity does not cover the kitchen delivery share. Choose more servings or a closer kitchen.");}
       const {walletApplied,amountDue}=allocateCredit(pricing.total,funds.available,x.skipWallet);
       const quote = await tx.checkoutQuote.create({ data: { customerId: user.id, inputHash: inputHash(input), payload: {...pricing,walletApplied}, expiresAt: new Date(Date.now() + 15 * 60_000) } });

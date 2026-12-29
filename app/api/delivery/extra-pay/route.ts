@@ -4,6 +4,7 @@ import {prisma} from "@/lib/prisma";
 import {rejectCrossOrigin,serviceUnavailable} from "@/lib/http";
 import {lockCourier} from "@/lib/delivery-batches";
 import {decisionSchema,requestSchema,ruleSchema,extraAllowed} from "@/lib/extra-pay";
+import {RIDER_GROSS_CAP_RUPEES} from "@/lib/delivery-fares";
 import {canFulfil} from "@/lib/cod";
 
 const denied=()=>Response.json({error:"Access denied."},{status:403});
@@ -39,10 +40,10 @@ export async function POST(req:Request){
  const base=Number(d.estimatedPayout);
  let supplement;
  if("extra" in input){
-  if(prev||d.agent.userId!==u.id||!extraAllowed(base,input.extra,rule.courierCap))return false;
+  if(prev||d.agent.userId!==u.id||!extraAllowed(base,input.extra,Math.min(rule.courierCap,RIDER_GROSS_CAP_RUPEES)))return false;
   supplement={id:randomUUID(),state:"PENDING",extra:input.extra,reason:input.reason,requestedBy:u.id,requestedAt:now};
  }else{
-  if(!prev||prev.state!=="PENDING"||prev.id!==input.requestId||prev.requestedBy!==d.agent.userId||u.id===prev.requestedBy)return false;
+  if(!prev||input.approve&&!extraAllowed(base,prev.extra,Math.min(rule.courierCap,RIDER_GROSS_CAP_RUPEES))||prev.state!=="PENDING"||prev.id!==input.requestId||prev.requestedBy!==d.agent.userId||u.id===prev.requestedBy)return false;
   supplement={...prev,state:input.approve?"APPROVED":"DECLINED",decidedBy:u.id,decidedAt:now};
   await tx.notification.create({data:{userId:d.agent.userId,kind:"DELIVERY",entityId:d.orderId,title:"Extra pay request",body:"₹"+prev.extra+" · "+supplement.state}});
  }
