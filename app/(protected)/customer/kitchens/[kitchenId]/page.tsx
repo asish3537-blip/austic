@@ -16,10 +16,10 @@ import { KitchenMenu } from "@/components/kitchen-menu";
 
 export const metadata = { title: "Kitchen menu & subscription" };
 
-export default async function KitchenPage({ params, searchParams }: { params: Promise<{ kitchenId: string }>;searchParams:Promise<{q?:string|string[];mode?:string|string[];meal?:string;day?:string;renew?:string}> }) {
+export default async function KitchenPage({ params, searchParams }: { params: Promise<{ kitchenId: string }>;searchParams:Promise<{q?:string|string[];mode?:string|string[];meal?:string;day?:string;renew?:string;draftPeriod?:string}> }) {
   const user = await requireRole("CUSTOMER");
   const { kitchenId } = await params;
-  const {q, mode, meal, day, renew} = await searchParams;
+  const {q, mode, meal, day, renew, draftPeriod} = await searchParams;
   const query = typeof q === "string" ? q.slice(0,100) : "";
   const sample = kitchenId.startsWith("sample-");
   let kitchen: CustomerKitchen | undefined;
@@ -69,7 +69,7 @@ export default async function KitchenPage({ params, searchParams }: { params: Pr
     {subscription ? <>
     <section className="kitchen-subscription-section" aria-labelledby="kitchen-subscription-title">
       <h2 className="visually-hidden" id="kitchen-subscription-title"><UiText text="Weekly plans"/></h2>
-      <WeeklyPlanPicker key={kitchen.id+":"+(renewalRequested?renew:"new")} kitchenName={kitchen.name} preview={sample} canReserve={hasDeliveryPin&&kitchen.canDeliver===true} menus={planMenus} renewalRequested={renewalRequested} renewal={renewal}/>
+      <WeeklyPlanPicker key={kitchen.id+":"+(renewalRequested?renew:"new")+":"+(draftPeriod??"")} kitchenName={kitchen.name} kitchenId={sample?undefined:kitchen.id} draftPeriod={draftPeriod} renewalId={renewalRequested&&typeof renew==="string"&&/^[0-9a-f-]{36}$/i.test(renew)?renew:undefined} preview={sample} canReserve={hasDeliveryPin&&kitchen.canDeliver===true} menus={planMenus} renewalRequested={renewalRequested} renewal={renewal}/>
     </section>
 
     </> : !showReserve?<p role="status"><UiText text="No daily meals available. Check weekly plans."/></p>:<KitchenMenu kitchenId={kitchen.id} kitchenName={kitchen.name} key={kitchen.id+query+(meal??"")+(day??"")} initialQuery={query} initialMenuId={typeof meal==="string"?meal:undefined} initialDay={typeof day==="string"?day:undefined} meals={sample?kitchen.meals:reserveMeals} sample={sample} canOrder={canBrowse} canRequestBulk={hasDeliveryPin&&kitchen.canDeliver===true} />}

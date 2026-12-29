@@ -9,6 +9,7 @@ import {useCustomerCart} from "./customer-cart-provider";
 import {MealCatalogPhoto} from "./catalog-meal";
 import {ProductPhoto} from "./product-photo";
 import {RazorpayPayment} from "./razorpay-payment";
+import {planDraftHref,planDraftKey,type PlanDraft} from "@/lib/customer-plan-draft";
 import type {PendingCartGroup} from "@/lib/pending-customer-cart";
 import {UiDate,UiText,useUiLanguage} from "./ui-language";
 
@@ -31,6 +32,7 @@ export function CustomerCartScreen(){
  }
  if(!cart?.ready)return <main className="dashboard-shell"><p role="status">{t("Loading cart…")}</p></main>;
  const groups=cartGroups(cart.lines);
+ const count=groups.length+cart.pending.length+cart.planDrafts.length;
  const active=groups.find(group=>cartGroupKey(group[0])===activeGroup)??groups[0]??[];
  const selected=active.filter(line=>!excluded.includes(lineKey(line)));
  const subtotal=cartSubtotal(selected);
@@ -40,13 +42,14 @@ export function CustomerCartScreen(){
  const activeKey=active.length?cartGroupKey(active[0]):"";
  const url="/customer/checkout?items="+encodeURIComponent(selected.map(lineKey).join(","));
  return <main className="dashboard-shell paustik-cart-page">
-  <header className="paustik-flow-header"><Link className="text-link" href="/customer/dashboard?mode=once#customer-discover">← {t("Continue shopping")}</Link><h1>{t("Your cart")}</h1><p>{groups.length+cart.pending.length} <UiText text={groups.length+cart.pending.length===1?"order":"orders"}/>{cart.pending.length>0&&<> · {cart.pending.length} <UiText text="payment pending"/></>}</p></header>
+  <header className="paustik-flow-header"><Link className="text-link" href="/customer/dashboard?mode=once#customer-discover">← {t("Continue shopping")}</Link><h1>{t("Your cart")}</h1><p>{count} <UiText text={count===1?"order":"orders"}/>{cart.planDrafts.length>0&&<> · {cart.planDrafts.length} <UiText text="saved plans"/></>}{cart.pending.length>0&&<> · {cart.pending.length} <UiText text="payment pending"/></>}</p></header>
   <CustomerPaySummary/>
   {error&&<p role="alert" className="checkout-review-error">{error}</p>}
   {cart.pendingError&&<p role="alert"><UiText text="Pending payments could not load."/> <button className="plain-button" type="button" onClick={cart.refreshPending}>{t("Retry")}</button></p>}
   {cart.pendingLoading&&!cart.pending.length&&<p role="status"><UiText text="Checking pending payments…"/></p>}
   {cart.pending.length>0&&<section aria-label={t("Pending payments")} className="paustik-cart-list" style={{marginBlock:"12px 20px"}}><h2><UiText text="Pending payments"/> · {cart.pending.length}</h2>{cart.pending.map(group=><PendingCartCard key={group.id} group={group}/>)}</section>}
-  {!cart.lines.length?(cart.pending.length?<div className="dashboard-card paustik-cart-empty"><Link className="button button-quiet" href="/customer/dashboard?mode=once#customer-discover">{t("Browse meals")}</Link><Link className="button button-quiet" href="/customer/marketplace">{t("Browse products")}</Link></div>:!cart.pendingLoading&&!cart.pendingError?<div className="dashboard-card paustik-cart-empty"><h2>{t("Your cart is empty")}</h2><p>{t("Choose a meal or homemade product to get started.")}</p><Link className="button" href="/customer/dashboard?mode=once#customer-discover">{t("Browse meals")}</Link><Link className="button button-quiet" href="/customer/marketplace">{t("Browse products")}</Link></div>:null):<div className="paustik-dedicated-cart-layout"><section aria-label={t("Selected items")} className="paustik-cart-list">{groups.map(group=>{
+  {cart.planDrafts.length>0&&<section aria-label={t("Saved meal plans")} className="paustik-cart-list" style={{marginBlock:"12px 20px"}}><h2><UiText text="Saved meal plans"/> · {cart.planDrafts.length}</h2>{cart.planDrafts.map(draft=><DraftPlanCard key={planDraftKey(draft)} draft={draft} onRemove={()=>cart.removePlanDraft(planDraftKey(draft))}/>)}</section>}
+  {!cart.lines.length?(cart.pending.length||cart.planDrafts.length?<div className="dashboard-card paustik-cart-empty"><Link className="button button-quiet" href="/customer/dashboard?mode=once#customer-discover">{t("Browse meals")}</Link><Link className="button button-quiet" href="/customer/marketplace">{t("Browse products")}</Link></div>:!cart.pendingLoading&&!cart.pendingError?<div className="dashboard-card paustik-cart-empty"><h2>{t("Your cart is empty")}</h2><p>{t("Choose a meal or homemade product to get started.")}</p><Link className="button" href="/customer/dashboard?mode=once#customer-discover">{t("Browse meals")}</Link><Link className="button button-quiet" href="/customer/marketplace">{t("Browse products")}</Link></div>:null):<div className="paustik-dedicated-cart-layout"><section aria-label={t("Selected items")} className="paustik-cart-list">{groups.map(group=>{
    const key=cartGroupKey(group[0]),current=key===activeKey;
    return <section key={key} className="paustik-cart-group" style={{display:"grid",gap:8,minWidth:0}}>
     <button type="button" className={current?"button":"button button-light"} aria-pressed={current} onClick={()=>{setActiveGroup(key);setExcluded([]);}} style={{width:"100%",minHeight:44,textAlign:"left",whiteSpace:"normal"}}>{current?"✓ ":""}{group[0].kitchen} · {group.length} {t(group.length===1?"item":"items")}</button>
@@ -61,6 +64,21 @@ export function CustomerCartScreen(){
     <aside className="paustik-cart-totals"><h2>{t("Order summary")}</h2><dl><div><dt><UiText text="Selected items"/></dt><dd>{selected.length}</dd></div><div><dt><UiText text="Food subtotal"/></dt><dd>{kitchenMoney(subtotal)}</dd></div><div><dt>{t("Platform fee")} · {t("Estimate")}</dt><dd>{kitchenMoney(platformEstimate)}</dd></div><div><dt>{t("ASAP delivery fee")}</dt><dd>{deliveryEstimate===null?t("Calculated at checkout"):kitchenMoney(deliveryEstimate)+" · "+t("Estimate")}</dd></div>{deliveryEstimate!==null&&<div><dt>{t("Estimate before discounts")}</dt><dd>{kitchenMoney(subtotal+platformEstimate+deliveryEstimate)}</dd></div>}</dl>{selected.length>1&&<p><UiText text="One order, one payment. Delivery fee includes ₹10 once for the grouped delivery."/></p>}{groups.length>1&&<p><UiText text="Choose one kitchen and delivery slot per checkout. Other items remain in your cart."/></p>}{selected.length?<Link className="button paustik-order-action" href={url}>{t("Proceed to checkout")} →</Link>:<button className="button paustik-order-action" disabled>{t("Proceed to checkout")}</button>}<Link className="text-link" href="/customer/marketplace">{t("Browse homemade products")}</Link></aside>
   </div>}
  </main>;
+}
+
+function DraftPlanCard({draft,onRemove}:{draft:PlanDraft;onRemove:()=>void}){
+ const {t,locale}=useUiLanguage();
+ const [confirmRemove,setConfirmRemove]=useState(false);
+ const subtotal=draft.meals.reduce((n,m)=>n+Math.round(m.price*draft.quantity*100),0)/100;
+ return <article className="dashboard-card" style={{display:"grid",gap:10,minWidth:0}}>
+  <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",alignItems:"center"}}><strong>{draft.kitchenName}</strong><span className="status-pill"><UiText text="Draft · not reserved"/></span></div>
+  <small><UiText text="Meal plan"/> · <UiText text={draft.period==="LUNCH"?"Lunch":draft.period==="BREAKFAST"?"Breakfast":"Dinner"}/> · {draft.dates.length} <UiText text={draft.dates.length===1?"day":"days"}/> · {draft.quantity} <UiText text="servings per day"/></small>
+  {draft.dates.slice().sort().map(date=>{const meal=draft.meals.find(m=>m.serviceDate===date);return <div key={date} style={{minWidth:0,overflowWrap:"anywhere"}}><small>{kitchenMenuDate(date,locale)}</small><p style={{margin:0}}>{meal?<>{draft.quantity} × {meal.name}{meal.deliveryTime&&<> · {meal.deliveryTime} IST</>}</>:<UiText text="Meal not selected yet"/>}</p></div>})}
+  {draft.meals.length>0&&<div style={{display:"flex",justifyContent:"space-between",gap:8}}><strong><UiText text="Food subtotal"/> · <UiText text="Estimate"/></strong><strong>{kitchenMoney(subtotal)}</strong></div>}
+  <small><UiText text="Prices and availability will be checked when you resume."/></small>
+  <Link className="button" href={planDraftHref(draft)}>{t("Continue meal plan")} →</Link>
+  {confirmRemove?<div style={{display:"flex",flexWrap:"wrap",gap:8}}><button type="button" className="button button-quiet" onClick={onRemove}>{t("Remove saved plan")}</button><button type="button" className="plain-button" onClick={()=>setConfirmRemove(false)}>{t("Keep plan")}</button></div>:<button type="button" className="plain-button" onClick={()=>setConfirmRemove(true)}>{t("Remove")}</button>}
+ </article>;
 }
 
 function PendingCartCard({group}:{group:PendingCartGroup}){
