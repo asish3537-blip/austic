@@ -398,3 +398,129 @@ html body .role-customer .customer-ordering-home .pk-earn-rider {--earn-tint:#e7
 @media(prefers-reduced-transparency:reduce) {
  html body .role-customer .customer-ordering-home :is(.menu-first-results,.menu-first-pantry,.pk-nearby-kitchens) .pk-shelf-arrows button::before {background:#263e35;}
 }
+
+
+/* One continuous customer hero photograph. The local glass controls retain their
+   original shape; a uniform contrast veil (not a coloured band) protects text. */
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero {
+ position:relative;background:#392d2b;isolation:isolate;
+}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero>.hero-food-backdrop {
+ position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
+}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero>.hero-food-backdrop::after {
+ background:rgba(20,17,17,.52)!important;
+}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero :is(.pk-discovery-tools,.pk-hero-services,.meal-promos,.pk-slider.pk-video-hero) {
+ background:transparent!important;background-image:none!important;
+}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero .meal-promos .pk-video-hero .live-meal-offer a {
+ background:transparent!important;color:#fffaf5!important;border:0!important;box-shadow:none!important;
+ text-shadow:0 1px 4px #17100e,0 0 8px #17100e;font-weight:800;
+ padding:2px 1px!important;min-height:44px;text-decoration:none;
+}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero .meal-promos .pk-video-hero .live-meal-offer a:focus-visible {
+ outline:2px solid #ffe4b8!important;outline-offset:-2px;
+}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero .live-meal-offer :is(h1,h2,p,.pk-slide-label) {
+ text-shadow:0 1px 4px #17100e,0 0 5px #17100e;
+}
+/* Price/sort fields share a baseline; actions have equal widths and 44px targets. */
+html body .role-customer .menu-first-more[open] {
+ padding:8px!important;border:1px solid var(--paustik-control-border);border-radius:14px;
+ background:var(--paustik-control-surface)!important;color:var(--paustik-control-ink);
+}
+html body .role-customer .menu-first-more>div {
+ display:grid!important;grid-template-columns:minmax(0,1fr);gap:6px;align-items:stretch;
+}
+html body .role-customer .menu-first-more .menu-filter-fields,
+html body .role-customer .menu-first-more .menu-filter-actions {
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:end;min-width:0;
+}
+html body .role-customer .menu-first-more .menu-filter-fields>label {
+ display:grid;grid-template-rows:minmax(2.4em,auto) 44px;gap:3px;font-size:12px;line-height:1.2;
+ min-width:0;margin:0;padding:0;color:var(--paustik-control-ink);font-weight:650;
+}
+html body .role-customer .menu-first-more .menu-filter-fields>label:only-child {grid-column:1/-1;grid-template-rows:auto 44px;}
+html body .role-customer .menu-first-more .menu-filter-fields select,
+html body .role-customer .menu-first-more .menu-filter-actions button {
+ width:100%;min-width:0;min-height:44px!important;height:44px;margin:0!important;padding:5px 8px!important;
+ border:1px solid var(--paustik-control-border)!important;border-radius:11px!important;
+ background:var(--paustik-control-surface)!important;color:var(--paustik-control-ink)!important;
+ font-size:12px!important;line-height:1.15;box-shadow:none!important;
+}
+html body .role-customer .menu-first-more .menu-filter-actions button:last-child {
+ background:#164c3e!important;color:#fff!important;border-color:#164c3e!important;font-weight:700;
+}
+html body .role-customer .menu-first-more .menu-extra-filter-groups {min-width:0;max-width:100%;}
+/* Familiar dietary symbols, using the kitchen's actual unfiltered menu. */
+html body .role-customer .pk-kitchen-diet-marks,
+html body .role-customer .pk-nearby-badges,
+html body .role-customer .pk-kitchen-header-badges {
+ display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;flex:none;
+}
+html body .role-customer .pk-kitchen-diet-mark {
+ display:inline-grid;place-items:center;width:15px;height:15px;border:1.5px solid currentColor;border-radius:4px;
+ color:#17763c;box-sizing:border-box;
+}
+html body .role-customer .pk-kitchen-diet-mark::after {content:"";width:7px;height:7px;border-radius:50%;background:currentColor;}
+html body .role-customer .pk-kitchen-diet-mark.is-nonveg {color:#b32e44;}
+html body .role-customer .pk-kitchen-diet-mark.is-nonveg::after {border-radius:0;clip-path:polygon(50% 0,100% 95%,0 95%);}
+html[data-theme=dark] body .role-customer .pk-kitchen-diet-mark.is-veg {color:#91dfa8;}
+html[data-theme=dark] body .role-customer .pk-kitchen-diet-mark.is-nonveg {color:#ff99a5;}
+html body .role-customer .pk-kitchen-header-badges {flex-direction:column;align-items:flex-end;gap:3px;font-size:12px;}
+html body .role-customer .pk-kitchen-header-badges .pk-nearby-rating {color:var(--paustik-control-ink);white-space:nowrap;}
+/* No red pill behind the period label: use readable light text with a shadow. */
+html body .role-customer .catalog-meal-photo>.meal-period-badge {
+ color:#fff!important;background:transparent!important;border:0!important;box-shadow:none!important;
+ text-shadow:0 1px 2px #161616,0 0 4px #161616,0 0 8px #161616;line-height:1.25;
+ padding:2px 4px!important;
+}
+/* The next/previous action is now immediately above the options. The radio's
+   label covers the whole selectable area; the detail button remains separate. */
+html body .role-customer .subscription-day-navigation {
+ margin:2px 0 6px;gap:6px;
+}
+html body .role-customer .subscription-day-navigation>.button {
+ min-height:44px;padding:5px 8px;font-size:13px;
+}
+html body .role-customer .subscription-day-tabs {scroll-padding-inline:4px;gap:5px;}
+html body .role-customer .subscription-day-tabs button {padding:5px 9px;font-size:12px;}
+html body .role-customer .visual-plan-options .catalog-plan-option {padding:0!important;gap:0;min-width:0;}
+html body .role-customer .visual-plan-options .catalog-plan-option>label {
+ padding:6px!important;min-height:44px;border-radius:12px;cursor:pointer;
+}
+html body .role-customer .visual-plan-options .catalog-plan-option:has(input:checked) {
+ border-color:#147363!important;box-shadow:0 0 0 1px #147363!important;
+}
+html body .role-customer .visual-plan-options .catalog-plan-option>label:focus-within {
+ outline:2px solid #147363;outline-offset:-2px;
+}
+html body .role-customer .visual-plan-options .catalog-plan-option>.catalog-detail-trigger {
+ margin:0 6px 6px!important;width:calc(100% - 12px)!important;
+}
+
+/* Edge-to-edge media only; the discovery controls and cards keep their padding. */
+@media(max-width:760px) {
+ html body .role-customer .customer-ordering-home .pk-home-discovery-hero {
+  width:100vw;max-width:none;margin-inline:calc(50% - 50vw);
+  border-inline:0;border-radius:0;
+ }
+}
+
+/* On the smallest inner customer screens, keep search and all account
+   actions reachable on one line by allowing the wordmark to shrink. */
+@media(max-width:380px) {
+ html body .role-customer .compact-app-row:has(.quick-search-trigger) .app-brand-link {
+  flex:1 1 68px!important;max-width:100px!important;min-width:0!important;
+ }
+ html body .role-customer .compact-app-row:has(.quick-search-trigger) .app-brand-link img {
+  width:100%!important;max-width:100%!important;height:42px!important;
+ }
+}
+
+@media(max-width:380px) {
+ html body .role-customer .compact-app-row:has(.quick-search-trigger) .app-header-tools .account-menu {
+  flex:0 0 44px!important;width:44px!important;min-width:44px!important;max-width:44px!important;
+ }
+}

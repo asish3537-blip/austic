@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import {KitchenDietMarks} from "./kitchen-diet-marks";
 import {AppIcon} from "./app-icon";
 import {HomeCarousel} from "./home-carousel";
 import {useUiLanguage} from "./ui-language";
@@ -20,7 +21,7 @@ export function nearbyKitchenRecommendations(rows:KitchenRow[],hasPin:boolean,pr
  return preferFavorites?result.sort((a,b)=>Number(Boolean(b.kitchen.isFavorite))-Number(Boolean(a.kitchen.isFavorite))):result;
 }
 
-export function CustomerDiscoveryShelf({rows,hasPin,offer}:{rows:KitchenRow[];hasPin:boolean;offer:DiscoveryOffer|null}){
+export function CustomerDiscoveryShelf({rows,kitchens,hasPin,offer}:{rows:KitchenRow[];kitchens?:CustomerKitchen[];hasPin:boolean;offer:DiscoveryOffer|null}){
  const {t,locale}=useUiLanguage();
  if(!rows.length)return null;
  const heading=hasPin?"Recommended near you":"Recommended near your postcode";
@@ -42,7 +43,7 @@ export function CustomerDiscoveryShelf({rows,hasPin,offer}:{rows:KitchenRow[];ha
       <span className="pk-nearby-photo-note">{t("Illustrative photo")}</span>
      </div>
      <div className="pk-nearby-body">
-      <div className="pk-nearby-meta">{Number.isFinite(kitchen.rating)&&kitchen.rating>0?<span className="pk-nearby-rating" aria-label={t("Rating")+" "+kitchen.rating.toFixed(1)}><span aria-hidden="true">★</span> {kitchen.rating.toFixed(1)}</span>:<span className="pk-nearby-unrated">{t("Not rated yet")}</span>}{kitchen.isFavorite&&<span className="pk-nearby-favorite" aria-label={t("Favourite kitchen")}>♥</span>}</div>
+      <div className="pk-nearby-meta">{Number.isFinite(kitchen.rating)&&kitchen.rating>0?<span className="pk-nearby-rating" aria-label={t("Rating")+" "+kitchen.rating.toFixed(1)}><span aria-hidden="true">★</span> {kitchen.rating.toFixed(1)}</span>:<span className="pk-nearby-unrated">{t("Not rated yet")}</span>}<span className="pk-nearby-badges"><KitchenDietMarks meals={kitchens?.find(k=>k.id===kitchen.id)?.meals??kitchen.meals}/>{kitchen.isFavorite&&<span className="pk-nearby-favorite" aria-label={t("Favourite kitchen")}>♥</span>}</span></div>
       <h3>{kitchen.name}</h3>
       <small className="pk-nearby-place">{[kitchen.locality||kitchen.city,hasPin&&kitchen.distanceKm!=null&&Number.isFinite(kitchen.distanceKm)?"~"+kitchen.distanceKm+" km":""].filter(Boolean).join(" · ")}</small>
       <div className="pk-nearby-next"><span>{t("Next meal")}: {kitchenMenuDate(meal.serviceDate,locale)} · {meal.deliveryTime} IST</span><strong>{kitchenMoney(mealDisplaySubtotal(meal.price,meal.deliveryContribution))} <small>{t("per serving")}</small></strong></div>

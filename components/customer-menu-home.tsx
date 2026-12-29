@@ -12,6 +12,7 @@ import {filterCustomerKitchens} from "@/lib/customer-discovery-filters";
 import {canBrowseOrder,homeMealRows} from "@/lib/customer-menu-home";
 import type {CustomerKitchen} from "@/lib/customer-kitchen-types";
 import {subscriptionDayCount,MIN_SUBSCRIPTION_DAYS} from "@/lib/subscription-availability";
+import {HeroFoodVideo} from "./hero-food-video";
 import {HomePantry} from "./food-marketplace";
 import {CustomerDiscoveryShelf,EarnWithPaustik,nearbyKitchenRecommendations,type DiscoveryOffer} from "./customer-discovery-shelf";
 
@@ -54,6 +55,7 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
  };
  return <div className="menu-first-home" id="customer-discover">
   <div className="pk-home-discovery-hero">
+   {children&&<HeroFoodVideo controlTargetId="customer-video-control"/>}
    <div className="pk-discovery-tools">
     <Link className="pk-discovery-address" href="/account/settings#delivery-address" aria-label={t("Delivery location")+(deliveryArea?": "+deliveryArea:"")} title={deliveryArea||t("Set delivery address")}>
      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M20 10c0 5-8 10-8 10S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
@@ -85,12 +87,12 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
     <div className="menu-chip-rail" role="group" aria-label={t("Meal period")}>{["ALL","BREAKFAST","LUNCH","DINNER"].map((v,i)=>chip(v,["All meals","Breakfast","Lunch","Dinner"][i],period,setPeriod,"period"))}</div>
     <div className="menu-chip-rail" role="group" aria-label={t("Delivery")}>{["all","available","unavailable"].map((v,i)=>chip(v,["Any delivery","Delivery available","Delivery unavailable"][i],delivery,setDelivery,"delivery"))}</div>
     </div>}
-    <label>{t("Price per serving")}<select value={maxPrice} onChange={e=>{setMaxPrice(Number(e.target.value));}}><option value={0}>{t("Any price")}</option><option value={79}>{t("Up to ₹79")}</option><option value={99}>{t("Up to ₹99")}</option></select></label>
+    <div className="menu-filter-fields"><label>{t("Price per serving")}<select value={maxPrice} onChange={e=>{setMaxPrice(Number(e.target.value));}}><option value={0}>{t("Any price")}</option><option value={79}>{t("Up to ₹79")}</option><option value={99}>{t("Up to ₹99")}</option></select></label>
     {mode!=="pantry"&&<label>{t("Sort kitchens")}<select value={sort} onChange={e=>{setSort(e.target.value);}}><option value="nearest">{t("Nearest first")}</option><option value="rating">{t("Highest rated")}</option><option value="price">{t("Lowest meal price")}</option></select></label>}
-    <button type="button" onClick={clear}>{t("Clear filters")}</button><button type="button" onClick={()=>{if(moreFilters.current)moreFilters.current.open=false;}}>{t("Close")}</button>
+    </div><div className="menu-filter-actions"><button type="button" onClick={clear}>{t("Clear filters")}</button><button type="button" onClick={()=>{if(moreFilters.current)moreFilters.current.open=false;}}>{t("Close")}</button></div>
    </div></details>
   </section>
-  {available&&mode!=="pantry"&&<CustomerDiscoveryShelf rows={recommendedRows} hasPin={hasPin} offer={offer}/>}
+  {available&&mode!=="pantry"&&<CustomerDiscoveryShelf rows={recommendedRows} kitchens={kitchens} hasPin={hasPin} offer={offer}/>}
   {mode!=="pantry"&&<section id="customer-meal-results" className="kitchen-discovery menu-first-results" aria-labelledby="home-explore-title">
     <h2 id="home-explore-title" className="menu-explore-title">{t("Explore meals")}</h2>
     <div className="menu-explore-tabs" role="tablist" aria-label={t("Order type")}>
