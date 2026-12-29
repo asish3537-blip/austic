@@ -36,11 +36,11 @@ export function OfferHero({offer,kitchen,newKitchen,order,notice,hasPin,availabl
   {title:w("Welcome","स्वागत","ସ୍ୱାଗତ"),content:welcome},
   ...(order?[{title:w("Your active order","चालू ऑर्डर","ସକ୍ରିୟ ଅର୍ଡର"),content:orderCard}]:[]),
   ...(!hasPin?[{title:w("Delivery address","डिलीवरी पता","ଡେଲିଭରି ଠିକଣା"),content:addressCard}]:[]),
+  ...(offer?[{title:w("Offer","ऑफ़र","ଅଫର୍"),content:offerCard}]:[]),
   ...(kitchen||hasPin?[{title:w("Nearby kitchens","पास की रसोई","ନିକଟସ୍ଥ ରୋଷେଇଘର"),content:recommended}]:[]),
   {title:t("Daily meals"),content:dailyCard},
   {title:t("Weekly meal plans"),content:weeklyCard},
   {title:"ASAP Delivery",content:deliveryCard},
-  ...(offer?[{title:w("Offer","ऑफ़र","ଅଫର୍"),content:offerCard}]:[]),
   ...(notice?[{title:w("Latest update","नया अपडेट","ନୂଆ ଅପଡେଟ୍"),content:noticeCard}]:[]),
   ...(newKitchen&&newKitchen.id!==kitchen?.id?[{title:w("New nearby","पास में नया","ପାଖରେ ନୂଆ"),content:kitchenCard(newKitchen,w("New nearby","पास में नया","ପାଖରେ ନୂଆ"))}]:[]),
  ];

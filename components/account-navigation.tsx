@@ -52,7 +52,7 @@ function WorkspaceUtilityRow({role}:{role:AppRole}){
   },[]);
   return <div ref={row} className="workspace-utility-row" role="group" aria-label={t("Quick actions")}>
     <div className="utility-orders">{role==="CUSTOMER"?<CustomerOrdersShortcut/>:role==="ADMIN"?<Link className="utility-role-link" href="/admin/orders" aria-label={t("Orders")} title={t("Orders")}><AppIcon name="orders"/></Link>:<WorkspaceOrdersShortcut role={role}/>}<WorkspaceDockTriggerSlot/></div>
-    <div className="utility-scroll"><GoToTop/></div>
+    <div className="utility-scroll"><GoToTop revealOnScroll/></div>
     <div className="utility-help">{role!=="ADMIN"&&<Link className="utility-role-link utility-switch" href="/account/workspaces" aria-label={t("Switch role")} title={t("Switch role")}><AppIcon name="people"/></Link>}<PaustikHelp/></div>
   </div>;
 }
