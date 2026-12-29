@@ -1,0 +1,132 @@
+/* Authenticated workspaces: one compact, measured menu with a persistent handle.
+   Content can still be tapped through the empty spaces around the floating controls. */
+html body nav[data-workspace-dock].workspace-collapsible-dock,
+html body .role-app-shell>nav[data-workspace-dock].workspace-collapsible-dock {
+  position:fixed!important;z-index:75;inset:auto max(8px,env(safe-area-inset-right)) var(--paustik-edge) max(8px,env(safe-area-inset-left))!important;
+  width:auto!important;max-width:48rem!important;min-height:0!important;height:auto!important;margin:auto!important;transform:none!important;
+  display:flex!important;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;padding:0!important;overflow:visible!important;
+  background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;pointer-events:none;
+}
+html body nav[data-workspace-dock].workspace-collapsible-dock .workspace-dock-grid {
+  display:grid;align-items:stretch;gap:2px;min-width:0;width:100%;box-sizing:border-box;padding:3px;
+  background:color-mix(in srgb,var(--paustik-control-surface) 94%,transparent);backdrop-filter:blur(12px);
+  border:1px solid var(--paustik-control-border);border-radius:15px;box-shadow:0 3px 14px #17372e24;
+  pointer-events:auto;
+}
+html body nav[data-workspace-dock].workspace-collapsible-dock .workspace-dock-grid[hidden] {display:none!important;}
+html body nav[data-workspace-dock].workspace-collapsible-dock .workspace-dock-grid>a {
+  position:relative;display:flex!important;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;min-height:44px!important;min-width:0!important;width:100%;height:auto;padding:3px 2px!important;margin:0!important;
+  box-sizing:border-box;border:0;border-radius:9px;text-decoration:none;text-align:center;line-height:1.15;
+  color:var(--paustik-control-ink)!important;background:transparent;box-shadow:none;
+}
+html body nav[data-workspace-dock].workspace-collapsible-dock .workspace-dock-grid>a[aria-current=page] {
+  color:var(--paustik-control-accent)!important;background:var(--paustik-control-selected)!important;
+}
+html body nav[data-workspace-dock].workspace-collapsible-dock .workspace-dock-grid .app-nav-icon {
+  position:static;display:grid;place-items:center;min-width:0;width:23px;height:23px;flex:none;padding:0;margin:0;background:transparent!important;color:inherit!important;box-shadow:none;border:0;
+}
+html body nav[data-workspace-dock].workspace-collapsible-dock .workspace-dock-grid .app-nav-icon>svg {width:21px;height:21px;}
+html body nav[data-workspace-dock].workspace-collapsible-dock .workspace-dock-grid .app-nav-icon:has(.asap-wordmark) {width:42px;max-width:100%;}
+html body nav[data-workspace-dock].workspace-collapsible-dock .workspace-dock-grid .app-nav-icon .asap-wordmark img {width:42px;max-width:100%;height:20px;object-fit:contain;}
+html body nav[data-workspace-dock].workspace-collapsible-dock .workspace-dock-grid .app-nav-label {
+  position:static!important;display:block!important;clip-path:none!important;overflow:visible!important;height:auto!important;width:auto!important;
+  max-width:100%;margin:0;padding:0;line-height:1.14;color:inherit!important;background:none!important;box-shadow:none;
+  font-size:11px!important;font-weight:650;text-align:center;overflow-wrap:anywhere;white-space:normal;
+}
+html body nav[data-workspace-dock].workspace-collapsible-dock .workspace-dock-toggle {
+  pointer-events:auto;display:flex!important;align-items:center;justify-content:center;flex-direction:row;
+  min-height:44px!important;min-width:76px;width:auto;height:44px;padding:0!important;margin:0!important;
+  border:0!important;background:transparent!important;box-shadow:none!important;color:var(--paustik-control-ink)!important;cursor:pointer;
+}
+html body nav[data-workspace-dock].workspace-collapsible-dock .workspace-dock-handle {
+  display:flex!important;flex-direction:row;align-items:center;justify-content:center;gap:4px;
+  min-height:30px;width:auto;max-width:calc(100vw - 24px);box-sizing:border-box;padding:3px 10px!important;
+  border:1px solid var(--paustik-control-border);border-radius:20px;background:var(--paustik-control-surface)!important;
+  color:var(--paustik-control-ink)!important;box-shadow:0 2px 8px #17372e24;font-size:12px!important;font-weight:700;line-height:1.2;
+}
+html body nav[data-workspace-dock].workspace-collapsible-dock .workspace-dock-handle svg {display:block;width:18px;height:18px;flex:none;color:inherit;}
+html body nav[data-workspace-dock].workspace-collapsible-dock :is(a,button):focus-visible {outline:3px solid #2870c5!important;outline-offset:2px;}
+/* Checkout's primary sticky action must never be covered by the secondary menu. */
+html body:has(.cart-dock,.checkout-sticky) nav[data-workspace-dock].workspace-collapsible-dock {display:none!important;}
+@media(max-width:780px) {
+  html body:has(.kitchen-plan-mobile-review) nav[data-workspace-dock].workspace-collapsible-dock {display:none!important;}
+}
+html body:has(dialog[open],.account-popover,.notification-header .updates-panel,.pausstik-chat-panel) nav[data-workspace-dock].workspace-collapsible-dock {visibility:hidden;}
+
+/* Left: orders and cart. Centre: page scroll. Right: role switch and chat.
+   Maintain 44px touch targets, while reducing visual weight and empty gaps. */
+html body .workspace-utility-row {
+  grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:3px;padding:0;
+  left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));
+}
+html body .workspace-utility-row :is(.utility-orders,.utility-scroll,.utility-help,.customer-quick-tools) {gap:4px;}
+html body .workspace-utility-row :is(.notification-orders-shortcut>.customer-orders-shortcut,.utility-role-link,.go-to-top,.paustik-header-cart,.pausstik-assistant-launcher) {
+  min-height:44px!important;height:44px!important;min-width:44px!important;box-shadow:0 2px 7px #17372e21;box-sizing:border-box;
+}
+html body .workspace-utility-row :is(.go-to-top,.paustik-header-cart,.pausstik-assistant-launcher) {width:44px!important;min-width:44px!important;}
+html body .workspace-utility-row :is(.go-to-top,.paustik-header-cart,.notification-orders-shortcut>.customer-orders-shortcut)>svg {width:20px;height:20px;flex:none;}
+html body .workspace-utility-row .pausstik-assistant-launcher .paustik-help-portrait {height:32px;width:32px;}
+html body .workspace-utility-row .utility-switch {max-width:80px;gap:3px;padding:3px 6px!important;font-size:11px;line-height:1.08;}
+html body .workspace-utility-row .utility-switch svg {width:18px;height:18px;}
+@media(max-width:480px) {
+  html body .workspace-utility-row .notification-orders-shortcut>.customer-orders-shortcut {width:44px!important;padding:0!important;}
+  html body .workspace-utility-row .notification-orders-shortcut>.customer-orders-shortcut>span {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap;}
+  html body .workspace-utility-row .utility-switch {width:66px;min-width:44px!important;max-width:calc((100vw - 66px)/2 - 48px);padding:3px 4px!important;font-size:10.5px;gap:2px;}
+  html body .workspace-utility-row .utility-switch svg {width:15px;height:15px;}
+}
+
+/* Compact the real customer product cards (not the full-size detail dialog).
+   Keep all price/unit, eligibility, stock and menu actions visible. */
+html body .role-customer .menu-pantry-rail>article.catalog-product-card,
+html body .role-customer .market-customer #product-catalog>article.catalog-product-card {
+  display:flex!important;flex-direction:column;min-width:0;min-height:0!important;height:auto!important;
+  padding:6px!important;gap:4px;border-radius:13px;background:var(--card-surface,#fffdf8)!important;color:var(--card-ink,#17372e)!important;
+}
+html body .role-customer :is(.menu-pantry-rail,#product-catalog)>article.catalog-product-card>.menu-product-photo {min-width:0;min-height:0;margin:0;}
+html body .role-customer :is(.menu-pantry-rail,#product-catalog)>article.catalog-product-card>.menu-product-photo .market-product-photo {
+  width:100%;height:clamp(78px,24vw,124px)!important;min-height:0!important;max-height:none;aspect-ratio:auto!important;margin:0;border-radius:9px;
+}
+html body .role-customer :is(.menu-pantry-rail,#product-catalog)>article.catalog-product-card>.menu-product-photo .market-product-photo img {width:100%;height:100%;object-fit:cover;}
+html body .role-customer :is(.menu-pantry-rail,#product-catalog)>article.catalog-product-card>.catalog-product-summary {
+  display:flex!important;flex-direction:column;align-items:stretch;flex:1 1 auto;gap:3px!important;min-width:0;min-height:0!important;
+  padding:0!important;margin:0!important;justify-content:flex-start!important;
+}
+html body .role-customer :is(.menu-pantry-rail,#product-catalog) .catalog-product-summary>:is(h2,p,.catalog-kitchen,.catalog-stock,small) {margin:0!important;min-width:0;line-height:1.25!important;overflow-wrap:anywhere;}
+html body .role-customer :is(.menu-pantry-rail,#product-catalog) .catalog-product-summary>h2 {font-size:15px!important;font-weight:700;}
+html body .role-customer :is(.menu-pantry-rail,#product-catalog) .catalog-product-summary>p {font-size:12px!important;}
+html body .role-customer :is(.menu-pantry-rail,#product-catalog) .catalog-product-summary>p strong {font-size:16px!important;font-weight:750;}
+html body .role-customer :is(.menu-pantry-rail,#product-catalog) .catalog-product-summary>:is(.catalog-kitchen,.catalog-stock,small) {font-size:12px!important;}
+html body .role-customer :is(.menu-pantry-rail,#product-catalog) .catalog-product-summary>.catalog-stock {align-self:flex-start;padding:2px 5px;border-radius:6px;background:var(--card-soft,#e5f3eb)!important;color:var(--card-note,#46584f)!important;}
+html body .role-customer :is(.menu-pantry-rail,#product-catalog) .catalog-product-summary>:is(a,button) {
+  flex:none;box-sizing:border-box;min-height:44px!important;height:auto!important;width:100%;max-width:100%;padding:4px 3px!important;
+  font-size:13px!important;line-height:1.2;white-space:normal;overflow-wrap:anywhere;margin:0!important;border-radius:9px;
+}
+html body .role-customer :is(.menu-pantry-rail,#product-catalog) .catalog-product-summary>.paustik-order-action {margin-top:auto!important;}
+html body .role-customer .menu-first-pantry .pk-shelf-banner {padding:7px 8px!important;gap:5px;min-height:0;}
+html body .role-customer .menu-first-pantry .pk-shelf-banner h2 {font-size:18px!important;line-height:1.25!important;margin:0;}
+html body .role-customer .menu-first-pantry .pk-shelf-banner p {font-size:12px!important;line-height:1.25!important;margin:0;}
+html body .role-customer .menu-first-pantry .pk-shelf-actions a {font-size:13px!important;min-height:44px;padding:4px 2px;white-space:normal;}
+/* Smaller shortcut tiles as shown in the screenshot, with intact tap areas. */
+html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts {gap:5px;grid-auto-rows:auto;}
+html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>:is(a,button) {
+  min-height:54px!important;height:auto!important;padding:5px 4px!important;gap:2px;border-radius:11px;font-size:12px!important;line-height:1.2;
+  overflow-wrap:anywhere;
+}
+html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts>:is(a,button) svg {width:18px;height:18px;}
+html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts .customer-pay-summary .role-summary-icon {width:20px;height:20px;}
+html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts .customer-pay-summary .summary-amount {font-size:13px;}
+html body .role-customer .pk-lower-shortcuts .pk-gradient-shortcuts .customer-pay-summary small {font-size:11px;line-height:1.2;}
+html body .role-customer .pk-lower-shortcuts .paustik-earn-strip {min-height:44px;padding:6px 8px;margin-block-start:5px;gap:6px;}
+@media(max-width:600px) {
+  html body .role-customer .menu-first-results .pk-meal-carousel .compact-dish :is(.paustik-menu-card-photo,.catalog-meal-photo,.catalog-meal-photo img) {height:clamp(76px,22vw,120px)!important;}
+  html body .role-customer .menu-first-results .pk-meal-carousel .compact-dish .paustik-menu-card-title h3 {font-size:15px!important;line-height:1.25;}
+  html body .role-customer .menu-first-results .pk-meal-carousel .compact-dish .paustik-menu-card-title strong {font-size:15px!important;}
+  html body .role-customer .menu-first-results .pk-meal-carousel .compact-dish .paustik-menu-card-actions>:is(a,button) {font-size:13px!important;padding:4px 3px;}
+  html body .role-customer .menu-first-home .pk-image-menu>button>span {max-height:72px;}
+}
+
+/* The older stand-alone floating button translated itself by half its width.
+   The new grid already centres it, so explicitly remove that legacy offset. */
+html body .workspace-utility-row .utility-scroll>.go-to-top {transform:none!important;translate:none!important;inset:auto!important;padding:0!important;}
+
