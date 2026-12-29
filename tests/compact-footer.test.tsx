@@ -32,6 +32,9 @@ test("all roles use the measured dock with existing route and active state logic
  assert.match(css,/workspace-dock-grid\[hidden\] \{display:none!important;\}/);
  assert.match(css,/min-height:44px!important/);
  assert.match(css,/grid-template-columns:minmax\(0,1fr\) 44px minmax\(0,1fr\)/);
+ assert.match(s,/createPortal\(toggle,slot\)/);
+ assert.match(s,/WorkspaceDockTriggerSlot/);
+ assert.match(css,/workspace-dock-slot:empty \{display:none;\}/);
  assert.match(css,/\.utility-scroll>\.go-to-top \{transform:none!important;/);
  assert.match(css,/body:has\(\.cart-dock,\.checkout-sticky\).*display:none!important/);
 });
