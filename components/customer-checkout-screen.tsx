@@ -96,13 +96,13 @@ function GroupedCheckout({lines,onComplete}:{lines:CartLine[];onComplete:(data:{
   finally{submitting.current=false;setBusy(false);}
  }
  return <div className="paustik-checkout-layout"><section className="paustik-checkout-selected">
- <h2><UiText text="One grouped order"/> · {lines.length} {t("items")}</h2>
- {lines.map(line=><article className="paustik-checkout-line" key={lineKey(line)}><CartLinePhoto line={line}/><div className="paustik-cart-line-info"><CartLineDetails line={line}/><span>{t("Quantity")}: {line.quantity}</span><strong>{kitchenMoney(line.price*line.quantity)}</strong></div></article>)}
+ <h2><UiText text="One grouped order"/> · {lines.length} {t("items")}</h2><p>{first.kitchen}</p>
+ {lines.map(line=><article className="paustik-checkout-line" key={lineKey(line)}><CartLinePhoto line={line}/><div className="paustik-cart-line-info"><strong><UiText text={line.name}/></strong>{line.kind==="product"&&<small>{line.unit}</small>}<span>{t("Quantity")}: {line.quantity}</span><strong>{kitchenMoney(line.price*line.quantity)}</strong></div></article>)}
  <Link className="text-link" href="/customer/cart">{t("Edit cart")} →</Link></section>
  <section className="paustik-checkout-details"><h2>{t("Delivery and payment")}</h2>
  {review.quote?.scheduledFor&&<p className="checkout-scheduled"><strong>{t("Scheduled delivery")}</strong> · <UiDate value={review.quote.scheduledFor}/> IST</p>}
  <fieldset className="checkout-confirm-fields" disabled={busy}><CheckoutReview review={review} compact foodSubtotal={cartSubtotal(lines)}/></fieldset>
- <p><UiText text="All selected items are paid together. Preparation starts after payment confirmation."/></p>
+ 
  <button type="button" className="button paustik-order-action" disabled={busy||!review.quote||review.savingEmails} onClick={()=>void confirm()}>{t(busy?"Saving…":"Place order")}{!busy&&review.quote&&<> · {kitchenMoney(review.quote.total)}</>}</button>
  {error&&<p role="alert" className="checkout-review-error"><UiText text={error}/></p>}
  </section></div>;

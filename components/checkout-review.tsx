@@ -84,11 +84,11 @@ export function CheckoutReview({ review, foodSubtotal, compact=false }: { review
     </dl>))}
     {!review.product && <SavedDeliveryAddressPicker value={review.addressId} onChange={review.setAddressId} showAddressSummary={compact}/>}
     {q?.deliveryAddress && <p className="checkout-quoted-address">{review.weekly ? null : <><UiText text="Deliver to"/> · </>}{q.deliveryAddress}</p>}
-    <div role="group" aria-label={words("Payment method","भुगतान का तरीका","ଦେୟ ପଦ୍ଧତି")} style={{display:"flex",gap:8,flexWrap:"wrap",marginBlock:12}}>
+    {review.product&&<div role="group" aria-label={words("Payment method","भुगतान का तरीका","ଦେୟ ପଦ୍ଧତି")} style={{display:"flex",gap:8,flexWrap:"wrap",marginBlock:12}}>
       {(review.product ? [false,true] : [false]).map(cash=><button key={String(cash)} type="button" aria-pressed={review.cod===cash}
         className={review.cod===cash?"button":"button button-light"} style={{flex:"1 1 135px",minHeight:44}}
         onClick={()=>review.setCod(cash)}>{cash?<UiText text="Pay on delivery (UPI)"/>:review.weekly?words("Online payment","ऑनलाइन भुगतान","ଅନଲାଇନ୍ ଦେୟ"):words("Wallet / online","वॉलेट / ऑनलाइन","ୱାଲେଟ୍ / ଅନଲାଇନ୍")}</button>)}
-    </div>
+    </div>}
     {!review.product && <p>{(review.grouped?<UiText text="Pay once to confirm all selected items."/>:review.weekly?<UiText text="Reserve your meal days now. Cooking will begin only after payment is confirmed."/>:words("Pay in advance to confirm your meals.","भोजन की पुष्टि के लिए पहले भुगतान करें।","ଭୋଜନ ନିଶ୍ଚିତ କରିବାକୁ ଆଗୁଆ ଦେୟ ଦିଅନ୍ତୁ।"))}</p>}
     {q && !q.fullPlan && !q.cod && q.eligibleCredit!==undefined && <p aria-live="polite">{words("Eligible Paustik Pay credit","उपलब्ध पौष्टिक पे क्रेडिट","ଉପଲବ୍ଧ ପୌଷ୍ଟିକ ପେ କ୍ରେଡିଟ୍")} · <strong>{incomeMoney(q.eligibleCredit)}</strong></p>}
     {!q?.fullPlan && !review.cod && <label className="weekly-wallet-choice" style={{display:"flex",minHeight:44,gap:8,alignItems:"center"}}>
@@ -118,7 +118,7 @@ export function CheckoutReview({ review, foodSubtotal, compact=false }: { review
     </details>
     {q && review.weekly && !q.cod && q.amountDue > 0 && <p className="checkout-handoff">{words("Pay from Orders by the listed deadline to keep each meal reservation.", "हर भोजन का आरक्षण बनाए रखने के लिए दिखाई गई समय-सीमा से पहले ऑर्डर से भुगतान करें।", "ପ୍ରତ୍ୟେକ ଭୋଜନର ବୁକିଂ ରଖିବାକୁ ଦର୍ଶାଯାଇଥିବା ସମୟ ପୂର୍ବରୁ ଅର୍ଡରରୁ ଦେୟ ଦିଅନ୍ତୁ।")}</p>}
     {q && review.weekly && !q.cod && q.amountDue === 0 && <p role="status">{words("Your wallet covers the full plan. No payment is due at delivery.", "आपका वॉलेट पूरी योजना का भुगतान करेगा। डिलीवरी पर कोई भुगतान देय नहीं है।", "ଆପଣଙ୍କ ୱାଲେଟ୍ ପୂରା ପ୍ଲାନ୍‌ର ଦେୟ ଦେବ। ଡେଲିଭରି ବେଳେ କୌଣସି ଦେୟ ନାହିଁ।")}</p>}
-    {q&&!review.weekly&&!q.cod&&!q.walletReview&&q.amountDue>0&&!q.selectionKey.includes('"productRequestId"')&&<p className="checkout-handoff">{words("After placing your order, select Pay securely in Orders to open Razorpay for the remaining amount.","ऑर्डर देने के बाद Razorpay के लिए ऑर्डर में सुरक्षित भुगतान चुनें।","ଅର୍ଡର ପରେ ଅବଶିଷ୍ଟ ରାଶି ପାଇଁ ଅର୍ଡରରୁ ସୁରକ୍ଷିତ ପେମେଣ୍ଟ ବାଛନ୍ତୁ।")}</p>}
+    {q&&!review.weekly&&!q.cod&&!q.walletReview&&q.amountDue>0&&!q.selectionKey.includes('"productRequestId"')&&<p className="checkout-handoff">{words("After placing your order, pay the remaining amount securely. You can resume payment in Orders.","ऑर्डर देने के बाद बाकी राशि सुरक्षित रूप से चुकाएँ। ऑर्डर से भुगतान फिर शुरू कर सकते हैं।","ଅର୍ଡର ପରେ ବାକି ରାଶି ସୁରକ୍ଷିତ ଭାବେ ପୈଠ କରନ୍ତୁ। ଅର୍ଡରରୁ ପୁଣି ପେମେଣ୍ଟ କରିପାରିବେ।")}</p>}
     {!review.weekly && !compact && bill}
     {q && <button type="button" className="button button-quiet" onClick={review.retry}>{words("Refresh bill total","बिल फिर से देखें","ବିଲ୍ ପୁଣି ଯାଞ୍ଚ କରନ୍ତୁ")}</button>}
     {review.error && <p className="checkout-review-error" role="alert"><UiText text={review.error} /> {review.error.includes("pilot test credit") ?
