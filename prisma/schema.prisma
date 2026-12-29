@@ -318,6 +318,7 @@ model User {
   authSessions         AuthSession[]
   subscriptions        Subscription[]
   walletEntries        WalletLedgerEntry[]
+  coinActivities       CoinActivity[]
   favoriteKitchens     FavoriteKitchen[]
   customerOrders       Order[]                  @relation("CustomerOrders")
   ratingsGiven         Rating[]                 @relation("RatingsGiven")
@@ -1646,5 +1647,18 @@ model RiderTipTestWithdrawal {
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
   @@index([riderId,status])
   @@map("rider_tip_test_withdrawals")
+  @@schema("paustik_marketplace")
+}
+
+model CoinActivity {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  kind      String
+  delta     Int
+  reference String   @unique
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  user      User     @relation(fields:[userId],references:[id],onDelete:Restrict)
+  @@index([userId,createdAt])
+  @@map("coin_activities")
   @@schema("paustik_marketplace")
 }
