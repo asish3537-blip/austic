@@ -41,10 +41,11 @@ export async function rewardAccount(tx:Prisma.TransactionClient,userId:string,no
    tx.coinActivity.findMany({where:{userId:rootId},orderBy:[{createdAt:"desc"},{id:"desc"}],take:60,select:{id:true,kind:true,delta:true,createdAt:true,reference:true}}),
    tx.coinActivity.findMany({where:{userId:rootId,reference:{in:days.map(d=>"daily-login:"+rootId+":"+d)}},select:{reference:true}})
  ]);
- for(const s of shipments)if(s.kind==="coins")uses.push({orderNumber:"ASAP · "+s.id.slice(0,8),status:s.status==="DELIVERED"?"DELIVERED":s.status==="CANCELLED"?"CANCELLED":"ORDER_PLACED",paymentStatus:"PENDING",policySnapshot:{coinsUsed:s.paise}});
+ const combinedUses:Parameters<typeof coinStatement>[1]=[...uses];
+ for(const s of shipments)if(s.kind==="coins")combinedUses.push({orderNumber:"ASAP · "+s.id.slice(0,8),status:s.status==="DELIVERED"?"DELIVERED":s.status==="CANCELLED"?"CANCELLED":"ORDER_PLACED",paymentStatus:"PENDING",policySnapshot:{coinsUsed:s.paise}});
  const base=customerCoins(delivered);
  const earned={...base,welcome:customerId?base.welcome:0,total:base.total-(customerId?0:base.welcome)};
- const statement=coinStatement(earned,uses);
+ const statement=coinStatement(earned,combinedUses);
  const refs=new Set(loginDays.map(d=>d.reference));
  const streak=days.map(day=>({day,claimed:refs.has("daily-login:"+rootId+":"+day)}));
  const awards=statement.awards.map((a,i)=>({...a,orderId:delivered[i].id,at:delivered[i].delivery?.deliveredAt?.toISOString()??null}));
