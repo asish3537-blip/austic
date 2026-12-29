@@ -1611,11 +1611,16 @@ model RiderTipPayment {
   payerId String @map("payer_id") @db.Uuid
   riderId String @map("rider_id") @db.Uuid
   amountPaise Int @map("amount_paise")
+  riderNetPaise Int @map("rider_net_paise")
+  platformSharePaise Int @map("platform_share_paise")
   status String @default("CREATING")
   providerOrderId String? @unique @map("provider_order_id")
   providerPaymentId String? @unique @map("provider_payment_id")
   providerMode String @map("provider_mode")
   capturedAt DateTime? @map("captured_at") @db.Timestamptz(6)
+  refundRequestedAt DateTime? @map("refund_requested_at") @db.Timestamptz(6)
+  providerRefundId String? @unique @map("provider_refund_id")
+  refundedAt DateTime? @map("refunded_at") @db.Timestamptz(6)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   @@unique([deliveryKind,deliveryId,payerId])
   @@index([riderId,status])

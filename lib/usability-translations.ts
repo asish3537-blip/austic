@@ -119,6 +119,7 @@ export const usabilityTranslations:Record<string,[string,string]>={
  "Sign in to browse meals":["भोजन देखने के लिए साइन इन करें","ଖାଦ୍ୟ ଦେଖିବାକୁ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ"],
  "Download Paustik for Android":["Android के लिए Paustik डाउनलोड करें","Android ପାଇଁ Paustik ଡାଉନଲୋଡ୍ କରନ୍ତୁ"],
  "Version 2.0.4 · Android · Fresh install":["संस्करण 2.0.4 · Android · नया इंस्टॉल","ସଂସ୍କରଣ 2.0.4 · Android · ନୂଆ ଇନଷ୍ଟଲ୍"],
+ "Open the downloaded file and tap Install or Update. Sign in if prompted.":["डाउनलोड की गई फ़ाइल खोलें और इंस्टॉल या अपडेट पर टैप करें। पूछे जाने पर साइन इन करें।","ଡାଉନଲୋଡ୍ କରିଥିବା ଫାଇଲ୍ ଖୋଲନ୍ତୁ ଏବଂ ଇନଷ୍ଟଲ୍ କିମ୍ବା ଅପଡେଟ୍ ଦବାନ୍ତୁ। ଆବଶ୍ୟକ ହେଲେ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।"],
  "Installs as a separate app. Open the downloaded file, tap Install, and sign in again.":["यह अलग ऐप के रूप में इंस्टॉल होगा। डाउनलोड की गई फ़ाइल खोलें, इंस्टॉल पर टैप करें और फिर से साइन इन करें।","ଏହା ଏକ ଅଲଗା ଆପ୍ ଭାବେ ଇନଷ୍ଟଲ୍ ହେବ। ଡାଉନଲୋଡ୍ କରିଥିବା ଫାଇଲ୍ ଖୋଲନ୍ତୁ, ଇନଷ୍ଟଲ୍ ଦବାନ୍ତୁ ଓ ପୁଣି ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।"],
  "New to Paustik?":["Paustik पर नए हैं?","Paustikରେ ନୂଆ କି?"],
  "Google can create your customer account. Email registration is also available.":["Google से ग्राहक खाता बना सकते हैं। ईमेल से पंजीकरण भी उपलब्ध है।","Googleରେ ଗ୍ରାହକ ଖାତା ଖୋଲିପାରିବେ। ଇମେଲ୍ ପଞ୍ଜୀକରଣ ମଧ୍ୟ ଉପଲବ୍ଧ।"],

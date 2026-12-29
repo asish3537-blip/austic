@@ -17,3 +17,11 @@ test("manual payment is explicitly gated, with bounded payout and canonical rece
  assert.equal(manualConfig({MANUAL_UPI_ENABLED:"true",MANUAL_UPI_ENCRYPTION_KEY:"a".repeat(64),MANUAL_UPI_MAX_PAISE:"1000"})?.limit,1000);
  assert.equal(canonicalUtr(" abcdef123456 "),"ABCDEF123456");assert.throws(()=>canonicalUtr("fake"));
 });
+
+import {splitRiderTip} from "../lib/rider-tip-policy";
+test("approved tip split stays balanced to the paise and enforces ₹100 cap",()=>{
+ assert.deepEqual(splitRiderTip(10000),{riderNetPaise:9000,platformSharePaise:1000});
+ assert.deepEqual(splitRiderTip(105),{riderNetPaise:95,platformSharePaise:10});
+ for(const bad of [99,10001,NaN,-1,100.1])assert.throws(()=>splitRiderTip(bad));
+ for(let x=100;x<=10000;x++){const s=splitRiderTip(x);assert.equal(s.riderNetPaise+s.platformSharePaise,x);}
+});
