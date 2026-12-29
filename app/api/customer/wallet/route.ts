@@ -1,5 +1,6 @@
 import {walletDisplayAmounts} from "@/lib/pilot-wallet-policy";
 import {heldWallet} from "@/lib/asap-credit";
+import {rewardsEnabled} from "@/lib/coin-rewards-policy";
 import {coinAccount} from "@/lib/coin-account";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
@@ -32,7 +33,7 @@ export async function GET(request:Request) {
     if(before&&!await prisma.walletLedgerEntry.findFirst({where:{id:before,userId:user.id},select:{id:true}}))return NextResponse.json({error:"Invalid cursor"},{status:400});
     const [balance, entries, topups, starter, coins, held, priorTest] = await prisma.$transaction(async tx => Promise.all([
       walletBalance(tx, user.id),
-      tx.walletLedgerEntry.findMany({ where: { userId: user.id }, orderBy: [{ createdAt: "desc" },{id:"desc"}], take: 21,...(before?{cursor:{id:before},skip:1}:{}) }),
+      tx.walletLedgerEntry.findMany({ where: { userId: user.id }, orderBy: [{ createdAt: "desc" },{id:"desc"}], take: 21,include:{order:{select:{orderNumber:true}}},...(before?{cursor:{id:before},skip:1}:{}) }),
       tx.walletLedgerEntry.aggregate({ where: { userId: user.id, reference: { startsWith: "pilot-topup:" + user.id + ":" }, direction: "CREDIT" }, _sum: { amount: true } }),
       tx.walletLedgerEntry.findUnique({ where: { reference: "pilot-starter:" + user.id }, select: { id: true } }),
       coinAccount(tx,user.id),heldWallet(tx,user.id),
@@ -41,9 +42,9 @@ export async function GET(request:Request) {
     const testHistory = Boolean(starter || priorTest || Number(topups._sum.amount) > 0);
     const pilotEnabled = Boolean(depositConfig());
     const amounts = walletDisplayAmounts(request.headers.get("user-agent"), balance, held, testHistory && !pilotEnabled);
-    return NextResponse.json({ currency: "INR", ...amounts,coins,testHistory,next:entries.length>20?entries[19].id:null, pilot: { enabled: pilotEnabled, topUpRemaining: Math.max(0, PILOT_TOPUP_LIMIT - Number(topups._sum.amount ?? 0)), topUpLimit: PILOT_TOPUP_LIMIT }, entries: entries.slice(0,20).map((entry) => ({
+    return NextResponse.json({ currency: "INR", ...amounts,coins,rewardsEnabled:rewardsEnabled(),testHistory,next:entries.length>20?entries[19].id:null, pilot: { enabled: pilotEnabled, topUpRemaining: Math.max(0, PILOT_TOPUP_LIMIT - Number(topups._sum.amount ?? 0)), topUpLimit: PILOT_TOPUP_LIMIT }, entries: entries.slice(0,20).map((entry) => ({
       id: entry.id, direction: entry.direction, amount: Number(entry.amount), description: entry.description,
-      createdAt: entry.createdAt.toISOString(), orderId: entry.orderId,
+      createdAt: entry.createdAt.toISOString(), orderId: entry.orderId,orderNumber:entry.order?.orderNumber??null,
     })) }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     console.error("Paustik customer wallet could not load.", error instanceof Error ? error.name : "unknown error");
