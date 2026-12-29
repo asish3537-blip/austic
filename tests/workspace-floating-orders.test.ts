@@ -15,7 +15,11 @@ test("all floating Orders shortcuts open the active order popup with role-specif
  assert.match(panel,/<WorkspaceOrdersLink href=\{fallbackOrdersHref\}/);
  assert.match(shortcut,/<WorkspaceOrdersShortcut role="CUSTOMER"\/>/);
  const dock=source("components/app-bottom-navigation.tsx");
- assert.match(dock,/role !== "CUSTOMER" && <WorkspaceOrdersShortcut role=\{role\}\/>/);
+ assert.doesNotMatch(dock,/WorkspaceOrdersShortcut/);
+ const shared=source("components/account-navigation.tsx");
+ assert.match(shared,/<WorkspaceOrdersShortcut role=\{role\}\/>/);
+ assert.match(shared,/href="\/account\/workspaces"/);
+ assert.match(shared,/href="\/admin\/orders"/);
  assert.doesNotMatch(dock,/paustik-open-active-orders/);
 });
 

@@ -5,7 +5,6 @@ import {Suspense,useEffect,useRef,useState,useSyncExternalStore} from "react";
 import {appNavigation,activeNavigationIndex,customerBottomNavigation,customerBottomNavigationIndex,type AppRole} from "@/lib/app-navigation";
 import {AppIcon} from "@/components/app-icon";
 import {AsapWordmark} from "@/components/asap-delivery-brand";
-import {WorkspaceOrdersShortcut} from "@/components/customer-orders-shortcut";
 
 import {UiText,useUiLanguage} from "@/components/ui-language";
 const subscribe=(fn:()=>void)=>{window.addEventListener("hashchange",fn);window.addEventListener("popstate",fn);return()=>{window.removeEventListener("hashchange",fn);window.removeEventListener("popstate",fn);};};
@@ -36,7 +35,6 @@ function CustomerBottomNavigation(){
 export function AppBottomNavigation({role}:{role:AppRole}){
  if (role === "ADMIN") return <RoleBottomNavigation role={role}/>;
  return <>
-   {role !== "CUSTOMER" && <WorkspaceOrdersShortcut role={role}/>}
    {role === "CUSTOMER" ? <Suspense><CustomerBottomNavigation/></Suspense> : <RoleBottomNavigation role={role}/>}
  </>;
 }

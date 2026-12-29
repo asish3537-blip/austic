@@ -1,7 +1,7 @@
 "use client";
 import {mealDisplaySubtotal} from "@/lib/meal-delivery-display";
 import { CatalogDetail } from "@/components/catalog-detail";
-import { CatalogMealFacts } from "@/components/catalog-meal";
+import { CatalogMealFacts, MealCatalogPhoto } from "@/components/catalog-meal";
 import { CheckoutReview, useCheckoutQuote } from "@/components/checkout-review";
 import { useAddressDeliveryAvailability } from "./saved-delivery-address";
 import "./order-choice.css";
@@ -194,17 +194,19 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
       {preview?<p role="status"><UiText text="Preview total only. No booking or payment is created."/></p>:
         !canReserve&&!review.addressId&&<p role="status"><UiText text="Set your delivery pin to confirm delivery before reserving."/></p>}
       <p className="subscription-step-hint"><UiText text="Select one meal for this date."/> · {quantity} <UiText text={quantity===1?"serving":"servings"}/></p>
-      <fieldset className="kitchen-plan-day subscription-day-options" disabled={busy} tabIndex={0}>
+      <fieldset className="kitchen-plan-day subscription-day-options visual-plan-options" disabled={busy} tabIndex={0}>
         <legend className="visually-hidden">{day?kitchenMenuDate(day,locale):t("Choose meals")}</legend>
         <div>{dayMenus.map(menu=>{
           const checked=chosenIds.includes(menu.menuId),unavailable=menu.servings<quantity;
           return <div key={menu.menuId} className="catalog-plan-option">
             <label className={(checked?"is-selected ":"")+(unavailable?"is-unavailable":"")}>
+              <MealCatalogPhoto name={menu.name} mealPeriod={menu.mealPeriod} category={menu.category}/>
               <input type="radio" name="subscription-meal-for-date" checked={checked} disabled={unavailable} onChange={()=>choose(menu)}/>
-              <span><strong>{t(menu.name)}</strong>{menu.category&&<small className={menu.category==="NON_VEGETARIAN"?"kitchen-option-nonveg":"kitchen-option-veg"}><UiText text={mealCategoryLabel(menu.category)}/></small>}{menu.components&&<small>{menu.components.map(part=>t(part)).join(" · ")}</small>}<small>{menu.deliveryTime??"12:30"} <UiText text="IST ·"/> <UiText text={preview?"Sample availability":menu.servings===1?"{count} serving left":"{count} servings left"} values={{count:menu.servings}}/></small></span>
+              <span className="visual-plan-facts"><strong>{t(menu.name)}</strong>{menu.category&&<small className={menu.category==="NON_VEGETARIAN"?"kitchen-option-nonveg":"kitchen-option-veg"}><UiText text={mealCategoryLabel(menu.category)}/></small>}{menu.components&&<small>{menu.components.map(part=>t(part)).join(" · ")}</small>}<small>{menu.deliveryTime??"12:30"} <UiText text="IST ·"/> <UiText text={preview?"Sample availability":menu.servings===1?"{count} serving left":"{count} servings left"} values={{count:menu.servings}}/></small></span>
               <b>{kitchenMoney(mealDisplaySubtotal(menu.price,menu.deliveryContribution))}</b>
+              {unavailable&&<small className="visual-plan-stock"><UiText text={menu.servings?"Not enough servings":"Sold out"}/></small>}
             </label>
-            <CatalogDetail title={t(menu.name)} triggerContent={<><span className="catalog-detail-text"><UiText text="View details"/></span><span className="catalog-detail-symbol" aria-hidden="true">ⓘ</span></>}>{close=><><CatalogMealFacts meal={menu} locale={locale} sample={preview}/><div className="catalog-detail-footer"><button type="button" className="button" disabled={busy||unavailable} onClick={()=>{choose(menu);close();}}><UiText text={checked?"Remove from subscription":"Add to subscription"}/></button></div></>}</CatalogDetail>
+            <CatalogDetail title={t(menu.name)} triggerContent={<><span className="visual-plan-detail"><UiText text="View details"/></span></>}>{close=><><CatalogMealFacts meal={menu} locale={locale} sample={preview}/><div className="catalog-detail-footer"><button type="button" className="button" disabled={busy||unavailable} onClick={()=>{choose(menu);close();}}><UiText text={checked?"Remove from subscription":"Add to subscription"}/></button></div></>}</CatalogDetail>
           </div>;
         })}</div>
       </fieldset>

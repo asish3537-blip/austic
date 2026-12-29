@@ -39,8 +39,8 @@ test("customer Orders navigation lands directly on the real My orders active sec
  const layout=readFileSync("app/(protected)/layout.tsx","utf8");
  assert.doesNotMatch(layout,/customer-orders-shortcut/);
  const shared=readFileSync("components/account-navigation.tsx","utf8");
- assert.match(shared,/<CustomerCartProvider[^>]*>\{content\}\{customerHome\(path,role\)\?<CustomerHomeUtilities\/>:<CustomerOrdersShortcut\/>\}/);
- assert.match(shared,/<div ref=\{row\} className="customer-home-utility-row"><CustomerOrdersShortcut\/>/);
+ assert.match(shared,/<CustomerCartProvider[^>]*>\{content\}<WorkspaceUtilityRow role=\{role\}\/>/);
+ assert.match(shared,/<div ref=\{row\} className="workspace-utility-row"[^>]*>/);
  assert.match(shared,/path==="\/customer\/dashboard"/);
  const shortcut=readFileSync("components/customer-orders-shortcut.tsx","utf8");
  assert.match(shortcut,/ordersUrl="\/customer\/orders#order-history"/);

@@ -1,7 +1,10 @@
 "use client";
 
 import {CustomerCartProvider} from "@/components/customer-cart-provider";
-import {CustomerOrdersShortcut} from "@/components/customer-orders-shortcut";
+import {CustomerOrdersShortcut,WorkspaceOrdersShortcut} from "@/components/customer-orders-shortcut";
+import Link from "next/link";
+import {AppIcon} from "@/components/app-icon";
+import {UiText,useUiLanguage} from "@/components/ui-language";
 import {AppBottomNavigation} from "@/components/app-bottom-navigation";
 import { useEffect,useRef } from "react";
 import { usePathname,useSelectedLayoutSegments } from "next/navigation";
@@ -14,9 +17,7 @@ import { GoToTop } from "@/components/go-to-top";
 import { PaustikHelp } from "@/components/paustik-help";
 
 function customerHome(path:string,role:AppRole){return role==="CUSTOMER"&&path==="/customer/dashboard";}
-export function WorkspaceUtilities({customer=false}:{customer?:boolean}){
-  const path=usePathname();
-  if(customer&&path==="/customer/dashboard")return null;
+export function WorkspaceUtilities(){
   return <div className="workspace-utilities"><GoToTop/><PaustikHelp/></div>;
 }
 
@@ -38,7 +39,8 @@ export function AccountNavigation({ name, role }: Account) {
   );
 }
 
-function CustomerHomeUtilities(){
+function WorkspaceUtilityRow({role}:{role:AppRole}){
+  const {t}=useUiLanguage();
   const row=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     if(!row.current)return;
@@ -48,14 +50,18 @@ function CustomerHomeUtilities(){
     measure();observer.observe(element);
     return ()=>{observer.disconnect();document.documentElement.style.removeProperty("--paustik-home-utility-height");};
   },[]);
-  return <div ref={row} className="customer-home-utility-row"><CustomerOrdersShortcut/><div className="workspace-utilities"><GoToTop/><PaustikHelp/></div></div>;
+  return <div ref={row} className="workspace-utility-row" role="group" aria-label={t("Quick actions")}>
+    <div className="utility-orders">{role==="CUSTOMER"?<CustomerOrdersShortcut/>:role==="ADMIN"?<Link className="utility-role-link" href="/admin/orders"><AppIcon name="orders"/><UiText text="Orders"/></Link>:<WorkspaceOrdersShortcut role={role}/>}</div>
+    <div className="utility-scroll"><GoToTop/></div>
+    <div className="utility-help">{role!=="ADMIN"&&<Link className="utility-role-link utility-switch" href="/account/workspaces" aria-label={t("Switch role")} title={t("Switch role")}><AppIcon name="people"/><span><UiText text="Switch role"/></span></Link>}<PaustikHelp/></div>
+  </div>;
 }
 
 export function SignedInWebsite({ name, role, userId, children }: Account & { userId:string; children: React.ReactNode }) {
   // Protected routes already provide their own workspace or admin console.
   const path=usePathname();
   const [group] = useSelectedLayoutSegments();
-  const wrap=(content:React.ReactNode)=>role==="CUSTOMER"?<CustomerCartProvider key={userId} userId={userId}>{content}{customerHome(path,role)?<CustomerHomeUtilities/>:<CustomerOrdersShortcut/>}</CustomerCartProvider>:content;
+  const wrap=(content:React.ReactNode)=>role==="CUSTOMER"?<CustomerCartProvider key={userId} userId={userId}>{content}<WorkspaceUtilityRow role={role}/></CustomerCartProvider>:<>{content}<WorkspaceUtilityRow role={role}/></>;
   if (group === "(protected)") return wrap(children);
 
   return wrap(
