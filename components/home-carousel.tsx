@@ -3,7 +3,7 @@ import {useEffect,useRef,useState,type ReactNode} from "react";
 import {useUiLanguage} from "./ui-language";
 
 /** Native horizontal movement remains available with touch, trackpad and keyboard. */
-export function HomeCarousel({id,title,children,count,empty,meal=false,headingClass="",subtitle,action,hideHeading=false}:{id:string;title:string;children:ReactNode;count:number;empty?:ReactNode;meal?:boolean;headingClass?:string;subtitle?:string;action?:ReactNode;hideHeading?:boolean}){
+export function HomeCarousel({id,title,children,count,empty,meal=false,headingClass="",subtitle,action,hideHeading=false,hideArrows=false}:{id:string;title:string;children:ReactNode;count:number;empty?:ReactNode;meal?:boolean;headingClass?:string;subtitle?:string;action?:ReactNode;hideHeading?:boolean;hideArrows?:boolean}){
  const {t}=useUiLanguage();
  const rail=useRef<HTMLDivElement>(null);
  const [edges,setEdges]=useState({previous:false,next:count>1});
@@ -28,7 +28,7 @@ export function HomeCarousel({id,title,children,count,empty,meal=false,headingCl
    </div>
   </div>
   {count>0?<div className="pk-shelf-track"><div ref={rail} id={id} data-card-count={count} className={meal?"paustik-menu-card-grid pk-shelf-rail":"menu-pantry-rail pk-shelf-rail"} role="region" aria-labelledby={id+"-title"} tabIndex={0} onKeyDown={e=>{if(e.target!==e.currentTarget)return;if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();move(e.key==="ArrowLeft"?-1:1);}}}>{children}</div>
-    {count>1&&<div className="pk-shelf-arrows" role="group" aria-label={t(title)}>
+    {count>1&&!hideArrows&&<div className="pk-shelf-arrows" role="group" aria-label={t(title)}>
      <button type="button" aria-controls={id} aria-label={t("Previous items")+" · "+t(title)} disabled={!edges.previous} onClick={()=>move(-1)}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m14 6-6 6 6 6" strokeLinecap="round" strokeLinejoin="round"/></svg></button>
      <button type="button" aria-controls={id} aria-label={t("Next items")+" · "+t(title)} disabled={!edges.next} onClick={()=>move(1)}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m10 6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round"/></svg></button>
     </div>}

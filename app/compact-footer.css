@@ -640,15 +640,121 @@ html body .role-customer .pk-update-copy small{font-size:11px;line-height:1.35;o
 html body .role-customer .pk-update-arrow{font-size:22px;line-height:1;text-align:center}
 html body .role-customer .customer-ordering-home .pk-home-update-strip .pk-shelf-arrows button{width:44px!important;height:44px!important;border-radius:50%!important;opacity:.86}
 html body .role-customer .customer-ordering-home .pk-home-update-strip .pk-shelf-arrows button:disabled{opacity:0;pointer-events:none}
-html body .pk-update-dialog{width:min(calc(100% - 28px),420px);max-height:76dvh;overflow:auto;border-radius:20px;border:1px solid var(--paustik-control-border,rgba(29,86,70,.25));padding:14px;background:var(--paustik-dialog-surface,var(--paustik-control-surface,#fffdf5));color:var(--paustik-control-ink,#16483f);box-shadow:0 16px 52px rgba(20,34,29,.22)}
+/* Viewport-fixed dialog, independent of the card rail and WebView scroll offsets. */
+html body .pk-update-dialog {
+ box-sizing:border-box;position:fixed;inset:0;margin:auto;transform:none;
+ width:min(calc(100vw - 28px),420px);max-width:calc(100% - 28px);min-width:0;
+ height:max-content;max-height:calc(100dvh - 32px);overflow-x:hidden;overflow-y:auto;
+ overscroll-behavior:contain;overflow-wrap:anywhere;border-radius:20px;
+ border:1px solid var(--paustik-control-border,rgba(29,86,70,.25));padding:14px;
+ background:var(--paustik-dialog-surface,#fffdf5);color:var(--paustik-control-ink,#16483f);
+ box-shadow:0 16px 52px rgba(20,34,29,.22);
+}
+html[data-theme=dark] body .pk-update-dialog {background:var(--paustik-dialog-surface,#172a24);color:var(--paustik-control-ink,#f3f6ef);}
 html body .pk-update-dialog::backdrop{background:rgba(15,32,27,.48)}
-html body .pk-update-dialog header{display:flex;align-items:center;justify-content:space-between;gap:8px;background:none;position:static;padding:0;border:0}
-html body .pk-update-dialog h2{font-size:19px;margin:0;line-height:1.3}
-html body .pk-update-dialog header button{width:44px;height:44px;flex:0 0 44px;border-radius:50%;font-size:24px;border:1px solid currentColor;background:transparent;color:inherit}
-html body .pk-update-dialog-content{font-size:14px;line-height:1.6;margin:4px 0 0}
+html body .pk-update-dialog header{display:flex;align-items:center;justify-content:space-between;gap:8px;background:none;position:static;padding:0;border:0;min-width:0;width:100%;box-sizing:border-box;box-shadow:none}
+html body .pk-update-dialog h2{font-size:19px;margin:0;line-height:1.3;min-width:0;overflow-wrap:anywhere}
+html body .pk-update-dialog header button{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;padding:0;border-radius:50%;font-size:24px;border:1px solid currentColor;background:transparent;color:inherit}
+html body .pk-update-dialog-content{font-size:14px;line-height:1.6;margin:4px 0 0;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 html body .pk-update-dialog-content h3{font-size:14px;margin:14px 0 4px}
 html body .pk-update-dialog-content p{margin:6px 0 10px}
-html body .pk-update-dialog-content a{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-decoration:underline}
+html body .pk-update-dialog-content a{display:inline-flex;align-items:center;min-height:44px;max-width:100%;color:inherit;text-decoration:underline}
 html body .pk-dish-food-story{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:100%;min-height:44px;padding:6px 10px;margin-top:9px;border:1px solid var(--paustik-control-border,rgba(29,86,70,.25));border-radius:12px;background:var(--paustik-control-surface,rgba(255,255,255,.65));color:inherit;font:inherit;font-weight:650;text-align:start}
 html body .pk-dish-food-story span:last-child{margin-left:auto}
 @media(prefers-reduced-motion:reduce){html body .role-customer .pk-home-update-strip .pk-shelf-rail{scroll-behavior:auto}}
+
+/* Shared role dashboard video canvas. Keep header chrome unchanged and extend
+   the single existing video through the filter area and its playback control. */
+html body .role-customer .customer-ordering-home .pk-home-hero-canvas {
+ position:relative;isolation:isolate;min-width:0;width:100%;max-width:100%;
+ border-radius:18px;overflow:hidden;background:#392d2b;box-shadow:0 6px 20px #4523221b;
+}
+html body .role-customer .customer-ordering-home .pk-home-hero-canvas>.hero-food-backdrop {
+ position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
+}
+html body .role-customer .customer-ordering-home .pk-home-hero-canvas>.hero-food-backdrop::after {background:rgba(20,17,17,.52)!important;}
+html body .role-customer .customer-ordering-home .pk-home-hero-canvas>.pk-home-discovery-hero {
+ width:100%;max-width:100%;margin:0;border:0;border-radius:0;box-shadow:none;
+ height:clamp(280px,77vw,320px);max-height:none;background:transparent;
+}
+html body .role-customer .customer-ordering-home .pk-home-hero-canvas>.menu-first-controls {
+ min-width:0;max-width:100%;padding:4px 10px 0;background:transparent;
+}
+html body .role-customer .customer-ordering-home .pk-home-hero-canvas .menu-chip-content {
+ background:var(--paustik-control-surface,#fffdf5);
+}
+html body .role-customer .customer-ordering-home .pk-home-hero-canvas .menu-search-context {color:#fffaf5;}
+html body .role-customer .customer-ordering-home .pk-home-hero-canvas .menu-search-context button {color:#fffaf5;}
+html body .role-app-shell .pk-partner-discovery-hero {height:clamp(324px,89vw,364px);max-height:none;}
+html body .role-app-shell :is(.pk-home-hero-canvas,.pk-partner-discovery-hero)>:is(.pk-background-preference,.pk-partner-background-preference) {
+ display:flex;align-items:center;justify-content:flex-end;flex:0 0 auto;min-width:0;min-height:44px;margin:0;padding:0 10px;
+}
+html body .role-app-shell :is(.pk-home-hero-canvas,.pk-partner-discovery-hero)>:is(.pk-background-preference,.pk-partner-background-preference):empty {display:none;}
+html body .role-app-shell :is(.pk-home-hero-canvas,.pk-partner-discovery-hero) .pk-background-control {
+ appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+ padding:4px 10px;border:0!important;border-radius:999px;background:transparent!important;
+ box-shadow:none!important;color:#fffaf5!important;font:inherit;font-size:12px;font-weight:650;
+ text-shadow:0 1px 3px #17100e;text-decoration:none;cursor:pointer;
+}
+html body .role-app-shell :is(.pk-home-hero-canvas,.pk-partner-discovery-hero) .pk-background-control:focus-visible {outline:2px solid #ffe4b8;outline-offset:-2px;}
+@media(max-width:760px) {
+ html body .role-customer .customer-ordering-home .pk-home-hero-canvas {
+  width:100vw;max-width:none;margin-inline:calc(50% - 50vw);border-radius:0;
+ }
+ html body .role-app-shell :is(.dashboard-shell.customer-ordering-home,.dashboard-shell.mother-dashboard,.dashboard-shell.delivery-dashboard) {padding-top:0!important;}
+ html body .role-app-shell :is(.mother-dashboard>.mother-workspace,.delivery-dashboard #meal-deliveries>.delivery-workspace) {margin-top:0;}
+}
+
+/* Keep absolutely positioned accessibility labels within their local scrolling
+   rail; otherwise an offscreen diet label can widen the Android WebView page. */
+html body .role-customer .customer-ordering-home .pk-shelf-rail {position:relative;}
+html body .role-customer .customer-ordering-home .pk-kitchen-diet-mark {position:relative;}
+
+/* Updates remain touch/keyboard-scrollable without overlay arrows. Keep the
+   small side arrows for the meal and actionable shortcut shelves. */
+html body .role-customer .pk-home-update-strip .pk-shelf-rail {scrollbar-width:none;overscroll-behavior-inline:contain;}
+html body .role-customer .pk-shortcuts-shelf .pk-shortcuts-heading {padding:0 2px;min-height:0;margin:0 0 5px;}
+html body .role-customer .pk-shortcuts-shelf .pk-shortcut-orders {--shortcut-tint:#c3d9ed!important;}
+html body .role-app-shell .pk-partner-shortcuts-rail {
+ position:relative;display:block;min-width:0;width:100%;max-width:100%;padding:0;margin:0;
+ background:transparent!important;box-shadow:none;border:0;
+}
+html body .role-app-shell .pk-partner-shortcuts-rail .pk-shelf-track {position:relative;min-width:0;max-width:100%;}
+html body .role-app-shell .pk-partner-shortcuts-rail .pk-shelf-rail {
+ position:relative;display:grid;grid-template-columns:none;grid-auto-flow:column;
+ grid-auto-columns:calc((100% - 44px)/2);gap:8px;min-width:0;max-width:100%;
+ align-items:stretch;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;
+ overscroll-behavior-inline:contain;scrollbar-width:none;padding:3px 1px 5px;
+}
+@media(min-width:760px) {
+ html body .role-app-shell .pk-partner-shortcuts-rail .pk-shelf-rail {grid-auto-columns:calc((100% - 56px)/3);}
+}
+html body .role-app-shell .pk-partner-shortcuts-rail .pk-shelf-rail>a {
+ display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+ gap:4px;min-width:0;min-height:88px;padding:8px 6px;scroll-snap-align:start;
+ background:color-mix(in srgb,var(--shortcut-tint,#ccdcd4) 23%,var(--paustik-control-surface))!important;
+ color:var(--paustik-control-ink)!important;border:1px solid var(--paustik-control-border);
+ border-radius:13px;box-shadow:0 2px 8px #17372e12;font-size:13px;font-weight:650;
+ line-height:1.2;text-decoration:none;white-space:normal;overflow-wrap:anywhere;
+}
+html body .role-app-shell .pk-partner-shortcuts-rail .pk-shelf-rail>a>svg {width:21px;height:21px;flex:none;}
+html body .role-app-shell .pk-partner-shortcuts-rail .pk-shelf-rail>a:nth-child(3n+1) {--shortcut-tint:#b6dfc6;}
+html body .role-app-shell .pk-partner-shortcuts-rail .pk-shelf-rail>a:nth-child(3n+2) {--shortcut-tint:#eed9ae;}
+html body .role-app-shell .pk-partner-shortcuts-rail .pk-shelf-rail>a:nth-child(3n+3) {--shortcut-tint:#cec2ef;}
+html[data-theme=dark] body .role-app-shell .pk-partner-shortcuts-rail .pk-shelf-rail>a {background:color-mix(in srgb,var(--shortcut-tint) 12%,var(--paustik-control-surface))!important;}
+html body .role-app-shell :is(.pk-shortcuts-shelf,.pk-partner-shortcuts-rail) .pk-shelf-track .pk-shelf-arrows {
+ position:absolute;display:flex;top:50%;left:0;right:0;transform:translateY(-50%);
+ z-index:2;gap:0;justify-content:space-between;pointer-events:none;
+}
+html body .role-app-shell :is(.pk-shortcuts-shelf,.pk-partner-shortcuts-rail) .pk-shelf-track .pk-shelf-arrows button {
+ position:relative;isolation:isolate;display:grid;place-items:center;pointer-events:auto;
+ width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+ border-radius:50%;padding:0;background:transparent!important;box-shadow:none!important;
+ border:0!important;backdrop-filter:none;color:white!important;
+}
+html body .role-app-shell :is(.pk-shortcuts-shelf,.pk-partner-shortcuts-rail) .pk-shelf-arrows button::before {
+ content:"";position:absolute;inset:8px;z-index:-1;border-radius:50%;background:#1f312980;border:1px solid #ffffff70;pointer-events:none;
+}
+html body .role-app-shell :is(.pk-shortcuts-shelf,.pk-partner-shortcuts-rail) .pk-shelf-arrows button svg {width:18px;height:18px;}
+html body .role-app-shell :is(.pk-shortcuts-shelf,.pk-partner-shortcuts-rail) .pk-shelf-arrows button:disabled {opacity:0;pointer-events:none;}
+html body .role-app-shell .pk-partner-shortcuts-rail :is(a,button):focus-visible {outline:2px solid #2870c5!important;outline-offset:-2px;}
