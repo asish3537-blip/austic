@@ -1,12 +1,15 @@
 "use client";
+import Link from "next/link";
+import {HeroFoodVideo} from "./hero-food-video";
+import {AppIcon} from "./app-icon";
 import {MarketSlides} from "./market-highlights";
 import {UiDate,UiText,useUiLanguage} from "./ui-language";
 import type {PartnerHighlight} from "@/lib/partner-work-highlights";
 
-export function PartnerWorkHighlights({role,highlights,available=0,upcoming=0,todayCount=0,prepCount=0,reopenCount=0,name="",pending=0,active=0,kitchenName="",kitchenAlert=""}:{
-  role:"MOTHER"|"DELIVERY_AGENT"; name?:string; pending?:number; active?:number; kitchenName?:string; kitchenAlert?:string; highlights:PartnerHighlight[]; todayCount?:number;prepCount?:number;reopenCount?:number;available?:number; upcoming?:number;
+export function PartnerWorkHighlights({role,highlights,available=0,upcoming=0,todayCount=0,prepCount=0,reopenCount=0,name="",pending=0,active=0,kitchenName="",kitchenAlert="",locationValue="",locationStatus=""}:{
+  role:"MOTHER"|"DELIVERY_AGENT"; name?:string; pending?:number; active?:number; kitchenName?:string; kitchenAlert?:string; locationValue?:string; locationStatus?:string; highlights:PartnerHighlight[]; todayCount?:number;prepCount?:number;reopenCount?:number;available?:number; upcoming?:number;
 }) {
-  const {language}=useUiLanguage();
+  const {language,t}=useUiLanguage();
   const copy=(en:string,hi:string,or:string)=>language==="hi"?hi:language==="or"?or:en;
   const mother=role==="MOTHER";
   const title=mother?copy("Latest orders","नवीनतम ऑर्डर","ନୂତନ ଅର୍ଡର"):
@@ -29,8 +32,24 @@ export function PartnerWorkHighlights({role,highlights,available=0,upcoming=0,to
     {kitchenAlert&&<p><UiText text={kitchenAlert}/></p>}
     <a href={mother?"#incoming-orders":active?"#delivery-route":available?"#available-jobs":"#scheduled-deliveries"}>{mother?copy("View orders","ऑर्डर देखें","ଅର୍ଡର ଦେଖନ୍ତୁ"):active?copy("View active delivery","चालू डिलीवरी देखें","ସକ୍ରିୟ ଡେଲିଭରି ଦେଖନ୍ତୁ"):copy("Review offers","ऑफ़र देखें","ଅଫର ଦେଖନ୍ତୁ")} →</a>
   </section>};
-  return <section className="partner-highlights" aria-label={title}>
-    <MarketSlides video slides={[first,...highlights.slice(0,3).map(item=>({
+  const locationLabel=mother?t("Kitchen location"):t("Pickup area");
+  const locationHref=mother?"#kitchen-location":"/account/settings#delivery-preferences";
+  function openLocalSection(href:string){
+    if(!href.startsWith("#"))return;
+    const el=document.getElementById(href.slice(1));
+    for(let group=el?.closest<HTMLDetailsElement>("details");group;group=group.parentElement?.closest<HTMLDetailsElement>("details")??null)group.open=true;
+    if(el instanceof HTMLDetailsElement)el.open=true;
+  }
+  return <>
+  <section className="partner-highlights pk-partner-discovery-hero" aria-label={title}>
+    <HeroFoodVideo controlTargetId="partner-video-control"/>
+    <div className="pk-partner-hero-tools">
+      <Link className="pk-partner-location" href={locationHref} onClick={()=>openLocalSection(locationHref)}>
+        <AppIcon name="route"/><span><small>{locationLabel}</small><strong>{locationValue?t(locationValue):mother?t("Add your kitchen pickup pin"):copy("Save a pickup area in Settings.","सेटिंग्स में पिकअप क्षेत्र सहेजें।","ସେଟିଂସ୍‌ରେ ପିକ୍‌ଅପ୍ ଅଞ୍ଚଳ ସେଭ୍ କରନ୍ତୁ।")}</strong></span>
+      </Link>
+      {locationStatus&&<span className="pk-partner-location-status">{t(locationStatus)}</span>}
+    </div>
+    <MarketSlides video sharedBackdrop slides={[first,...highlights.slice(0,3).map(item=>({
       title:item.reference,
       content:<article className="partner-highlight-card">
         <div className="partner-highlight-meta"><small>{item.reference}</small><span className="partner-highlight-status">{item.status==="Delivery scheduled"?copy("Delivery scheduled","डिलीवरी निर्धारित","ଡେଲିଭରି ନିର୍ଦ୍ଧାରିତ"):<UiText text={item.status}/>}</span></div>
@@ -41,5 +60,10 @@ export function PartnerWorkHighlights({role,highlights,available=0,upcoming=0,to
     })),...cards.filter((_,index)=>index===2).map(([label,value,target,action])=>({title:label,content:
        <article className="partner-highlight-card partner-brief"><small>{label}</small><h3>{value}</h3>
        <a href={target} onClick={()=>{const el=document.getElementById(target.slice(1));if(el instanceof HTMLDetailsElement)el.open=true;}}>{action} →</a></article>}))]}/>
-  </section>;
+    <div className="pk-partner-hero-services">
+      {mother?<><a href="#weekly-menu" onClick={()=>openLocalSection("#weekly-menu")}><AppIcon name="calendar"/>{t("Manage menu")}</a><a href="#incoming-orders" onClick={()=>openLocalSection("#incoming-orders")}><AppIcon name="orders"/>{copy("View orders","ऑर्डर देखें","ଅର୍ଡର ଦେଖନ୍ତୁ")}</a></>:<><a href="#available-jobs"><AppIcon name="jobs"/>{t("Available deliveries")}</a><a href="#delivery-route"><AppIcon name="route"/>{t("Assigned deliveries")}</a></>}
+    </div>
+  </section>
+  <div id="partner-video-control" className="pk-partner-background-preference"/>
+  </>;
 }

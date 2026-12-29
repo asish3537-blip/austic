@@ -307,7 +307,7 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
       if(anchor==="repeat-dish")setReuse(true);
       else if(anchor==="weekly-menu")setReuse(false);
       if(anchor==="kitchen-income")setIncomeOpen(true);
-      if(["today-menu","weekly-menu","repeat-dish","repeat-week","scheduled-menu","mother-orders","pk-create","pk-reuse","kitchen-delivery-management","kitchen-income","today-orders","upcoming-orders"].includes(anchor)){
+      if(["today-menu","weekly-menu","repeat-dish","repeat-week","scheduled-menu","mother-orders","pk-create","pk-reuse","kitchen-delivery-management","kitchen-location","kitchen-income","today-orders","upcoming-orders"].includes(anchor)){
         revealKitchenSection(anchor);
         document.getElementById(anchor)?.scrollIntoView({block:"start"});
       }
@@ -342,7 +342,7 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
   const todayListed=todayMeals.filter(m=>m.isPublished&&m.isAvailable).length;
   const tomorrowCount=workspace.menus.filter(m=>m.serviceDate===tomorrow).length;
   return <div className="mother-workspace">
-    <PartnerWorkHighlights role="MOTHER" name={name} kitchenName={workspace.kitchen.name} todayCount={todayMeals.filter(m=>m.isPublished&&m.isAvailable).length} prepCount={toPrepare} pending={workspace.orders.filter(o=>o.status==="ORDER_PLACED"&&(o.cod||o.paymentStatus==="CAPTURED")).length} kitchenAlert={!workspace.kitchen.approved?"Waiting for Paustik approval":!workspace.kitchen.hasLocation?"Add your kitchen pickup pin":""} highlights={kitchenWorkHighlights(workspace.orders.filter(o=>o.cod||o.paymentStatus==="CAPTURED"))}/>
+    <PartnerWorkHighlights role="MOTHER" name={name} kitchenName={workspace.kitchen.name} locationValue={workspace.kitchen.hasLocation?"Kitchen pin saved":"Add your kitchen pickup pin"} todayCount={todayMeals.filter(m=>m.isPublished&&m.isAvailable).length} prepCount={toPrepare} pending={workspace.orders.filter(o=>o.status==="ORDER_PLACED"&&(o.cod||o.paymentStatus==="CAPTURED")).length} kitchenAlert={!workspace.kitchen.approved?"Waiting for Paustik approval":!workspace.kitchen.hasLocation?"Add your kitchen pickup pin":""} highlights={kitchenWorkHighlights(workspace.orders.filter(o=>o.cod||o.paymentStatus==="CAPTURED"))}/>
     <div className="kitchen-daily-actions" aria-label="Daily meal planning">
       <a href="#today-menu" className="kitchen-daily-action" onClick={()=>revealKitchenSection("today-menu")}><AppIcon name="menu"/><span><strong><UiText text="Today’s menu"/></strong><small><UiText text="{count} live meals" values={{count:todayListed}}/></small></span><span aria-hidden="true">›</span></a>
       <button type="button" className="kitchen-daily-action" aria-expanded={planning} aria-controls="tomorrow-planner" onClick={()=>setPlanning(v=>!v)}><AppIcon name="calendar"/><span><strong><UiText text="Plan tomorrow’s menu"/></strong><small><UiText text="{count} scheduled meals" values={{count:tomorrowCount}}/></small></span><span aria-hidden="true">{planning?"−":"›"}</span></button>
@@ -507,7 +507,7 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
     </section>
 
     <WeeklyCookingSetting minutes={workspace.kitchen.weeklyCookingLeadMinutes}/>
-    <section className="mother-location-panel">
+    <section className="mother-location-panel" id="kitchen-location">
       <div><span className="eyebrow"><UiText text="Kitchen location"/></span><h2><UiText text={workspace.kitchen.hasLocation ? "Kitchen pin saved" : "Add your kitchen pickup pin"}/></h2><p><UiText text="Customers within 25 km can order when delivery is available. Use your pickup code for handover; GPS is optional."/></p><label className="mother-radius-setting"><UiText text="Customer delivery area"/><select value={marketplaceRadiusKm} onChange={(event) => setMarketplaceRadiusKm(Number(event.target.value))}>{[25].map((radius) => <option key={radius} value={radius}>{radius} <UiText text="km"/></option>)}</select></label></div>
       <button className="button button-small" type="button" onClick={pinKitchen} disabled={busyId === "location"}><UiText text={busyId === "location" ? "Waiting for GPS…" : workspace.kitchen.hasLocation ? "Refresh kitchen pin" : "Use this device location"}/></button>
     </section><nav className="mother-shortcuts" aria-label="Kitchen tools"><a href="#weekly-menu" onClick={()=>{setReuse(false);revealKitchenSection("weekly-menu")}}><UiText text="Add / update meals ↓"/></a><Link href="/mother/marketplace#product-requests"><UiText text="Product requests →"/></Link><Link href="/mother/marketplace"><UiText text="Sell homemade products →"/></Link><Link href="/mother/bulk"><UiText text="Bulk bookings →"/></Link><Link href="/mother/quality"><UiText text="Photos, FSSAI & inspections →"/></Link><Link href="/mother-guide"><UiText text="Start your Mother Kitchen"/> →</Link></nav></details>

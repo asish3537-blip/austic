@@ -1,4 +1,6 @@
 export const usabilityTranslations:Record<string,[string,string]>={
+ "Home-to-home tiffin delivery":["घर से घर टिफिन डिलीवरी","ଘରୁ ଘରକୁ ଟିଫିନ୍ ଡେଲିଭରି"],
+ "Home-to-school tiffin delivery":["घर से स्कूल टिफिन डिलीवरी","ଘରୁ ସ୍କୁଲ୍‌କୁ ଟିଫିନ୍ ଡେଲିଭରି"],
  "Pay subscription total": ["सदस्यता की पूरी राशि चुकाएँ","ସବ୍ସକ୍ରିପ୍ସନ୍‌ର ପୂରା ରାଶି ଦିଅନ୍ତୁ"],
  "Pay on delivery is currently unavailable. Choose advance payment.":["डिलीवरी पर भुगतान अभी उपलब्ध नहीं है। अग्रिम भुगतान चुनें।","ଡେଲିଭରି ବେଳେ ଦେୟ ବର୍ତ୍ତମାନ ଉପଲବ୍ଧ ନାହିଁ। ଆଗୁଆ ଦେୟ ବାଛନ୍ତୁ।"],
  "Pay by UPI at delivery. The kitchen can prepare after accepting your order.":["डिलीवरी पर UPI से भुगतान करें। रसोई आपका ऑर्डर स्वीकार करने के बाद खाना बना सकती है।","ଡେଲିଭରି ବେଳେ UPI ରେ ଦେୟ ଦିଅନ୍ତୁ। ଅର୍ଡର ଗ୍ରହଣ ପରେ ରୋଷେଇଘର ଖାଦ୍ୟ ପ୍ରସ୍ତୁତ କରିପାରିବ।"],

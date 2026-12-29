@@ -5,13 +5,14 @@ import {CustomerMealCard} from "./customer-meal-card";
 import {CatalogDetail} from "./catalog-detail";
 import {CatalogMealFacts} from "./catalog-meal";
 import {HomeCarousel} from "./home-carousel";
-import {AppIcon} from "./app-icon";
 import {useCustomerCart} from "./customer-cart-provider";
 import {useUiLanguage} from "./ui-language";
 import {filterCustomerKitchens} from "@/lib/customer-discovery-filters";
 import {canBrowseOrder,homeMealRows} from "@/lib/customer-menu-home";
 import type {CustomerKitchen} from "@/lib/customer-kitchen-types";
 import {subscriptionDayCount,MIN_SUBSCRIPTION_DAYS} from "@/lib/subscription-availability";
+import {AsapWordmark} from "./asap-delivery-brand";
+import {ScoofooWordmark} from "./scoofoo-wordmark";
 import {HeroFoodVideo} from "./hero-food-video";
 import {HomePantry} from "./food-marketplace";
 import {CustomerDiscoveryShelf,EarnWithPaustik,nearbyKitchenRecommendations,type DiscoveryOffer} from "./customer-discovery-shelf";
@@ -68,8 +69,8 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
    </div>
    {children}
    <div className="pk-hero-services">
-    <Link className="pk-hero-service pk-hero-asap" href="/asap"><AppIcon name="jobs"/><span>{t("ASAP Delivery")}</span></Link>
-    <Link className="pk-hero-service pk-hero-school" href="/scoofoo/app"><AppIcon name="school"/><span>SCOFOO</span></Link>
+    <Link className="pk-hero-service pk-hero-asap" href="/asap"><AsapWordmark/><small className="pk-hero-service-caption">{t("Home-to-home tiffin delivery")}</small></Link>
+    <Link className="pk-hero-service pk-hero-school" href="/scoofoo/app"><ScoofooWordmark compact/><small className="pk-hero-service-caption">{t("Home-to-school tiffin delivery")}</small></Link>
    </div>
   </div>
   <section id="customer-discover-filters" className="menu-first-controls" aria-label={t("Filters")}>
