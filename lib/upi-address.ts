@@ -1,0 +1,11 @@
+export function parseUpi(value:string){
+ let vpa=value.trim();
+ if(/^upi:/i.test(vpa)){
+  const url=new URL(vpa);
+  if(url.protocol!=="upi:"||url.hostname!=="pay"||url.username||url.password||url.port||url.pathname||url.hash||url.searchParams.getAll("pa").length!==1)throw new Error("INVALID_UPI");
+  vpa=url.searchParams.get("pa")!;
+ }
+ vpa=vpa.trim().toLowerCase();
+ if(vpa.length>100||!/^[a-z0-9._-]{2,}@[a-z0-9.-]{2,}$/.test(vpa))throw new Error("INVALID_UPI");
+ return vpa;
+}
