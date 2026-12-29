@@ -135,7 +135,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             {children}
           </>
         )}
-        {user ? <><SearchVoice/><WorkspaceUtilities customer={user?.role==="CUSTOMER"}/></> : <GuestWebsiteChrome><SearchVoice/><WorkspaceUtilities/></GuestWebsiteChrome>}
+        {user ? <SearchVoice/> : <GuestWebsiteChrome><SearchVoice/><WorkspaceUtilities/></GuestWebsiteChrome>}
         </SessionView>
         </LanguageProvider>
       </body>
