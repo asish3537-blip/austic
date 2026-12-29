@@ -16,19 +16,19 @@ test("menu home presents the greeting hero first, filters, real meals, Pantry an
  const html=renderToStaticMarkup(<CustomerMenuHome {...defaults} today="2026-12-27" shortcuts={<div>LOWER SHORTCUTS</div>}><div>TEST HERO</div></CustomerMenuHome>);
  assert.ok(html.indexOf("TEST HERO")<html.indexOf("Kitchens near you"));
  assert.ok(html.indexOf("LOWER SHORTCUTS")<html.indexOf("Kitchens near you"));
- assert.ok(html.indexOf("Explore meals")<html.indexOf("pk-image-menu"));
+ assert.match(html,/role="tablist"/);assert.match(html,/role="tab" aria-selected="true"/);assert.doesNotMatch(html,/pk-image-menu/);
  assert.match(html,/id="customer-video-control"/);
  assert.match(html,/account\/settings#delivery-address/);
- assert.equal((html.match(/class="menu-chip-rail"/g)||[]).length,2);
+ assert.equal((html.match(/class="menu-chip-rail menu-diet-rail"/g)||[]).length,1);assert.match(html,/menu-diet-mark is-veg/);assert.match(html,/menu-diet-mark is-nonveg/);
  assert.doesNotMatch(html,/type="search"/);
  assert.match(html,/More filters/);assert.match(html,/Any delivery/);
  assert.ok(html.indexOf("TEST HERO")<html.indexOf("Dal rice"));
  assert.ok(html.indexOf("Dal rice")<html.indexOf('id="home-pantry-title"'));
- assert.ok(html.indexOf("Explore meals")<html.indexOf("Order a meal for today"));
+ assert.equal((html.match(/id="home-explore-rail"/g)||[]).length,1);
  assert.ok(html.indexOf('id="home-pantry-title"')<html.indexOf("LOWER SHORTCUTS"));
  assert.match(html,/Previous items/);assert.match(html,/Next items/);
  assert.match(html,/pk-meal-carousel/);assert.doesNotMatch(html,/class="meal-view"/);
- assert.match(html,/1 kitchen available/);assert.match(html,/Daily meals/);assert.match(html,/Weekly plans/);
+ assert.match(html,/1 kitchen available/);assert.match(html,/One-day meals/);assert.match(html,/Weekly meals/);
  assert.match(html,/meal-period-badge/);assert.match(html,/paustik-menu-outside/);
 });
 test("out-of-range and no-pin menus remain visible without an add or reserve control",()=>{
@@ -50,17 +50,21 @@ test("sold-out and out-of-area status stay distinct",()=>{
  assert.match(renderToStaticMarkup(<CustomerMealCard meal={{...meal,servings:0}} locale="en-IN" unavailable>Details</CustomerMealCard>),/Sold out/);
 });
 
-test("today and weekly shelves carry separate real availability; no fabricated meals or duplicate today cards",()=>{
+test("tabbed home separates one-day and weekly availability without duplicate items",()=>{
  const future:KitchenMeal={...meal,menuId:"future",name:"Future meal",serviceDate:"2026-12-29"};
  const weekly=[28,29,30].map(day=>({...meal,menuId:"plan-"+day,name:"Weekly lunch",serviceDate:"2026-12-"+day,oneTimeOnly:false}));
- const html=renderToStaticMarkup(<CustomerMenuHome {...defaults} today="2026-12-28" kitchens={[{...local,meals:[meal,future,...weekly]}]}/>);
- assert.ok(html.indexOf("Future meal")<html.indexOf("Order a meal for today"));
- assert.ok(html.indexOf("Order a meal for today")<html.indexOf("Dal rice"));
- assert.ok(html.indexOf("Dal rice")<html.indexOf("Weekly lunch"));
- assert.match(html,/Choose plan/);
- const onlyToday=renderToStaticMarkup(<CustomerMenuHome {...defaults} today="2026-12-28" kitchens={[local]}/>);
- assert.equal((onlyToday.match(/<h3>Dal rice<\/h3>/g)||[]).length,1);
- assert.match(onlyToday,/Order a meal/);
+ const kitchens=[{...local,meals:[meal,future,...weekly]}];
+ const daily=renderToStaticMarkup(<CustomerMenuHome {...defaults} kitchens={kitchens}/>);
+ assert.match(daily,/id="explore-tab-once"[^>]*aria-selected="true"/);
+ assert.match(daily,/Dal rice/);assert.match(daily,/Future meal/);assert.doesNotMatch(daily,/<h3>Weekly lunch/);
+ assert.equal((daily.match(/<h3>Dal rice<\/h3>/g)||[]).length,1);
+ assert.doesNotMatch(daily,/home-today-rail|home-weekly-rail/);
+ const plan=renderToStaticMarkup(<CustomerMenuHome {...defaults} initialMode="subscription" kitchens={kitchens}/>);
+ assert.match(plan,/id="explore-tab-subscription"[^>]*aria-selected="true"/);
+ assert.match(plan,/Weekly lunch/);assert.match(plan,/Choose plan/);
+ assert.doesNotMatch(plan,/<h3>Dal rice|<h3>Future meal/);
+ const partial=renderToStaticMarkup(<CustomerMenuHome {...defaults} initialMode="subscription" kitchens={[{...local,meals:weekly.slice(0,2)}]}/>);
+ assert.doesNotMatch(partial,/Choose plan/);
 });
 
 test("751018 coverage estimate shows nearby meals and a checkout confirmation rather than unavailable",()=>{

@@ -3949,3 +3949,6 @@ Object.assign(uiTranslations,{
  "3, 5 or 7 days":["3, 5 या 7 दिन","୩, ୫ କିମ୍ବା ୭ ଦିନ"],
  "No weekly plans match these filters":["इन फ़िल्टर से कोई साप्ताहिक योजना नहीं मिली","ଏହି ଫିଲ୍ଟରରେ ସାପ୍ତାହିକ ଯୋଜନା ମିଳିଲା ନାହିଁ"],
 });
+
+Object.assign(uiTranslations,{"Veg":["शाकाहारी","ଶାକାହାରୀ"],"Non-veg":["मांसाहारी","ଆମିଷ"],"One-day meals":["एक दिन का भोजन","ଗୋଟିଏ ଦିନର ଭୋଜନ"],"Weekly meals":["साप्ताहिक भोजन","ସାପ୍ତାହିକ ଭୋଜନ"]});
+Object.assign(uiTranslations,{"{count} left":["{count} शेष","{count} ବାକି"]});
