@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import {useId,useRef,type ReactNode} from "react";
+import {useEffect,useId,useRef,useState,type ReactNode} from "react";
+import {createPortal} from "react-dom";
 import {AppIcon} from "./app-icon";
 import {HomeCarousel} from "./home-carousel";
 import {useUiLanguage} from "./ui-language";
@@ -11,13 +12,17 @@ import type {HighlightOrder} from "@/lib/customer-home-highlights";
 import type {DiscoveryOffer} from "./customer-discovery-shelf";
 
 function UpdateDialog({title,className,trigger,children}:{title:string;className:string;trigger:ReactNode;children:ReactNode}){
- const dialog=useRef<HTMLDialogElement>(null),id=useId();
+ const dialog=useRef<HTMLDialogElement>(null),button=useRef<HTMLButtonElement>(null),id=useId();
+ const [open,setOpen]=useState(false);
  const {t}=useUiLanguage();
- return <><button type="button" className={className} aria-haspopup="dialog" onClick={()=>dialog.current?.showModal()}>{trigger}</button>
-  <dialog ref={dialog} className="pk-update-dialog" aria-labelledby={id} onClose={event=>event.stopPropagation()} onCancel={event=>event.stopPropagation()}>
+ useEffect(()=>{if(open&&!dialog.current?.open)dialog.current?.showModal();},[open]);
+ // Keep the native modal out of the horizontally scrolling card rail.
+ // Restore the trigger without scrolling either the rail or the page.
+ return <><button ref={button} type="button" className={className} aria-haspopup="dialog" onClick={()=>setOpen(true)}>{trigger}</button>
+  {open&&createPortal(<dialog ref={dialog} className="pk-update-dialog" aria-labelledby={id} onClose={event=>{event.stopPropagation();setOpen(false);button.current?.focus({preventScroll:true});}} onCancel={event=>event.stopPropagation()}>
    <header><h2 id={id}>{title}</h2><button type="button" aria-label={t("Close")} onClick={()=>dialog.current?.close()}>×</button></header>
    <div className="pk-update-dialog-content">{children}</div>
-  </dialog></>;
+  </dialog>,document.body)}</>;
 }
 function StoryContent({story}:{story:FoodStory}){
  const {language,t}=useUiLanguage();
@@ -45,7 +50,7 @@ export function CustomerUpdateStrip({today,offer=null,orders=[]}:{today?:string;
  const percent=offer?.headline.match(/^(\d+(?:\.\d+)?)% off delivery$/);
  const headline=offer?(offer.id===""?t("Free first delivery"):percent?t("{count}% off delivery",{count:percent[1]}):offer.headline):"";
  return <div className="pk-home-update-strip">
-  <HomeCarousel id="home-updates-rail" title="Your updates" hideHeading count={sorted.length+(offer?1:0)+1}>
+  <HomeCarousel id="home-updates-rail" title="Your updates" hideHeading hideArrows count={sorted.length+(offer?1:0)+1}>
    {sorted.map(order=><Link key={order.id} className={"pk-update-card "+(order.paymentDue?"pk-update-payment":"pk-update-order")} href={order.href}>
     <span className="pk-update-picture" aria-hidden="true"><AppIcon name={order.paymentDue?"pay":"orders"}/></span>
     <Copy title={t(order.paymentDue?"Payment pending":"Your active order")} detail={[order.kitchenName,order.items[0]?.mealName].filter(Boolean).join(" · ")}/><Arrow/>

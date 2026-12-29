@@ -57,8 +57,9 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
      </CustomerMealCard>;
  };
  return <div className="menu-first-home" id="customer-discover">
-  <div className="pk-home-discovery-hero">
+  <div className="pk-home-hero-canvas">
    {children&&<HeroFoodVideo controlTargetId="customer-video-control"/>}
+  <div className="pk-home-discovery-hero">
    <div className="pk-discovery-tools">
     <Link className="pk-discovery-address" href="/account/settings#delivery-address" aria-label={t("Delivery location")+(deliveryArea?": "+deliveryArea:"")} title={deliveryArea||t("Set delivery address")}>
      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M20 10c0 5-8 10-8 10S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
@@ -95,6 +96,8 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
     </div><div className="menu-filter-actions"><button type="button" onClick={clear}>{t("Clear filters")}</button><button type="button" onClick={()=>{if(moreFilters.current)moreFilters.current.open=false;}}>{t("Close")}</button></div>
    </div></details>
   </section>
+  <div id="customer-video-control" className="pk-background-preference"/>
+  </div>
   {available&&mode!=="pantry"&&recommendedRows.length>0?<CustomerDiscoveryShelf rows={recommendedRows} kitchens={kitchens} hasPin={hasPin} offer={offer} updates={<CustomerUpdateStrip orders={orderUpdates} offer={offer} today={today}/>}/>:<CustomerUpdateStrip orders={orderUpdates} offer={offer} today={today}/> }
   {mode!=="pantry"&&<section id="customer-meal-results" className="kitchen-discovery menu-first-results" aria-labelledby="home-explore-title">
     <h2 id="home-explore-title" className="menu-explore-title">{t("Explore meals")}</h2>
@@ -115,6 +118,5 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
    {available&&!hasPin&&nearby.length>0&&<p className="menu-location-description">{t("Confirm your map pin before placing an order.")}</p>}
    {available&&!nearby.length&&<p className="menu-location-description">{t("You can still explore menus and prices.")}</p>}
   </section>
-  <div id="customer-video-control" className="pk-background-preference"/>
  </div>;
 }

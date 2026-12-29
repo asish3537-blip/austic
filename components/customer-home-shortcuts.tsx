@@ -12,11 +12,12 @@ export function CustomerHomeShortcuts({offer,extra}:{offer:{id:string;headline:s
  const dialog=useRef<HTMLDialogElement>(null);
  const {t}=useUiLanguage();
  return <><nav className="pk-shortcuts-shelf" aria-label={t("Customer shortcuts")}>
- <HomeCarousel id="home-shortcuts-rail" title="Customer shortcuts" count={6} headingClass="pk-shortcuts-heading">
+ <HomeCarousel id="home-shortcuts-rail" title="Customer shortcuts" count={7} headingClass="pk-shortcuts-heading">
   <Link className="pk-shortcut-pantry" href="/customer/marketplace"><AppIcon name="shop"/><strong><UiText text="Paustik Pantry"/></strong></Link>
   <CustomerCartButton dashboard/>
   <button className="pk-shortcut-coupon" type="button" onClick={()=>dialog.current?.showModal()}><AppIcon name="orders"/><strong><UiText text="Coupons & vouchers"/></strong></button>
   <CustomerPaySummary/>
+  <Link className="pk-shortcut-orders" href="/customer/orders"><AppIcon name="orders"/><strong><UiText text="My orders"/></strong></Link>
   <a className="pk-shortcut-location" href="#customer-area-check"><AppIcon name="route"/><strong><UiText text="Check delivery location"/></strong></a>
   <Link className="pk-shortcut-earn" href="#earn-with-paustik"><AppIcon name="pay"/><strong><UiText text="Earn with Paustik"/></strong></Link>
  </HomeCarousel>

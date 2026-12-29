@@ -4,6 +4,7 @@ import {OrderChoice} from "@/components/order-choice";
 import "@/components/order-choice.css";
 import {mealSuggestions} from "../lib/meal-suggestions";
 import {PartnerWorkHighlights} from "./partner-work-highlights";
+import {HomeCarousel} from "./home-carousel";
 import {usePartnerOrdersAnchor} from "@/components/customer-orders-shortcut";
 import {kitchenWorkHighlights} from "@/lib/partner-work-highlights";
 import {SlideAction} from "./slide-action";
@@ -350,9 +351,9 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
     <div id="tomorrow-planner" hidden={!planning} className="kitchen-today kitchen-tomorrow-planner">
       <Tomorrow key={localToday} tomorrow={tomorrow} todayMeals={todayMeals} menus={workspace.menus} refresh={refresh} add={()=>addMeal(false,tomorrow)}/>
     </div>
-    <nav className="pk-partner-shortcuts" aria-label="Kitchen tools">
+    <nav className="pk-partner-shortcuts pk-partner-shortcuts-rail" aria-label="Kitchen tools"><HomeCarousel id="kitchen-shortcuts-rail" title="Kitchen tools" count={6} hideHeading>
       <a href="#weekly-menu" onClick={()=>{setReuse(false);revealKitchenSection("weekly-menu")}}><AppIcon name="menu"/><UiText text="Manage menu"/></a><a href="#repeat-week" onClick={()=>revealKitchenSection("repeat-week")}><AppIcon name="calendar"/><UiText text="Repeat weekly menu"/></a><a href="#today-orders" onClick={()=>revealKitchenSection("today-orders")}><AppIcon name="orders"/><UiText text="Today’s orders"/></a><a href="#upcoming-orders" onClick={()=>revealKitchenSection("upcoming-orders")}><AppIcon name="calendar"/><UiText text="Upcoming orders"/></a><a href="#kitchen-income" onClick={()=>{setIncomeOpen(true);revealKitchenSection("kitchen-income")}}><AppIcon name="pay"/><UiText text="Earnings"/></a><a href="#partner-feedback"><AppIcon name="people"/><UiText text="Feedback"/></a>
-    </nav>
+    </HomeCarousel></nav>
     <details id="today-menu" className="kitchen-today kitchen-dashboard-disclosure">
       <summary className="kitchen-dashboard-summary"><AppIcon name="menu"/><span><strong><UiText text="Today’s menu"/></strong><small><UiText text="{count} live meals" values={{count:todayListed}}/> · <UiText text="{count} scheduled meals" values={{count:todayMeals.length}}/></small></span><span className="kitchen-disclosure-arrow" aria-hidden="true">›</span></summary>
       <div className="kitchen-dashboard-content">
