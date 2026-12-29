@@ -714,5 +714,201 @@
   "Before pickup, only your assignment is released. After pickup or for arranged bulk jobs, support must confirm a safe handover. The customer order and payment stay unchanged.": {
     "hi": "पिकअप से पहले केवल आपका काम हटेगा। पिकअप के बाद या बल्क डिलीवरी में सहायता टीम सुरक्षित हैंडओवर तय करेगी। ग्राहक का ऑर्डर और भुगतान नहीं बदलेगा।",
     "or": "ପିକଅପ୍ ପୂର୍ବରୁ କେବଳ ଆପଣଙ୍କ କାମ ଛଡ଼ାଯିବ। ପିକଅପ୍ ପରେ ବା ବଲ୍କ ଡେଲିଭରିରେ ସହାୟତା ଦଳ ସୁରକ୍ଷିତ ହସ୍ତାନ୍ତର ନିଶ୍ଚିତ କରିବ। ଗ୍ରାହକଙ୍କ ଅର୍ଡର ଓ ଦେୟ ବଦଳିବ ନାହିଁ।"
+  },
+  "Application under review": {
+    "hi": "आवेदन की समीक्षा जारी है",
+    "or": "ଆବେଦନ ଯାଞ୍ଚ ଚାଲିଛି"
+  },
+  "Switch role": {
+    "hi": "भूमिका बदलें",
+    "or": "ଭୂମିକା ବଦଳାନ୍ତୁ"
+  },
+  "Use your existing Paustik delivery-agent account.": {
+    "hi": "अपने मौजूदा Paustik डिलीवरी पार्टनर खाते का उपयोग करें।",
+    "or": "ଆପଣଙ୍କ ବିଦ୍ୟମାନ Paustik ଡେଲିଭରି ପାର୍ଟନର ଆକାଉଣ୍ଟ ବ୍ୟବହାର କରନ୍ତୁ।"
+  },
+  "Switch account": {
+    "hi": "खाता बदलें",
+    "or": "ଆକାଉଣ୍ଟ ବଦଳାନ୍ତୁ"
+  },
+  "Tasting week · 10 test kitchens ↗": {
+    "hi": "स्वाद परीक्षण सप्ताह · 10 परीक्षण रसोई ↗",
+    "or": "ସ୍ୱାଦ ପରୀକ୍ଷା ସପ୍ତାହ · ୧୦ଟି ପରୀକ୍ଷା ରୋଷେଇଘର ↗"
+  },
+  "Delivery within 25 km of a kitchen": {
+    "hi": "रसोई से 25 किमी के भीतर डिलीवरी",
+    "or": "ରୋଷେଇଘରଠାରୁ ୨୫ କିମି ମଧ୍ୟରେ ଡେଲିଭରି"
+  },
+  "Mother Kitchen": {
+    "hi": "माँ की रसोई",
+    "or": "ମାଆଙ୍କ ରୋଷେଇଘର"
+  },
+  "Back": {
+    "hi": "वापस",
+    "or": "ପଛକୁ"
+  },
+  "Choose your role": {
+    "hi": "अपनी भूमिका चुनें",
+    "or": "ନିଜ ଭୂମିକା ବାଛନ୍ତୁ"
+  },
+  "Verify your email first": {
+    "hi": "पहले अपना ईमेल सत्यापित करें",
+    "or": "ପ୍ରଥମେ ଆପଣଙ୍କ ଇମେଲ୍ ଯାଞ୍ଚ କରନ୍ତୁ"
+  },
+  "Current role": {
+    "hi": "वर्तमान भूमिका",
+    "or": "ବର୍ତ୍ତମାନର ଭୂମିକା"
+  },
+  "Open": {
+    "hi": "खोलें",
+    "or": "ଖୋଲନ୍ତୁ"
+  },
+  "Unavailable": {
+    "hi": "उपलब्ध नहीं",
+    "or": "ଉପଲବ୍ଧ ନାହିଁ"
+  },
+  "Submit application": {
+    "hi": "आवेदन जमा करें",
+    "or": "ଆବେଦନ ଦାଖଲ କରନ୍ତୁ"
+  },
+  "Check your address and phone number.": {
+    "hi": "अपना पता और फ़ोन नंबर जाँचें।",
+    "or": "ଆପଣଙ୍କ ଠିକଣା ଓ ଫୋନ୍ ନମ୍ବର ଯାଞ୍ଚ କରନ୍ତୁ।"
+  },
+  "Continue": {
+    "hi": "जारी रखें",
+    "or": "ଆଗକୁ ବଢ଼ନ୍ତୁ"
+  },
+  "Enter your name": {
+    "hi": "अपना नाम दर्ज करें",
+    "or": "ଆପଣଙ୍କ ନାମ ଲେଖନ୍ତୁ"
+  },
+  "Check your kitchen details and daily capacity (1–300).": {
+    "hi": "रसोई का विवरण और दैनिक क्षमता (1–300) जाँचें।",
+    "or": "ରୋଷେଇଘରର ବିବରଣୀ ଓ ଦୈନିକ କ୍ଷମତା (୧–୩୦୦) ଯାଞ୍ଚ କରନ୍ତୁ।"
+  },
+  "New here? Google creates your customer account. Already registered? Sign in with the same email.": {
+    "hi": "नए हैं? Google आपका ग्राहक खाता बनाएगा। पहले से पंजीकृत हैं? उसी ईमेल से साइन इन करें।",
+    "or": "ନୂଆ ବ୍ୟବହାରକାରୀ? Google ଆପଣଙ୍କ ଗ୍ରାହକ ଆକାଉଣ୍ଟ ତିଆରି କରିବ। ପୂର୍ବରୁ ପଞ୍ଜୀକୃତ? ସେହି ଇମେଲ୍‌ରେ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।"
+  },
+  "Google sign-in cancelled. Tap Continue with Google to retry.": {
+    "hi": "Google साइन-इन रद्द हुआ। फिर कोशिश करने के लिए Google से जारी रखें चुनें।",
+    "or": "Google ସାଇନ୍ ଇନ୍ ବାତିଲ ହୋଇଛି। ପୁଣି ଚେଷ୍ଟା କରିବାକୁ Google ସହ ଆଗକୁ ବଢ଼ନ୍ତୁ।"
+  },
+  "Add a Google account on this device or use email.": {
+    "hi": "इस डिवाइस पर Google खाता जोड़ें या ईमेल का उपयोग करें।",
+    "or": "ଏହି ଡିଭାଇସ୍‌ରେ Google ଆକାଉଣ୍ଟ ଯୋଡ଼ନ୍ତୁ କିମ୍ବା ଇମେଲ୍ ବ୍ୟବହାର କରନ୍ତୁ।"
+  },
+  "Google sign-in unavailable. Update Google Play services or use email.": {
+    "hi": "Google साइन-इन उपलब्ध नहीं है। Google Play सेवाएँ अपडेट करें या ईमेल का उपयोग करें।",
+    "or": "Google ସାଇନ୍ ଇନ୍ ଉପଲବ୍ଧ ନାହିଁ। Google Play ସେବା ଅପଡେଟ୍ କରନ୍ତୁ କିମ୍ବା ଇମେଲ୍ ବ୍ୟବହାର କରନ୍ତୁ।"
+  },
+  "Save kitchen pickup pin": {
+    "hi": "रसोई का पिकअप स्थान सहेजें",
+    "or": "ରୋଷେଇଘରର ପିକଅପ୍ ସ୍ଥାନ ସଞ୍ଚୟ କରନ୍ତୁ"
+  },
+  "Use your current location for kitchen pickups?": {
+    "hi": "रसोई के पिकअप के लिए वर्तमान स्थान का उपयोग करें?",
+    "or": "ରୋଷେଇଘର ପିକଅପ୍ ପାଇଁ ବର୍ତ୍ତମାନର ଅବସ୍ଥାନ ବ୍ୟବହାର କରିବେ କି?"
+  },
+  "Save": {
+    "hi": "सहेजें",
+    "or": "ସଞ୍ଚୟ କରନ୍ତୁ"
+  },
+  "Location unavailable. Turn on device location and try again.": {
+    "hi": "स्थान उपलब्ध नहीं है। डिवाइस का स्थान चालू करें और फिर कोशिश करें।",
+    "or": "ଅବସ୍ଥାନ ଉପଲବ୍ଧ ନାହିଁ। ଡିଭାଇସ୍‌ର ଅବସ୍ଥାନ ସେବା ଚାଲୁ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
+  },
+  "Could not get your current location. Try again with device location turned on.": {
+    "hi": "वर्तमान स्थान नहीं मिल सका। डिवाइस का स्थान चालू करके फिर कोशिश करें।",
+    "or": "ବର୍ତ୍ତମାନର ଅବସ୍ଥାନ ମିଳିଲା ନାହିଁ। ଡିଭାଇସ୍‌ର ଅବସ୍ଥାନ ସେବା ଚାଲୁ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
+  },
+  "unread": {
+    "hi": "अपठित",
+    "or": "ଅପଠିତ"
+  },
+  "Order details": {
+    "hi": "ऑर्डर का विवरण",
+    "or": "ଅର୍ଡର ବିବରଣୀ"
+  },
+  "Reuse a saved dish": {
+    "hi": "सहेजा हुआ व्यंजन फिर इस्तेमाल करें",
+    "or": "ସଞ୍ଚିତ ଖାଦ୍ୟ ପଦ ପୁଣି ବ୍ୟବହାର କରନ୍ତୁ"
+  },
+  "Publish weekly menu": {
+    "hi": "साप्ताहिक मेन्यू प्रकाशित करें",
+    "or": "ସାପ୍ତାହିକ ମେନୁ ପ୍ରକାଶ କରନ୍ତୁ"
+  },
+  "Publish all upcoming draft meals?": {
+    "hi": "आने वाले सभी ड्राफ़्ट भोजन प्रकाशित करें?",
+    "or": "ଆଗାମୀ ସମସ୍ତ ଖସଡ଼ା ଭୋଜନ ପ୍ରକାଶ କରିବେ କି?"
+  },
+  "Publish": {
+    "hi": "प्रकाशित करें",
+    "or": "ପ୍ରକାଶ କରନ୍ତୁ"
+  },
+  "Confirm": {
+    "hi": "पुष्टि करें",
+    "or": "ନିଶ୍ଚିତ କରନ୍ତୁ"
+  },
+  "Back to deliveries": {
+    "hi": "डिलीवरी पर वापस जाएँ",
+    "or": "ଡେଲିଭରିକୁ ଫେରନ୍ତୁ"
+  },
+  "Refresh offers": {
+    "hi": "ऑफ़र रीफ़्रेश करें",
+    "or": "ଅଫର୍ ରିଫ୍ରେଶ୍ କରନ୍ତୁ"
+  },
+  "Pickup directions": {
+    "hi": "पिकअप का रास्ता",
+    "or": "ପିକଅପ୍ ଯିବା ବାଟ"
+  },
+  "Drop-off directions": {
+    "hi": "ड्रॉप-ऑफ़ का रास्ता",
+    "or": "ଡେଲିଭରି ଠିକଣାକୁ ଯିବା ବାଟ"
+  },
+  "Open the address in your maps app.": {
+    "hi": "पता अपने मैप्स ऐप में खोलें।",
+    "or": "ଠିକଣାକୁ ଆପଣଙ୍କ ମାନଚିତ୍ର ଆପ୍‌ରେ ଖୋଲନ୍ତୁ।"
+  },
+  "Enter the six-digit handover code.": {
+    "hi": "छह अंकों का हैंडओवर कोड दर्ज करें।",
+    "or": "ହସ୍ତାନ୍ତର ପାଇଁ ଛଅ ଅଙ୍କର କୋଡ୍ ଲେଖନ୍ତୁ।"
+  },
+  "Refresh school deliveries": {
+    "hi": "स्कूल डिलीवरी रीफ़्रेश करें",
+    "or": "ସ୍କୁଲ୍ ଡେଲିଭରି ରିଫ୍ରେଶ୍ କରନ୍ତୁ"
+  },
+  "No school deliveries assigned.": {
+    "hi": "कोई स्कूल डिलीवरी सौंपी नहीं गई है।",
+    "or": "କୌଣସି ସ୍କୁଲ୍ ଡେଲିଭରି ଦାୟିତ୍ୱ ଦିଆଯାଇନାହିଁ।"
+  },
+  "Pickup · ": {
+    "hi": "पिकअप · ",
+    "or": "ପିକଅପ୍ · "
+  },
+  "Reception · ": {
+    "hi": "प्राप्ति · ",
+    "or": "ଗ୍ରହଣ · "
+  },
+  "Decline school pickup": {
+    "hi": "स्कूल पिकअप अस्वीकार करें",
+    "or": "ସ୍କୁଲ୍ ପିକଅପ୍ ପ୍ରତ୍ୟାଖ୍ୟାନ କରନ୍ତୁ"
+  },
+  "Refund & Cancellation Policy": {
+    "hi": "रिफ़ंड और रद्दीकरण नीति",
+    "or": "ଟଙ୍କା ଫେରସ୍ତ ଓ ବାତିଲ ନୀତି"
+  },
+  "Real meal cancellation closes four hours before delivery and is available only before preparation. Eligible voluntary cancellations cost up to ₹5. After a two-hour delivery delay, automatic cancellation has no fee. Refunds go back to the original payment sources. Test refunds return through Razorpay Test Mode; no real money moves.": {
+    "hi": "वास्तविक भोजन को डिलीवरी से चार घंटे पहले तक और तैयारी शुरू होने से पहले ही रद्द किया जा सकता है। पात्र स्वैच्छिक रद्दीकरण का शुल्क ₹5 तक है। डिलीवरी में दो घंटे की देरी होने पर स्वतः रद्दीकरण का कोई शुल्क नहीं है। रिफ़ंड मूल भुगतान स्रोतों में वापस जाता है। परीक्षण रिफ़ंड Razorpay Test Mode से लौटते हैं; वास्तविक धन का लेन-देन नहीं होता।",
+    "or": "ପ୍ରକୃତ ଭୋଜନ ଅର୍ଡର ଡେଲିଭରିର ଚାରି ଘଣ୍ଟା ପୂର୍ବ ପର୍ଯ୍ୟନ୍ତ ଏବଂ ପ୍ରସ୍ତୁତି ଆରମ୍ଭ ହେବା ପୂର୍ବରୁ ମାତ୍ର ବାତିଲ କରିହେବ। ଯୋଗ୍ୟ ସ୍ୱେଚ୍ଛାକୃତ ବାତିଲ ପାଇଁ ₹୫ ପର୍ଯ୍ୟନ୍ତ ଶୁଳ୍କ ଲାଗିବ। ଡେଲିଭରିରେ ଦୁଇ ଘଣ୍ଟା ବିଳମ୍ବ ହେଲେ ସ୍ୱୟଂଚାଳିତ ବାତିଲ ପାଇଁ ଶୁଳ୍କ ନାହିଁ। ଟଙ୍କା ମୂଳ ଦେୟ ଉତ୍ସକୁ ଫେରିବ। ପରୀକ୍ଷା ଫେରସ୍ତ Razorpay Test Mode ମାଧ୍ୟମରେ ହୁଏ; ପ୍ରକୃତ ଟଙ୍କା କାରବାର ହୁଏ ନାହିଁ।"
+  },
+  "Full ordering, delivery & refund policy: https://paustik.in/help#ordering-policies": {
+    "hi": "संपूर्ण ऑर्डर, डिलीवरी और रिफ़ंड नीति: https://paustik.in/help#ordering-policies",
+    "or": "ସମ୍ପୂର୍ଣ୍ଣ ଅର୍ଡର, ଡେଲିଭରି ଓ ଟଙ୍କା ଫେରସ୍ତ ନୀତି: https://paustik.in/help#ordering-policies"
+  },
+  "No products match your filters.": {
+    "hi": "आपके फ़िल्टर से कोई उत्पाद मेल नहीं खाता।",
+    "or": "ଆପଣଙ୍କ ଫିଲ୍ଟର୍ ସହ କୌଣସି ଉତ୍ପାଦ ମେଳ ଖାଉନାହିଁ।"
   }
 }
