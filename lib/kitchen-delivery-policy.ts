@@ -48,7 +48,8 @@ export function fleetPickupAllowed(kitchen:{id?:string;ownFleet?:boolean},agent:
 // Applies the promotion exactly once to an unadjusted kitchen settlement.
 // Rider reserve, base kitchen delivery contribution and actual customer charge stay distinct.
 export function promotionalKitchenSnapshot(base:{kitchenNetPaise?:number;kitchenCommissionPaise?:number},km:number,customerCharge:number,flatFeePaise:number|null|undefined,product:boolean,saving:DeliveryValueDiscount){
- const normal=kitchenDeliverySnapshot(base,km,customerCharge,flatFeePaise,product);
+ const effectiveFlat=product||flatFeePaise==null?flatFeePaise:Math.min(flatFeePaise,saving.capSavingPaise+saving.cappedDeliveryPaise);
+ const normal=kitchenDeliverySnapshot(base,km,customerCharge,effectiveFlat,product);
  const {kitchenPaise,paustikPaise}=deliverySavingsFunding(saving);
  const net=normal.kitchenNetPaise??0;
  if(net<=kitchenPaise)throw Error("Insufficient kitchen share for delivery");

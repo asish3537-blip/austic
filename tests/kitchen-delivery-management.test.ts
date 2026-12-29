@@ -9,10 +9,10 @@ import type {Prisma} from "../app/generated/prisma/client";
 const tx={order:{count:async()=>1}} as unknown as Prisma.TransactionClient;
 const base:PricingInput={target:"menus:meal:1:address",food:[100],distanceKm:5,couponCode:""};
 
-test("default pricing and snapshot stay unchanged; zero is an explicit fee, not null",async()=>{
+test("default customer distance pricing updated, kitchen snapshot unchanged; zero is an explicit fee, not null",async()=>{
  assert.deepEqual(kitchenFeeInput(null),{});
  assert.deepEqual(kitchenFeeInput(0),{kitchenDeliveryFeePaise:0});
- assert.equal((await priceCheckout(tx,"customer",base)).deliveryFee,14.5);
+ assert.equal((await priceCheckout(tx,"customer",base)).deliveryFee,19);
  assert.deepEqual(kitchenDeliverySnapshot(splitFood(100),5,14.5,null),sharedMealSnapshot(splitFood(100),5,14.5));
  const free=await priceCheckout(tx,"customer",{...base,...kitchenFeeInput(0)});
  assert.deepEqual(free.delivery,[0]);assert.equal(free.total,107);assert.equal(free.feeRule.method,"KITCHEN_FLAT_V1");

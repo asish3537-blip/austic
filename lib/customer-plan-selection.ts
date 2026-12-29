@@ -1,4 +1,4 @@
-import { DELIVERY_FEE_INR } from "@/lib/marketplace-rules";
+import { MEAL_PLAN_DAILY_DELIVERY_CAP_PAISE } from "@/lib/delivery-value-discount";
 
 export type PlanMenu = { mealPeriod?:string; menuId: string; mealId?: string; name: string; serviceDate: string; price: number; deliveryEstimate?:number; deliveryContribution?:number; servings: number; category?: string; components?: string[]; description?: string | null; ingredients?: string[]; allergens?: string[]; deliveryTime?: string };
 
@@ -25,7 +25,7 @@ export function togglePlanMenu(menus: PlanMenu[], selected: string[], choice: Pl
 
 export function planTotals(menus: PlanMenu[], quantity: number) {
   const meals = menus.reduce((sum, menu) => sum + menu.price * quantity, 0);
-  const delivery = DELIVERY_FEE_INR * menus.length;
+  const delivery = menus.reduce((sum,menu)=>sum+Math.min(MEAL_PLAN_DAILY_DELIVERY_CAP_PAISE,Math.round((menu.deliveryEstimate??MEAL_PLAN_DAILY_DELIVERY_CAP_PAISE/100)*100)),0)/100;
   return { meals, delivery, total: meals + delivery };
 }
 
