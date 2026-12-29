@@ -1,0 +1,25 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const read=(p:string)=>readFileSync(p,"utf8");
+test("version 3 website/store APK uses same verified package, exact login-first production origin",()=>{
+ const gradle=read("android/app/build.gradle");
+ assert.match(gradle,/versionCode 32/);assert.match(gradle,/versionName '3\.0\.0'/);
+ assert.match(gradle,/applicationId 'in\.paustik\.mobile'/);
+ assert.match(gradle,/website \{[\s\S]*?applicationIdSuffix '\.website'/);
+ assert.match(gradle,/websiteImplementation 'com\.google\.androidbrowserhelper:androidbrowserhelper:2\.5\.0'/);
+ const xml=read("android/app/src/website/AndroidManifest.xml");
+ assert.match(xml,/KitchenActivity" tools:node="remove"/);
+ assert.match(xml,/com\.google\.androidbrowserhelper\.trusted\.LauncherActivity/);
+ assert.match(xml,/android:value="https:\/\/paustik\.in\/app"/);
+ assert.match(xml,/android:autoVerify="true"/);
+ assert.doesNotMatch(xml,/http:\/\/paustik\.in/);
+ const statements=read("android/app/src/website/res/values/web_runtime.xml");
+ assert.match(statements,/delegate_permission\/common\.handle_all_urls/);assert.match(statements,/https:\/\/paustik\.in/);
+ const links=JSON.parse(read("public/.well-known/assetlinks.json"));
+ const target=links.find((link:{target:{package_name:string}})=>link.target.package_name==="in.paustik.mobile.website");
+ assert.deepEqual(target.target.sha256_cert_fingerprints,["09:FB:21:1F:0E:B8:26:DE:1E:E4:2F:7B:C4:1B:1D:74:2B:C6:7E:F9:B3:83:E5:5D:F6:8A:AC:E9:75:9F:F1:A3"]);
+ assert.match(read("app/app/page.tsx"),/redirect\("\/sign-in"\)/);
+ assert.match(read("scripts/build-android-native.ps1"),/PhonePeBaselineApk/);
+ assert.match(read("scripts/check-website-android.mjs"),/storeEmulator/);
+});
