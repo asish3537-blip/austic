@@ -16,8 +16,8 @@ const {GET,POST}=await import("../app/api/rewards/route");
 const token=randomUUID().replaceAll("-","");
 const request=(body:object)=>new Request("http://localhost/api/rewards",{method:"POST",headers:{Origin:"http://localhost","Content-Type":"application/json"},body:JSON.stringify(body)});
 try{
- const mk=(role:"CUSTOMER"|"MOTHER"|"DELIVERY_AGENT",identityOwnerId?:string)=>db.user.create({data:{role,name:"Fixture",email:randomUUID()+"@example.invalid",passwordHash:"disabled",emailVerifiedAt:new Date(),status:"ACTIVE",identityOwnerId}});
- const customer=await mk("CUSTOMER"),mother=await mk("MOTHER",customer.id),rider=await mk("DELIVERY_AGENT",customer.id),partner=await mk("DELIVERY_AGENT");
+ const mk=(role:"CUSTOMER"|"MOTHER"|"DELIVERY_AGENT",identityOwnerId?:string,email?:string)=>db.user.create({data:{role,name:"Fixture",email:email??randomUUID()+"@example.invalid",passwordHash:"disabled",emailVerifiedAt:new Date(),status:"ACTIVE",identityOwnerId}});
+ const customer=await mk("CUSTOMER"),mother=await mk("MOTHER",customer.id,customer.email),rider=await mk("DELIVERY_AGENT",customer.id,customer.email),partner=await mk("DELIVERY_AGENT");
  const sign=(u:typeof customer)=>Object.assign(globalThis,{__isolatedUser:u});
  sign(customer);
  const daily=await Promise.all([POST(request({action:"daily"})),POST(request({action:"daily"}))]);
