@@ -2211,6 +2211,9 @@ Object.assign(uiTranslations,{
   "डिलीवरी और कुल राशि की गणना…",
   "ଡେଲିଭରି ଓ ମୋଟ ଦେୟ ହିସାବ ହେଉଛି…"
  ],
+ "Update delivery pin": ["डिलीवरी पिन अपडेट करें","ଡେଲିଭରି ପିନ୍ ଅପଡେଟ୍ କରନ୍ତୁ"],
+ "One order, one payment. Grouped meal delivery is capped at ₹19.": ["एक ऑर्डर, एक भुगतान। समूह भोजन डिलीवरी अधिकतम ₹19 है।","ଗୋଟିଏ ଅର୍ଡର, ଗୋଟିଏ ଦେୟ। ଗ୍ରୁପ୍ ଭୋଜନ ଡେଲିଭରି ସର୍ବାଧିକ ₹19।"],
+ "GPS accuracy is too low. Try again outdoors or set your map pin in Settings.": ["GPS सटीकता कम है। बाहर फिर कोशिश करें या सेटिंग में मैप पिन सेट करें।","GPS ସଠିକତା କମ୍। ବାହାରେ ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ କିମ୍ବା ସେଟିଂସରେ ମ୍ୟାପ୍ ପିନ୍ ସେଟ୍ କରନ୍ତୁ।"],
  "ASAP delivery fee": ["ASAP डिलीवरी शुल्क","ASAP ଡେଲିଭରି ଶୁଳ୍କ"],
  "Includes estimated ASAP delivery contribution": ["अनुमानित ASAP डिलीवरी का हिस्सा शामिल","ଆନୁମାନିକ ASAP ଡେଲିଭରି ଅଂଶ ସାମିଲ"],
  "Includes ASAP delivery contribution": ["ASAP डिलीवरी का हिस्सा शामिल","ASAP ଡେଲିଭରି ଅଂଶ ସାମିଲ"],

@@ -1,3 +1,6 @@
+// All customer delivery paths must choose the same default (or newest fallback).
+// The unique ID tie-break is deterministic even when two creation times match.
+export const savedAddressOrder=[{isDefault:"desc" as const},{createdAt:"desc" as const},{id:"asc" as const}];
 type AddressIdentity = {
   label: string; recipientName: string; phone: string; addressLine1: string;
   addressLine2?: string | null; locality: string; city: string; pinCode: string;

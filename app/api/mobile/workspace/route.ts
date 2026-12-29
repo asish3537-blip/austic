@@ -1,3 +1,4 @@
+import {savedAddressOrder} from "@/lib/saved-address-identity";
 import {reservationDeadline} from "@/lib/meal-dispatch-day";
 import {isCashOrder} from "@/lib/cod";
 import {NextResponse} from "next/server";
@@ -14,7 +15,7 @@ export async function GET(request:Request){
  if(u.role!=="CUSTOMER")return NextResponse.json({user:{name:u.name,role:u.role,email:u.email},kitchens:[],orders:[]},{headers});
  try{const [discovery,address,orders]=await Promise.all([
   loadCustomerKitchenDiscovery(u.id,new URL(request.url).searchParams.get("browse")==="1"),
-  prisma.address.findFirst({where:{userId:u.id},orderBy:[{isDefault:"desc"},{createdAt:"asc"}],select:{recipientName:true,phone:true,addressLine1:true,locality:true,city:true,pinCode:true,latitude:true,longitude:true}}),
+  prisma.address.findFirst({where:{userId:u.id},orderBy:savedAddressOrder,select:{recipientName:true,phone:true,addressLine1:true,locality:true,city:true,pinCode:true,latitude:true,longitude:true}}),
   prisma.order.findMany({where:{customerId:u.id},orderBy:{orderedAt:"desc"},take:50,select:{id:true,orderNumber:true,status:true,paymentStatus:true,scheduledFor:true,orderedAt:true,weeklyPaymentDueAt:true,policySnapshot:true,totalAmount:true,currency:true,kitchen:{select:{id:true,name:true}},items:{select:{mealName:true,quantity:true}},payments:{where:{status:"PENDING"},select:{amount:true}}}}),
  ]);return NextResponse.json({user:{name:u.name,email:u.email,role:u.role},...discovery,address,orders:orders.map(({policySnapshot,orderedAt,weeklyPaymentDueAt,...o})=>({...o,
     cod:isCashOrder(policySnapshot),
@@ -25,5 +26,5 @@ export async function POST(request:Request){
  const denied=rejectCrossOrigin(request);if(denied)return denied;
  const u=await getCurrentUser();if(!u||u.status!=="ACTIVE"||u.role!=="CUSTOMER")return NextResponse.json({error:"Customer sign-in required."},{status:403,headers});
  const raw=await request.text();if(raw.length>4000)return NextResponse.json({error:"Address is too long."},{status:413,headers});let value:unknown;try{value=JSON.parse(raw);}catch{return NextResponse.json({error:"Check your delivery address."},{status:400,headers});}const p=addressInput.safeParse(value);if(!p.success)return NextResponse.json({error:"Check the address, phone and optional delivery coordinates."},{status:400,headers});
- try{await prisma.$transaction(async tx=>{await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"mobile-address:"+u.id},0))`;const current=await tx.address.findFirst({where:{userId:u.id},orderBy:[{isDefault:"desc"},{createdAt:"asc"}],select:{id:true}});const x=p.data,data={recipientName:x.name,phone:x.phone,addressLine1:x.addressLine1,locality:x.locality,city:x.city,pinCode:x.pinCode,latitude:x.latitude,longitude:x.longitude,isDefault:true};if(current)await tx.address.update({where:{id:current.id},data});else await tx.address.create({data:{...data,userId:u.id,label:"Home"}});});return NextResponse.json({saved:true},{headers});}catch{return serviceUnavailable();}
+ try{await prisma.$transaction(async tx=>{await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"mobile-address:"+u.id},0))`;const current=await tx.address.findFirst({where:{userId:u.id},orderBy:savedAddressOrder,select:{id:true}});const x=p.data,data={recipientName:x.name,phone:x.phone,addressLine1:x.addressLine1,locality:x.locality,city:x.city,pinCode:x.pinCode,latitude:x.latitude,longitude:x.longitude,isDefault:true};if(current)await tx.address.update({where:{id:current.id},data});else await tx.address.create({data:{...data,userId:u.id,label:"Home"}});});return NextResponse.json({saved:true},{headers});}catch{return serviceUnavailable();}
 }

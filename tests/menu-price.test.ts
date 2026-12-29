@@ -15,8 +15,8 @@ test("mixed plans use a delivery waiver per day, not on other days",async()=>{
  const {priceCheckout}=await import("../lib/checkout-pricing");
  const quote=await priceCheckout({order:{count:async()=>1}} as never,"user",{target:"menus",food:[96,69,200],included:[true,false,false],distanceKm:1});
  assert.deepEqual(quote.delivery,[0,7.2,0]);
- assert.deepEqual(quote.platformFees,[6.8,5.45,9]);
- assert.equal(quote.total,393.45);
+ assert.deepEqual(quote.platformFees,[2.36,1.7,4.94]);
+ assert.equal(quote.total,381.2);
 });
 import {isNonVegetarianMeal,kitchenStartingPrice,mealPriceAllowed,suggestedKitchenPrice} from "../lib/marketplace-rules";
 

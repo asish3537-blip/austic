@@ -1,3 +1,4 @@
+import {savedAddressOrder} from "@/lib/saved-address-identity";
 import {MAX_BATCH_MEALS} from "@/lib/dispatch-rules";
 import {orderCommissionPolicy} from "@/lib/order-commission";
 import {allocateCredit} from "@/lib/checkout-allocation";
@@ -44,7 +45,7 @@ export async function POST(request: Request) {
     const replay = await prisma.$transaction(tx => previousCheckout(tx, user.id, parsed.data.quoteId, parsed.data));
     if (replay) return NextResponse.json(replay, { status: 201 });
     const [address, menu] = await Promise.all([
-      prisma.address.findFirst({ where: { userId: user.id, id:parsed.data.addressId }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }] }),
+      prisma.address.findFirst({ where: { userId: user.id, id:parsed.data.addressId }, orderBy: savedAddressOrder }),
       prisma.menu.findUnique({
         where: { id: parsed.data.menuId },
         include: { meal: true, cycle: true, kitchen: { include: { mother: { include: { user: true } } } } },

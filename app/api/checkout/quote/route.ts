@@ -1,3 +1,4 @@
+import {savedAddressOrder} from "@/lib/saved-address-identity";
 import {fullPlanDeadline} from "@/lib/full-plan-payment";
 import {weeklyCheckoutAvailable} from "@/lib/weekly-payment";
 import {MAX_BATCH_MEALS} from "@/lib/dispatch-rules";
@@ -36,7 +37,7 @@ export async function POST(request: Request) {
     const x = parsed.data;
     const weekly = (x.menuIds?.length ?? 0) >= 3;
     if (x.cod && (!x.productRequestId || x.menuIds?.length)) return NextResponse.json({error:"Pay on delivery is only available for food products. Pay in advance for meals."},{status:409});
-    const address = await prisma.address.findFirst({ where: { userId: user.id, id:x.addressId }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }] });
+    const address = await prisma.address.findFirst({ where: { userId: user.id, id:x.addressId }, orderBy: savedAddressOrder });
     const menus = x.menuIds ? await prisma.menu.findMany({ where: { id: { in: x.menuIds } }, include: { meal: true, kitchen: true }, orderBy: { serviceDate: "asc" } }) : [];
     const product = x.productRequestId ? await prisma.productRequest.findFirst({ where: { id: x.productRequestId, customerId: user.id }, include: { address: true, product: { include: { meal: { include: { kitchen: true } } } } } }) : null;
     if (x.menuIds?.length===1&&menus.length===1&&!menus[0].meal.oneTimeOnly&&menus[0].releasedSingleServings<x.quantity) throw new CheckoutError("This meal is available through a weekly subscription. Choose a reserved single meal for a one-time order.");

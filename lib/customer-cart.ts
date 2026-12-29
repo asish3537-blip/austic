@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {mealDisplaySubtotal} from "./meal-delivery-display";
+import {MEAL_PLAN_DAILY_DELIVERY_CAP_PAISE} from "./delivery-value-discount";
 
 const base=z.object({
   id:z.string().uuid(), name:z.string().min(1).max(160), kitchen:z.string().max(160),
@@ -51,4 +52,11 @@ export function cartGroups(lines:CartLine[]){
  const groups=new Map<string,CartLine[]>();
  for(const line of lines){const key=cartGroupKey(line);groups.set(key,[...(groups.get(key)??[]),line]);}
  return [...groups.values()];
+}
+
+// Estimate only; the server binds each selected address and slot to the final quote.
+export function cartGroupDeliveryEstimate(lines:CartLine[]):number|null {
+  if(!lines.length||!lines.every(line=>line.kind==="meal"&&line.deliveryEstimate!==undefined))return null;
+  const fee=Math.max(...lines.map(line=>line.kind==="meal"?line.deliveryEstimate??0:0));
+  return lines.length>1?Math.min(MEAL_PLAN_DAILY_DELIVERY_CAP_PAISE/100,fee+10):fee;
 }

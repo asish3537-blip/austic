@@ -1,3 +1,4 @@
+import {savedAddressOrder} from "@/lib/saved-address-identity";
 import {productPhotoFingerprint} from "@/lib/food-photo-verification";
 import {hasProductPhoto} from "@/lib/product-photo";
 import {fleetPickupAllowed} from "./kitchen-delivery-policy";
@@ -27,7 +28,7 @@ export async function getProductCatalog(userId:string,includeBrowse=false,addres
   const rows=await prisma.foodProduct.findMany({where:{isActive:true,meal:{isAvailable:true,kitchen:{motherId:{notIn:mothers},verificationStatus:"APPROVED",isAcceptingOrders:true,mother:{verificationStatus:"APPROVED",user:{status:"ACTIVE"}}}}},include:productInclude,orderBy:{createdAt:"desc"},take:100});
   return rows.filter(p=>availableProduct(p)).map(p=>({...productView(p),serviceable:false,deliveryAvailable:false}));
  };
- const address=await prisma.address.findFirst({where:{userId,id:addressId},orderBy:[{isDefault:"desc"},{createdAt:"asc"}]});
+ const address=await prisma.address.findFirst({where:{userId,id:addressId},orderBy:savedAddressOrder});
  if(!address)return {products:await browse(),needsPin:true};
  const city=address.city.trim(),location=await customerDiscoveryLocation(address),pin=location?.point,needsPin=location?.basis!=="saved_pin";
  const [products,agents]=await Promise.all([
