@@ -36,6 +36,7 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
   const router = useRouter();
   const heading=useRef<HTMLHeadingElement>(null);
   const focusNext=useRef(false);
+  const dayTabs=useRef<HTMLDivElement>(null);
   const [step,setStep]=useState<Step>(0);
   const [activeDate,setActiveDate]=useState("");
   const [period,setPeriod]=useState(()=>renewal?.period??["LUNCH","BREAKFAST","DINNER"].find(p=>
@@ -66,6 +67,10 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
     heading.current?.scrollIntoView({block:"start",behavior:"instant"});
   },[step,activeDate]);
 
+  useEffect(()=>{
+    if(step===1)dayTabs.current?.querySelector("[aria-pressed=true]")?.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});
+  },[step,activeDate]);
+
   function navigate(next:Step,date?:string){
     if(busy||reserved.current)return;
     focusNext.current=true;
@@ -74,7 +79,7 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
     setMessage("");setError(false);
   }
   function choose(menu:PlanMenu){
-    if(busy||menu.servings<quantity)return;
+    if(busy||menu.servings<quantity||chosenIds.includes(menu.menuId))return;
     setSelected(togglePlanMenu(menus,chosenIds,menu));
     setMessage("");
   }
@@ -185,8 +190,8 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
 
     {step===1&&<div className="subscription-step-panel kitchen-plan-selection">
       <h3 ref={heading} tabIndex={-1}><UiText text="Choose a meal for each date"/></h3>
-      <div className="subscription-day-tabs" role="group" aria-label={t("Choose delivery dates")}>
-        {days.map(([date])=><button key={date} type="button" aria-pressed={date===day} className={date===day?"is-active":""} onClick={()=>navigate(1,date)}>
+      <div className="subscription-day-tabs" ref={dayTabs} role="group" aria-label={t("Choose delivery dates")}>
+        {days.map(([date])=><button key={date} type="button" aria-pressed={date===day} className={date===day?"is-active":""} disabled={busy} onClick={()=>navigate(1,date)}>
           {kitchenMenuDate(date,locale)} {chosen.some(menu=>menu.serviceDate===date)&&<span aria-label={t("Meal selected")}>✓</span>}
         </button>)}
       </div>
@@ -194,6 +199,10 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
       {preview?<p role="status"><UiText text="Preview total only. No booking or payment is created."/></p>:
         !canReserve&&!review.addressId&&<p role="status"><UiText text="Set your delivery pin to confirm delivery before reserving."/></p>}
       <p className="subscription-step-hint"><UiText text="Select one meal for this date."/> · {quantity} <UiText text={quantity===1?"serving":"servings"}/></p>
+      <div className="subscription-step-actions subscription-day-navigation">
+        <button type="button" className="button button-quiet" disabled={busy} onClick={()=>dayIndex>0?navigate(1,days[dayIndex-1][0]):navigate(0)}>← <UiText text={dayIndex>0?"Previous day":"Back to dates"}/></button>
+        <button type="button" className="button" disabled={!chosenToday||busy} onClick={nextMeal}><UiText text={dayIndex<days.length-1?"Next day":readyReview?"Review plan":"Choose remaining meals"}/> →</button>
+      </div>
       <fieldset className="kitchen-plan-day subscription-day-options visual-plan-options" disabled={busy} tabIndex={0}>
         <legend className="visually-hidden">{day?kitchenMenuDate(day,locale):t("Choose meals")}</legend>
         <div>{dayMenus.map(menu=>{
@@ -206,7 +215,7 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
               <b>{kitchenMoney(mealDisplaySubtotal(menu.price,menu.deliveryContribution))}</b>
               {unavailable&&<small className="visual-plan-stock"><UiText text={menu.servings?"Not enough servings":"Sold out"}/></small>}
             </label>
-            <CatalogDetail title={t(menu.name)} triggerContent={<><span className="visual-plan-detail"><UiText text="View details"/></span></>}>{close=><><CatalogMealFacts meal={menu} locale={locale} sample={preview}/><div className="catalog-detail-footer"><button type="button" className="button" disabled={busy||unavailable} onClick={()=>{choose(menu);close();}}><UiText text={checked?"Remove from subscription":"Add to subscription"}/></button></div></>}</CatalogDetail>
+            <CatalogDetail title={t(menu.name)} triggerContent={<><span className="visual-plan-detail"><UiText text="View details"/></span></>}>{close=><><CatalogMealFacts meal={menu} locale={locale} sample={preview}/><div className="catalog-detail-footer"><button type="button" className="button" disabled={busy||unavailable} onClick={()=>{choose(menu);close();}}><UiText text={checked?"Meal selected":"Add to subscription"}/></button></div></>}</CatalogDetail>
           </div>;
         })}</div>
       </fieldset>
@@ -216,10 +225,7 @@ export function WeeklyPlanPicker({ menus:allMenus, kitchenName, preview = false,
           navigate(next?1:2,next);
         }}><UiText text="Repeat on available dates"/> (+{matchingMeals.length})</button>}
         <p className="subscription-selection-summary" role="status">{chosen.length} / {days.length} <UiText text="meals chosen"/> · <strong>{kitchenMoney(chosen.reduce((sum,menu)=>sum+Math.round(mealDisplaySubtotal(menu.price,menu.deliveryContribution,quantity)*100),0)/100)}</strong> <UiText text="Estimated meal subtotal"/></p>
-      <div className="subscription-step-actions">
-        <button type="button" className="button button-quiet" disabled={busy} onClick={()=>dayIndex>0?navigate(1,days[dayIndex-1][0]):navigate(0)}>← <UiText text={dayIndex>0?"Previous day":"Back to dates"}/></button>
-        <button type="button" className="button" disabled={!chosenToday||busy} onClick={nextMeal}><UiText text={dayIndex<days.length-1?"Next day":readyReview?"Review plan":"Choose remaining meals"}/> →</button>
-      </div>
+
     </div>}
 
     {step===2&&<div className="subscription-step-panel kitchen-plan-summary" aria-labelledby="plan-summary-title">

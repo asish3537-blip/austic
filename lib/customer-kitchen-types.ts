@@ -54,3 +54,11 @@ export function kitchenMenuDate(day: string, locale="en-IN") {
 export function mealCategoryLabel(category: string) {
   return category === "VEGAN" ? "Vegan" : category === "VEGETARIAN" ? "Vegetarian" : "Non-vegetarian";
 }
+
+/** Diets actually represented by the kitchen's published catalog. Not the current filter. */
+export function kitchenDietMarks(meals:readonly {category?:string}[]) {
+  return {
+    veg:meals.some(m=>m.category==="VEGETARIAN"||m.category==="VEGAN"),
+    nonveg:meals.some(m=>m.category==="NON_VEGETARIAN"),
+  };
+}

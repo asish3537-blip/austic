@@ -3,6 +3,7 @@ import "@/components/order-choice.css";
 import { loadCustomerPlanRenewal } from "@/lib/customer-plan-renewal";
 import { preparePlanRenewal } from "@/lib/plan-renewal";
 import {UiText} from "@/components/ui-language";
+import { KitchenDietMarks } from "@/components/kitchen-diet-marks";
 import { KitchenAvatar } from "@/components/kitchen-avatar";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -57,6 +58,7 @@ export default async function KitchenPage({ params, searchParams }: { params: Pr
     <header className="pk-menu-name">
       <KitchenAvatar name={kitchen.name} image={kitchen.profileImage} kind={kitchen.imageKind}/>
       <h1>{kitchen.name}</h1>
+      <span className="pk-kitchen-header-badges">{kitchen.rating>0&&<span className="pk-nearby-rating">★ {kitchen.rating.toFixed(1)}</span>}<KitchenDietMarks meals={kitchen.meals}/></span>
       {!sample&&<FavoriteKitchenButton kitchenId={kitchen.id} initiallySaved={Boolean(kitchen.isFavorite)} compact/>}
     </header>
     {!sample&&(!hasDeliveryPin||kitchen.canDeliver!==true)&&<aside className="menu-first-location menu-location-warn"><strong><UiText text={hasDeliveryPin?"Outside delivery range":canBrowse?"Kitchens near your postcode":"Check postcode & location"}/></strong><p><UiText text={canBrowse&&!hasDeliveryPin?"Confirm your map pin before placing an order.":"You can still explore menus and prices."}/></p><Link href="/account/settings#delivery-address"><UiText text="Update delivery location"/> →</Link></aside>}

@@ -1,0 +1,49 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {renderToStaticMarkup} from "react-dom/server";
+import {kitchenDietMarks} from "../lib/customer-kitchen-types";
+import {KitchenDietMarks} from "../components/kitchen-diet-marks";
+import {readFileSync} from "node:fs";
+
+test("kitchen diet marks reflect all published categories and never invent a diet",()=>{
+  assert.deepEqual(kitchenDietMarks([{category:"VEGAN"},{category:"VEGETARIAN"},{category:"NON_VEGETARIAN"}]),{veg:true,nonveg:true});
+  assert.deepEqual(kitchenDietMarks([{category:"VEGAN"}]),{veg:true,nonveg:false});
+  assert.deepEqual(kitchenDietMarks([{category:"NON_VEGETARIAN"}]),{veg:false,nonveg:true});
+  assert.deepEqual(kitchenDietMarks([{category:"UNKNOWN"},{}]),{veg:false,nonveg:false});
+  const mixed=renderToStaticMarkup(<KitchenDietMarks meals={[{category:"VEGETARIAN"},{category:"NON_VEGETARIAN"}]}/>);
+  assert.match(mixed,/is-veg/);assert.match(mixed,/is-nonveg/);
+  assert.equal(renderToStaticMarkup(<KitchenDietMarks meals={[]}/>),"");
+});
+test("weekly meal actions appear before eligible choices, while reserve still needs the quote",()=>{
+  const source=readFileSync("components/weekly-plan-picker.tsx","utf8");
+  assert.ok(source.indexOf("subscription-day-navigation")<source.indexOf("visual-plan-options"));
+  assert.match(source,/chosenIds\.includes\(menu\.menuId\)\)return/);
+  assert.match(source,/disabled=\{unavailable\} onChange=\{\(\)=>choose\(menu\)\}/);
+  assert.match(source,/!readyReview\|\|!delivery\?\.available\|\|!review\.quote/);
+});
+
+test("hero shortcuts use the original service marks and translated compact descriptions",()=>{
+  const source=readFileSync("components/customer-menu-home.tsx","utf8");
+  assert.match(source,/<AsapWordmark\/><small className="pk-hero-service-caption">/);
+  assert.match(source,/<ScoofooWordmark compact\/><small className="pk-hero-service-caption">/);
+  const words=readFileSync("lib/usability-translations.ts","utf8");
+  assert.match(words,/"Home-to-home tiffin delivery":/);
+  assert.match(words,/"Home-to-school tiffin delivery":/);
+});
+
+test("partner utility actions retain role-specific targets in the shared footer",()=>{
+  const source=readFileSync("components/account-navigation.tsx","utf8");
+  assert.match(source,/role==="MOTHER"&&<Link[^>]*href="\/mother\/dashboard#weekly-menu"/);
+  assert.match(source,/role==="DELIVERY_AGENT"&&<Link[^>]*href="\/delivery\/dashboard#delivery-route"/);
+  assert.match(source,/<AppNotificationLink placement="dock"\/>/);
+  assert.match(source,/<GoToTop revealOnScroll\/>/);
+});
+
+test("partner dashboards keep their role-specific location and menu targets in the shared hero",()=>{
+  const hero=readFileSync("components/partner-work-highlights.tsx","utf8");
+  assert.match(hero,/pk-partner-discovery-hero/);assert.match(hero,/<MarketSlides video sharedBackdrop/);
+  assert.match(hero,/href="#weekly-menu"/);assert.match(hero,/href="#incoming-orders"/);
+  assert.match(hero,/href="#available-jobs"/);assert.match(hero,/href="#delivery-route"/);
+  assert.match(readFileSync("components/mother-workspace.tsx","utf8"),/id="kitchen-location"/);
+  assert.match(readFileSync("components/delivery-workspace.tsx","utf8"),/locationValue=\{\(jobs.area\?\.hasPin\|\|jobs.area\?\.pin\)/);
+});

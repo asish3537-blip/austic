@@ -11,7 +11,7 @@ import {useUiLanguage,UiText} from "./ui-language";
 import {OrderGreeting} from "./order-greeting";
 import {CustomerOrderTime} from "./customer-order-time";
 
-export function OfferHero({offer,kitchen,newKitchen,order,notice,hasPin,available,mode,greeting,kitchenCount=0,postcodeCoverage=false}:{kitchenCount?:number;postcodeCoverage?:boolean;greeting?:{text:string;name:string};kitchen:HighlightKitchen|null;newKitchen:HighlightKitchen|null;order:HighlightOrder|null;notice:HighlightNotice|null;hasPin:boolean;available:boolean;mode:string;offer:{id:string;headline:string;text:string}|null}){
+export function OfferHero({offer,kitchen,newKitchen,order,notice,hasPin,available,mode,greeting,kitchenCount=0,postcodeCoverage=false,sharedBackdrop=false}:{kitchenCount?:number;postcodeCoverage?:boolean;sharedBackdrop?:boolean;greeting?:{text:string;name:string};kitchen:HighlightKitchen|null;newKitchen:HighlightKitchen|null;order:HighlightOrder|null;notice:HighlightNotice|null;hasPin:boolean;available:boolean;mode:string;offer:{id:string;headline:string;text:string}|null}){
  useEffect(()=>{if(!offer?.id)return;
   const send=()=>{if(document.visibilityState==="visible")void emailCurrentCampaign(offer.id).catch(()=>{})};
   send();document.addEventListener("visibilitychange",send);
@@ -44,5 +44,5 @@ export function OfferHero({offer,kitchen,newKitchen,order,notice,hasPin,availabl
   ...(notice?[{title:w("Latest update","नया अपडेट","ନୂଆ ଅପଡେଟ୍"),content:noticeCard}]:[]),
   ...(newKitchen&&newKitchen.id!==kitchen?.id?[{title:w("New nearby","पास में नया","ପାଖରେ ନୂଆ"),content:kitchenCard(newKitchen,w("New nearby","पास में नया","ପାଖରେ ନୂଆ"))}]:[]),
  ];
- return <div className="meal-promos"><MarketSlides video slides={slides} controlTargetId="customer-video-control"/></div>;
+ return <div className="meal-promos"><MarketSlides video sharedBackdrop={sharedBackdrop} slides={slides} controlTargetId="customer-video-control"/></div>;
 }

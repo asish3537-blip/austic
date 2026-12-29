@@ -398,3 +398,228 @@ html body .role-customer .customer-ordering-home .pk-earn-rider {--earn-tint:#e7
 @media(prefers-reduced-transparency:reduce) {
  html body .role-customer .customer-ordering-home :is(.menu-first-results,.menu-first-pantry,.pk-nearby-kitchens) .pk-shelf-arrows button::before {background:#263e35;}
 }
+
+
+/* One continuous customer hero photograph. The local glass controls retain their
+   original shape; a uniform contrast veil (not a coloured band) protects text. */
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero {
+ position:relative;background:#392d2b;isolation:isolate;
+}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero>.hero-food-backdrop {
+ position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
+}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero>.hero-food-backdrop::after {
+ background:rgba(20,17,17,.52)!important;
+}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero :is(.pk-discovery-tools,.pk-hero-services,.meal-promos,.pk-slider.pk-video-hero) {
+ background:transparent!important;background-image:none!important;
+}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero .meal-promos .pk-video-hero .live-meal-offer a {
+ background:transparent!important;color:#fffaf5!important;border:0!important;box-shadow:none!important;
+ text-shadow:0 1px 4px #17100e,0 0 8px #17100e;font-weight:800;
+ padding:2px 1px!important;min-height:44px;text-decoration:none;
+}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero .meal-promos .pk-video-hero .live-meal-offer a:focus-visible {
+ outline:2px solid #ffe4b8!important;outline-offset:-2px;
+}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero .live-meal-offer :is(h1,h2,p,.pk-slide-label) {
+ text-shadow:0 1px 4px #17100e,0 0 5px #17100e;
+}
+/* Price/sort fields share a baseline; actions have equal widths and 44px targets. */
+html body .role-customer .menu-first-more[open] {
+ padding:8px!important;border:1px solid var(--paustik-control-border);border-radius:14px;
+ background:var(--paustik-control-surface)!important;color:var(--paustik-control-ink);
+}
+html body .role-customer .menu-first-more>div {
+ display:grid!important;grid-template-columns:minmax(0,1fr);gap:6px;align-items:stretch;
+}
+html body .role-customer .menu-first-more .menu-filter-fields,
+html body .role-customer .menu-first-more .menu-filter-actions {
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:end;min-width:0;
+}
+html body .role-customer .menu-first-more .menu-filter-fields>label {
+ display:grid;grid-template-rows:minmax(2.4em,auto) 44px;gap:3px;font-size:12px;line-height:1.2;
+ min-width:0;margin:0;padding:0;color:var(--paustik-control-ink);font-weight:650;
+}
+html body .role-customer .menu-first-more .menu-filter-fields>label:only-child {grid-column:1/-1;grid-template-rows:auto 44px;}
+html body .role-customer .menu-first-more .menu-filter-fields select,
+html body .role-customer .menu-first-more .menu-filter-actions button {
+ width:100%;min-width:0;min-height:44px!important;height:44px;margin:0!important;padding:5px 8px!important;
+ border:1px solid var(--paustik-control-border)!important;border-radius:11px!important;
+ background:var(--paustik-control-surface)!important;color:var(--paustik-control-ink)!important;
+ font-size:12px!important;line-height:1.15;box-shadow:none!important;
+}
+html body .role-customer .menu-first-more .menu-filter-actions button:last-child {
+ background:#164c3e!important;color:#fff!important;border-color:#164c3e!important;font-weight:700;
+}
+html body .role-customer .menu-first-more .menu-extra-filter-groups {min-width:0;max-width:100%;}
+/* Familiar dietary symbols, using the kitchen's actual unfiltered menu. */
+html body .role-customer .pk-kitchen-diet-marks,
+html body .role-customer .pk-nearby-badges,
+html body .role-customer .pk-kitchen-header-badges {
+ display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;flex:none;
+}
+html body .role-customer .pk-kitchen-diet-mark {
+ display:inline-grid;place-items:center;width:15px;height:15px;border:1.5px solid currentColor;border-radius:4px;
+ color:#17763c;box-sizing:border-box;
+}
+html body .role-customer .pk-kitchen-diet-mark::after {content:"";width:7px;height:7px;border-radius:50%;background:currentColor;}
+html body .role-customer .pk-kitchen-diet-mark.is-nonveg {color:#b32e44;}
+html body .role-customer .pk-kitchen-diet-mark.is-nonveg::after {border-radius:0;clip-path:polygon(50% 0,100% 95%,0 95%);}
+html[data-theme=dark] body .role-customer .pk-kitchen-diet-mark.is-veg {color:#91dfa8;}
+html[data-theme=dark] body .role-customer .pk-kitchen-diet-mark.is-nonveg {color:#ff99a5;}
+html body .role-customer .pk-kitchen-header-badges {flex-direction:column;align-items:flex-end;gap:3px;font-size:12px;}
+html body .role-customer .pk-kitchen-header-badges .pk-nearby-rating {color:var(--paustik-control-ink);white-space:nowrap;}
+/* No red pill behind the period label: use readable light text with a shadow. */
+html body .role-customer .catalog-meal-photo>.meal-period-badge {
+ color:#fff!important;background:transparent!important;border:0!important;box-shadow:none!important;
+ text-shadow:0 1px 2px #161616,0 0 4px #161616,0 0 8px #161616;line-height:1.25;
+ padding:2px 4px!important;
+}
+/* The next/previous action is now immediately above the options. The radio's
+   label covers the whole selectable area; the detail button remains separate. */
+html body .role-customer .subscription-day-navigation {
+ margin:2px 0 6px;gap:6px;
+}
+html body .role-customer .subscription-day-navigation>.button {
+ min-height:44px;padding:5px 8px;font-size:13px;
+}
+html body .role-customer .subscription-day-tabs {scroll-padding-inline:4px;gap:5px;}
+html body .role-customer .subscription-day-tabs button {padding:5px 9px;font-size:12px;}
+html body .role-customer .visual-plan-options .catalog-plan-option {padding:0!important;gap:0;min-width:0;}
+html body .role-customer .visual-plan-options .catalog-plan-option>label {
+ padding:6px!important;min-height:44px;border-radius:12px;cursor:pointer;
+}
+html body .role-customer .visual-plan-options .catalog-plan-option:has(input:checked) {
+ border-color:#147363!important;box-shadow:0 0 0 1px #147363!important;
+}
+html body .role-customer .visual-plan-options .catalog-plan-option>label:focus-within {
+ outline:2px solid #147363;outline-offset:-2px;
+}
+html body .role-customer .visual-plan-options .catalog-plan-option>.catalog-detail-trigger {
+ margin:0 6px 6px!important;width:calc(100% - 12px)!important;
+}
+
+/* Edge-to-edge media only; the discovery controls and cards keep their padding. */
+@media(max-width:760px) {
+ html body .role-customer .customer-ordering-home .pk-home-discovery-hero {
+  width:100vw;max-width:none;margin-inline:calc(50% - 50vw);
+  border-inline:0;border-radius:0;
+ }
+}
+
+/* On the smallest inner customer screens, keep search and all account
+   actions reachable on one line by allowing the wordmark to shrink. */
+@media(max-width:380px) {
+ html body .role-customer .compact-app-row:has(.quick-search-trigger) .app-brand-link {
+  flex:1 1 68px!important;max-width:100px!important;min-width:0!important;
+ }
+ html body .role-customer .compact-app-row:has(.quick-search-trigger) .app-brand-link img {
+  width:100%!important;max-width:100%!important;height:42px!important;
+ }
+}
+
+@media(max-width:380px) {
+ html body .role-customer .compact-app-row:has(.quick-search-trigger) .app-header-tools .account-menu {
+  flex:0 0 44px!important;width:44px!important;min-width:44px!important;max-width:44px!important;
+ }
+}
+
+/* Reuse the actual branded marks, not generic service icons. Keep the
+   existing glass buttons and short translated captions on a single rail. */
+html body .role-customer .customer-ordering-home .pk-hero-services>.pk-hero-service {
+ flex-direction:column;gap:2px;min-height:48px;padding:4px 3px;
+}
+html body .role-customer .customer-ordering-home .pk-hero-service .asap-wordmark {
+ display:flex;align-items:center;justify-content:center;width:79px;max-width:90%;height:22px;
+}
+html body .role-customer .customer-ordering-home .pk-hero-service .asap-wordmark img {
+ width:100%!important;height:22px!important;max-width:100%;object-fit:contain;
+}
+html body .role-customer .customer-ordering-home .pk-hero-service .scoofoo-wordmark {
+ display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:4px;height:22px;
+ color:#fffaf4!important;white-space:nowrap;max-width:100%;
+}
+html body .role-customer .customer-ordering-home .pk-hero-service .scoofoo-symbol {width:22px;height:22px;flex:none;}
+html body .role-customer .customer-ordering-home .pk-hero-service .scoofoo-wordmark-copy {display:block;min-width:0;}
+html body .role-customer .customer-ordering-home .pk-hero-service .scoofoo-wordmark-copy strong {
+ font-size:17px!important;line-height:1.1;color:#fffaf4!important;letter-spacing:-.03em;
+}
+html body .role-customer .customer-ordering-home .pk-hero-service .scoofoo-wordmark-copy strong span {color:#a9e3bd!important;}
+html body .role-customer .customer-ordering-home .pk-hero-service-caption {
+ display:block;max-width:100%;font-size:10px!important;line-height:1.16;font-weight:600;color:#fffaf4!important;
+ text-align:center;overflow-wrap:anywhere;text-shadow:0 1px 3px #201812;
+}
+
+/* Three matching quick actions on each side in every non-admin workspace:
+   customer cart, kitchen meal planner, or rider route in the second slot. */
+html body .workspace-utility-row .utility-partner-shortcut {
+ display:grid!important;place-items:center;flex:0 0 44px;min-width:44px;height:44px;
+ color:var(--paustik-control-ink)!important;text-decoration:none!important;
+}
+
+/* The partner dashboards share the customer's uninterrupted hero canvas;
+   preserve the actual work counters and the existing role-specific targets. */
+html body .role-app-shell .pk-partner-discovery-hero {
+ position:relative;isolation:isolate;display:flex;flex-direction:column;width:100%;min-width:0;max-width:100%;
+ height:280px;max-height:280px;box-sizing:border-box;border-radius:18px;overflow:hidden;
+ border:1px solid #ffffff38;background:#392d2b;box-shadow:0 6px 20px #4523221b;
+}
+html body .role-app-shell .pk-partner-discovery-hero>.hero-food-backdrop {
+ position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none;
+}
+html body .role-app-shell .pk-partner-discovery-hero>.hero-food-backdrop::after {background:rgba(20,17,17,.52)!important;}
+html body .role-app-shell .pk-partner-discovery-hero>.pk-slider.pk-video-hero {
+ flex:1 1 0;display:flex;flex-direction:column;min-height:0!important;height:auto!important;max-height:none!important;
+ border:0!important;border-radius:0;box-shadow:none;background:transparent!important;
+}
+html body .role-app-shell .pk-partner-discovery-hero .pk-track {
+ flex:1 1 0;min-height:0;display:flex!important;align-items:stretch;overflow-y:hidden;
+}
+html body .role-app-shell .pk-partner-discovery-hero .pk-track>.pk-slide {
+ display:flex!important;flex:0 0 100%;min-height:0!important;height:auto!important;overflow-y:auto;overscroll-behavior-y:contain;
+}
+html body .role-app-shell .pk-partner-discovery-hero .partner-highlight-card {
+ display:flex!important;flex-direction:column;justify-content:safe center;align-items:flex-start;gap:3px;
+ width:100%;min-width:0;min-height:100%!important;height:max-content!important;margin:0;padding:3px 12px!important;box-sizing:border-box;
+ text-shadow:0 1px 4px #17100e,0 0 5px #17100e;
+}
+html body .role-app-shell .pk-partner-discovery-hero .partner-highlight-card :is(h1,h3) {font-size:clamp(19px,5vw,25px)!important;line-height:1.12!important;}
+html body .role-app-shell .pk-partner-discovery-hero .partner-highlight-card :is(p,small) {font-size:12px!important;line-height:1.22!important;}
+html body .role-app-shell .pk-partner-discovery-hero .partner-highlight-card a {
+ background:transparent!important;color:#fffaf5!important;border:0!important;box-shadow:none!important;
+ padding:2px 1px!important;min-height:44px;flex-shrink:0;font-size:13px!important;font-weight:800;text-shadow:0 1px 4px #17100e;
+}
+html body .role-app-shell .pk-partner-discovery-hero .pk-hero-stats {gap:4px;margin:2px 0;}
+html body .role-app-shell .pk-partner-discovery-hero .pk-hero-stats strong {font-size:21px;line-height:1.1;}
+html body .role-app-shell .pk-partner-discovery-hero .pk-hero-stats span {font-size:11px;line-height:1.2;color:#fffaf5!important;}
+html body .role-app-shell .pk-partner-discovery-hero .pk-carousel-controls {flex:0 0 44px;height:44px!important;min-height:44px;padding:0 6px!important;background:transparent!important;}
+html body .role-app-shell .pk-partner-hero-tools {
+ display:flex;gap:6px;align-items:center;justify-content:space-between;padding:5px 7px 3px;min-width:0;flex:0 0 auto;
+}
+html body .role-app-shell .pk-partner-location,
+html body .role-app-shell .pk-partner-hero-services>a {
+ display:flex;align-items:center;min-height:44px;min-width:0;padding:3px 8px;gap:6px;
+ border:1px solid #ffffff45!important;border-radius:12px;color:#fffaf4!important;
+ background:linear-gradient(135deg,#ffffff20,#ffffff0c)!important;box-shadow:0 2px 6px #1c101532!important;
+ text-decoration:none!important;font-size:13px;font-weight:700;line-height:1.2;box-sizing:border-box;
+}
+html body .role-app-shell .pk-partner-location {flex:1 1 0;max-width:100%;}
+html body .role-app-shell .pk-partner-location>svg,html body .role-app-shell .pk-partner-hero-services>a>svg {width:19px;height:19px;flex:none;color:#ffe4b8;}
+html body .role-app-shell .pk-partner-location>span {display:grid;min-width:0;gap:2px;}
+html body .role-app-shell .pk-partner-location :is(small,strong) {white-space:normal;color:inherit!important;overflow-wrap:anywhere;font-size:12px;line-height:1.15;}
+html body .role-app-shell .pk-partner-location small {font-size:10px;font-weight:500;}
+html body .role-app-shell .pk-partner-location-status {font-size:12px;font-weight:750;color:#fffaf4;background:#17100e64;border-radius:999px;padding:6px 8px;white-space:nowrap;}
+html body .role-app-shell .pk-partner-hero-services {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:2px 7px 4px;flex:0 0 auto;}
+html body .role-app-shell .pk-partner-hero-services>a {justify-content:center;text-align:center;overflow-wrap:anywhere;}
+html body .role-app-shell .pk-partner-discovery-hero :is(a,button):focus-visible {outline:2px solid #ffe4b8!important;outline-offset:-2px;}
+html body .role-app-shell .pk-partner-background-preference {min-height:0;margin:0;}
+html body .role-app-shell .pk-partner-background-preference button {font-size:12px;}
+@media(max-width:760px) {
+ html body .role-app-shell .pk-partner-discovery-hero {
+  width:100vw;max-width:none;margin-inline:calc(50% - 50vw);border-inline:0;border-radius:0;
+ }
+}
+@media(min-width:760px) {
+ html body .role-app-shell .pk-partner-hero-tools,html body .role-app-shell .pk-partner-hero-services {padding-inline:16px;gap:14px;}
+}
