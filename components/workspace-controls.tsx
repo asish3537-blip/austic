@@ -29,7 +29,7 @@ export function WorkspaceControls({ role, beforeMenu, afterMenu }: { role: AppRo
   return (
     <div className="workspace-controls">
       <HeaderBrand compact mother={role==="MOTHER"} rider={role==="DELIVERY_AGENT"}/>
-      {role === "CUSTOMER" && <>
+      {role === "CUSTOMER" && pathname!=="/customer/dashboard" && <>
         <button type="button" className="quick-search-trigger" aria-label={t("Search kitchens or meals")} aria-haspopup="dialog" onClick={()=>search.current?.showModal()}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg>
         </button>

@@ -40,7 +40,7 @@ function applicationKey(value: string) {
   return Uint8Array.from(bytes, char => char.charCodeAt(0));
 }
 type Item = { id: string; title: string; body: string; createdAt: string; readAt: string | null;entityId?:string|null;kind?:string;href?:string;action?:string;kitchenName?:string;planDays?:{when:string;meal:string;status:string;payment:string;due?:string}[] };
-export function NotificationCenter({ full = false, settings = false, iconOnly = false, initialView = "latest", ordersOnly = false, fallbackOrdersHref = "/app", onNavigate }: { full?: boolean; settings?: boolean; iconOnly?:boolean; initialView?:"new"|"latest"|"active"; ordersOnly?:boolean; fallbackOrdersHref?:string; onNavigate?:()=>void }) {
+export function NotificationCenter({ full = false, settings = false, iconOnly = false, placement = "header", initialView = "latest", ordersOnly = false, fallbackOrdersHref = "/app", onNavigate }: { full?: boolean; settings?: boolean; iconOnly?:boolean; placement?:"header"|"dock"; initialView?:"new"|"latest"|"active"; ordersOnly?:boolean; fallbackOrdersHref?:string; onNavigate?:()=>void }) {
   const {t}=useUiLanguage();const panelId=useId();const root=useRef<HTMLDivElement>(null);const trigger=useRef<HTMLButtonElement>(null);
   const feedVersion=useRef(0),reading=useRef(new Set<string>());
   const [nextCursor,setNextCursor]=useState<string|null>(null);
@@ -118,7 +118,7 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
           }
         }
         if (active) setEnabled(false);
-        // Only the workspace header enrolls automatically, and only after the user has granted browser permission.
+        // Only the workspace notification trigger enrolls automatically, and only after the user has granted browser permission.
         if (!iconOnly || !active || !config.configured || !config.publicKey || Notification.permission !== "granted" || !automaticPushAllowed()) return;
         const reg = current?.active ? current : await navigator.serviceWorker.ready;
         if (!active || !automaticPushAllowed()) return;
@@ -219,7 +219,7 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
   const shown=full||view==="new"?feed:recentNotificationOrders(feed);
   const canMarkAll=unread>0||items.some(item=>!item.readAt);
   if(onNavigate)return <Link href="/account/settings#notifications" onClick={onNavigate}><AppIcon name="bell"/><UiText text="Notifications"/>{unread>0&&<b> · {unread}</b>}</Link>;
-  return <div ref={root} className={"notification-center " + (full ? "notification-full" : ordersOnly?"notification-orders-shortcut":iconOnly?"notification-header":"")}>
+  return <div ref={root} className={"notification-center " + (full ? "notification-full" : ordersOnly?"notification-orders-shortcut":iconOnly?(placement==="dock"?"notification-dock":"notification-header"):"")}>
     {!full && <button ref={trigger} type="button" className={ordersOnly?"customer-orders-shortcut":iconOnly?"app-notification-link":"notification-bell"} aria-label={ordersOnly?t("Open active orders"):t("Notifications")+(unread?` · ${unread}`:"")} aria-controls={panelId} aria-expanded={open} onClick={() => {if(ordersOnly&&!open){setActiveWork(null);setLoading(true);setFeedFailed(false);}setOpen(current=>!current);}}><AppIcon name={ordersOnly?"orders":"bell"}/>{ordersOnly?<span><UiText text="Orders"/></span>:!iconOnly&&<UiText text="Notifications"/>}{!ordersOnly&&unread > 0 && <b className={iconOnly?"app-notification-badge":undefined}>{unread > 99 ? "99+" : unread}</b>}</button>}
     {open && <section id={panelId} className={"notification-panel updates-panel"+(ordersOnly?" orders-only-panel":"")} aria-label={t(ordersOnly?"Active orders":"Notifications")} onClick={e=>{if(!full&&e.target instanceof Element&&e.target.closest("a"))setOpen(false);}}>
       <div className="notification-panel-head">

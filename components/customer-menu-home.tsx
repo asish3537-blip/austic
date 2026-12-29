@@ -5,6 +5,7 @@ import {CustomerMealCard} from "./customer-meal-card";
 import {CatalogDetail} from "./catalog-detail";
 import {CatalogMealFacts} from "./catalog-meal";
 import {HomeCarousel} from "./home-carousel";
+import {AppIcon} from "./app-icon";
 import {useCustomerCart} from "./customer-cart-provider";
 import {useUiLanguage} from "./ui-language";
 import {filterCustomerKitchens} from "@/lib/customer-discovery-filters";
@@ -56,7 +57,7 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
    <div className="pk-discovery-tools">
     <Link className="pk-discovery-address" href="/account/settings#delivery-address" aria-label={t("Delivery location")+(deliveryArea?": "+deliveryArea:"")} title={deliveryArea||t("Set delivery address")}>
      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M20 10c0 5-8 10-8 10S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
-     <span><small>{t("Delivery location")}</small><strong>{deliveryArea||t("Set delivery address")}</strong></span><span aria-hidden="true">⌄</span>
+     <span><small>{t("Delivery location")}</small><strong>{deliveryArea||t("Set delivery address")}</strong></span>
     </Link>
     <form className="pk-discovery-search" role="search" onSubmit={e=>{e.preventDefault();(e.currentTarget.querySelector("input") as HTMLInputElement|null)?.blur();document.getElementById(mode==="pantry"?"home-pantry-title":"customer-discover-filters")?.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});}}>
      <input type="search" aria-label={t("Search meals and kitchens")} placeholder={t("Search meals")} value={query} onChange={e=>setQuery(e.target.value.slice(0,100))} maxLength={100}/>
@@ -64,6 +65,10 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
     </form>
    </div>
    {children}
+   <div className="pk-hero-services">
+    <Link className="pk-hero-service pk-hero-asap" href="/asap"><AppIcon name="jobs"/><span>{t("ASAP Delivery")}</span></Link>
+    <Link className="pk-hero-service pk-hero-school" href="/scoofoo/app"><AppIcon name="school"/><span>SCOFOO</span></Link>
+   </div>
   </div>
   <section id="customer-discover-filters" className="menu-first-controls" aria-label={t("Filters")}>
    <div className="menu-chip-rail menu-diet-rail" tabIndex={0} role="group" aria-label={t("Meal preference")}>

@@ -300,3 +300,101 @@ html body:has(.cart-dock,.checkout-sticky,.kitchen-plan-mobile-review) .workspac
  html body .workspace-utility-row::before {display:none;}
  html body nav[data-workspace-dock].workspace-collapsible-dock .workspace-dock-grid {background:var(--paustik-control-surface)!important;backdrop-filter:none;}
 }
+
+/* Full-bleed header; the logo, language, menu and account retain their
+   original functions and the home search remains in the discovery hero. */
+html body .role-app-shell .account-navigation-shell {
+ width:100%;max-width:none;margin-inline:0;border-radius:0;padding-inline:0;
+}
+html body .role-app-shell .account-navigation-shell header.customer-app-header.compact-app-row {
+ width:100%!important;max-width:none!important;margin-inline:0!important;border-radius:0!important;
+ padding-left:max(8px,env(safe-area-inset-left))!important;padding-right:max(8px,env(safe-area-inset-right))!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html body .role-app-shell header.customer-app-header.compact-app-row[data-notification-placement=dock] {
+ flex-wrap:nowrap!important;
+}
+html body .role-app-shell .compact-app-row[data-notification-placement=dock] .app-header-tools {flex:0 0 auto!important;}
+/* A single bottom notification control, not an additional poller. */
+html body .workspace-utility-row .notification-dock {position:static;display:flex;flex:0 0 44px;min-width:44px;margin:0;}
+html body .workspace-utility-row[data-role]:not([data-role=ADMIN]) .utility-help {gap:4px;}
+html body .workspace-utility-row .notification-dock>.app-notification-link {
+ position:relative!important;inset:auto!important;display:grid!important;place-items:center;box-sizing:border-box;
+ width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;max-width:44px!important;flex:0 0 44px;
+ padding:0!important;margin:0!important;border-radius:50%!important;cursor:pointer;color:var(--paustik-control-ink)!important;
+}
+html body .workspace-utility-row .notification-dock>.app-notification-link>svg {width:21px;height:21px;}
+html body .workspace-utility-row .notification-dock .app-notification-badge {
+ position:absolute;top:0;right:0;min-width:18px;min-height:18px;height:auto;display:grid;place-items:center;box-sizing:border-box;
+ padding:1px 3px;border:1px solid var(--paustik-control-surface);background:#b92833;color:#fff;font:700 10px/1.2 system-ui;border-radius:999px;
+}
+html body .workspace-utility-row .notification-dock>.updates-panel {
+ position:fixed!important;inset:auto max(8px,env(safe-area-inset-right),calc((100vw - 380px)/2)) calc(var(--utility-bottom,var(--paustik-edge)) + var(--utility-height,44px) + 6px) auto!important;
+ width:min(24rem,calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)))!important;
+ max-height:min(65dvh,calc(100dvh - var(--utility-bottom,var(--paustik-edge)) - var(--utility-height,44px) - 54px))!important;
+ margin:0;z-index:99;pointer-events:auto;overscroll-behavior:contain;overflow-y:auto;
+}
+html body .workspace-utility-row:has(.pausstik-chat-panel) .notification-dock {visibility:hidden;}
+/* Compact visual circles inside full 44px targets. */
+html body .workspace-utility-row[data-role]:not([data-role=ADMIN]) :is(.notification-orders-shortcut>.customer-orders-shortcut,.utility-role-link,.go-to-top,.paustik-header-cart,.pausstik-assistant-launcher,.workspace-dock-toggle,.notification-dock>.app-notification-link) {
+ isolation:isolate;position:relative!important;background:transparent!important;border:0!important;box-shadow:none!important;
+}
+html body .workspace-utility-row[data-role]:not([data-role=ADMIN]) :is(.notification-orders-shortcut>.customer-orders-shortcut,.utility-role-link,.go-to-top,.paustik-header-cart,.pausstik-assistant-launcher,.workspace-dock-toggle,.notification-dock>.app-notification-link)::before {
+ content:"";position:absolute;inset:3px;z-index:-1;pointer-events:none;border-radius:50%;
+ background:var(--paustik-control-surface);border:1px solid var(--paustik-control-border);box-shadow:0 2px 5px #17372e25;
+}
+html body .workspace-utility-row[data-role]:not([data-role=ADMIN]) .notification-orders-shortcut>.customer-orders-shortcut::before {background:#104438;border-color:#104438;}
+html body .workspace-utility-row[data-role]:not([data-role=ADMIN]) :is(.workspace-dock-toggle,.app-notification-link)[aria-expanded=true]::before {background:var(--paustik-control-selected);}
+@media(max-width:359px) {
+ html body .workspace-utility-row[data-role]:not([data-role=ADMIN]) .utility-help {gap:1px;}
+}
+/* The location button looks tappable without a redundant chevron. Services
+   share the original hero canvas rather than adding another banner. */
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero {height:280px;max-height:280px;}
+html body .role-customer .customer-ordering-home .pk-discovery-address {
+ padding:3px 6px;border:1px solid #ffffff38!important;border-radius:12px;
+ background:linear-gradient(125deg,#ffffff1f,#ffffff0d)!important;box-shadow:0 2px 5px #1c10154d!important;
+}
+html body .role-customer .customer-ordering-home .pk-hero-services {
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:2px 7px 4px;min-width:0;flex:0 0 auto;
+ background:linear-gradient(0deg,#26141338,transparent);z-index:2;
+}
+html body .role-customer .customer-ordering-home .pk-hero-services>.pk-hero-service {
+ display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:0;padding:3px 5px;box-sizing:border-box;
+ color:#fffaf4!important;background:linear-gradient(135deg,#ffffff20,#ffffff0c)!important;border:1px solid #ffffff45!important;
+ border-radius:12px;font-size:13px;line-height:1.2;font-weight:700;text-decoration:none!important;text-align:center;
+ box-shadow:0 2px 6px #1c101532!important;overflow-wrap:anywhere;
+}
+html body .role-customer .customer-ordering-home .pk-hero-service>svg {width:19px;height:19px;flex:none;color:#ffe4b8;}
+html body .role-customer .customer-ordering-home .pk-hero-service:focus-visible {outline:2px solid #ffe4b8!important;outline-offset:-2px;}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero .meal-promos .pk-video-hero .pk-track .pk-slide .live-meal-offer {
+ justify-content:safe center;gap:2px;padding-block:3px;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;
+}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero .meal-promos .pk-video-hero .live-meal-offer :is(h1,h2) {
+ font-size:clamp(19px,5vw,25px)!important;line-height:1.12!important;
+}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero .meal-promos .pk-video-hero .live-meal-offer p {
+ font-size:12px!important;line-height:1.22!important;
+}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero .meal-promos .pk-video-hero .live-meal-offer a {flex-shrink:0;}
+@media(min-width:760px) {
+ html body .role-customer .customer-ordering-home .pk-hero-services {padding-inline:16px;gap:14px;}
+}
+/* Less obstructive carousel controls; the visible 28px glass disc has a
+   full 44px target and is not shown at an unavailable edge. */
+html body .role-customer .customer-ordering-home :is(.menu-first-results,.menu-first-pantry,.pk-nearby-kitchens) .pk-shelf-track .pk-shelf-arrows button {
+ position:relative;isolation:isolate;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+ background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;color:#fff!important;border-radius:50%!important;
+}
+html body .role-customer .customer-ordering-home :is(.menu-first-results,.menu-first-pantry,.pk-nearby-kitchens) .pk-shelf-arrows button::before {
+ content:"";position:absolute;inset:8px;z-index:-1;border-radius:50%;background:#1f312980;border:1px solid #ffffff70;box-shadow:0 1px 3px #0003;pointer-events:none;
+}
+html body .role-customer .customer-ordering-home :is(.menu-first-results,.menu-first-pantry,.pk-nearby-kitchens) .pk-shelf-arrows button svg {width:18px;height:18px;filter:drop-shadow(0 1px 1px #0008);}
+html body .role-customer .customer-ordering-home :is(.menu-first-results,.menu-first-pantry,.pk-nearby-kitchens) .pk-shelf-arrows button:disabled {opacity:0;pointer-events:none;}
+html body .role-customer .customer-ordering-home :is(.menu-first-results,.menu-first-pantry,.pk-nearby-kitchens) .pk-shelf-arrows button:not(:disabled):hover::before {background:#1f3129bc;}
+/* Partner invitations have different, recognisable Paustik tints. */
+html body .role-customer .customer-ordering-home .pk-earn-mother {--earn-tint:#b9a4df;}
+html body .role-customer .customer-ordering-home .pk-earn-rider {--earn-tint:#e78c89;}
+@media(prefers-reduced-transparency:reduce) {
+ html body .role-customer .customer-ordering-home :is(.menu-first-results,.menu-first-pantry,.pk-nearby-kitchens) .pk-shelf-arrows button::before {background:#263e35;}
+}
