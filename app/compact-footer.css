@@ -623,3 +623,32 @@ html body .role-app-shell .pk-partner-background-preference button {font-size:12
 @media(min-width:760px) {
  html body .role-app-shell .pk-partner-hero-tools,html body .role-app-shell .pk-partner-hero-services {padding-inline:16px;gap:14px;}
 }
+
+/* Home updates are a small, swipeable glass rail; use existing shelf arrows. */
+html body .role-customer .pk-home-update-strip{min-width:0;max-width:100%;margin:0 0 6px}
+html body .role-customer .pk-home-update-strip .pk-home-carousel{margin:0;min-width:0}
+html body .role-customer .pk-home-update-strip .pk-shelf-track{position:relative}
+html body .role-customer .pk-home-update-strip .pk-shelf-rail{display:grid!important;grid-auto-flow:column;grid-auto-columns:min(85%,360px)!important;grid-template-columns:none!important;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;min-width:0;max-width:100%;padding:0!important;scrollbar-width:thin}
+html body .role-customer .pk-home-update-strip .pk-shelf-rail[data-card-count="1"]{grid-auto-columns:100%!important}
+html body .role-customer .pk-update-card{width:100%;min-height:58px;display:grid;grid-template-columns:40px minmax(0,1fr) 16px;align-items:center;gap:8px;padding:7px 11px;border:1px solid var(--paustik-control-border,rgba(29,86,70,.25));border-radius:13px;background:var(--paustik-control-surface,rgba(255,255,255,.66));color:var(--paustik-control-ink,inherit);text-align:start;text-decoration:none;scroll-snap-align:start;cursor:pointer;font:inherit}
+html body .role-customer .pk-update-picture{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;overflow:hidden;background:rgba(32,112,85,.12);color:inherit}
+html body .role-customer .pk-update-picture img{width:100%;height:100%;object-fit:cover}
+html body .role-customer .pk-update-payment .pk-update-picture{background:rgba(190,93,29,.18)}
+html body .role-customer .pk-update-copy{display:grid;gap:2px;min-width:0}
+html body .role-customer .pk-update-copy strong{font-size:13px;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body .role-customer .pk-update-copy small{font-size:11px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit;opacity:.85}
+html body .role-customer .pk-update-arrow{font-size:22px;line-height:1;text-align:center}
+html body .role-customer .customer-ordering-home .pk-home-update-strip .pk-shelf-arrows button{width:44px!important;height:44px!important;border-radius:50%!important;opacity:.86}
+html body .role-customer .customer-ordering-home .pk-home-update-strip .pk-shelf-arrows button:disabled{opacity:0;pointer-events:none}
+html body .pk-update-dialog{width:min(calc(100% - 28px),420px);max-height:76dvh;overflow:auto;border-radius:20px;border:1px solid var(--paustik-control-border,rgba(29,86,70,.25));padding:14px;background:var(--paustik-dialog-surface,var(--paustik-control-surface,#fffdf5));color:var(--paustik-control-ink,#16483f);box-shadow:0 16px 52px rgba(20,34,29,.22)}
+html body .pk-update-dialog::backdrop{background:rgba(15,32,27,.48)}
+html body .pk-update-dialog header{display:flex;align-items:center;justify-content:space-between;gap:8px;background:none;position:static;padding:0;border:0}
+html body .pk-update-dialog h2{font-size:19px;margin:0;line-height:1.3}
+html body .pk-update-dialog header button{width:44px;height:44px;flex:0 0 44px;border-radius:50%;font-size:24px;border:1px solid currentColor;background:transparent;color:inherit}
+html body .pk-update-dialog-content{font-size:14px;line-height:1.6;margin:4px 0 0}
+html body .pk-update-dialog-content h3{font-size:14px;margin:14px 0 4px}
+html body .pk-update-dialog-content p{margin:6px 0 10px}
+html body .pk-update-dialog-content a{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-decoration:underline}
+html body .pk-dish-food-story{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:100%;min-height:44px;padding:6px 10px;margin-top:9px;border:1px solid var(--paustik-control-border,rgba(29,86,70,.25));border-radius:12px;background:var(--paustik-control-surface,rgba(255,255,255,.65));color:inherit;font:inherit;font-weight:650;text-align:start}
+html body .pk-dish-food-story span:last-child{margin-left:auto}
+@media(prefers-reduced-motion:reduce){html body .role-customer .pk-home-update-strip .pk-shelf-rail{scroll-behavior:auto}}

@@ -1,4 +1,9 @@
 export const usabilityTranslations:Record<string,[string,string]>={
+ "Did you know?":["क्या आप जानते हैं?","ଆପଣ ଜାଣନ୍ତି କି?"],
+ "Preparation idea":["बनाने का सुझाव","ରାନ୍ଧିବା ପରାମର୍ଶ"],
+ "Read the source":["स्रोत पढ़ें","ଉତ୍ସ ପଢ଼ନ୍ତୁ"],
+ "Your updates":["आपकी जानकारी","ଆପଣଙ୍କ ଅପଡେଟ୍"],
+ "Your active order":["आपका चालू ऑर्डर","ଆପଣଙ୍କ ଚାଲୁ ଅର୍ଡର"],
  "Home-to-home tiffin delivery":["घर से घर टिफिन डिलीवरी","ଘରୁ ଘରକୁ ଟିଫିନ୍ ଡେଲିଭରି"],
  "Home-to-school tiffin delivery":["घर से स्कूल टिफिन डिलीवरी","ଘରୁ ସ୍କୁଲ୍‌କୁ ଟିଫିନ୍ ଡେଲିଭରି"],
  "Pay subscription total": ["सदस्यता की पूरी राशि चुकाएँ","ସବ୍ସକ୍ରିପ୍ସନ୍‌ର ପୂରା ରାଶି ଦିଅନ୍ତୁ"],

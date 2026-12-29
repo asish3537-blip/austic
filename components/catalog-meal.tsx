@@ -2,6 +2,7 @@
 import {mealDisplaySubtotal} from "@/lib/meal-delivery-display";
 import {mealIllustration} from "@/lib/meal-illustration";
 import { UiText } from "@/components/ui-language";
+import { DishFoodStory } from "./customer-update-strip";
 import { MealDetails } from "@/components/meal-details";
 import { kitchenMenuDate, kitchenMoney, mealCategoryLabel } from "@/lib/customer-kitchen-types";
 
@@ -35,6 +36,7 @@ export function CatalogMealFacts({ meal, locale, sample }: {
       {meal.description && <p>{meal.description}</p>}
       {!!meal.components?.length && <ul className="kitchen-dish-items">{meal.components.map((part, index) => <li key={index}>{part}</li>)}</ul>}
       <MealDetails meal={meal}/>
+      <DishFoodStory name={meal.name}/>
     </div>
   </div>;
 }

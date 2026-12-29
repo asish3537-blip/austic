@@ -15,9 +15,11 @@ import {AsapWordmark} from "./asap-delivery-brand";
 import {ScoofooWordmark} from "./scoofoo-wordmark";
 import {HeroFoodVideo} from "./hero-food-video";
 import {HomePantry} from "./food-marketplace";
+import {CustomerUpdateStrip} from "./customer-update-strip";
+import type {HighlightOrder} from "@/lib/customer-home-highlights";
 import {CustomerDiscoveryShelf,EarnWithPaustik,nearbyKitchenRecommendations,type DiscoveryOffer} from "./customer-discovery-shelf";
 
-export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deliveryArea,initialMode,initialQuery,initialDiet,offer=null,shortcuts,children}:{kitchens:CustomerKitchen[];hasPin:boolean;available:boolean;areaOperational?:boolean|null;deliveryArea:string;initialMode:string;initialQuery:string;initialDiet:string;today?:string;offer?:DiscoveryOffer|null;shortcuts?:ReactNode;children?:ReactNode}){
+export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deliveryArea,initialMode,initialQuery,initialDiet,today,offer=null,orderUpdates=[],shortcuts,children}:{kitchens:CustomerKitchen[];hasPin:boolean;available:boolean;areaOperational?:boolean|null;deliveryArea:string;initialMode:string;initialQuery:string;initialDiet:string;today?:string;offer?:DiscoveryOffer|null;orderUpdates?:readonly HighlightOrder[];shortcuts?:ReactNode;children?:ReactNode}){
  const {t,locale}=useUiLanguage(),cart=useCustomerCart();
  const [mode,setMode]=useState(initialMode),[query,setQuery]=useState(initialQuery),[diet,setDiet]=useState(initialDiet),[period,setPeriod]=useState("ALL"),[sort,setSort]=useState("nearest"),[maxPrice,setMaxPrice]=useState(0),[delivery,setDelivery]=useState("all");
  const [exploreTab,setExploreTab]=useState<"once"|"subscription">(initialMode==="subscription"?"subscription":"once");
@@ -93,7 +95,7 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
     </div><div className="menu-filter-actions"><button type="button" onClick={clear}>{t("Clear filters")}</button><button type="button" onClick={()=>{if(moreFilters.current)moreFilters.current.open=false;}}>{t("Close")}</button></div>
    </div></details>
   </section>
-  {available&&mode!=="pantry"&&<CustomerDiscoveryShelf rows={recommendedRows} kitchens={kitchens} hasPin={hasPin} offer={offer}/>}
+  {available&&mode!=="pantry"&&recommendedRows.length>0?<CustomerDiscoveryShelf rows={recommendedRows} kitchens={kitchens} hasPin={hasPin} offer={offer} updates={<CustomerUpdateStrip orders={orderUpdates} offer={offer} today={today}/>}/>:<CustomerUpdateStrip orders={orderUpdates} offer={offer} today={today}/> }
   {mode!=="pantry"&&<section id="customer-meal-results" className="kitchen-discovery menu-first-results" aria-labelledby="home-explore-title">
     <h2 id="home-explore-title" className="menu-explore-title">{t("Explore meals")}</h2>
     <div className="menu-explore-tabs" role="tablist" aria-label={t("Order type")}>
