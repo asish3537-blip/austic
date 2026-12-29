@@ -1,0 +1,52 @@
+import {NextResponse} from "next/server";
+import {z} from "zod";
+import {getCurrentUser} from "@/lib/auth";
+import {rejectCrossOrigin} from "@/lib/http";
+import {readBoundedBody} from "@/lib/request-body";
+import {prisma} from "@/lib/prisma";
+import {lockWallet} from "@/lib/marketplace-rules";
+import {checkoutFunds} from "@/lib/pilot-wallet";
+import {codProvider,isFulfillableCod} from "@/lib/cod";
+import {scheduleEntityPush} from "@/lib/web-push";
+const input=z.object({orderId:z.string().uuid(),amountPaise:z.number().int().positive().max(100000000)}).strict();
+const reply=(data:object,status=200)=>NextResponse.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
+export async function POST(request:Request){
+ const blocked=rejectCrossOrigin(request);if(blocked)return blocked;
+ const user=await getCurrentUser();
+ if(!user||user.role!=="CUSTOMER"||user.status!=="ACTIVE")return reply({error:"Active customer access required."},403);
+ const parsed=input.safeParse(await readBoundedBody(request,1024).then(JSON.parse).catch(()=>null));
+ if(!parsed.success)return reply({error:"Review and confirm your wallet amount."},400);
+ const {orderId,amountPaise}=parsed.data;
+ try{
+  const result=await prisma.$transaction(async tx=>{
+   await lockWallet(tx,user.id);
+   const order=await tx.order.findFirst({where:{id:orderId,customerId:user.id},include:{payments:true,delivery:{include:{agent:{select:{userId:true}}}}}});
+   if(!order||!isFulfillableCod(order)||order.currency.trim()!=="INR")throw Error("Order is not eligible for this wallet payment.");
+   const ref="cod-wallet:"+order.id;
+   const prior=await tx.walletLedgerEntry.findUnique({where:{reference:ref}});
+   const [pending]=order.payments;
+   if(prior){
+    if(prior.userId!==user.id||prior.orderId!==order.id||prior.direction!=="DEBIT"||Math.round(Number(prior.amount)*100)!==amountPaise)throw Error("Wallet credit was already applied. Refresh the order.");
+    return {paid:order.paymentStatus==="CAPTURED",appliedPaise:amountPaise,remainingPaise:order.paymentStatus==="CAPTURED"?0:Math.round(Number(pending?.amount??0)*100),changed:false};
+   }
+   if(order.status!=="OUT_FOR_DELIVERY"||order.delivery?.status!=="OUT_FOR_DELIVERY"||order.paymentStatus!=="PENDING"||order.payments.length!==1||pending.status!=="PENDING"||pending.currency.trim()!=="INR"||pending.weeklyPaymentId||pending.idempotencyKey||pending.providerPaymentId||![codProvider,"razorpay"].includes(pending.provider))throw Error("Wallet payment is unavailable once online checkout is open. Check the existing payment instead.");
+   const duePaise=Math.round(Number(pending.amount)*100);
+   if(!Number.isSafeInteger(duePaise)||duePaise<=0||pending.amount.gt(order.totalAmount))throw Error("Order balance requires review.");
+   const funds=await checkoutFunds(tx,user.id);
+   const available=Math.round(funds.available*100),apply=Math.min(available,duePaise);
+   if(funds.review||apply!==amountPaise||apply<=0)throw Error("Wallet balance changed. Review the current amount before confirming.");
+   const remaining=duePaise-apply;
+   await tx.walletLedgerEntry.create({data:{userId:user.id,orderId:order.id,direction:"DEBIT",amount:apply/100,currency:"INR",reference:ref,description:"Paustik Pay applied at delivery · "+order.orderNumber,metadata:{method:"COD_WALLET",remainingPaise:remaining}}});
+   // Keep the unopened intent for audit, but never represent wallet credit as a Razorpay cash capture.
+   await tx.payment.update({where:{id:pending.id},data:remaining?{amount:remaining/100}:{status:"FAILED"}});
+   if(!remaining)await tx.order.update({where:{id:order.id},data:{paymentStatus:"CAPTURED"}});
+   await tx.orderEvent.create({data:{orderId:order.id,actorUserId:user.id,status:order.status,detail:remaining?"Customer applied eligible wallet credit. Remaining balance must be verified online.":"Customer settled the remaining balance with eligible Paustik Pay wallet credit."}});
+   const notices=[{userId:user.id,entityId:order.id,kind:"PAYMENT",title:remaining?"Wallet applied · balance due":"Payment verified",body:remaining?"Remaining balance ₹"+(remaining/100).toFixed(2)+". Finish payment securely before handover.":"Paustik Pay settled your remaining balance. You may now share your delivery code.",emailPending:false}];
+   if(!remaining&&order.delivery.agent)notices.push({userId:order.delivery.agent.userId,entityId:order.id,kind:"PAYMENT",title:"Payment verified",body:order.orderNumber+" · Complete verified handover. Do not collect any money.",emailPending:false});
+   await tx.notification.createMany({data:notices});
+   return {paid:remaining===0,appliedPaise:apply,remainingPaise:remaining,changed:true};
+  });
+  if(result.changed)scheduleEntityPush([orderId]);
+  return reply(result);
+ }catch(e){return reply({error:e instanceof Error&&["Order is not eligible for this wallet payment.","Wallet credit was already applied. Refresh the order.","Wallet payment is unavailable once online checkout is open. Check the existing payment instead.","Order balance requires review.","Wallet balance changed. Review the current amount before confirming."].includes(e.message)?e.message:"Could not apply wallet credit. Refresh order and wallet before retrying."},409);}
+}

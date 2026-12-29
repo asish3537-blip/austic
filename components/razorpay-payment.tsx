@@ -18,13 +18,32 @@ export function loadCheckout() {
   });
   return loading;
 }
-type PaymentTarget=({orderId:string}|{subscriptionId:string;test?:boolean;fullPlan?:boolean})&{onPaid?:()=>void};
-export function RazorpayPayment({onPaid,...target}:PaymentTarget) {
+type PaymentTarget=({orderId:string;walletDuePaise?:number}|{subscriptionId:string;test?:boolean;fullPlan?:boolean;walletDuePaise?:never})&{onPaid?:()=>void};
+export function RazorpayPayment({onPaid,walletDuePaise,...target}:PaymentTarget) {
   const weekly = "subscriptionId" in target;
   const [busy, setBusy] = useState(false);
   const [paid,setPaid]=useState(false);
   const [message, setMessage] = useState("");
+  const [walletQuote,setWalletQuote]=useState<number|null>(null);const [walletApplied,setWalletApplied]=useState(false);
   const router = useRouter();
+  function notifyRefresh(){
+    window.dispatchEvent(new Event("paustik-cart-refresh"));window.dispatchEvent(new Event("paustik-wallet-updated"));window.dispatchEvent(new Event("paustik-orders-refresh"));window.dispatchEvent(new Event("paustik-notifications-changed"));
+  }
+  async function reviewWallet(){
+    if(!walletDuePaise||!("orderId" in target))return;
+    setBusy(true);setMessage("");
+    try{const r=await fetch("/api/customer/wallet?summary=1",{cache:"no-store"}),v=await r.json();if(!r.ok)throw Error("Wallet could not load.");
+      const amount=Math.min(walletDuePaise,Math.round(Number(v.balance)*100));if(!Number.isSafeInteger(amount)||amount<=0)throw Error("No eligible Paustik Pay balance is available.");setWalletQuote(amount);
+    }catch(e){setMessage(e instanceof Error?e.message:"Wallet is unavailable.");}finally{setBusy(false);}
+  }
+  async function applyWallet(){
+    if(!walletQuote||!("orderId" in target))return;
+    setBusy(true);setMessage("");
+    try{const r=await fetch("/api/customer/order-wallet",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({orderId:target.orderId,amountPaise:walletQuote})}),v=await r.json();
+      if(!r.ok)throw Error(v.error||"Could not apply wallet. Refresh before trying again.");
+      setWalletApplied(true);setWalletQuote(null);setPaid(Boolean(v.paid));setMessage(v.paid?"Payment verified using Paustik Pay.":"Wallet applied. Pay the remaining ₹"+(v.remainingPaise/100).toFixed(2)+" securely.");notifyRefresh();if(v.paid)onPaid?.();router.refresh();
+    }catch(e){setWalletQuote(null);setMessage(e instanceof Error?e.message:"Wallet could not be applied.");}finally{setBusy(false);}
+  }
   async function request(body: unknown) {
     const r = await fetch(weekly ? "/api/customer/weekly-payment" : "/api/customer/razorpay", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const d = await r.json(); if (!r.ok) throw new Error(d.error || "Payment request failed."); return d;
@@ -42,7 +61,7 @@ export function RazorpayPayment({onPaid,...target}:PaymentTarget) {
           try {
             const confirmation = await request({ action: "confirm", ...target, ...(weekly ? { providerOrderId:d.providerOrderId } : {}), paymentId: result.razorpay_payment_id, signature: result.razorpay_signature });
             setMessage(confirmation.paid ? confirmation.refundPending ? "Payment received. Affected meals have a refund queued to the original payment method." : confirmation.refundReviewRequired ? "Payment received after order closure. Contact support for refund review." : "Payment confirmed." : confirmation.checkoutChanged ? "Your meal plan changed. Open a new weekly checkout for the remaining days." : "Payment is awaiting capture. Check your orders again shortly.");
-            if(confirmation.paid){setPaid(!weekly);if(!confirmation.refundPending&&!confirmation.refundReviewRequired&&!confirmation.checkoutChanged)onPaid?.();window.dispatchEvent(new Event("paustik-cart-refresh"));window.dispatchEvent(new Event("paustik-wallet-updated"));}
+            if(confirmation.paid){setPaid(!weekly);if(!confirmation.refundPending&&!confirmation.refundReviewRequired&&!confirmation.checkoutChanged)onPaid?.();notifyRefresh();}
             router.refresh();
           } catch (e) { setMessage(e instanceof Error ? e.message + " Keep your payment reference if money was debited." : "Confirmation pending. Contact support."); }
           finally { setBusy(false); }
@@ -55,10 +74,12 @@ export function RazorpayPayment({onPaid,...target}:PaymentTarget) {
   }
   async function reconcile() {
     setBusy(true); setMessage("");
-    try { const d = await request({ action: "reconcile", ...target }); if(d.paid){setPaid(!weekly);if(!d.refundPending&&!d.refundReviewRequired&&!d.checkoutChanged)onPaid?.();window.dispatchEvent(new Event("paustik-cart-refresh"));window.dispatchEvent(new Event("paustik-wallet-updated"));}setMessage(d.paid ? d.refundPending ? "Payment received. Affected meals have a refund queued to the original payment method." : "Payment confirmed. Refreshing your order." : "No captured payment found yet. Check your bank before retrying."); router.refresh(); }
+    try { const d = await request({ action: "reconcile", ...target }); if(d.paid){setPaid(!weekly);if(!d.refundPending&&!d.refundReviewRequired&&!d.checkoutChanged)onPaid?.();notifyRefresh();}setMessage(d.paid ? d.refundPending ? "Payment received. Affected meals have a refund queued to the original payment method." : "Payment confirmed. Refreshing your order." : "No captured payment found yet. Check your bank before retrying."); router.refresh(); }
     catch (e) { setMessage(e instanceof Error ? e.message : "Could not check payment."); }
     finally { setBusy(false); }
   }
-  return <div className="upi-payment">{paid?<p role="status"><UiText text="Payment confirmed."/></p>:<SlideAction label={busy ? "Processing…" : weekly ? (target.test ? "Pay weekly balance · Test" : target.fullPlan?"Pay subscription total":"Pay weekly balance") : "Pay securely"} onConfirm={()=>void pay()} disabled={busy}/>}<button type="button" className="plain-button" disabled={busy||paid} onClick={reconcile}><UiText text="Already paid? Check status"/></button>{message && <p role="status"><UiText text={message}/></p>}</div>;
+  return <div className="upi-payment">{paid?<p role="status"><UiText text="Payment confirmed."/></p>:<SlideAction label={busy ? "Processing…" : weekly ? (target.test ? "Pay weekly balance · Test" : target.fullPlan?"Pay subscription total":"Pay weekly balance") : "Pay securely"} onConfirm={()=>void pay()} disabled={busy}/>}{!!walletDuePaise&&!paid&&!walletApplied&&<div className="sf-actions">
+    {walletQuote===null?<button type="button" className="button button-quiet" disabled={busy} onClick={()=>void reviewWallet()}><UiText text="Use Paustik Pay wallet"/></button>:<><p><UiText text="Apply wallet credit"/> · ₹{(walletQuote/100).toFixed(2)}</p><button type="button" className="button button-small" disabled={busy} onClick={()=>void applyWallet()}><UiText text="Confirm wallet payment"/></button><button type="button" className="plain-button" disabled={busy} onClick={()=>setWalletQuote(null)}><UiText text="Cancel"/></button></>}
+  </div>}<button type="button" className="plain-button" disabled={busy||paid} onClick={reconcile}><UiText text="Already paid? Check status"/></button>{message && <p role="status"><UiText text={message}/></p>}</div>;
 }
 
