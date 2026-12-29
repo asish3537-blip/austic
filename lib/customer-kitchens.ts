@@ -1,6 +1,6 @@
 import {foodOnlyPrice} from "@/lib/menu-price";
 import {configuredKitchenFee} from "@/lib/kitchen-delivery-policy";
-import {distanceFare} from "@/lib/delivery-fares";
+import {mealCustomerFarePaise} from "@/lib/delivery-fares";
 import {splitDeliveryDisplay} from "@/lib/meal-delivery-display";
 import { approximateDistanceKm } from "@/lib/location-privacy";
 import { weeklyMealSchedule, weeklyPaymentExpired } from "@/lib/weekly-meal-schedule";
@@ -114,7 +114,7 @@ async function publishedKitchens(city: string | null | undefined, location?: Dis
       return (menu.meal.oneTimeOnly || componentsAllowed(menu.mealPeriod,menu.meal.components)) && slotAllowed(menu.mealPeriod,menu.deliveryTime) && (menu.meal.oneTimeOnly || mealPriceAllowed(menu.meal.tier, Number(menu.meal.price),menu.mealPeriod,menu.meal.kitchenNet==null?null:Number(menu.meal.kitchenNet))) && delivery.getTime()>=now.getTime()+30*60000 && delivery <= weekEnd;
     }).flatMap((menu) => { const distance=customerPin&&location?.basis==="saved_pin"&&catalogueDeliveryEligibility(location,kitchen).canDeliver?customerDeliveryDistance(customerPin,kitchen):null;
       let deliveryEstimate:number|undefined;
-      if(distance!=null){try{deliveryEstimate=(configuredKitchenFee(kitchen,distance/1000)??distanceFare(distance)*50)/100}catch{/* Invalid fee configuration: quote must revalidate; do not publish an estimate. */}}
+      if(distance!=null){try{deliveryEstimate=mealCustomerFarePaise(distance,configuredKitchenFee(kitchen,distance/1000))/100}catch{/* Invalid fee configuration: quote must revalidate; do not publish an estimate. */}}
       const deliveryContribution=deliveryEstimate===undefined?undefined:splitDeliveryDisplay(deliveryEstimate).included;
       const meal = { deliveryEstimate, deliveryContribution, oneTimeOnly:menu.meal.oneTimeOnly, id: menu.meal.id, menuId: menu.id,mealPeriod:menu.mealPeriod, name: menu.meal.name, description:menu.meal.description, category: menu.meal.category, tier: menu.meal.tier, components: menu.meal.components, ingredients: menu.meal.ingredients, allergens: menu.meal.allergens, price: foodOnlyPrice(menu.meal), serviceDate: menu.serviceDate.toISOString().slice(0, 10), deliveryTime: menu.deliveryTime, servings: menu.stockCount };
       const paymentDueAt = weeklyMealSchedule(mealDeliveryInstant(menu.serviceDate, menu.deliveryTime), kitchen.weeklyCookingLeadMinutes).paymentDueAt;

@@ -19,9 +19,9 @@ const suffix=randomUUID().replaceAll("-","");
  let providerRequests=0;globalThis.fetch=async (input,init)=>{
  const u=new URL(String(input));assert.equal(u.origin,"https://api.razorpay.com");
  providerRequests++;
- if(u.pathname==="/v1/orders"){const x=JSON.parse(String(init?.body));assert.equal(x.partial_payment,false);if(x.amount===59550)return Response.json({id:"order_weeklyfixture"+suffix,amount:59550,currency:"INR"});assert.equal(x.amount,37220);return Response.json({id:"order_fixture"+suffix,amount:37220,currency:"INR"});}
- if(u.pathname==="/v1/payments/pay_weeklyfixture"+suffix)return Response.json({id:"pay_weeklyfixture"+suffix,order_id:"order_weeklyfixture"+suffix,amount:59550,currency:"INR",status:"captured",captured:true});
- if(u.pathname==="/v1/payments/pay_fixture"+suffix)return Response.json({id:"pay_fixture"+suffix,order_id:"order_fixture"+suffix,amount:37220,currency:"INR",status:"captured",captured:true});
+ if(u.pathname==="/v1/orders"){const x=JSON.parse(String(init?.body));assert.equal(x.partial_payment,false);if(x.amount===58050)return Response.json({id:"order_weeklyfixture"+suffix,amount:58050,currency:"INR"});assert.equal(x.amount,35620);return Response.json({id:"order_fixture"+suffix,amount:35620,currency:"INR"});}
+ if(u.pathname==="/v1/payments/pay_weeklyfixture"+suffix)return Response.json({id:"pay_weeklyfixture"+suffix,order_id:"order_weeklyfixture"+suffix,amount:58050,currency:"INR",status:"captured",captured:true});
+ if(u.pathname==="/v1/payments/pay_fixture"+suffix)return Response.json({id:"pay_fixture"+suffix,order_id:"order_fixture"+suffix,amount:35620,currency:"INR",status:"captured",captured:true});
  throw Error("No network allowed: "+u.pathname)
 };
 const {prisma:db}=await import("../lib/prisma");
@@ -64,7 +64,8 @@ try{
   const selection={kind,lines:ids[kind].map(id=>({id,quantity:1})),addressId:address.id,skipWallet:true as const,cod:false as const,couponCode:"",...(kind==="product"?{scheduledFor:new Date(day.getTime()+7*3600000).toISOString()}:{})};
   const quote=await db.$transaction(tx=>groupCheckout(tx,user,selection));assert.ok("quoteId" in quote);
   if(!("quoteId" in quote))throw Error("No quote");
-  assert.equal(quote.total,372.2);
+  const groupedTotal=kind==="meal"?356.2:372.2;
+  assert.equal(quote.total,groupedTotal);
   const confirm={...selection,quoteId:quote.quoteId,scheduledFor:quote.scheduledFor};
   const createOrder=()=>db.$transaction(tx=>groupCheckout(tx,user,confirm),{timeout:12000});
   const [first,replay]=await Promise.all([createOrder(),createOrder()]);
@@ -72,16 +73,16 @@ try{
   if(!("orderId" in first)||!("orderId" in replay))throw Error("No order");
   assert.equal(first.orderId,replay.orderId);
   const order=await db.order.findUniqueOrThrow({where:{id:first.orderId},include:{items:true,payments:true,productRequest:true}});
-  orders.push(order.id);assert.equal(order.items.length,3);assert.equal(order.payments.length,1);assert.equal(Number(order.payments[0].amount),372.2);
+  orders.push(order.id);assert.equal(order.items.length,3);assert.equal(order.payments.length,1);assert.equal(Number(order.payments[0].amount),groupedTotal);
   assert.equal(order.paymentStatus,"PENDING");
   const snap=order.policySnapshot as Record<string,number>;
-  assert.equal(snap.deliveryPromoKitchenPaise,290);assert.equal(snap.deliveryPromoPaustikPaise,290);
-  assert.equal(snap.deliveryValueBasisPaise,33000);assert.equal(snap.deliveryValueSavingPaise,580);
-  assert.equal(Number(order.deliveryFee),33.2);
+  assert.equal(snap.deliveryPromoKitchenPaise,kind==="meal"?1090:290);assert.equal(snap.deliveryPromoPaustikPaise,kind==="meal"?1090:290);
+  assert.equal(snap.deliveryValueBasisPaise,33000);assert.equal(snap.deliveryValueSavingPaise,kind==="meal"?180:580);
+  assert.equal(Number(order.deliveryFee),kind==="meal"?17.2:33.2);
   assert.equal(await db.notification.count({where:{entityId:order.id,userId:mother.id}}),0);
   const rows=kind==="meal"?await db.menu.findMany({where:{id:{in:ids[kind]}}}):await db.foodProduct.findMany({where:{id:{in:ids[kind]}}});
   assert.ok(rows.every(r=>r.stockCount===4));
-  console.log("PASS persisted",kind,"one order with 3 inventory lines, one ₹372.20 pending payment; simultaneous retry identical");
+  console.log("PASS persisted",kind,"one order with 3 inventory lines, one capped pending payment; simultaneous retry identical");
  }
  const rows=await db.order.findMany({where:{customerId:user.id},include:{kitchen:true,items:true,productRequest:true,payments:true,subscription:{include:{mealPlan:true}}}});
  assert.equal(pendingCartGroups(rows,{onlineReady:true,weeklyReady:false,weeklyTest:false}).length,2);
@@ -106,7 +107,7 @@ try{
  assert.equal((await cart()).length,0);Object.assign(globalThis,{__isolatedUser:user});
  const post=(x:object)=>payPost(new Request("http://localhost/api/customer/razorpay",{method:"POST",headers:{Origin:"http://localhost","Content-Type":"application/json"},body:JSON.stringify(x)}));
  const checkout=await post({action:"checkout",orderId:order.orderId});assert.equal(checkout.status,200);
- assert.equal((await checkout.json()).amount,37220);
+ assert.equal((await checkout.json()).amount,35620);
  const sig=createHmac("sha256",process.env.RAZORPAY_KEY_SECRET!).update("order_fixture"+suffix+"|pay_fixture"+suffix).digest("hex");
  for(let i=0;i<2;i++){
   const r=await post({action:"confirm",orderId:order.orderId,paymentId:"pay_fixture"+suffix,signature:sig});
@@ -131,17 +132,17 @@ try{
  const request=(url:string,body:unknown)=>new Request("http://localhost"+url,{method:"POST",headers:{Origin:"http://localhost","Content-Type":"application/json"},body:JSON.stringify(body)});
  const planInput={menuIds:weeklyMenuIds,quantity:1,addressId:weeklyAddress.id,skipWallet:true,couponCode:""};
  const pq=await quotePost(request("/api/checkout/quote",planInput));assert.equal(pq.status,200,JSON.stringify(await pq.clone().json()));
- const quoted=await pq.json();assert.equal(quoted.total,595.5);assert.deepEqual(quoted.delivery,[9.5,9.5,9.5]);assert.equal(quoted.deliveryValueSavingsPaise,5850);
+ const quoted=await pq.json();assert.equal(quoted.total,580.5);assert.deepEqual(quoted.delivery,[4.5,4.5,4.5]);assert.equal(quoted.deliveryValueSavingsPaise,7350);
  const createdPlan=await subPost(request("/api/customer/subscriptions",{...planInput,quoteId:quoted.quoteId}));
  assert.equal(createdPlan.status,201,JSON.stringify(await createdPlan.clone().json()));
  const sub=await createdPlan.json();const subscription={id:sub.subscriptionId};
  const days=await db.order.findMany({where:{subscriptionId:subscription.id}});
  assert.equal(days.length,3);
- for(const o of days){const snapshot=o.policySnapshot as Record<string,number>;assert.equal(snapshot.deliveryValueBasisPaise,54000);assert.equal(snapshot.deliveryPromoKitchenPaise,975);assert.equal(snapshot.deliveryPromoPaustikPaise,975);assert.equal(Number(o.totalAmount),198.5);}
- const [weeklyGroup]=await cart();assert.equal(weeklyGroup.days.length,3);assert.equal(weeklyGroup.amountDue,595.5);assert.equal(weeklyGroup.payable,true);
+ for(const o of days){const snapshot=o.policySnapshot as Record<string,number>;assert.equal(snapshot.deliveryValueBasisPaise,54000);assert.equal(snapshot.deliveryPromoKitchenPaise,1225);assert.equal(snapshot.deliveryPromoPaustikPaise,1225);assert.equal(Number(o.totalAmount),193.5);}
+ const [weeklyGroup]=await cart();assert.equal(weeklyGroup.days.length,3);assert.equal(weeklyGroup.amountDue,580.5);assert.equal(weeklyGroup.payable,true);
  const {POST:weeklyPost}=await import("../app/api/customer/weekly-payment/route");
  const week=(x:object)=>weeklyPost(new Request("http://localhost/api/customer/weekly-payment",{method:"POST",headers:{Origin:"http://localhost","Content-Type":"application/json"},body:JSON.stringify(x)}));
- const w=await week({action:"checkout",subscriptionId:subscription.id});assert.equal(w.status,200);assert.equal((await w.json()).amount,59550);
+ const w=await week({action:"checkout",subscriptionId:subscription.id});assert.equal(w.status,200);assert.equal((await w.json()).amount,58050);
  const wsig=createHmac("sha256",process.env.RAZORPAY_KEY_SECRET!).update("order_weeklyfixture"+suffix+"|pay_weeklyfixture"+suffix).digest("hex");
  for(let i=0;i<2;i++){const r=await week({action:"confirm",subscriptionId:subscription.id,providerOrderId:"order_weeklyfixture"+suffix,paymentId:"pay_weeklyfixture"+suffix,signature:wsig});assert.equal(r.status,200);assert.equal((await r.json()).paid,true);}
  assert.equal(await db.weeklyPayment.count({where:{subscriptionId:subscription.id}}),1);

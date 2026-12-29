@@ -59,20 +59,21 @@ function fixture(kind:"meal"|"product",walletAmount=0){
 Object.assign(globalThis,{paustikPrisma:{}});
 const {groupCheckout,groupCheckoutSchema}=await import("../lib/grouped-checkout");
 
-for(const kind of ["meal","product"] as const)test(kind+" group: ₹300 food + ₹9 platform + ₹39 delivery = one ₹348 payment",async()=>{
+for(const kind of ["meal","product"] as const)test(kind+" group: one capped meal or existing Pantry delivery payment",async()=>{
  const f=fixture(kind);
  const quote=await groupCheckout(f.tx,user,f.input);
  assert.ok("quoteId" in quote);
  if(!("quoteId" in quote))throw Error("No quote");
- assert.equal(quote.subtotal,300);assert.equal(quote.platformFee,9);assert.equal(quote.deliveryFee,39);assert.equal(quote.total,348);assert.equal(quote.amountDue,348);
+ const expectedDelivery=kind==="meal"?19:39,total=309+expectedDelivery;
+ assert.equal(quote.subtotal,300);assert.equal(quote.platformFee,9);assert.equal(quote.deliveryFee,expectedDelivery);assert.equal(quote.total,total);assert.equal(quote.amountDue,total);
  assert.equal(f.writes.orders.length,0);assert.equal(f.writes.reservations.length,0);
  const confirm={...f.input,quoteId:quote.quoteId,scheduledFor:quote.scheduledFor};
  const result=await groupCheckout(f.tx,user,confirm);
  assert.ok("orderId" in result);
  assert.equal(f.writes.orders.length,1);assert.equal(f.writes.reservations.length,3);
  const order=f.writes.orders[0];
- assert.equal(order.items.create.length,3);assert.equal(order.payments.create.amount,348);assert.equal(order.paymentStatus,"PENDING");
- assert.equal(order.deliveryFee,39);assert.equal(order.policySnapshot.platformFeePaise,900);
+ assert.equal(order.items.create.length,3);assert.equal(order.payments.create.amount,total);assert.equal(order.paymentStatus,"PENDING");
+ assert.equal(order.deliveryFee,expectedDelivery);assert.equal(order.policySnapshot.platformFeePaise,900);
  assert.equal(f.writes.requests.length,kind==="product"?1:0);
  assert.equal(f.writes.notifications.length,1,"unpaid checkout must not notify kitchen");
  assert.deepEqual(await groupCheckout(f.tx,user,confirm),result);
@@ -94,9 +95,9 @@ test("wallet applies once across all lines, and expiry includes unpaid grouped p
  const f=fixture("meal",100);
  const input={...f.input,skipWallet:undefined};
  const q=await groupCheckout(f.tx,user,input);if(!("quoteId" in q))throw Error("No quote");
- assert.equal(q.walletApplied,100);assert.equal(q.amountDue,248);
+ assert.equal(q.walletApplied,100);assert.equal(q.amountDue,228);
  await groupCheckout(f.tx,user,{...input,quoteId:q.quoteId,scheduledFor:q.scheduledFor});
- assert.equal(f.writes.wallet.length,1);assert.equal(f.writes.wallet[0].amount,100);assert.equal(f.writes.orders[0].payments.create.amount,248);
+ assert.equal(f.writes.wallet.length,1);assert.equal(f.writes.wallet[0].amount,100);assert.equal(f.writes.orders[0].payments.create.amount,228);
  const now=new Date();
  assert.equal(reservationExpired({orderNumber:"PP-group",subscriptionId:null,orderedAt:now,weeklyPaymentDueAt:null,policySnapshot:{groupedCheckout:true,reservationMinutes:120,groupPaymentDeadline:new Date(now.getTime()-1).toISOString()}},now),true);
 });
@@ -112,7 +113,7 @@ test("weekly fee is capped per scheduled delivery and grouping surcharge never m
  const {priceCheckout}=await import("../lib/checkout-pricing");
  const f=fixture("meal");
  const q=await priceCheckout(f.tx,user.id,{target:"menus:weekly",food:[300,300,300],distanceKm:1,kitchenDeliveryFeePaise:2900});
- assert.deepEqual(q.platformFees,[9,9,9]);assert.equal(q.deliveryFee,28.5);
+ assert.deepEqual(q.platformFees,[9,9,9]);assert.equal(q.deliveryFee,13.5);
  const group=await priceCheckout(f.tx,user.id,{target:"menus:group",food:[500],distanceKm:1,groupedDelivery:true,kitchenDeliveryFeePaise:2900});
- assert.equal(group.deliveryFee,33.2);assert.equal(group.platformFee,9);
+ assert.equal(group.deliveryFee,17.2);assert.equal(group.platformFee,9);
 });

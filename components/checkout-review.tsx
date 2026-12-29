@@ -150,9 +150,9 @@ function CheckoutBill({ quote: q, weekly }: { quote: CheckoutQuote; weekly: bool
       {(!weekly || q.walletApplied > 0) && <div><dt><UiText text="Paustik Pay"/> · <UiText text="Wallet credit" /></dt><dd>−{incomeMoney(q.walletApplied)}</dd></div>}
       {<div className="checkout-payable"><dt>{!q.cod && "Razorpay · "}<UiText text={q.cod?"Pay on delivery (UPI)":"Remaining payable"} /></dt><dd>{incomeMoney(q.amountDue)}</dd></div>}
     </dl>
-    {!!q.feeRule?.groupedDeliveryPaise&&<small style={{display:"block"}}><UiText text="One delivery · includes ₹10 grouped delivery fee"/></small>}
+    {!!q.feeRule?.groupedDeliveryPaise&&<small style={{display:"block"}}>{words("One delivery · grouped fee included","एक डिलीवरी · समूह शुल्क शामिल","ଗୋଟିଏ ଡେଲିଭରି · ଗ୍ରୁପ୍ ଶୁଳ୍କ ଅନ୍ତର୍ଭୁକ୍ତ")} · {incomeMoney(q.feeRule.groupedDeliveryPaise/100)}</small>}
     {q.feeRule?.method==="KITCHEN_FLAT_V1"&&<small style={{display:"block"}}>{words("Delivery fee set by this kitchen. Your confirmed price does not increase if a different rider delivers.","इस रसोई ने डिलीवरी शुल्क तय किया है। राइडर बदलने पर पुष्टि की गई कीमत नहीं बढ़ेगी।","ଏହି ରୋଷେଇଘର ଡେଲିଭରି ଶୁଳ୍କ ସ୍ଥିର କରିଛି। ରାଇଡର ବଦଳିଲେ ନିଶ୍ଚିତ ମୂଲ୍ୟ ବଢ଼ିବ ନାହିଁ।")}</small>}
-    {q.feeRule?.method==="SHARED_5KM_V1"&&<small style={{display:"block"}}><strong>{words("Standard Paustik delivery","सामान्य पौष्टिक डिलीवरी","ସାଧାରଣ ପୌଷ୍ଟିକ ଡେଲିଭରି")} · {q.distanceKm.toFixed(1)} km</strong>{" · "}{words("Delivery is calculated using your saved address.","डिलीवरी शुल्क आपके सहेजे गए पते के आधार पर तय होता है।","ଆପଣଙ୍କ ସଞ୍ଚିତ ଠିକଣା ଅନୁସାରେ ଡେଲିଭରି ଶୁଳ୍କ ଗଣନା କରାଯାଏ।")}</small>}
+    {(q.feeRule?.method==="SHARED_5KM_V1"||q.feeRule?.method==="MEAL_DISTANCE_BANDS_V2")&&<small style={{display:"block"}}><strong>{words("Standard Paustik delivery","सामान्य पौष्टिक डिलीवरी","ସାଧାରଣ ପୌଷ୍ଟିକ ଡେଲିଭରି")} · {q.distanceKm.toFixed(1)} km</strong>{" · "}{words("Delivery is calculated using your saved address.","डिलीवरी शुल्क आपके सहेजे गए पते के आधार पर तय होता है।","ଆପଣଙ୍କ ସଞ୍ଚିତ ଠିକଣା ଅନୁସାରେ ଡେଲିଭରି ଶୁଳ୍କ ଗଣନା କରାଯାଏ।")}</small>}
     {!weekly && <small style={{display:"block",marginTop:8}}><UiText text="Quote valid for 15 minutes. Delivery uses the distance between saved pins. Wallet credit is checked again when you confirm." /></small>}
   </section>;
 }

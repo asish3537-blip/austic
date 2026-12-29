@@ -23,7 +23,7 @@ test("weekly quote is the sum of individual days with a platform fee per order",
  for(const km of [5,5.001,10,20]){
   const q=await priceCheckout(tx,"fixture",{target:"menus:test",distanceKm:km,food:[100,50,80],included:[true,false,true]});
   assert.deepEqual(q.platformFees,[7,4.5,6]);assert.equal(q.platformFee,17.5);
-  assert.deepEqual(q.delivery,Array(3).fill(Math.min(19,distanceFare(km*1000)/2)));
+  assert.deepEqual(q.delivery,Array(3).fill(19));
   assert.equal(q.total,q.totals.reduce((a,b)=>a+b,0));
  }
 });
@@ -31,7 +31,7 @@ test("COD uses the same fee and an old zero-fee quote requires review",async()=>
  const input={target:"menus:x",cod:true,distanceKm:1,food:[100],included:[true]};
  const tx={order:{count:async()=>1}} as unknown as Prisma.TransactionClient;
  const q=await priceCheckout(tx,"fixture",input);
- assert.equal(q.total,121.5);
+ assert.equal(q.total,116);
  const {inputHash}=await import("../lib/checkout-pricing");
  const saved={customerId:"fixture",expiresAt:new Date(Date.now()+90000),inputHash:inputHash({...input,couponCode:""}),payload:{...q,platformFees:[0]}};
  await assert.rejects(priceCheckout({checkoutQuote:{findUnique:async()=>saved}} as unknown as Prisma.TransactionClient,"fixture",input,"old"),/Review/);

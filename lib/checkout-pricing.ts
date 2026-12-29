@@ -2,7 +2,7 @@ import {deliveryValueDiscount,DELIVERY_VALUE_PRICING_VERSION,type DeliveryValueD
 import {coinAccount} from "./coin-account";
 import {coinSavings} from "./customer-coins";
 import {validKitchenFee} from "./kitchen-delivery-policy";
-import {distanceFare} from "./delivery-fares";
+import {mealCustomerFarePaise} from "./delivery-fares";
 import {splitFood} from "./settlement";
 import {includedDelivery} from "./menu-price";
 import {stageFor,stageSaving} from "@/lib/delivery-promos";
@@ -52,8 +52,8 @@ export async function priceCheckout(tx: Tx, customerId: string, input: PricingIn
     if (!quote || quote.customerId !== customerId || quote.inputHash !== inputHash(normalized) || quote.expiresAt <= new Date()) throw new CheckoutError("Your checkout quote changed or expired. Review the total again.");
     const saved = quote.payload as unknown as CheckoutPricing;
     if(saved.feeRule.deliveryValuePricingVersion!==DELIVERY_VALUE_PRICING_VERSION||!Array.isArray(saved.deliveryValueSavings)||saved.deliveryValueSavings.length!==input.food.length)throw new CheckoutError("Review the updated delivery discount before confirming.");
-    if((flat!==undefined ? saved.feeRule.method!=="KITCHEN_FLAT_V1"||saved.feeRule.configuredFeePaise!==flat : saved.feeRule.method==="KITCHEN_FLAT_V1"||input.target.startsWith("menus:")&&saved.feeRule.method!=="SHARED_5KM_V1")||!Array.isArray(saved.platformFees)||saved.platformFees.length!==input.food.length||input.food.some((amount,i)=>Math.round(saved.platformFees[i]*100)!==splitFood(amount).platformFeePaise)) throw new CheckoutError("Review the updated checkout total before confirming.");
-    if((saved.feeRule.groupedDeliveryPaise??0)!==(input.groupedDelivery?1000:0))throw new CheckoutError("Review the updated grouped delivery fee.");
+    if((flat!==undefined ? saved.feeRule.method!=="KITCHEN_FLAT_V1"||saved.feeRule.configuredFeePaise!==flat : saved.feeRule.method==="KITCHEN_FLAT_V1"||input.target.startsWith("menus:")&&saved.feeRule.method!=="MEAL_DISTANCE_BANDS_V2")||!Array.isArray(saved.platformFees)||saved.platformFees.length!==input.food.length||input.food.some((amount,i)=>Math.round(saved.platformFees[i]*100)!==splitFood(amount).platformFeePaise)) throw new CheckoutError("Review the updated checkout total before confirming.");
+    if((saved.feeRule.groupedDeliveryPaise??0)!==(input.groupedDelivery?saved.deliveryValueSavings[0].groupingSurchargePaise:0))throw new CheckoutError("Review the updated grouped delivery fee.");
     if(saved.feeRule.firstDeliveryFree && await tx.order.count({where:{customerId,status:{notIn:["CANCELLED","FAILED"]}}})>0) throw new CheckoutError("Your first-order delivery offer changed. Review a fresh checkout total.");
     if(coins){
       if(!saved.coinsUsed||saved.coinsUsed!==Math.round(saved.discount*100)||saved.coinsUsed>(await coinAccount(tx,customerId)).total)throw new CheckoutError("Your coin balance changed. Review a fresh total.");
@@ -69,12 +69,18 @@ export async function priceCheckout(tx: Tx, customerId: string, input: PricingIn
   const food = input.food.map(round);
   const firstDeliveryFree=flat===undefined&&!includedDelivery(food[0],input.included?.[0])&&await tx.order.count({where:{customerId,status:{notIn:["CANCELLED","FAILED"]}}})===0;
 
-  const normalDelivery = flat!==undefined?food.map(()=>flat/100):shared?food.map((_,i)=>firstDeliveryFree&&i===0?0:distanceFare(input.distanceKm*1000)/2):food.map((_,index) => includedDelivery(food[index],input.included?.[index]) || firstDeliveryFree && index===0 ? 0 : deliveryQuote(input.distanceKm, policy));
+  // Grouped meals and plans never incur the post-7 km surcharge: their maximum
+  // normal base is ₹29, then the absolute ₹19 cap and discounts apply.
+  const mealPlan=shared&&(Boolean(input.groupedDelivery)||food.length>=3);
+  const distanceBand=shared?mealCustomerFarePaise(input.distanceKm*1000):0;
+  const customerCap=mealPlan?Math.min(2900,distanceBand):distanceBand;
+  // A configured charge can be lower than the standard band. Limit the
+  // settlement basis to the greater of the gross reserve and applicable band.
+  const mealBase=flat===undefined?customerCap:Math.min(flat,Math.max(2900,customerCap));
+  const normalDelivery = shared?food.map((_,i)=>firstDeliveryFree&&i===0?0:mealBase/100):flat!==undefined?food.map(()=>flat/100):food.map((_,index) => includedDelivery(food[index],input.included?.[index]) || firstDeliveryFree && index===0 ? 0 : deliveryQuote(input.distanceKm, policy));
   const subtotal = round(food.reduce((a, b) => a + b, 0));
-  // One food subtotal per confirmed logical order, or the entire booked plan across distinct days.
-  const mealPlan=shared&&!input.groupedDelivery&&food.length>=3;
   const deliveryValueSavings=normalDelivery.map(value=>deliveryValueDiscount({
-    foodBasisPaise:Math.round(subtotal*100),customerDeliveryPaise:Math.round(value*100),mealPlan,
+    foodBasisPaise:Math.round(subtotal*100),customerDeliveryPaise:Math.round(value*100),mealPlan,...(shared?{customerCapPaise:customerCap}:{}),
     groupingSurchargePaise:input.groupedDelivery?1000:0,
   }));
   const deliveryValueSavingsPaise=deliveryValueSavings.reduce((sum,s)=>sum+s.capSavingPaise+s.discountPaise,0);
@@ -91,7 +97,7 @@ export async function priceCheckout(tx: Tx, customerId: string, input: PricingIn
   const platformFees = food.map(amount=>splitFood(amount).platformFeePaise/100);
   const platformFee = round(platformFees.reduce((sum,value)=>sum+value,0));
   const totals = food.map((amount, index) => round(amount + platformFees[index] + delivery[index] - discounts[index]));
-  return { deliveryValueSavings,deliveryValueSavingsPaise,deliveryDiscount, ...(reward?{coinsUsed:Math.round(discount*100)}:{}), platformFee, platformFees, food, delivery, discounts, totals, subtotal, deliveryFee, discount, total: round(subtotal + platformFee + deliveryFee - discount), couponId: eligible?.coupon.id ?? null, couponCode: code, distanceKm: input.distanceKm, feeRule: { deliveryValuePricingVersion:DELIVERY_VALUE_PRICING_VERSION, ...(input.groupedDelivery?{groupedDeliveryPaise:1000}:{}), ...(flat!==undefined?{baseFee:flat/100,includedKm:0,perKm:0,maximumFee:flat/100,method:"KITCHEN_FLAT_V1",configuredFeePaise:flat,firstDeliveryFree:false}:shared?{baseFee:29,includedKm:5,perKm:0,maximumFee:distanceFare(input.distanceKm*1000),method:"SHARED_5KM_V1",firstDeliveryFree,included:false}:{ baseFee: policy.baseFee, includedKm: policy.includedKm, perKm: policy.perKm, maximumFee: policy.maximumFee, method: "STRAIGHT_LINE_DISTANCE", firstDeliveryFree,included:!!input.included?.length&&input.included.every(Boolean) }) } };
+  return { deliveryValueSavings,deliveryValueSavingsPaise,deliveryDiscount, ...(reward?{coinsUsed:Math.round(discount*100)}:{}), platformFee, platformFees, food, delivery, discounts, totals, subtotal, deliveryFee, discount, total: round(subtotal + platformFee + deliveryFee - discount), couponId: eligible?.coupon.id ?? null, couponCode: code, distanceKm: input.distanceKm, feeRule: { deliveryValuePricingVersion:DELIVERY_VALUE_PRICING_VERSION, ...(input.groupedDelivery?{groupedDeliveryPaise:deliveryValueSavings[0].groupingSurchargePaise}:{}), ...(flat!==undefined?{baseFee:(shared?Math.min(customerCap,flat):flat)/100,includedKm:0,perKm:0,maximumFee:(shared?Math.min(mealPlan?1900:customerCap,Math.min(customerCap,flat)+(input.groupedDelivery?1000:0)):flat)/100,method:"KITCHEN_FLAT_V1",configuredFeePaise:flat,firstDeliveryFree:false}:shared?{baseFee:9,includedKm:2,perKm:0,maximumFee:mealPlan?19:customerCap/100,method:"MEAL_DISTANCE_BANDS_V2",firstDeliveryFree,included:false}:{ baseFee: policy.baseFee, includedKm: policy.includedKm, perKm: policy.perKm, maximumFee: policy.maximumFee, method: "STRAIGHT_LINE_DISTANCE", firstDeliveryFree,included:!!input.included?.length&&input.included.every(Boolean) }) } };
 }
 
 export function checkWalletQuote(pricing:CheckoutPricing,available:number,quoteId?:string){

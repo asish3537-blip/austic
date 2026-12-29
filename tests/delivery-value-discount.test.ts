@@ -52,18 +52,18 @@ test('7-day total food basis, normal fee sharing, no discount added twice, old q
  const tx={order:{count:async()=>1}} as unknown as Prisma.TransactionClient;
  const input={target:"menus:weekly",food:[80,80,80,80,80,80,80],distanceKm:12,couponCode:""};
  const q=await priceCheckout(tx,"c",input);
- assert.deepEqual(q.delivery,Array(7).fill(7.25));assert.equal(q.deliveryFee,50.75);
- assert.equal(q.deliveryValueSavingsPaise,5075);
- assert.equal(q.discount,0);assert.equal(q.total,652.75);
+ assert.deepEqual(q.delivery,Array(7).fill(9.5));assert.equal(q.deliveryFee,66.5);
+ assert.equal(q.deliveryValueSavingsPaise,13650);
+ assert.equal(q.discount,0);assert.equal(q.total,668.5);
  assert.equal(q.totals.reduce((a,b)=>a+b,0),q.total);
  assert.equal(q.deliveryValueSavings[0].foodBasisPaise,56000);
  const saved={customerId:"c",expiresAt:new Date(Date.now()+60000),inputHash:inputHash(input),payload:{...q,feeRule:{...q.feeRule,deliveryValuePricingVersion:undefined}}};
  const confirm={checkoutQuote:{findUnique:async()=>saved}} as unknown as Prisma.TransactionClient;
  await assert.rejects(priceCheckout(confirm,"c",input,"old"),/Review/);
  const single=await priceCheckout(tx,"c",{...input,target:"menus:single",food:[501]});
- assert.equal(single.deliveryFee,7.25);
+ assert.equal(single.deliveryFee,28);
  const group=await priceCheckout(tx,"c",{...input,target:"menus:group",food:[501],groupedDelivery:true});
- assert.equal(group.deliveryFee,17.25);
+ assert.equal(group.deliveryFee,9.5);
  const product=await priceCheckout(tx,"c",{...input,target:"products:group",food:[501],groupedDelivery:true,kitchenDeliveryFeePaise:2900});
  assert.equal(product.deliveryFee,24.5);
 });
@@ -72,4 +72,24 @@ test('source refunds use only discounted money actually paid, not the promotiona
  const dailyPaid=15000+900+s.netDeliveryPaise;
  const r=cancellationRefundSplit(10000,dailyPaid-10000,500,"source");
  assert.equal(r.walletPaise,10000);assert.equal(r.gatewayPaise,dailyPaid-10500);assert.equal(r.totalPaise,dailyPaid-500);
+});
+
+import {mealCustomerFarePaise,distanceFare} from "../lib/delivery-fares";
+test("customer distance bands, hard daily group cap, and unchanged ASAP gross fare",async()=>{
+ const tx={order:{count:async()=>1}} as unknown as Prisma.TransactionClient;
+ for(const [meters,expected] of [[0,900],[1000,900],[2000,900],[2000.01,1900],[5000,1900],[5000.01,2900],[7000,2900],[7000.01,3800],[9000,3800],[9000.01,4700],[11000,4700],[12000,5600],[25000,11000]]){
+  assert.equal(mealCustomerFarePaise(meters),expected);
+  assert.equal(distanceFare(meters),29);
+  const input={target:"menus:single",food:[100],distanceKm:meters/1000};
+  const q=await priceCheckout(tx,"c",input);assert.equal(q.deliveryFee,expected/100);
+  const group=await priceCheckout(tx,"c",{...input,groupedDelivery:true});assert.equal(group.deliveryFee,19);
+  assert.equal(group.feeRule.groupedDeliveryPaise,expected===900?1000:0);
+  if(meters>7000)assert.equal(group.deliveryValueSavings[0].capSavingPaise,1000,"do not fund a long-distance surcharge that never applies to a grouped meal");
+  const week=await priceCheckout(tx,"c",{...input,food:[100,100,100]});assert.equal(week.deliveryFee,3*Math.min(19,expected/100));
+ }
+ assert.throws(()=>mealCustomerFarePaise(NaN));
+ const flat=await priceCheckout(tx,"c",{target:"menus:single",food:[100],distanceKm:2,kitchenDeliveryFeePaise:20000});
+ assert.equal(flat.deliveryFee,9);
+ const grouped=quote(30100,2900,true,1000);assert.equal(grouped.payableDeliveryPaise,1520);assert.equal(grouped.groupingSurchargePaise,0);
+ const short=quote(50100,900,true,1000);assert.equal(short.payableDeliveryPaise,1450);assert.equal(short.groupingSurchargePaise,1000);
 });
