@@ -7,7 +7,7 @@ export const tipReasons=["ROAD_CONDITION","EXTRA_DISTANCE","CORRECTED_LOCATION",
 export function tipConfig(env=process.env){
  // Collection is deliberately sandbox-only until refund, settlement and live provider approval gates are complete.
  const cfg=razorpayConfig(),limit=Number(env.RIDER_TIP_MAX_PAISE);
- if(env.RIDER_TIPS_TEST_ENABLED!=="true"||env.VERCEL_ENV||env.PAUSTIK_LOCAL_POSTGRES!=="true"||!cfg?.id.startsWith("rzp_test_")||!Number.isInteger(limit)||limit<100||limit>MAX_RIDER_TIP_PAISE)return null;
+ if(env.RIDER_TIPS_TEST_ENABLED!=="true"||env.VERCEL_ENV||env.NODE_ENV==="production"||env.PAUSTIK_LOCAL_POSTGRES!=="true"||!cfg?.id.startsWith("rzp_test_")||!Number.isInteger(limit)||limit<100||limit>MAX_RIDER_TIP_PAISE)return null;
  try{const db=new URL(env.DATABASE_URL??"");if(!["localhost","127.0.0.1","[::1]"].includes(db.hostname)||!db.pathname.endsWith("_test"))return null;}catch{return null;}
  return {key:cfg.id,limit,mode:"test"};
 }
@@ -31,7 +31,7 @@ export async function recordTipCapture(orderId:string,paymentId:string){
  return prisma.$transaction(async tx=>{
   await lockWallet(tx,row.payerId);
   const current=await tx.riderTipPayment.findUniqueOrThrow({where:{id:row.id}});
-  if(current.providerPaymentId===paymentId&&["CAPTURED_HELD","REFUND_REVIEW","REFUND_PENDING","REFUNDED","REFUND_FAILED"].includes(current.status))return {paid:true};
+  if(current.providerPaymentId===paymentId&&["CAPTURED_HELD","REFUND_REVIEW","REFUND_PENDING","REFUNDED","REFUND_FAILED","SETTLED_TEST","WITHDRAWAL_RESERVED_TEST","WITHDRAWN_TEST"].includes(current.status))return {paid:true};
   if(current.status!=="PENDING"||current.providerPaymentId||remote.status!=="captured")throw new Error("CHANGED");
   // Capture is real in sandbox, but cannot be withdrawn or represented as settled bank funds.
   await tx.riderTipPayment.update({where:{id:row.id},data:{providerPaymentId:paymentId,capturedAt:new Date(),status:"CAPTURED_HELD"}});

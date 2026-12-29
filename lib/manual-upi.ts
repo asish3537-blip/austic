@@ -1,20 +1,11 @@
 import {createCipheriv,createDecipheriv,randomBytes} from "node:crypto";
+import {parseUpi} from "./upi-address";
+export {parseUpi} from "./upi-address";
 export const manualScope="manual-upi:v1";
 export function manualConfig(env:Record<string,string|undefined>=process.env){
  const key=env.MANUAL_UPI_ENCRYPTION_KEY??"";
  const limit=Number(env.MANUAL_UPI_MAX_PAISE);
  return env.MANUAL_UPI_ENABLED==="true"&&/^[0-9a-fA-F]{64}$/.test(key)&&Number.isSafeInteger(limit)&&limit>=100&&limit<=1_000_000?{key:Buffer.from(key,"hex"),scope:manualScope,limit}:null;
-}
-export function parseUpi(value:string){
- let vpa=value.trim();
- if(/^upi:/i.test(vpa)){
-  const url=new URL(vpa);
-  if(url.protocol!=="upi:"||url.hostname!=="pay"||url.username||url.password||url.port||url.pathname||url.hash||url.searchParams.getAll("pa").length!==1)throw new Error("INVALID_UPI");
-  vpa=url.searchParams.get("pa")!;
- }
- vpa=vpa.trim().toLowerCase();
- if(vpa.length>100||!/^[a-z0-9._-]{2,}@[a-z0-9.-]{2,}$/.test(vpa))throw new Error("INVALID_UPI");
- return vpa;
 }
 export function encryptUpi(key:Buffer,id:string,userId:string,vpa:string){
  const iv=randomBytes(12),cipher=createCipheriv("aes-256-gcm",key,iv);

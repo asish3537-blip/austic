@@ -17,11 +17,13 @@ const {POST:review}=await import("../app/api/admin/manual-upi/route");
 const {POST:tip}=await import("../app/api/rider-tips/route");
 const {POST:webhook}=await import("../app/api/payments/rider-tip/webhook/route");
 const {POST:tipRefund}=await import("../app/api/admin/rider-tip-refund/route");
+const {POST:withdraw}=await import("../app/api/rider-tip-withdrawal/route");
 const token=randomUUID().replaceAll("-","");
 let providerWrites=0, refundWrites=0, refundRecord:Record<string,unknown>|null=null, mockTipId="", failRefundResponse=false;
 globalThis.fetch=async(input,init)=>{
  const path=new URL(String(input)).pathname;
- if(path==="/v1/orders"){providerWrites++;assert.equal(JSON.parse(String(init?.body)).amount,1000);return Response.json({id:"order_tip"+token,amount:1000,currency:"INR"});}
+ if(path==="/v1/orders"){providerWrites++;assert.equal(JSON.parse(String(init?.body)).amount,1000);return Response.json({id:"order_tip"+token+(providerWrites===2?"mother":""),amount:1000,currency:"INR"});}
+ if(path==="/v1/payments/pay_tip"+token+"mother")return Response.json({id:"pay_tip"+token+"mother",order_id:"order_tip"+token+"mother",amount:1000,currency:"INR",status:"captured",captured:true,amount_refunded:0,fee:23,tax:4});
  if(path==="/v1/payments/pay_tip"+token)return Response.json({id:"pay_tip"+token,order_id:"order_tip"+token,amount:1000,currency:"INR",status:refundRecord?.status==="processed"?"refunded":"captured",captured:true,amount_refunded:refundRecord?1000:0});
  if(path==="/v1/payments/pay_tip"+token+"/refunds")return Response.json({items:refundRecord?[refundRecord]:[]});
  if(path==="/v1/payments/pay_tip"+token+"/refunds/rfnd_tip"+token)return Response.json(refundRecord);
@@ -118,5 +120,34 @@ try{
  assert.equal((await db.order.findUniqueOrThrow({where:{id:order.id}})).paymentStatus,"CAPTURED");
  assert.equal((await db.earning.findUniqueOrThrow({where:{id:earning.id}})).status,"AVAILABLE");
  console.log("PASS simulated gateway / isolated DB: authorization, full original-source tip refund, concurrent request, ambiguous response, one provider submission, pending/processed reconciliation, duplicate capture after refund, unchanged meal and earnings");
+ sign(mother);const mPay=await payment();assert.equal(mPay.status,201);assert.equal(providerWrites,2);
+ const mSig=createHmac("sha256","fixture").update("order_tip"+token+"mother|pay_tip"+token+"mother").digest("hex");
+ assert.equal((await tip(req({deliveryKind:"MEAL",deliveryId:delivery.id,action:"confirm",paymentId:"pay_tip"+token+"mother",signature:mSig}))).status,200);
+ const second=await db.riderTipPayment.findUniqueOrThrow({where:{providerOrderId:"order_tip"+token+"mother"}});
+ const act=(action:string,other={})=>withdraw(req({id:second.id,action,confirmed:true,...other}));
+ assert.equal((await act("settle")).status,403);
+ sign(rider);assert.equal((await act("request",{destinationId:dest.id})).status,409);
+ sign(admin);const settled=await act("settle");assert.equal(settled.status,200);assert.equal((await settled.json()).testFeePaise,23);
+ assert.equal((await act("settle")).status,200);
+ assert.equal((await tipRefund(req({id:second.id,action:"request",confirmed:true}))).status,409);
+ sign(customer);assert.equal((await act("request",{destinationId:dest.id})).status,403);
+ sign(rider);assert.equal((await act("request",{destinationId:randomUUID()})).status,409);
+ const requested=await Promise.all([act("request",{destinationId:dest.id}),act("request",{destinationId:dest.id})]);
+ assert.deepEqual(requested.map(r=>r.status),[200,200]);const firstRequest=await requested[0].json(),retryRequest=await requested[1].json();assert.equal(firstRequest.withdrawalId,retryRequest.withdrawalId);
+ sign(admin);assert.equal((await act("claim")).status,200);
+ sign(admin2);assert.equal((await act("claim")).status,409);assert.equal((await act("paid")).status,409);
+ sign(admin);const paid=await act("paid"),paidAgain=await act("paid");assert.equal(paid.status,200);assert.equal(paidAgain.status,200);
+ const p=await paid.json(),p2=await paidAgain.json();assert.equal(p.receipt,p2.receipt);assert.ok(p.receipt.startsWith("TEST-ONLY-"));
+ assert.equal(await db.riderTipTestWithdrawal.count({where:{tipId:second.id,status:"SIMULATED_PAID"}}),1);
+ assert.equal((await act("reverse")).status,200);assert.equal((await act("reverse")).status,409);
+ const reversed=await db.riderTipPayment.findUniqueOrThrow({where:{id:second.id}});assert.equal(reversed.status,"SETTLED_TEST");assert.equal(reversed.testWithdrawalId,null);
+ assert.equal((await db.riderTipTestWithdrawal.findUniqueOrThrow({where:{id:firstRequest.withdrawalId}})).status,"REVERSED");
+ sign(rider);assert.equal((await act("request",{destinationId:dest.id})).status,200);
+ sign(admin);assert.equal((await act("reject")).status,200);
+ assert.equal((await db.riderTipPayment.findUniqueOrThrow({where:{id:second.id}})).status,"SETTLED_TEST");
+ assert.equal(refundWrites,1);assert.equal(providerWrites,2);
+ assert.equal((await db.earning.findUniqueOrThrow({where:{id:earning.id}})).status,"AVAILABLE");
+ console.log("PASS isolated database / simulated provider: independent mother tip, provider capture and fee check, sandbox-only settlement, withdrawal reservation replay, wrong role/destination denial, single admin claim, one simulated receipt, reversal/reject restore, no ordinary earnings mutation or bank transfer");
+
 
 }finally{await db.$disconnect();hook.deregister();}

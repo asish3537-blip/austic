@@ -1621,9 +1621,30 @@ model RiderTipPayment {
   refundRequestedAt DateTime? @map("refund_requested_at") @db.Timestamptz(6)
   providerRefundId String? @unique @map("provider_refund_id")
   refundedAt DateTime? @map("refunded_at") @db.Timestamptz(6)
+  testSettledAt DateTime? @map("test_settled_at") @db.Timestamptz(6)
+  testSettledBy String? @map("test_settled_by") @db.Uuid
+  testFeePaise Int? @map("test_fee_paise")
+  testTaxPaise Int? @map("test_tax_paise")
+  testWithdrawalId String? @map("test_withdrawal_id") @db.Uuid
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   @@unique([deliveryKind,deliveryId,payerId])
   @@index([riderId,status])
   @@map("rider_tip_payments")
+  @@schema("paustik_marketplace")
+}
+
+model RiderTipTestWithdrawal {
+  id String @id @default(uuid()) @db.Uuid
+  tipId String @map("tip_id") @db.Uuid
+  riderId String @map("rider_id") @db.Uuid
+  destinationId String @map("destination_id") @db.Uuid
+  amountPaise Int @map("amount_paise")
+  status String
+  adminId String? @map("admin_id") @db.Uuid
+  simulatedReceipt String? @unique @map("simulated_receipt")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  @@index([riderId,status])
+  @@map("rider_tip_test_withdrawals")
   @@schema("paustik_marketplace")
 }

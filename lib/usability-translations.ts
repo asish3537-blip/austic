@@ -80,6 +80,10 @@ export const usabilityTranslations:Record<string,[string,string]>={
  "Provider refunds may take several working days.":["मूल माध्यम में रिफंड में कुछ कार्य दिवस लग सकते हैं।", "ମୂଳ ମାଧ୍ୟମକୁ ଫେରସ୍ତ ପାଇଁ କିଛି କାର୍ଯ୍ୟଦିବସ ଲାଗିପାରେ।"],
  "Eligible refunds return to the original payment method, less the ₹5 cancellation fee.":["योग्य रिफंड ₹5 रद्दीकरण शुल्क घटाकर मूल भुगतान माध्यम में लौटेगा।", "₹୫ ବାତିଲ୍ ଶୁଳ୍କ କାଟି ଯୋଗ୍ୟ ଫେରସ୍ତ ମୂଳ ଦେୟ ମାଧ୍ୟମକୁ ଫେରିବ।"],
  "Add or update bank / UPI":["बैंक / UPI जोड़ें या बदलें", "ବ୍ୟାଙ୍କ / UPI ଯୋଡ଼ନ୍ତୁ ବା ବଦଳାନ୍ତୁ"],
+ "Select your saved payout destination.":["अपना सहेजा हुआ भुगतान माध्यम चुनें।","ଆପଣଙ୍କ ସଞ୍ଚିତ ପେଆଉଟ୍ ମାଧ୍ୟମ ବାଛନ୍ତୁ।"],
+ "Read UPI QR image":["UPI QR चित्र पढ़ें","UPI QR ଛବି ପଢ଼ନ୍ତୁ"],
+ "The image stays on this device. Only the UPI address is saved after you confirm.":["चित्र इसी डिवाइस पर रहता है। पुष्टि के बाद केवल UPI पता सहेजा जाता है।","ଛବି ଏହି ଡିଭାଇସ୍‌ରେ ରହେ। ନିଶ୍ଚିତ କରିବା ପରେ କେବଳ UPI ଠିକଣା ସଞ୍ଚିତ ହୁଏ।"],
+ "Reading QR…":["QR पढ़ रहे हैं…","QR ପଢ଼ାଯାଉଛି…"],
  "Register destination":["भुगतान माध्यम पंजीकृत करें", "ପେଆଉଟ୍ ମାଧ୍ୟମ ପଞ୍ଜୀକୃତ କରନ୍ତୁ"],
 
 
