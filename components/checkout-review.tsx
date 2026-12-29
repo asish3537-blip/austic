@@ -148,7 +148,7 @@ function CheckoutBill({ quote: q, weekly }: { quote: CheckoutQuote; weekly: bool
       {<div className="checkout-payable"><dt>{!q.cod && "Razorpay · "}<UiText text={q.cod?"Pay on delivery (UPI)":"Remaining payable"} /></dt><dd>{incomeMoney(q.amountDue)}</dd></div>}
     </dl>
     {q.feeRule?.method==="KITCHEN_FLAT_V1"&&<small style={{display:"block"}}>{words("Delivery fee set by this kitchen. Your confirmed price does not increase if a different rider delivers.","इस रसोई ने डिलीवरी शुल्क तय किया है। राइडर बदलने पर पुष्टि की गई कीमत नहीं बढ़ेगी।","ଏହି ରୋଷେଇଘର ଡେଲିଭରି ଶୁଳ୍କ ସ୍ଥିର କରିଛି। ରାଇଡର ବଦଳିଲେ ନିଶ୍ଚିତ ମୂଲ୍ୟ ବଢ଼ିବ ନାହିଁ।")}</small>}
-    {q.feeRule?.method==="SHARED_5KM_V1"&&<small style={{display:"block"}}><strong>{words("Standard Paustik delivery","सामान्य पौष्टिक डिलीवरी","ସାଧାରଣ ପୌଷ୍ଟିକ ଡେଲିଭରି")} · {q.distanceKm.toFixed(1)} km</strong>{" · "}{words("Delivery is calculated using your saved address.","डिलीवरी शुल्क आपके सहेजे गए पते के आधार पर तय होता है।","୫ କିମି ଯାଏଁ ₹୨୯, ପରବର୍ତ୍ତୀ ପ୍ରତି ୫ କିମି ପାଇଁ ₹୧୦। ଆପଣ ଓ ରୋଷେଇଘର ଅଧା ଲେଖାଏଁ ଦେବେ। ସଞ୍ଚୟ ଡେଲିଭରି ପରେ ମିଳିବ।")}</small>}
+    {q.feeRule?.method==="SHARED_5KM_V1"&&<small style={{display:"block"}}><strong>{words("Standard Paustik delivery","सामान्य पौष्टिक डिलीवरी","ସାଧାରଣ ପୌଷ୍ଟିକ ଡେଲିଭରି")} · {q.distanceKm.toFixed(1)} km</strong>{" · "}{words("Delivery is calculated using your saved address.","डिलीवरी शुल्क आपके सहेजे गए पते के आधार पर तय होता है।","ଆପଣଙ୍କ ସଞ୍ଚିତ ଠିକଣା ଅନୁସାରେ ଡେଲିଭରି ଶୁଳ୍କ ଗଣନା କରାଯାଏ।")}</small>}
     {!weekly && <small style={{display:"block",marginTop:8}}><UiText text="Quote valid for 15 minutes. Delivery uses the distance between saved pins. Wallet credit is checked again when you confirm." /></small>}
   </section>;
 }
