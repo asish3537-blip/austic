@@ -17,6 +17,8 @@ test("shared utility row keeps one orders trigger and central scroll, with exist
  const shared=readFileSync("components/account-navigation.tsx","utf8");
  assert.match(shared,/utility-orders[\s\S]*?<CustomerOrdersShortcut\/>[\s\S]*?utility-scroll[\s\S]*?<GoToTop\/>[\s\S]*?utility-help[\s\S]*?href="\/account\/workspaces"/);
  assert.match(shared,/role!=="ADMIN"&&<Link className="utility-role-link utility-switch"/);
+ assert.match(shared,/utility-switch[^>]*aria-label=\{t\("Switch role"\)\}[^>]*><AppIcon name="people"\/><\/Link>/);
+ assert.match(shared,/<WorkspaceDockTriggerSlot\/>/);
  const layout=readFileSync("app/layout.tsx","utf8");
  assert.match(layout,/\{user \? <SearchVoice\/> :/);
 });

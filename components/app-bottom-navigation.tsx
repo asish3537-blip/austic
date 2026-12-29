@@ -1,11 +1,24 @@
 "use client";
 import Link from "next/link";
 import {usePathname,useSearchParams} from "next/navigation";
-import {Suspense,useEffect,useId,useRef,useState,useSyncExternalStore,type ReactNode} from "react";
+import {Suspense,createContext,useContext,useEffect,useId,useRef,useState,useSyncExternalStore,type ReactNode} from "react";
+import {createPortal} from "react-dom";
 import {appNavigation,activeNavigationIndex,customerBottomNavigation,customerBottomNavigationIndex,type AppRole} from "@/lib/app-navigation";
 import {AppIcon} from "@/components/app-icon";
 import {AsapWordmark} from "@/components/asap-delivery-brand";
 import {UiText,useUiLanguage} from "@/components/ui-language";
+
+// The actual dock remains in the role layout. Its single trigger is rendered
+// in the signed-in utility row, regardless of the route's layout boundary.
+const DockSlotContext=createContext<{target:HTMLDivElement|null;setTarget:(node:HTMLDivElement|null)=>void}|null>(null);
+export function WorkspaceDockProvider({children}:{children:ReactNode}){
+ const [target,setTarget]=useState<HTMLDivElement|null>(null);
+ return <DockSlotContext.Provider value={{target,setTarget}}>{children}</DockSlotContext.Provider>;
+}
+export function WorkspaceDockTriggerSlot(){
+ const slot=useContext(DockSlotContext);
+ return <div className="workspace-dock-slot" ref={slot?.setTarget}/>;
+}
 
 const subscribe=(fn:()=>void)=>{window.addEventListener("hashchange",fn);window.addEventListener("popstate",fn);return()=>{window.removeEventListener("hashchange",fn);window.removeEventListener("popstate",fn);};};
 function useDockHeight() {
@@ -23,23 +36,37 @@ function useDockHeight() {
  return ref;
 }
 
-/** The menu handle stays in the same place; only the actual menu expands above it.
- * Closed destinations are hidden from both pointer and keyboard navigation. */
+/** One disclosure and one menu. The shared row hosts the same trigger after
+ * hydration; a standalone dock still works if no signed-in row is mounted. */
 export function WorkspaceDock({className,label,count,children}:{className:string;label:string;count:number;children:(close:()=>void)=>ReactNode}){
  const {t}=useUiLanguage();
  const dock=useDockHeight();
+ const slot=useContext(DockSlotContext)?.target;
  const trigger=useRef<HTMLButtonElement>(null);
  const menuId=useId();
  const [expanded,setExpanded]=useState(false);
  const close=()=>setExpanded(false);
- return <nav ref={dock} data-workspace-dock="" data-expanded={expanded} className={className+" workspace-collapsible-dock"} aria-label={label}
+ useEffect(()=>{
+   if(!expanded)return;
+   // Destinations precede the portal trigger in DOM order. Move focus to
+   // the first destination so keyboard users can use the open menu.
+   dock.current?.querySelector<HTMLAnchorElement>(".workspace-dock-grid a")?.focus({preventScroll:true});
+   const outside=(event:PointerEvent)=>{
+     const target=event.target;
+     if(target instanceof Node&&!dock.current?.contains(target)&&!trigger.current?.contains(target))setExpanded(false);
+   };
+   document.addEventListener("pointerdown",outside);
+   return ()=>document.removeEventListener("pointerdown",outside);
+ },[expanded,dock]);
+ const toggle=<button ref={trigger} className="workspace-dock-toggle" type="button" aria-expanded={expanded} aria-controls={menuId} aria-label={t(expanded?"Hide footer menu":"Show footer menu")} title={t(expanded?"Hide footer menu":"Show footer menu")} onClick={()=>setExpanded(value=>!value)}>
+    <span className="workspace-dock-handle"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={expanded?"M5 5h14M5 10h14m-13 5 6 6 6-6":"m6 9 6-6 6 6M5 14h14M5 19h14"}/></svg><span className="workspace-dock-label"><UiText text="Menu"/></span></span>
+   </button>;
+ return <nav ref={dock} data-workspace-dock="" data-inline-trigger={slot?"true":undefined} data-expanded={expanded} className={className+" workspace-collapsible-dock"} aria-label={label}
    onKeyDown={event=>{if(event.key==="Escape"&&expanded){event.preventDefault();close();trigger.current?.focus();}}}>
    <div className="workspace-dock-grid" id={menuId} hidden={!expanded} style={{gridTemplateColumns:`repeat(${count},minmax(0,1fr))`}}>
     {children(close)}
    </div>
-   <button ref={trigger} className="workspace-dock-toggle" type="button" aria-expanded={expanded} aria-controls={menuId} aria-label={t(expanded?"Hide footer menu":"Show footer menu")} title={t(expanded?"Hide footer menu":"Show footer menu")} onClick={()=>setExpanded(value=>!value)}>
-    <span className="workspace-dock-handle"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={expanded?"m6 9 6 6 6-6":"m6 15 6-6 6 6"}/></svg><UiText text="Menu"/></span>
-   </button>
+   {slot?createPortal(toggle,slot):toggle}
  </nav>;
 }
 
