@@ -59,7 +59,7 @@ export function WorkspaceDock({className,label,count,children}:{className:string
    return ()=>document.removeEventListener("pointerdown",outside);
  },[expanded,dock]);
  const toggle=<button ref={trigger} className="workspace-dock-toggle" type="button" aria-expanded={expanded} aria-controls={menuId} aria-label={t(expanded?"Hide footer menu":"Show footer menu")} title={t(expanded?"Hide footer menu":"Show footer menu")} onClick={()=>setExpanded(value=>!value)}>
-    <span className="workspace-dock-handle"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={expanded?"M5 5h14M5 10h14m-13 5 6 6 6-6":"m6 9 6-6 6 6M5 14h14M5 19h14"}/></svg><span className="workspace-dock-label"><UiText text="Menu"/></span></span>
+    <span className="workspace-dock-handle"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={expanded?"M5 4h14M5 8h14M7 12h10m-9 5 4 4 4-4":"M8 7l4-4 4 4M5 11h14M5 15h14M7 19h10"}/></svg><span className="workspace-dock-label"><UiText text="Menu"/></span></span>
    </button>;
  return <nav ref={dock} data-workspace-dock="" data-inline-trigger={slot?"true":undefined} data-expanded={expanded} className={className+" workspace-collapsible-dock"} aria-label={label}
    onKeyDown={event=>{if(event.key==="Escape"&&expanded){event.preventDefault();close();trigger.current?.focus();}}}>

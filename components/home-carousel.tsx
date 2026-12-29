@@ -3,7 +3,7 @@ import {useEffect,useRef,useState,type ReactNode} from "react";
 import {useUiLanguage} from "./ui-language";
 
 /** Native horizontal movement remains available with touch, trackpad and keyboard. */
-export function HomeCarousel({id,title,children,count,empty,meal=false,headingClass="",subtitle,action}:{id:string;title:string;children:ReactNode;count:number;empty?:ReactNode;meal?:boolean;headingClass?:string;subtitle?:string;action?:ReactNode}){
+export function HomeCarousel({id,title,children,count,empty,meal=false,headingClass="",subtitle,action,hideHeading=false}:{id:string;title:string;children:ReactNode;count:number;empty?:ReactNode;meal?:boolean;headingClass?:string;subtitle?:string;action?:ReactNode;hideHeading?:boolean}){
  const {t}=useUiLanguage();
  const rail=useRef<HTMLDivElement>(null);
  const [edges,setEdges]=useState({previous:false,next:count>1});
@@ -21,7 +21,7 @@ export function HomeCarousel({id,title,children,count,empty,meal=false,headingCl
   el.scrollBy({left:direction*Math.max(step,1),behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
  };
  return <div className={"pk-home-carousel"+(meal?" pk-meal-carousel":"")}>
-  <div className={"menu-first-heading pk-shelf-heading "+headingClass}>
+  <div className={"menu-first-heading pk-shelf-heading "+(hideHeading?"visually-hidden ":"")+headingClass}>
    <div className="pk-shelf-title"><h2 id={id+"-title"}>{t(title)}</h2>{subtitle&&<p>{t(subtitle)}</p>}</div>
    <div className="pk-shelf-actions">{action}
 

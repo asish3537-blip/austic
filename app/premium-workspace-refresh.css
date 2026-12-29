@@ -628,3 +628,113 @@ html body .visual-plan-options .visual-plan-stock {grid-column:1/-1;color:var(--
 html body .visual-plan-options .catalog-plan-option:has(input:disabled)>label {cursor:not-allowed;}
 html body .visual-plan-options .catalog-plan-option>.catalog-detail-trigger {position:static!important;display:flex!important;align-items:center;justify-content:center;width:100%!important;min-height:44px;height:auto!important;margin:0!important;padding:5px!important;overflow-wrap:anywhere;white-space:normal;font-size:13px;}
 @media(min-width:800px){html body .visual-plan-options>div {grid-template-columns:repeat(3,minmax(0,1fr));}}
+
+
+/* Customer discovery: one compact hero, one filter rail and one tabbed catalogue.
+   Keep the 44px hit targets while letting the visible controls look smaller. */
+html body .role-customer .customer-ordering-home .meal-promos .pk-slider.pk-video-hero {
+ display:flex!important;flex-direction:column;height:clamp(250px,66vw,280px)!important;max-height:280px!important;min-height:0!important;
+ box-sizing:border-box;border-radius:18px;
+}
+html body .role-customer .customer-ordering-home .meal-promos .pk-video-hero > .pk-track {
+ flex:1 1 0;min-height:0!important;height:auto!important;margin:0!important;padding:0!important;
+}
+html body .role-customer .customer-ordering-home .meal-promos .pk-video-hero .pk-track > .pk-slide {
+ min-height:0!important;height:auto!important;overflow-y:auto;overscroll-behavior-y:contain;
+}
+html body .role-customer .customer-ordering-home .meal-promos .pk-video-hero .pk-track .pk-slide .live-meal-offer {
+ min-height:100%!important;height:max-content!important;flex:1 0 auto;justify-content:center;gap:5px;padding:12px 14px 6px;
+}
+html body .role-customer .customer-ordering-home .meal-promos .pk-video-hero .live-meal-offer :is(h1,h2) {
+ font-size:clamp(20px,5.7vw,28px)!important;line-height:1.18!important;
+}
+html body .role-customer .customer-ordering-home .meal-promos .pk-video-hero .live-meal-offer p {
+ font-size:clamp(13px,3.5vw,16px)!important;line-height:1.35!important;
+}
+html body .role-customer .customer-ordering-home .meal-promos .pk-video-hero .live-meal-offer a {
+ font-size:13px!important;min-height:44px;flex-shrink:0;padding:5px 11px;
+}
+html body .role-customer .customer-ordering-home .meal-promos .pk-video-hero > .hero-food-backdrop::after {
+ background:linear-gradient(95deg,rgba(36,22,29,.88),rgba(57,33,39,.67) 63%,rgba(32,50,40,.4)),linear-gradient(0deg,rgba(34,21,28,.44),transparent 47%);
+}
+html body .role-customer .customer-ordering-home .meal-promos .pk-video-hero .pk-carousel-controls {flex:0 0 44px;min-height:44px;height:44px!important;}
+html body .role-customer .customer-ordering-home .menu-first-controls {gap:2px;}
+html body .role-customer .customer-ordering-home .menu-first-controls .menu-chip-rail {
+ gap:4px;padding:1px 2px;min-width:0;align-items:center;scrollbar-width:none;
+}
+html body .role-customer .customer-ordering-home .menu-first-controls .menu-chip-rail>button {
+ display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px!important;min-width:44px;padding:0!important;
+ border:0!important;box-shadow:none!important;background:transparent!important;color:var(--paustik-control-ink)!important;font-size:12px;white-space:nowrap;
+}
+html body .role-customer .customer-ordering-home .menu-chip-content {
+ display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:29px;padding:3px 8px;
+ border:1px solid var(--paustik-control-border);border-radius:999px;background:color-mix(in srgb,var(--paustik-control-surface) 68%,transparent);line-height:1.15;
+}
+html body .role-customer .customer-ordering-home .menu-first-controls .menu-chip-rail>button[aria-pressed=true] .menu-chip-content,
+html body .role-customer .customer-ordering-home .menu-first-controls .menu-chip-rail>button[aria-expanded=true] .menu-chip-content {
+ background:var(--paustik-control-selected);border-color:var(--paustik-control-accent);color:var(--paustik-control-accent);font-weight:750;
+}
+html body .role-customer .customer-ordering-home .menu-diet-mark {
+ display:grid;place-items:center;width:15px;height:15px;flex:0 0 15px;border:1.5px solid currentColor;border-radius:4px;color:#207449;
+}
+html body .role-customer .customer-ordering-home .menu-diet-mark::after {content:"";width:7px;height:7px;background:currentColor;border-radius:50%;}
+html body .role-customer .customer-ordering-home .menu-diet-mark.is-nonveg {color:#aa3443;}
+html body .role-customer .customer-ordering-home .menu-diet-mark.is-nonveg::after {border-radius:0;clip-path:polygon(50% 0,100% 90%,0 90%);}
+html[data-theme=dark] body .role-customer .customer-ordering-home .menu-diet-mark.is-veg {color:#91dfa8;}
+html[data-theme=dark] body .role-customer .customer-ordering-home .menu-diet-mark.is-nonveg {color:#ff99a5;}
+html body .role-customer .customer-ordering-home .menu-extra-filter-groups {flex:1 1 100%;min-width:0;max-width:100%;}
+html body .role-customer .customer-ordering-home .menu-explore-title {font-size:clamp(18px,4.7vw,23px);line-height:1.2;margin:2px 0 4px;color:var(--paustik-control-ink);}
+html body .role-customer .customer-ordering-home .menu-explore-tabs {
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:3px;margin:0 0 5px;border-radius:14px;
+ background:linear-gradient(112deg,color-mix(in srgb,var(--paustik-control-surface) 78%,transparent),color-mix(in srgb,var(--paustik-control-selected) 45%,transparent));border:1px solid var(--paustik-control-border);
+}
+html body .role-customer .customer-ordering-home .menu-explore-tabs>button {
+ min-height:44px!important;min-width:0;padding:3px 6px;border:0!important;border-radius:10px;box-shadow:none!important;background:transparent!important;
+ color:var(--paustik-control-ink)!important;font-size:13px;line-height:1.2;white-space:normal;font-weight:650;
+}
+html body .role-customer .customer-ordering-home .menu-explore-tabs>button[aria-selected=true] {
+ background:var(--paustik-control-surface)!important;color:var(--paustik-control-accent)!important;box-shadow:0 2px 7px #18372c19!important;font-weight:750;
+}
+html body .role-customer .customer-ordering-home #home-explore-panel {min-width:0;max-width:100%;}
+html body .role-customer .customer-ordering-home .menu-first-results .pk-meal-carousel .pk-shelf-rail>article.compact-dish {
+ gap:4px!important;padding:6px!important;background:linear-gradient(145deg,color-mix(in srgb,var(--paustik-control-surface) 93%,transparent),color-mix(in srgb,var(--paustik-control-surface) 74%,transparent))!important;
+}
+html body .role-customer .customer-ordering-home .menu-first-results .pk-meal-carousel .compact-dish :is(.paustik-menu-card-photo,.catalog-meal-photo,.catalog-meal-photo img) {height:clamp(78px,22vw,126px)!important;}
+html body .role-customer .customer-ordering-home .menu-first-results .pk-meal-carousel .compact-dish .paustik-menu-card-body {gap:3px;}
+html body .role-customer .customer-ordering-home .menu-first-results .pk-meal-carousel .compact-dish .paustik-menu-card-title h3 {font-size:14px!important;line-height:1.22;}
+html body .role-customer .customer-ordering-home .menu-first-results .pk-meal-carousel .compact-dish .paustik-menu-card-title strong {font-size:14px!important;line-height:1.2;padding:2px 4px!important;}
+html body .role-customer .customer-ordering-home .menu-first-results .pk-meal-carousel .compact-dish :is(.paustik-menu-card-body>small,.paustik-menu-tags span,.menu-first-kind,.menu-first-kitchen) {font-size:11px!important;line-height:1.25;}
+html body .role-customer .customer-ordering-home .menu-first-results .pk-meal-carousel .compact-dish .paustik-menu-tags {gap:2px;}
+html body .role-customer .customer-ordering-home .menu-first-results .pk-meal-carousel .compact-dish .paustik-menu-tags span {padding:2px 4px;}
+html body .role-customer .customer-ordering-home .menu-first-results .pk-meal-carousel .compact-dish .paustik-menu-card-actions {grid-template-columns:minmax(0,1fr) 44px;gap:3px!important;align-items:end;}
+html body .role-customer .customer-ordering-home .menu-first-results .pk-meal-carousel .compact-dish .paustik-menu-card-actions>:is(.menu-first-kind,.menu-first-kitchen,dialog) {grid-column:1 / -1;}
+html body .role-customer .customer-ordering-home .menu-first-results .pk-meal-carousel .compact-dish .paustik-menu-card-actions>:is(a,button) {font-size:12px!important;line-height:1.18;padding:3px 4px!important;}
+html body .role-customer .customer-ordering-home .menu-first-results .pk-meal-carousel .compact-dish .paustik-menu-card-actions>.catalog-detail-trigger {
+ width:44px!important;min-width:44px;min-height:44px!important;border-radius:10px!important;display:grid!important;place-items:center;
+ background:color-mix(in srgb,var(--paustik-control-surface) 70%,transparent)!important;border:1px solid var(--paustik-control-border)!important;color:var(--paustik-control-ink)!important;
+}
+html body .role-customer .customer-ordering-home .menu-first-results .compact-dish .catalog-meal-photo {position:relative;isolation:isolate;border-radius:10px;overflow:hidden;}
+html body .role-customer .customer-ordering-home .menu-first-results .compact-dish .catalog-meal-photo::after {content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,rgba(21,29,25,.85),transparent 43%,transparent 57%,rgba(21,29,25,.55));z-index:1;}
+html body .role-customer .customer-ordering-home .menu-first-results .compact-dish .catalog-meal-photo>span,
+html body .role-customer .customer-ordering-home .menu-first-results .compact-dish .catalog-meal-photo>.meal-period-badge {
+ position:absolute;z-index:2;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0;color:#fff!important;
+ font-size:10px!important;line-height:1.2;padding:2px 5px!important;text-shadow:0 1px 3px #0009;max-width:100%;white-space:normal;
+}
+html body .role-customer .customer-ordering-home .menu-first-results .compact-dish .catalog-meal-photo>span {bottom:2px;left:2px;right:2px;top:auto;text-align:left;transform:none!important;}
+html body .role-customer .customer-ordering-home .menu-first-results .compact-dish .catalog-meal-photo>.meal-period-badge {top:2px;left:2px;right:auto;bottom:auto;transform:none!important;}
+@media(prefers-reduced-transparency:reduce) {
+ html body .role-customer .customer-ordering-home .menu-chip-content,html body .role-customer .customer-ordering-home .menu-explore-tabs {background:var(--paustik-control-surface);}
+}
+
+/* Identical catalogue widths even when the number of available cards differs. */
+@media(max-width:759px) {
+ html body .role-customer .customer-ordering-home .menu-first-results .pk-home-carousel.pk-meal-carousel .pk-shelf-rail,
+ html body .role-customer .customer-ordering-home .menu-first-pantry .pk-home-carousel .pk-shelf-rail {grid-auto-columns:calc((100% - 16px - 28px)/2);}
+}
+@media(min-width:760px) {
+ html body .role-customer .customer-ordering-home .menu-first-results .pk-home-carousel.pk-meal-carousel .pk-shelf-rail,
+ html body .role-customer .customer-ordering-home .menu-first-pantry .pk-home-carousel .pk-shelf-rail {grid-auto-columns:calc((100% - 24px - 32px)/3);}
+}
+html body .role-customer .customer-ordering-home .menu-first-results .pk-meal-carousel .compact-dish .menu-compact-tags {align-items:center;gap:5px;}
+html body .role-customer .customer-ordering-home .menu-first-results .pk-meal-carousel .compact-dish .menu-compact-tags>.menu-diet-mark {padding:0!important;background:transparent!important;}
+html body .role-customer .customer-ordering-home .menu-first-results .pk-meal-carousel .compact-dish .menu-compact-tags>.menu-diet-mark>.visually-hidden {padding:0!important;}

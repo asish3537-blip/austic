@@ -264,3 +264,21 @@ html body .role-customer .customer-ordering-home #customer-area-check .postcode-
 @media(min-width:760px) {
  html body .role-customer:has(.menu-first-pantry .pk-shelf-rail:is([data-card-count="1"],[data-card-count="2"],[data-card-count="3"])) .pk-shortcuts-shelf .pk-shelf-rail {grid-auto-columns:calc((100% - 16px)/3);}
 }
+
+
+/* Translucent menu handle with a three-line directional glyph. The navigation
+   panel still expands above the same utility row without moving the page. */
+html body .workspace-utility-row .workspace-dock-toggle,
+html body .workspace-utility-row .workspace-dock-toggle[aria-expanded=true] {
+ background:linear-gradient(145deg,color-mix(in srgb,var(--paustik-control-surface) 65%,transparent),color-mix(in srgb,var(--paustik-control-selected) 38%,transparent))!important;
+ border:1px solid var(--paustik-control-border)!important;backdrop-filter:blur(14px);
+}
+html body nav[data-workspace-dock].workspace-collapsible-dock .workspace-dock-grid {
+ background:linear-gradient(125deg,color-mix(in srgb,var(--paustik-control-surface) 88%,transparent),color-mix(in srgb,var(--paustik-control-selected) 58%,var(--paustik-control-surface)))!important;
+ backdrop-filter:blur(18px);
+}
+@media(prefers-reduced-transparency:reduce) {
+ html body .workspace-utility-row .workspace-dock-toggle,
+ html body .workspace-utility-row .workspace-dock-toggle[aria-expanded=true],
+ html body nav[data-workspace-dock].workspace-collapsible-dock .workspace-dock-grid {background:var(--paustik-control-surface)!important;backdrop-filter:none;}
+}

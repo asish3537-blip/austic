@@ -5,7 +5,6 @@ import {CustomerMealCard} from "./customer-meal-card";
 import {CatalogDetail} from "./catalog-detail";
 import {CatalogMealFacts} from "./catalog-meal";
 import {HomeCarousel} from "./home-carousel";
-import {indiaDate} from "@/lib/service-windows";
 import {useCustomerCart} from "./customer-cart-provider";
 import {useUiLanguage} from "./ui-language";
 import {filterCustomerKitchens} from "@/lib/customer-discovery-filters";
@@ -14,9 +13,10 @@ import type {CustomerKitchen} from "@/lib/customer-kitchen-types";
 import {subscriptionDayCount,MIN_SUBSCRIPTION_DAYS} from "@/lib/subscription-availability";
 import {HomePantry} from "./food-marketplace";
 
-export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deliveryArea,initialMode,initialQuery,initialDiet,today=indiaDate(),shortcuts,children}:{kitchens:CustomerKitchen[];hasPin:boolean;available:boolean;areaOperational?:boolean|null;deliveryArea:string;initialMode:string;initialQuery:string;initialDiet:string;today?:string;shortcuts?:ReactNode;children?:ReactNode}){
+export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deliveryArea,initialMode,initialQuery,initialDiet,shortcuts,children}:{kitchens:CustomerKitchen[];hasPin:boolean;available:boolean;areaOperational?:boolean|null;deliveryArea:string;initialMode:string;initialQuery:string;initialDiet:string;today?:string;shortcuts?:ReactNode;children?:ReactNode}){
  const {t,locale}=useUiLanguage(),cart=useCustomerCart();
  const [mode,setMode]=useState(initialMode),[query,setQuery]=useState(initialQuery),[diet,setDiet]=useState(initialDiet),[period,setPeriod]=useState("ALL"),[sort,setSort]=useState("nearest"),[maxPrice,setMaxPrice]=useState(0),[delivery,setDelivery]=useState("all");
+ const [exploreTab,setExploreTab]=useState<"once"|"subscription">(initialMode==="subscription"?"subscription":"once");
  const moreFilters=useRef<HTMLDetailsElement>(null),[moreOpen,setMoreOpen]=useState(false);
  useEffect(()=>{
   function openMore(){if(window.location.hash==="#menu-more-filters"&&moreFilters.current){moreFilters.current.open=true;moreFilters.current.scrollIntoView({block:"nearest"});}}
@@ -27,67 +27,59 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
  const availablePlanDays=(kitchenId:string,mealPeriod?:string)=>subscriptionDayCount(kitchens.find(k=>k.id===kitchenId)?.meals??[],mealPeriod??"LUNCH");
  const rows=homeMealRows(matches,hasPin,sort).filter(({kitchen,meal})=>mode!=="subscription"||availablePlanDays(kitchen.id,meal.mealPeriod)>=MIN_SUBSCRIPTION_DAYS);
  const pantryVisible=(mode==="all"||mode==="pantry")&&period==="ALL"&&delivery==="all";
- const chooseImageMenu=(value:string)=>{const next=mode===value?"all":value;setMode(next);if(next==="pantry"){setPeriod("ALL");setDelivery("all");}requestAnimationFrame(()=>document.getElementById(next==="pantry"?"home-pantry-title":"customer-meal-results")?.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"}));};
- const clear=()=>{setMode("all");setQuery("");setDiet("all");setPeriod("ALL");setSort("nearest");setMaxPrice(0);setDelivery("all");};
+ const chooseTab=(value:"once"|"subscription")=>{setExploreTab(value);if(mode!=="all")setMode(value);};
+ const activeTab=mode==="once"||mode==="subscription"?mode:exploreTab;
+ const clear=()=>{setMode("all");setExploreTab("once");setQuery("");setDiet("all");setPeriod("ALL");setSort("nearest");setMaxPrice(0);setDelivery("all");};
  const status=!available?"Delivery availability unavailable":!hasPin&&nearby.length?"Kitchens near your postcode":!hasPin&&areaOperational===true?"No nearby meal menus available right now":!hasPin&&areaOperational===false?"Outside delivery range":!hasPin?"Check postcode & location":nearby.length?(nearby.length===1?"1 kitchen available":"{count} kitchens available"):areaOperational===false?"Outside delivery range":"No nearby meal menus available right now";
- const chip=(value:string,label:string,current:string,change:(v:string)=>void,group="order")=><button data-filter-group={group} data-filter-value={value} type="button" key={value} aria-pressed={current===value} onClick={()=>{change(value);}}>{t(label)}</button>;
- const planReady=(kitchen:CustomerKitchen,meal:CustomerKitchen["meals"][number])=>!meal.oneTimeOnly&&availablePlanDays(kitchen.id,meal.mealPeriod)>=MIN_SUBSCRIPTION_DAYS;
- const weeklyRows=rows.filter(({kitchen,meal})=>planReady(kitchen,meal));
- const todayRows=homeMealRows(matches.map(k=>({...k,meals:k.meals.filter(m=>m.oneTimeOnly&&m.serviceDate===today)})),hasPin,sort);
- const otherRows=rows.filter(({kitchen,meal})=>!planReady(kitchen,meal)&&!(meal.oneTimeOnly&&meal.serviceDate===today));
- // Avoid repeating the same daily cards when today's meals are the only available discovery.
- const showTodayInExplore=otherRows.length===0&&todayRows.length>0;
- const showWeeklyInExplore=mode==="all"&&!otherRows.length&&!todayRows.length&&weeklyRows.length>0;
- const exploreRows=mode==="subscription"||showWeeklyInExplore?weeklyRows:showTodayInExplore?todayRows:otherRows;
+ const chip=(value:string,label:string,current:string,change:(v:string)=>void,group="order")=><button data-filter-group={group} data-filter-value={value} type="button" key={value} aria-pressed={current===value} onClick={()=>{change(value);}}><span className="menu-chip-content">{group==="diet"&&value!=="all"&&<span className={"menu-diet-mark "+(value==="vegetarian"?"is-veg":"is-nonveg")} aria-hidden="true"/>}{t(label)}</span></button>;
+ // Switch the already-loaded catalogue locally; retain partial weekly menus for browsing in All mode.
+ const dailyRows=rows.filter(({meal})=>meal.oneTimeOnly);
+ const weeklyRows=rows.filter(({meal})=>!meal.oneTimeOnly);
+ const exploreRows=activeTab==="subscription"?weeklyRows:dailyRows;
  const emptyMeals=<p role="status">{t(!available?"Kitchen availability is temporarily unavailable":kitchens.length?"No meals match these filters":"No published meals yet")} <button type="button" className="plain-button" onClick={clear}>{t("Clear filters")}</button></p>;
  const mealCard=({kitchen,meal}:(typeof rows)[number])=>{
      const orderable=canBrowseOrder(kitchen,hasPin),daily=Boolean(meal.oneTimeOnly),planDays=availablePlanDays(kitchen.id,meal.mealPeriod),planReady=planDays>=MIN_SUBSCRIPTION_DAYS;
      const line=cart?.lines.find(l=>l.kind==="meal"&&l.id===meal.menuId);
      const href="/customer/kitchens/"+encodeURIComponent(kitchen.id)+"?"+new URLSearchParams(daily?{mode:"once",day:meal.serviceDate}:{mode:"subscription"}).toString()+(daily?"#kitchen-menu":"#kitchen-subscription");
      const action=()=>!orderable||(!daily&&!planReady)?<Link className="menu-browse-link" href={href}>{t("View menu →")}</Link>:!daily?<Link className="button paustik-order-action" href={href}>{t("Choose plan")}</Link>:line?<Link className="button paustik-order-action paustik-in-cart-action" href="/customer/cart">{t("✓ In cart")}</Link>:<button type="button" className="button paustik-order-action" disabled={!cart?.ready||cart.lines.length>=50} onClick={()=>cart?.add({kind:"meal",id:meal.menuId!,name:meal.name,kitchen:kitchen.name,kitchenId:kitchen.id,tier:meal.tier,mealPeriod:meal.mealPeriod,serviceDate:meal.serviceDate,deliveryTime:meal.deliveryTime,price:meal.price,deliveryEstimate:meal.deliveryEstimate,deliveryContribution:meal.deliveryContribution,quantity:1,min:1,max:Math.min(5,meal.servings)})}>{t("Add to cart")}</button>;
-     return <CustomerMealCard key={kitchen.id+":"+meal.menuId+":"+daily} meal={meal} locale={locale} unavailable={!orderable} inCart={Boolean(line)}>
+     return <CustomerMealCard key={kitchen.id+":"+meal.menuId+":"+daily} meal={meal} locale={locale} compactHome unavailable={!orderable} inCart={Boolean(line)}>
       <span className="menu-first-kitchen">{kitchen.name} · {kitchen.locality||kitchen.city}</span>
-      <span className="menu-first-kind">{t(daily?"Daily meals":planReady?"Weekly meal plans":"Menu")}{!daily&&planReady&&<> · {[3,5,7].filter(n=>n<=planDays).join(" / ")} {t("days")}</>}</span>
+      {!daily&&planReady&&<span className="menu-first-kind">{[3,5,7].filter(n=>n<=planDays).join(" / ")} {t("days")}</span>}
       {action()}
-      <CatalogDetail title={t(meal.name)}>{()=><><CatalogMealFacts meal={meal} locale={locale} sample={false}/>{action()}</>}</CatalogDetail>
+      <CatalogDetail title={t(meal.name)} triggerContent={<><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1" strokeLinecap="round"/></svg><span className="visually-hidden">{t("View details")}</span></>}>{()=><><CatalogMealFacts meal={meal} locale={locale} sample={false}/>{action()}</>}</CatalogDetail>
      </CustomerMealCard>;
  };
  return <div className="menu-first-home" id="customer-discover">
   {children}
   <section id="customer-discover-filters" className="menu-first-controls" aria-label={t("Filters")}>
-   <div className="menu-chip-rail" tabIndex={0} role="group" aria-label={t("Order type")}>
-    {["all","once","subscription","pantry"].map((v,i)=>chip(v,["All","Daily meals","Weekly plans","Paustik Pantry"][i],mode,v=>{setMode(v);if(v==="pantry"){setPeriod("ALL");setDelivery("all");}}))}
-    {mode!=="pantry"&&<><span className="menu-chip-divider" aria-hidden="true"/>{["ALL","BREAKFAST","LUNCH","DINNER"].map((v,i)=>chip(v,["All meals","Breakfast","Lunch","Dinner"][i],period,setPeriod,"period"))}</>}
-   </div>
-   <div className="menu-chip-rail" tabIndex={0} role="group" aria-label={t("Meal preference")}>
-    <button type="button" className="menu-more-chip" aria-controls="menu-more-filters" aria-expanded={moreOpen} onClick={()=>{if(moreFilters.current){moreFilters.current.open=!moreFilters.current.open;if(moreFilters.current.open)moreFilters.current.scrollIntoView({block:"nearest"});}}}>{t("More filters")} +</button>
-    {["all","vegetarian","non-vegetarian"].map((v,i)=>chip(v,["Any diet","Vegetarian","Non-vegetarian"][i],diet,setDiet,"diet"))}
-    {mode!=="pantry"&&<><span className="menu-chip-divider" aria-hidden="true"/>{["all","available","unavailable"].map((v,i)=>chip(v,["Any delivery","Delivery available","Delivery unavailable"][i],delivery,setDelivery,"delivery"))}</>}
+   <div className="menu-chip-rail menu-diet-rail" tabIndex={0} role="group" aria-label={t("Meal preference")}>
+    <button type="button" className="menu-more-chip" aria-controls="menu-more-filters" aria-expanded={moreOpen} onClick={()=>{if(moreFilters.current){moreFilters.current.open=!moreFilters.current.open;if(moreFilters.current.open)moreFilters.current.scrollIntoView({block:"nearest"});}}}><span className="menu-chip-content">{t("Filters")} <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d={moreOpen?"m4 10 4-4 4 4":"m4 6 4 4 4-4"}/></svg></span></button>
+    {["all","vegetarian","non-vegetarian"].map((v,i)=>chip(v,["Any diet","Veg","Non-veg"][i],diet,setDiet,"diet"))}
+    <span className="menu-chip-divider" aria-hidden="true"/>
+    {chip("all","Meals",mode==="pantry"?"pantry":"all",setMode)}
+    {chip("pantry","Paustik Pantry",mode,v=>{setMode(v);setPeriod("ALL");setDelivery("all");})}
    </div>
    {query&&<div className="menu-search-context"><span>{t("Search")}: {query}</span><button type="button" onClick={()=>{setQuery("");}}>{t("Clear")}</button></div>}
    <details className="menu-first-more" id="menu-more-filters" ref={moreFilters} onToggle={e=>setMoreOpen(e.currentTarget.open)}><summary className="visually-hidden">{t("More filters")}</summary><div>
+    {mode!=="pantry"&&<div className="menu-extra-filter-groups">
+    <div className="menu-chip-rail" role="group" aria-label={t("Meal period")}>{["ALL","BREAKFAST","LUNCH","DINNER"].map((v,i)=>chip(v,["All meals","Breakfast","Lunch","Dinner"][i],period,setPeriod,"period"))}</div>
+    <div className="menu-chip-rail" role="group" aria-label={t("Delivery")}>{["all","available","unavailable"].map((v,i)=>chip(v,["Any delivery","Delivery available","Delivery unavailable"][i],delivery,setDelivery,"delivery"))}</div>
+    </div>}
     <label>{t("Price per serving")}<select value={maxPrice} onChange={e=>{setMaxPrice(Number(e.target.value));}}><option value={0}>{t("Any price")}</option><option value={79}>{t("Up to ₹79")}</option><option value={99}>{t("Up to ₹99")}</option></select></label>
     {mode!=="pantry"&&<label>{t("Sort kitchens")}<select value={sort} onChange={e=>{setSort(e.target.value);}}><option value="nearest">{t("Nearest first")}</option><option value="rating">{t("Highest rated")}</option><option value="price">{t("Lowest meal price")}</option></select></label>}
     <button type="button" onClick={clear}>{t("Clear filters")}</button><button type="button" onClick={()=>{if(moreFilters.current)moreFilters.current.open=false;}}>{t("Close")}</button>
    </div></details>
   </section>
-  {mode!=="pantry"&&<>
-   <section id="customer-meal-results" className="kitchen-discovery menu-first-results" aria-labelledby="home-explore-rail-title">
+  {mode!=="pantry"&&<section id="customer-meal-results" className="kitchen-discovery menu-first-results" aria-labelledby="home-explore-title">
+    <h2 id="home-explore-title" className="menu-explore-title">{t("Explore meals")}</h2>
+    <div className="menu-explore-tabs" role="tablist" aria-label={t("Order type")}>
+     {(["once","subscription"] as const).map((value,i)=><button key={value} id={"explore-tab-"+value} type="button" role="tab" aria-selected={activeTab===value} aria-controls="home-explore-panel" tabIndex={activeTab===value?0:-1} onClick={()=>chooseTab(value)} onKeyDown={e=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();const next=e.key==="Home"?"once":e.key==="End"?"subscription":value==="once"?"subscription":"once";chooseTab(next);document.getElementById("explore-tab-"+next)?.focus();}}>{t(i===0?"One-day meals":"Weekly meals")}</button>)}
+    </div>
     {!hasPin&&nearby.length>0&&<p className="menu-location-description"><span>{t("Meals near your postcode. Confirm your map pin at checkout.")}</span></p>}
-    <HomeCarousel id="home-explore-rail" title={mode==="subscription"?"Weekly meal plans":"Explore meals"} count={exploreRows.length} meal empty={emptyMeals}>{exploreRows.map(mealCard)}</HomeCarousel>
-   </section>
-  </>}
-  <nav className="pk-image-menu" aria-label={t("Order type")}>
-   {([["once","Daily meals","home-one-day-v2.webp"],["subscription","Weekly plans","home-meal-plans-v2.webp"],["pantry","Paustik Pantry","home-homemade-v2.webp"]] as const).map(([value,label,image])=><button type="button" key={value} aria-pressed={mode===value} onClick={()=>chooseImageMenu(value)}><span aria-hidden="true" style={{backgroundImage:"url(/assets/"+image+")"}}/><strong>{t(label)}</strong></button>)}
-  </nav>
-  {mode!=="pantry"&&<>
-   {mode!=="subscription"&&<section id="today-meals" className="kitchen-discovery menu-first-results pk-today-shelf" aria-labelledby="home-today-rail-title">
-    <HomeCarousel id="home-today-rail" title="Order a meal for today" headingClass="pk-shelf-banner pk-today-banner" count={showTodayInExplore?0:todayRows.length} meal empty={showTodayInExplore?<Link className="pk-today-link" href="#customer-meal-results">{t("Order a meal")} →</Link>:<p role="status">{t("No meals available today")}</p>}>{!showTodayInExplore&&todayRows.map(mealCard)}</HomeCarousel>
-   </section>}
-   {mode==="all"&&<section id="weekly-meals" className="kitchen-discovery menu-first-results pk-weekly-shelf" aria-labelledby="home-weekly-rail-title">
-    <HomeCarousel id="home-weekly-rail" title="Weekly meal plans" headingClass="pk-shelf-banner pk-weekly-banner" subtitle="3, 5 or 7 days" count={showWeeklyInExplore?0:weeklyRows.length} meal empty={showWeeklyInExplore?<Link className="pk-today-link" href="#customer-meal-results">{t("Choose plan")} →</Link>:<p role="status">{t("No weekly plans match these filters")}</p>}>{!showWeeklyInExplore&&weeklyRows.map(mealCard)}</HomeCarousel>
-   </section>}
-  </>}
+    <div id="home-explore-panel" role="tabpanel" aria-labelledby={"explore-tab-"+activeTab} tabIndex={0}>
+     <HomeCarousel key={activeTab} id="home-explore-rail" title={activeTab==="subscription"?"Weekly meals":"One-day meals"} count={exploreRows.length} meal hideHeading empty={emptyMeals}>{exploreRows.map(mealCard)}</HomeCarousel>
+    </div>
+  </section>}
   {pantryVisible&&<HomePantry query={query} diet={diet} maxPrice={maxPrice} sort={sort}/>}
   {shortcuts&&<div className="pk-lower-shortcuts">{shortcuts}</div>}
   <section className="menu-first-location" aria-labelledby="menu-first-location-title">
