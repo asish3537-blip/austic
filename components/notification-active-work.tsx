@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { MouseEvent } from "react";
 import type { ActiveWork } from "@/lib/active-work";
 import { UiDate, UiText } from "@/components/ui-language";
+import {DeliveryPaymentPrompt,CustomerDeliveryCode} from "./delivery-payment-prompt";
 
 export function NotificationActiveWork({orders, href, showFooter=true, onOpen}:{orders:ActiveWork[];href:string;showFooter?:boolean;onOpen?: (event:MouseEvent<HTMLAnchorElement>,order:ActiveWork)=>void}) {
   return <>
@@ -19,6 +20,7 @@ export function NotificationActiveWork({orders, href, showFooter=true, onOpen}:{
           </span>
           <span className="notification-details"><UiText text={order.href.startsWith("/customer/")&&order.paymentStatus==="PENDING"?"Pay & track":"See details"}/> <span aria-hidden="true">›</span></span>
         </Link>
+        <ActiveWorkPayment order={order}/>
       </li>)}
     </ul> : <p className="notification-empty"><UiText text="No active orders"/></p>}
     {showFooter&&<footer className="notification-feed-footer"><WorkspaceOrdersLink href={href}/></footer>}
@@ -37,4 +39,9 @@ export function WorkspaceOrdersLink({href}:{href:string}){
     target.focus({preventScroll:true});
     target.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
   }}><UiText text={destination.startsWith("/customer/orders")?"My orders":"View workspace orders"}/> →</Link>;
+}
+
+export function ActiveWorkPayment({order}:{order:ActiveWork}){
+  return <>{!!order.paymentDuePaise&&order.paymentAudience&&<DeliveryPaymentPrompt orderId={order.id} duePaise={order.paymentDuePaise} audience={order.paymentAudience}/>}
+   {order.handoverCode&&<CustomerDeliveryCode code={order.handoverCode}/>}</>;
 }

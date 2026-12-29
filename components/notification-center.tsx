@@ -1,5 +1,5 @@
 "use client";
-import { NotificationActiveWork, WorkspaceOrdersLink } from "@/components/notification-active-work";
+import { NotificationActiveWork, ActiveWorkPayment, WorkspaceOrdersLink } from "@/components/notification-active-work";
 import type { ActiveWork } from "@/lib/active-work";
 import {NotificationFeedTabs} from "@/components/notification-feed-tabs";
 import {useOrderGreeting} from "./order-greeting";
@@ -71,7 +71,7 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
       if (!active || document.visibilityState !== "visible" || inFlight) return;
       inFlight=true;
       const version=++feedVersion.current;
-      try { const r = await fetch("/api/notifications?"+new URLSearchParams(ordersOnly?{ordersOnly:"1"}:{view,...(!open?{summary:"1"}:view==="active"?{active:"1"}:{})}), { cache: "no-store" }); if (!r.ok) throw new Error("Inbox unavailable."); if (r.ok) { const d = await r.json(); if (active&&version===feedVersion.current) { if(!ordersOnly){observeSound(d.items);setItems(d.items);setUnread(d.unread);}setFeedFailed(false); setNextCursor(d.nextCursor ?? null);if(d.activeWork!==undefined)setActiveWork(d.activeWork);setOrdersHref(d.ordersHref||fallbackOrdersHref); } } } catch { if (active&&version===feedVersion.current) setFeedFailed(true); } finally { inFlight=false; if (active) setLoading(false); }
+      try { const r = await fetch("/api/notifications?"+new URLSearchParams(ordersOnly?{ordersOnly:"1"}:{view,...(!open?{summary:"1"}:{active:"1"})}), { cache: "no-store" }); if (!r.ok) throw new Error("Inbox unavailable."); if (r.ok) { const d = await r.json(); if (active&&version===feedVersion.current) { if(!ordersOnly){observeSound(d.items);setItems(d.items);setUnread(d.unread);}setFeedFailed(false); setNextCursor(d.nextCursor ?? null);if(d.activeWork!==undefined)setActiveWork(d.activeWork);setOrdersHref(d.ordersHref||fallbackOrdersHref); } } } catch { if (active&&version===feedVersion.current) setFeedFailed(true); } finally { inFlight=false; if (active) setLoading(false); }
     };
     void load();
     const receivePush = (event: MessageEvent) => {
@@ -237,6 +237,7 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
       </div>}
       {settings&&!ordersOnly&&<div className="notification-settings"><strong><UiText text={enabled ? "Device push is on" : "Stay updated"}/></strong><p><UiText text={"Order, kitchen, payment and delivery updates. Lock-screen messages hide account details."}/></p><button type="button" disabled={busy || (!enabled && !configured)} onClick={() => void manage(enabled ? "disable" : "enable")}><UiText text={busy ? "Updating…" : enabled ? "Turn off device push" : "Enable device push"}/></button>{enabled && <button type="button" disabled={busy} onClick={() => void manage("test")}><UiText text={"Send test notification"}/></button>}{!configured && <small><UiText text={"Push activation is pending. In-app updates are available now."}/></small>}{!supported && <small><UiText text={"Use a browser with Web Push support. On iPhone/iPad, open the installed Home Screen app."}/></small>}</div>}
       {message && <p className="notification-message" role="status"><UiText text={message}/></p>}
+      {!ordersOnly&&view!=="active"&&activeWork?.filter(order=>order.paymentDuePaise||order.handoverCode).map(order=><div key={order.id} className="notification-entry-copy"><strong>{order.title}</strong><ActiveWorkPayment order={order}/></div>)}
       {!ordersOnly&&<NotificationFeedTabs showActive={false} compact={!full} view={view} newCount={unread} onViewChange={changeView}/>}
       {view==="active" ? (loading ? <p className="notification-empty" role="status"><UiText text="Checking orders…"/></p>
         : activeWork!==null ? <NotificationActiveWork orders={activeWork} href={ordersHref} showFooter={!ordersOnly} onOpen={(event,order)=>{
