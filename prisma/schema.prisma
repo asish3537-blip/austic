@@ -1561,3 +1561,64 @@ model KitchenRiderInvite {
   @@map("kitchen_rider_invites")
   @@schema("paustik_marketplace")
 }
+
+// Separate manual finance metadata: no external provider identifier or raw VPA.
+model ManualUpiDestination {
+  destinationId String @id @map("destination_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  encryptedVpa String @map("encrypted_vpa")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  @@map("manual_upi_destinations")
+  @@schema("paustik_marketplace")
+}
+model ManualUpiReview {
+  payoutId String @id @map("payout_id") @db.Uuid
+  adminId String @map("admin_id") @db.Uuid
+  settlementReference String @map("settlement_reference")
+  beneficiaryName String @map("beneficiary_name")
+  claimedAt DateTime @default(now()) @map("claimed_at") @db.Timestamptz(6)
+  @@map("manual_upi_reviews")
+  @@schema("paustik_marketplace")
+}
+model ManualBankReceipt {
+  reference String @id
+  payoutId String @map("payout_id") @db.Uuid
+  kind String
+  adminId String @map("admin_id") @db.Uuid
+  amountPaise Int @map("amount_paise")
+  recordedAt DateTime @default(now()) @map("recorded_at") @db.Timestamptz(6)
+  @@unique([payoutId,kind])
+  @@map("manual_bank_receipts")
+  @@schema("paustik_marketplace")
+}
+
+model RiderTipRequest {
+  id String @id @default(uuid()) @db.Uuid
+  deliveryKind String @map("delivery_kind")
+  deliveryId String @map("delivery_id") @db.Uuid
+  riderId String @map("rider_id") @db.Uuid
+  reason String
+  amountPaise Int @map("amount_paise")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  @@unique([deliveryKind,deliveryId])
+  @@map("rider_tip_requests")
+  @@schema("paustik_marketplace")
+}
+model RiderTipPayment {
+  id String @id @default(uuid()) @db.Uuid
+  deliveryKind String @map("delivery_kind")
+  deliveryId String @map("delivery_id") @db.Uuid
+  payerId String @map("payer_id") @db.Uuid
+  riderId String @map("rider_id") @db.Uuid
+  amountPaise Int @map("amount_paise")
+  status String @default("CREATING")
+  providerOrderId String? @unique @map("provider_order_id")
+  providerPaymentId String? @unique @map("provider_payment_id")
+  providerMode String @map("provider_mode")
+  capturedAt DateTime? @map("captured_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  @@unique([deliveryKind,deliveryId,payerId])
+  @@index([riderId,status])
+  @@map("rider_tip_payments")
+  @@schema("paustik_marketplace")
+}

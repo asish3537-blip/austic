@@ -1,3 +1,4 @@
+import {manualConfig} from "@/lib/manual-upi";
 import { scheduleEntityPush } from "@/lib/web-push";
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
@@ -18,7 +19,7 @@ export async function POST(request:Request) {
  if(!user||user.status!=="ACTIVE"||(user.role!=="MOTHER"&&user.role!=="DELIVERY_AGENT"))return NextResponse.json({error:"Active partner access required."},{status:403});
  const payload=z.object({destinationId:z.string().uuid()}).strict().safeParse(await readBoundedBody(request,512).then(JSON.parse).catch(()=>null));
  if(!payload.success)return NextResponse.json({error:"Choose your saved bank account or UPI."},{status:400});
- const cfg=payoutConfig();if(!cfg)return NextResponse.json({error:"Payout setup is not yet enabled."},{status:503});
+ const cfg=manualConfig()??payoutConfig();if(!cfg)return NextResponse.json({error:"Payout setup is not yet enabled."},{status:503});
  const role=user.role,cutoff=weeklyPayoutCutoff();
  try{
   const payout=await prisma.$transaction(async tx=>{

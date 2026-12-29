@@ -47,7 +47,7 @@ export function PartnerIncomePanel({ role,compact=false }: { role:"MOTHER"|"DELI
  {!data.payouts.length?<p><UiText text="No payout records yet."/></p>:<ul>{data.payouts.map(row=><li key={row.id}><span>{new Date(row.at).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"})} · {row.status.toLowerCase().replaceAll("_"," ")}</span><b>{incomeMoney(row.amount)}</b>{row.gross!=null&&row.fees!=null&&<small>{word("Gross","सकल","ମୋଟ")} {incomeMoney(row.gross)} · <UiText text="Recorded partner fees"/> {incomeMoney(row.fees)} · {word("Net","शुद्ध","ନିଟ୍")} {incomeMoney(row.amount)}</small>}<small style={{overflowWrap:"anywhere"}}><UiText text="Request reference"/>: {row.id.replaceAll("-","")}</small>{row.providerStatus&&<small>{row.providerStatus}{row.reference&&" · "+row.reference}{row.utr&&" · UTR "+row.utr}</small>}</li>)}</ul>}</>:<p role="status">{error||"Loading income…"}</p>}
  {data&&<div className="partner-payout-request">
  <button className="button button-small" type="button" disabled={payoutBusy||data.payoutRequestBlocked||data.requestable<=0||!destinationId} onClick={()=>void requestPayout()}>{data.payoutRequestBlocked?"Payout under review":payoutBusy?"Requesting…":"Request payout · "+incomeMoney(data.requestable)}</button>
- <p><UiText text="Weekly requests are reviewed by Paustik. Approval submits the net amount only when RazorpayX transfers are enabled."/></p>
+ <p><UiText text="Weekly requests are reviewed by Paustik Finance. A request or approval is not proof of bank credit."/></p>
  {payoutMessage&&<p role="status">{payoutMessage}</p>}</div>}
  
  <Link href="/help"><UiText text="Get payout help"/> →</Link>

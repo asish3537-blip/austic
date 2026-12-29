@@ -1,3 +1,4 @@
+import {manualScope} from "@/lib/manual-upi";
 import { scheduleEntityPush } from "@/lib/web-push";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -38,7 +39,7 @@ export async function POST(request:Request){
     await tx.adminActivityLog.create({data:{adminId:admin.id,entityType:"EARNING",entityId:id,action:"EARNING_RELEASED_AFTER_MANUAL_RECONCILIATION",newValue:{status:"AVAILABLE",amount:Number(earning.netAmount)}}});
     return;
    }
-   const preview=await tx.payout.findUnique({where:{id}});if(!preview||preview.provider!==payoutRequestProvider)throw new Error("CHANGED");
+   const preview=await tx.payout.findUnique({where:{id}});if(!preview||preview.provider!==payoutRequestProvider||preview.providerScope===manualScope)throw new Error("CHANGED");
    await lockWallet(tx,preview.userId);
    const payout=await tx.payout.findUniqueOrThrow({where:{id},include:{destination:true,user:true}});
    const role=requestRole(payout.idempotencyKey);if(!role||payout.user.role!==role)throw new Error("CHANGED");
