@@ -1,4 +1,8 @@
 export const usabilityTranslations:Record<string,[string,string]>={
+ "Pending payments":["लंबित भुगतान","ବାକି ପେମେଣ୍ଟ"],
+ "Checking pending payments…":["लंबित भुगतान जाँच रहे हैं…","ବାକି ପେମେଣ୍ଟ ଯାଞ୍ଚ ହେଉଛି…"],
+ "Pending payments could not load.":["लंबित भुगतान लोड नहीं हो सके।","ବାକି ପେମେଣ୍ଟ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ।"],
+ "Review payment in Orders":["ऑर्डर में भुगतान देखें","ଅର୍ଡରରେ ପେମେଣ୍ଟ ଯାଞ୍ଚ କରନ୍ତୁ"],
  "Include in checkout":["चेकआउट में शामिल करें","ଚେକଆଉଟ୍‌ରେ ସାମିଲ କରନ୍ତୁ"],
  "One order, one payment. Delivery fee includes ₹10 once for the grouped delivery.":["एक ऑर्डर, एक भुगतान। संयुक्त डिलीवरी शुल्क में ₹10 केवल एक बार शामिल हैं।","ଗୋଟିଏ ଅର୍ଡର, ଗୋଟିଏ ପେମେଣ୍ଟ। ଏକାଠି ଡେଲିଭରି ପାଇଁ ₹୧୦ କେବଳ ଥରେ ସାମିଲ।"],
  "Choose one kitchen and delivery slot per checkout. Other items remain in your cart.":["हर चेकआउट में एक रसोई और डिलीवरी समय चुनें। अन्य सामान कार्ट में रहेगा।","ପ୍ରତି ଚେକଆଉଟ୍‌ରେ ଗୋଟିଏ ରୋଷେଇଘର ଓ ଡେଲିଭରି ସମୟ ବାଛନ୍ତୁ। ଅନ୍ୟ ସାମଗ୍ରୀ କାର୍ଟରେ ରହିବ।"],
