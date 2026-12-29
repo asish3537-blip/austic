@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {renderToStaticMarkup} from "react-dom/server";
 import {HomeCarousel} from "../components/home-carousel";
 import {CustomerMenuHome} from "../components/customer-menu-home";
@@ -103,7 +104,9 @@ test("recommendations use actual orderable filtered kitchens, with no invented o
  const out={...distant,id:"remote",name:"Remote kitchen"};
  const html=renderToStaticMarkup(<CustomerMenuHome {...defaults} kitchens={[local,unrated,out]} offer={offer}/>);
  const section=html.slice(html.indexOf('id="recommended-kitchens"'),html.indexOf('id="customer-meal-results"'));
- assert.match(section,/Free first delivery/);assert.match(section,/On eligible deliveries/);assert.match(section,/Later plan days may cost extra/);
+ assert.match(section,/Free first delivery/);assert.match(section,/On eligible deliveries/);assert.match(section,/pk-update-offer/);
+ // Offer details are shown on opening the update dialog, not in initial SSR markup.
+ assert.match(readFileSync("components/customer-update-strip.tsx","utf8"),/First eligible delivery only\. Later plan days may cost extra/);
  assert.match(section,/Local Kitchen/);assert.match(section,/4\.6/);assert.match(section,/Not rated yet/);assert.match(section,/Illustrative photo/);
  assert.match(section,/₹69/);assert.match(section,/Next meal/);assert.doesNotMatch(section,/Remote kitchen|mins/);
  assert.equal((section.match(/class="pk-nearby-kitchen-card"/g)||[]).length,2);
