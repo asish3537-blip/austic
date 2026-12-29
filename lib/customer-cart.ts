@@ -8,7 +8,7 @@ const base=z.object({
 });
 export const cartLineSchema=z.discriminatedUnion("kind",[
   base.extend({kind:z.literal("meal"),deliveryEstimate:z.number().finite().min(0).max(200).optional().catch(undefined),deliveryContribution:z.number().finite().min(0).max(100).optional().catch(undefined),tier:z.string().max(40),mealPeriod:z.string().regex(/^(BREAKFAST|LUNCH|DINNER)$/).optional().catch(undefined),serviceDate:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(d=>{const date=new Date(d+"T00:00:00Z");return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===d;}),deliveryTime:z.string().max(30),kitchenId:z.string().uuid()}),
-  base.extend({kind:z.literal("product"),unit:z.string().max(50),addressId:z.string().uuid().optional(),scheduledFor:z.string().datetime().optional(),requestId:z.string().uuid().optional(),requestVersion:z.number().int().min(0).optional(),hasImage:z.boolean().optional(),photoVerified:z.boolean().optional(),updatedAt:z.string().max(60).optional()}),
+  base.extend({kind:z.literal("product"),kitchenId:z.string().uuid().optional(),unit:z.string().max(50),addressId:z.string().uuid().optional(),scheduledFor:z.string().datetime().optional(),requestId:z.string().uuid().optional(),requestVersion:z.number().int().min(0).optional(),hasImage:z.boolean().optional(),photoVerified:z.boolean().optional(),updatedAt:z.string().max(60).optional()}),
 ]);
 export type CartLine=z.infer<typeof cartLineSchema>;
 export function lineKey(line:Pick<CartLine,"id"|"kind">){return line.kind+":"+line.id;}
@@ -40,3 +40,15 @@ export const cartMoney=(n:number)=>new Intl.NumberFormat("en-IN",{style:"currenc
 
 export function cartDisplayLine(line:CartLine){return mealDisplaySubtotal(line.price,line.kind==="meal"?line.deliveryContribution:undefined,line.quantity,line.kind==="meal"?line.deliveryEstimate:undefined);}
 export function cartDisplaySubtotal(lines:CartLine[]){return lines.reduce((total,line)=>total+Math.round(cartDisplayLine(line)*100),0)/100;}
+
+// Never infer kitchen identity from its display name, or merge different delivery slots.
+export function cartGroupKey(line:CartLine){
+ if(line.kind==="meal")return ["meal",line.kitchenId,line.serviceDate,line.deliveryTime].join("|");
+ if(!line.kitchenId||line.requestId)return lineKey(line);
+ return ["product",line.kitchenId,line.addressId??"",line.scheduledFor??"next"].join("|");
+}
+export function cartGroups(lines:CartLine[]){
+ const groups=new Map<string,CartLine[]>();
+ for(const line of lines){const key=cartGroupKey(line);groups.set(key,[...(groups.get(key)??[]),line]);}
+ return [...groups.values()];
+}

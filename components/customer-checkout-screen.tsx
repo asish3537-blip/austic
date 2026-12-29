@@ -6,8 +6,9 @@ import {useCustomerCart} from "./customer-cart-provider";
 import {CartLineDetails,CartLinePhoto,cancelCartRequest} from "./customer-cart-screen";
 import {CheckoutReview,useCheckoutQuote} from "./checkout-review";
 import {SavedDeliveryAddressPicker,useAddressDeliveryAvailability} from "./saved-delivery-address";
-import {lineKey,type CartLine} from "@/lib/customer-cart";
-import {cartDisplayLine,cartMoney as kitchenMoney} from "@/lib/customer-cart";
+import {lineKey,cartGroups,cartSubtotal,type CartLine} from "@/lib/customer-cart";
+import {cartMoney as kitchenMoney} from "@/lib/customer-cart";
+import {RazorpayPayment} from "./razorpay-payment";
 import {UiText,UiDate,useUiLanguage} from "./ui-language";
 
 async function post(path:string,payload:object){
@@ -16,20 +17,24 @@ async function post(path:string,payload:object){
  if(!response.ok)throw Error(data.error||"Checkout could not complete. Try again.");
  return data;
 }
-export function CustomerCheckoutScreen({requestedKey}:{requestedKey?:string}){
+export function CustomerCheckoutScreen({requestedKey,requestedItems}:{requestedKey?:string;requestedItems?:string}){
  const cart=useCustomerCart(),{t}=useUiLanguage();
- const [completed,setCompleted]=useState<{url:string;name:string;due:number|null;cod?:boolean}|null>(null);
- const selected=cart?.lines.find(l=>lineKey(l)===requestedKey)??cart?.lines[0];
+ const [completed,setCompleted]=useState<{url:string;name:string;due:number|null;cod?:boolean;orderId?:string}|null>(null);
+ const groups=cartGroups(cart?.lines??[]);
+ const keys=requestedItems?.split(",")??(requestedKey?[requestedKey]:null);
+ const selectedLines=keys?groups.find(g=>g.some(l=>keys.includes(lineKey(l))))?.filter(l=>keys.includes(lineKey(l)))??[]:groups[0]??[];
+ const selected=selectedLines[0];
+ const invalid=keys!==null&&(new Set(keys).size!==keys.length||selectedLines.length!==keys.length);
  if(!cart?.ready)return <main className="dashboard-shell"><p role="status">{t("Loading cart…")}</p></main>;
  return <main className="dashboard-shell paustik-checkout-page">
   <header className="paustik-flow-header"><Link className="text-link" href="/customer/cart">← {t("Back to cart")}</Link><h1>{t("Checkout")}</h1></header>
-  {completed?<section className="dashboard-card paustik-checkout-result" role="status"><h2>{completed.due && completed.due>0 && !completed.cod ? "Reserved · payment pending" : t("Order saved")}</h2><p>{completed.name}</p>{completed.due!==null&&completed.due>0&&<p>{t(completed.cod?"Pay on delivery (UPI)":"Pay in Orders")}: {kitchenMoney(completed.due)}</p>}<Link className="button" href={completed.url}>{completed.due && completed.due>0 && !completed.cod ? "Pay to confirm" : t("View order")}</Link>{cart.lines.length>0&&<button type="button" className="button button-quiet" onClick={()=>setCompleted(null)}>{t("Review next item")} ({cart.lines.length}) →</button>}</section>:!selected?<div className="dashboard-card"><p>{t("Your cart is empty")}</p><Link href="/customer/cart">{t("Back to cart")}</Link></div>:<>
-   {cart.lines.length>1&&<section className="paustik-checkout-items"><h2>{cart.lines.length} {t("selected items")}</h2><p>{t("Review each order separately")}</p><nav aria-label={t("Selected items")}>{cart.lines.map(line=><Link className="checkout-item-tab" key={lineKey(line)} aria-current={lineKey(selected)===lineKey(line)?"true":undefined} href={"/customer/checkout?item="+encodeURIComponent(lineKey(line))}><span>{line.quantity} × {line.name}</span><strong>{kitchenMoney(cartDisplayLine(line))}</strong></Link>)}</nav></section>}
-   <CheckoutLine key={lineKey(selected)+":"+selected.quantity} line={selected} onComplete={data=>{setCompleted({name:selected.name,...data});cart.remove(lineKey(selected));}}/>
+  {completed?<section className="dashboard-card paustik-checkout-result" role="status"><h2>{completed.due && completed.due>0 && !completed.cod ? "Reserved · payment pending" : t("Order saved")}</h2><p>{completed.name}</p>{completed.due!==null&&completed.due>0&&<p>{t(completed.cod?"Pay on delivery (UPI)":"Remaining payable")}: {kitchenMoney(completed.due)}</p>}{completed.orderId&&completed.due!==null&&completed.due>0&&!completed.cod&&<RazorpayPayment orderId={completed.orderId}/>}<Link className="button button-quiet" href={completed.url}>{t("View order")}</Link>{cart.lines.length>0&&<Link className="button button-quiet" href="/customer/cart">{t("Back to cart")} ({cart.lines.length}) →</Link>}</section>:invalid?<div className="dashboard-card"><p><UiText text="These selections changed or require separate delivery. Review your cart."/></p><Link href="/customer/cart">{t("Back to cart")}</Link></div>:!selected?<div className="dashboard-card"><p>{t("Your cart is empty")}</p><Link href="/customer/cart">{t("Back to cart")}</Link></div>:<>
+   {selectedLines.length>1?<GroupedCheckout key={selectedLines.map(l=>lineKey(l)+":"+l.quantity).join(",")} lines={selectedLines} onComplete={data=>{setCompleted({name:selectedLines.map(l=>l.name).join(", "),...data});selectedLines.forEach(l=>cart.remove(lineKey(l)));}}/>:
+   <CheckoutLine key={lineKey(selected)+":"+selected.quantity} line={selected} onComplete={data=>{setCompleted({name:selected.name,...data});cart.remove(lineKey(selected));}}/>}
   </>}
  </main>;
 }
-function CheckoutLine({line,onComplete}:{line:CartLine;onComplete:(data:{url:string;due:number|null;cod?:boolean})=>void}){
+function CheckoutLine({line,onComplete}:{line:CartLine;onComplete:(data:{url:string;due:number|null;cod?:boolean;orderId?:string})=>void}){
  const cart=useCustomerCart(),{t}=useUiLanguage(),router=useRouter();
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[retry,setRetry]=useState(0);
  const [productAddress,setProductAddress]=useState(line.kind==="product"?line.addressId||"":"");
@@ -51,13 +56,13 @@ function CheckoutLine({line,onComplete}:{line:CartLine;onComplete:(data:{url:str
    const result=line.kind==="meal"?await post("/api/marketplace/orders",{menuId:line.id,quantity:line.quantity,cod:q.cod,skipWallet:q.skipWallet,quoteId:q.quoteId,addressId:q.addressId,couponCode:q.couponCode}):await post("/api/marketplace/product-requests",{action:"confirm",requestId:line.requestId,version:line.requestVersion??0,cod:q.cod,skipWallet:q.skipWallet,quoteId:q.quoteId,couponCode:q.couponCode});
    if(!result.orderId)throw Error("The order was not confirmed. Check Orders before retrying.");
    window.dispatchEvent(new Event("paustik-wallet-updated"));
-   onComplete({url:(line.kind==="meal"?"/customer/orders#order-":"/customer/purchases#order-")+encodeURIComponent(result.orderId),cod:q.cod,due:typeof result.amountDue==="number"?result.amountDue:null});router.refresh();
+   onComplete({url:(line.kind==="meal"?"/customer/orders#order-":"/customer/purchases#order-")+encodeURIComponent(result.orderId),cod:q.cod,orderId:result.orderId,due:typeof result.amountDue==="number"?result.amountDue:null});router.refresh();
   }catch(cause){setError(cause instanceof Error?cause.message:"Checkout failed. Check your order history before retrying.");}
   finally{submitting.current=false;setBusy(false);}
  }
  return <div className="paustik-checkout-layout"><section className="paustik-checkout-selected">
-   <h2>{t("Selected item")}</h2><article className="paustik-checkout-line"><CartLinePhoto line={line}/><div className="paustik-cart-line-info"><CartLineDetails line={line}/><span>{t("Quantity")}: {line.quantity}</span><strong className="checkout-selected-subtotal">{kitchenMoney(review.quote?.mealDeliveryDisplay?.menuSubtotal??cartDisplayLine(line))}</strong></div></article>
-   {!review.quote&&<dl className="checkout-preview-bill"><div><dt>{t("Estimated meal subtotal")}</dt><dd>{kitchenMoney(cartDisplayLine(line))}</dd></div><div><dt>{t("ASAP delivery fee")}</dt><dd>{t("Calculated at checkout")}</dd></div></dl>}
+   <h2>{t("Selected item")}</h2><article className="paustik-checkout-line"><CartLinePhoto line={line}/><div className="paustik-cart-line-info"><CartLineDetails line={line}/><span>{t("Quantity")}: {line.quantity}</span><strong className="checkout-selected-subtotal">{kitchenMoney(review.quote?.subtotal??line.price*line.quantity)}</strong></div></article>
+   {!review.quote&&<dl className="checkout-preview-bill"><div><dt>{t("Estimated meal subtotal")}</dt><dd>{kitchenMoney(line.price*line.quantity)}</dd></div><div><dt>{t("ASAP delivery fee")}</dt><dd>{t("Calculated at checkout")}</dd></div></dl>}
    <Link className="text-link" href="/customer/cart">{t("Edit cart")} →</Link>
   </section><section className="paustik-checkout-details">
    <h2>{t("Delivery and payment")}</h2>
@@ -70,4 +75,35 @@ function CheckoutLine({line,onComplete}:{line:CartLine;onComplete:(data:{url:str
    </>}
    {error&&<p role="alert" className="checkout-review-error"><UiText text={error}/></p>}
   </section></div>;
+}
+
+
+function GroupedCheckout({lines,onComplete}:{lines:CartLine[];onComplete:(data:{url:string;due:number;orderId:string})=>void}){
+ const {t}=useUiLanguage(),router=useRouter();
+ const [busy,setBusy]=useState(false),[error,setError]=useState("");
+ const submitting=useRef(false),first=lines[0];
+ const group={kind:first.kind,lines:lines.map(l=>({id:l.id,quantity:l.quantity})),...(first.kind==="product"&&first.scheduledFor?{scheduledFor:first.scheduledFor}:{})};
+ const review=useCheckoutQuote({quantity:1,group},false,first.kind==="product"?first.addressId??"":"");
+ async function confirm(){
+  const q=review.quote;if(!q||submitting.current||!q.scheduledFor)return;
+  submitting.current=true;setBusy(true);setError("");
+  try{
+   const result=await post("/api/checkout/group",{...group,scheduledFor:q.scheduledFor,addressId:q.addressId,quoteId:q.quoteId,couponCode:q.couponCode,skipWallet:q.skipWallet,cod:false});
+   if(!result.orderId)throw Error("Check Orders before retrying.");
+   window.dispatchEvent(new Event("paustik-wallet-updated"));
+   onComplete({url:(first.kind==="product"?"/customer/purchases#order-":"/customer/orders#order-")+encodeURIComponent(result.orderId),due:result.amountDue,orderId:result.orderId});router.refresh();
+  }catch(e){setError(e instanceof Error?e.message:"Checkout failed. Check Orders before retrying.");}
+  finally{submitting.current=false;setBusy(false);}
+ }
+ return <div className="paustik-checkout-layout"><section className="paustik-checkout-selected">
+ <h2><UiText text="One grouped order"/> · {lines.length} {t("items")}</h2>
+ {lines.map(line=><article className="paustik-checkout-line" key={lineKey(line)}><CartLinePhoto line={line}/><div className="paustik-cart-line-info"><CartLineDetails line={line}/><span>{t("Quantity")}: {line.quantity}</span><strong>{kitchenMoney(line.price*line.quantity)}</strong></div></article>)}
+ <Link className="text-link" href="/customer/cart">{t("Edit cart")} →</Link></section>
+ <section className="paustik-checkout-details"><h2>{t("Delivery and payment")}</h2>
+ {review.quote?.scheduledFor&&<p className="checkout-scheduled"><strong>{t("Scheduled delivery")}</strong> · <UiDate value={review.quote.scheduledFor}/> IST</p>}
+ <fieldset className="checkout-confirm-fields" disabled={busy}><CheckoutReview review={review} compact foodSubtotal={cartSubtotal(lines)}/></fieldset>
+ <p><UiText text="All selected items are paid together. Preparation starts after payment confirmation."/></p>
+ <button type="button" className="button paustik-order-action" disabled={busy||!review.quote||review.savingEmails} onClick={()=>void confirm()}>{t(busy?"Saving…":"Place order")}{!busy&&review.quote&&<> · {kitchenMoney(review.quote.total)}</>}</button>
+ {error&&<p role="alert" className="checkout-review-error"><UiText text={error}/></p>}
+ </section></div>;
 }

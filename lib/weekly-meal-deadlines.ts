@@ -13,10 +13,10 @@ const activeReservation = {
   paymentStatus: { in: ["PENDING", "AUTHORIZED"] },
 } satisfies Prisma.OrderWhereInput;
 function due(now:Date):Prisma.OrderWhereInput{
- return {AND:[{OR:[{weeklyPaymentDueAt:{lte:now}},{policySnapshot:{path:["planPaymentDeadline"],lte:now.toISOString()}},{orderedAt:{lte:unpaidCutoff(now)},policySnapshot:{path:["reservationMinutes"],equals:120}}]},{
-   payments:{none:{status:{in:["CAPTURED","PARTIALLY_REFUNDED","REFUNDED"]}}},productRequest:null,bulkDeliveryRequest:null,
+ return {AND:[{OR:[{weeklyPaymentDueAt:{lte:now}},{policySnapshot:{path:["planPaymentDeadline"],lte:now.toISOString()}},{policySnapshot:{path:["groupPaymentDeadline"],lte:now.toISOString()}},{orderedAt:{lte:unpaidCutoff(now)},policySnapshot:{path:["reservationMinutes"],equals:120}}]},{
+   payments:{none:{status:{in:["CAPTURED","PARTIALLY_REFUNDED","REFUNDED"]}}},bulkDeliveryRequest:null,
    orderNumber:{not:{startsWith:"TEST-LIFE-"}},
-   OR:[{subscriptionId:{not:null}},{orderNumber:{startsWith:"PS-"}}]
+   OR:[{productRequest:null,OR:[{subscriptionId:{not:null}},{orderNumber:{startsWith:"PS-"}}]},{orderNumber:{startsWith:"PP-"},policySnapshot:{path:["groupedCheckout"],equals:true}}]
  }]};
 }
 const deadlineReminder = "Pay to keep your weekly meal";
@@ -40,7 +40,7 @@ export async function expireWeeklyMeal(tx: Prisma.TransactionClient, orderId: st
     const reference = "weekly-deadline:" + orderId;
     await tx.walletLedgerEntry.create({ data: {
       orderId, userId: order.customerId, subscriptionId: order.subscriptionId, direction: "CREDIT",
-      amount: walletDebit, reference, description: "Weekly payment deadline passed; wallet contribution returned",
+      amount: walletDebit, reference, description: "Payment reservation expired; wallet contribution returned",
     } });
     await tx.paymentLedgerEntry.create({ data: {
       orderId, category: "REFUND", amount: walletDebit, currency: order.currency, reference,

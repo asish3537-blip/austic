@@ -21,8 +21,9 @@ export function reservationDeadline(order: Reservation) {
   const policy = order.policySnapshot;
   if (!policy || typeof policy !== "object" || !("reservationMinutes" in policy) ||
       policy.reservationMinutes !== 120) return order.weeklyPaymentDueAt;
+  const grouped="groupedCheckout" in policy&&policy.groupedCheckout===true&&"groupPaymentDeadline" in policy&&typeof policy.groupPaymentDeadline==="string"?Date.parse(policy.groupPaymentDeadline):NaN;
   const shared=requiresFullPlanPayment(policy)&&"planPaymentDeadline" in policy&&typeof policy.planPaymentDeadline==="string"?Date.parse(policy.planPaymentDeadline):NaN;
-  return new Date(Math.min(Number.isFinite(shared)?shared:Infinity,order.orderedAt.getTime() + 7200000,
+  return new Date(Math.min(Number.isFinite(shared)?shared:Infinity,Number.isFinite(grouped)?grouped:Infinity,order.orderedAt.getTime() + 7200000,
     order.weeklyPaymentDueAt?.getTime() ?? Infinity));
 }
 
@@ -30,7 +31,7 @@ export function reservationExpired(order: Reservation & {
   orderNumber: string; subscriptionId: string | null;
 }, now = new Date()) {
   if (order.orderNumber.startsWith("TEST-LIFE-")) return !!order.weeklyPaymentDueAt && order.weeklyPaymentDueAt <= now;
-  if (!order.subscriptionId && !order.orderNumber.startsWith("PS-")) return false;
+  if (!order.subscriptionId && !order.orderNumber.startsWith("PS-") && !(order.orderNumber.startsWith("PP-")&&order.policySnapshot&&typeof order.policySnapshot==="object"&&"groupedCheckout" in order.policySnapshot&&order.policySnapshot.groupedCheckout===true)) return false;
   const due = reservationDeadline(order);
   return due !== null && due <= now;
 }

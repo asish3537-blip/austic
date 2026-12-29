@@ -11,7 +11,21 @@ export function CustomerCartProvider({userId,children}:{userId:string;children:R
  const storageKey="paustik-cart-v2:"+userId;
  const [lines,setLines]=useState<CartLine[]>([]),[ready,setReady]=useState(false);
  const latest=useRef<CartLine[]>([]);
- useEffect(()=>{const timer=setTimeout(()=>{let saved:CartLine[]=[];try{saved=parseCart(JSON.parse(sessionStorage.getItem(storageKey)||"[]"));}catch{}latest.current=saved;setLines(saved);setReady(true);},0);return()=>clearTimeout(timer);},[storageKey]);
+ useEffect(()=>{
+  const controller=new AbortController();
+  const timer=setTimeout(()=>{
+   let saved:CartLine[]=[];try{saved=parseCart(JSON.parse(sessionStorage.getItem(storageKey)||"[]"));}catch{}latest.current=saved;setLines(saved);setReady(true);
+   // Earlier cart versions did not store product kitchen IDs. Resolve them from the
+   // authorised catalogue instead of grouping by a potentially ambiguous name.
+   if(saved.some(line=>line.kind==="product"&&!line.kitchenId))void fetch("/api/marketplace/products",{cache:"no-store",signal:controller.signal}).then(async r=>{
+    if(!r.ok||controller.signal.aborted)return;
+    const data=await r.json();if(controller.signal.aborted||!Array.isArray(data.products))return;
+    const ids=new Map<string,string>(data.products.filter((p:{id?:string;kitchenId?:string})=>typeof p.id==="string"&&typeof p.kitchenId==="string").map((p:{id:string;kitchenId:string})=>[p.id,p.kitchenId]));
+    const updated=parseCart(latest.current.map(line=>line.kind==="product"&&!line.kitchenId&&ids.has(line.id)?{...line,kitchenId:ids.get(line.id)}:line));
+    latest.current=updated;setLines(updated);try{sessionStorage.setItem(storageKey,JSON.stringify(updated));}catch{}
+   }).catch(()=>{/* Never group unresolved products by display name. */});
+  },0);return()=>{clearTimeout(timer);controller.abort();};
+ },[storageKey]);
  const mutate=useCallback((update:(prev:CartLine[])=>CartLine[])=>{
   const next=update(latest.current);latest.current=next;setLines(next);
   try{sessionStorage.setItem(storageKey,JSON.stringify(next));}catch{/* In-memory cart remains usable. */}

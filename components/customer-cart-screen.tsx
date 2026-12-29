@@ -3,7 +3,7 @@ import {splitFood} from "@/lib/settlement";
 import {CustomerPaySummary} from "@/components/customer-pay-summary";
 import Link from "next/link";
 import {useState} from "react";
-import {cartDisplayLine,cartDisplaySubtotal,cartMoney as kitchenMoney,lineKey,type CartLine} from "@/lib/customer-cart";
+import {cartGroups,cartGroupKey,cartSubtotal,cartMoney as kitchenMoney,lineKey,type CartLine} from "@/lib/customer-cart";
 import {kitchenMenuDate} from "@/lib/customer-kitchen-types";
 import {useCustomerCart} from "./customer-cart-provider";
 import {MealCatalogPhoto} from "./catalog-meal";
@@ -20,6 +20,7 @@ export function CartLineDetails({line}:{line:CartLine}){
 export function CustomerCartScreen(){
  const cart=useCustomerCart(),{t}=useUiLanguage();
  const [error,setError]=useState(""),[busy,setBusy]=useState(false);
+ const [activeGroup,setActiveGroup]=useState<string|null>(null),[excluded,setExcluded]=useState<string[]>([]);
  async function change(line:CartLine,quantity?:number){
   if(!cart||busy)return;setError("");setBusy(true);
   try{if(line.kind==="product"&&line.requestId)await cancelCartRequest(line);if(quantity===undefined)cart.remove(lineKey(line));else cart.quantity(lineKey(line),quantity);}
@@ -27,15 +28,30 @@ export function CustomerCartScreen(){
   finally{setBusy(false);}
  }
  if(!cart?.ready)return <main className="dashboard-shell"><p role="status">{t("Loading cart…")}</p></main>;
- const deliveryKnown=cart.lines.every(line=>line.kind==="meal"&&line.deliveryEstimate!==undefined&&line.deliveryContribution!==undefined);
- const deliveryEstimate=cart.lines.reduce((sum,line)=>sum+(line.kind==="meal"&&line.deliveryEstimate!==undefined&&line.deliveryContribution!==undefined?Math.round(line.price*100)*line.quantity+Math.round(line.deliveryEstimate*100)-Math.round(cartDisplayLine(line)*100):0),0)/100;
- const platformEstimate=cart.lines.reduce((sum,line)=>sum+(line.price>0?splitFood(line.price*line.quantity).platformFeePaise:0),0)/100;
+ const groups=cartGroups(cart.lines);
+ const active=groups.find(group=>cartGroupKey(group[0])===activeGroup)??groups[0]??[];
+ const selected=active.filter(line=>!excluded.includes(lineKey(line)));
+ const subtotal=cartSubtotal(selected);
+ const platformEstimate=subtotal>0?splitFood(subtotal).platformFeePaise/100:0;
+ const activeKey=active.length?cartGroupKey(active[0]):"";
+ const url="/customer/checkout?items="+encodeURIComponent(selected.map(lineKey).join(","));
  return <main className="dashboard-shell paustik-cart-page">
   <header className="paustik-flow-header"><Link className="text-link" href="/customer/dashboard?mode=once#customer-discover">← {t("Continue shopping")}</Link><h1>{t("Your cart")}</h1><p>{cart.lines.length} {t(cart.lines.length===1?"item":"items")}</p></header>
   <CustomerPaySummary/>
   {error&&<p role="alert" className="checkout-review-error">{error}</p>}
-  {!cart.lines.length?<div className="dashboard-card paustik-cart-empty"><h2>{t("Your cart is empty")}</h2><p>{t("Choose a meal or homemade product to get started.")}</p><Link className="button" href="/customer/dashboard?mode=once#customer-discover">{t("Browse meals")}</Link><Link className="button button-quiet" href="/customer/marketplace">{t("Browse products")}</Link></div>:<div className="paustik-dedicated-cart-layout"><section aria-label={t("Selected items")} className="paustik-cart-list">{cart.lines.map(line=><article key={lineKey(line)} className="paustik-cart-line"><CartLinePhoto line={line}/><div className="paustik-cart-line-info"><CartLineDetails line={line}/><div className="paustik-quantity-controls"><button type="button" disabled={busy||line.quantity<=line.min} aria-label={t("Decrease quantity")} onClick={()=>void change(line,line.quantity-1)}>−</button><output>{line.quantity}</output><button type="button" disabled={busy||line.quantity>=(line.kind==="meal"?Math.min(5,line.max):line.max)} aria-label={t("Increase quantity")} onClick={()=>void change(line,line.quantity+1)}>+</button></div>{line.kind==="meal"&&line.quantity>5&&<small><UiText text="Reduce to five meals or request a bulk arrangement."/></small>}<div className="paustik-cart-line-actions"><button type="button" className="plain-button" disabled={busy} onClick={()=>void change(line)}>{t("Remove")}</button><Link className="text-link" href={"/customer/checkout?item="+encodeURIComponent(lineKey(line))}>{t("Checkout")} →</Link></div></div><strong className="paustik-cart-price">{kitchenMoney(cartDisplayLine(line))}</strong></article>)}</section>
-    <aside className="paustik-cart-totals"><h2>{t("Order summary")}</h2><dl><div><dt>{t("Estimated meal subtotal")}</dt><dd>{kitchenMoney(cartDisplaySubtotal(cart.lines))}</dd></div><div><dt>{t("Platform fee")} · {t("Estimate")}</dt><dd>{kitchenMoney(platformEstimate)}</dd></div><div><dt>{t("ASAP delivery fee estimate")}</dt><dd>{deliveryKnown?kitchenMoney(deliveryEstimate):t("Calculated at checkout")}</dd></div><div><dt>{t(deliveryKnown?"Estimate before discounts":"Subtotal including platform fee")}</dt><dd>{kitchenMoney(deliveryKnown?cartDisplaySubtotal(cart.lines)+platformEstimate+deliveryEstimate:cartDisplaySubtotal(cart.lines)+platformEstimate)}</dd></div></dl><p>{t("Each selection is reviewed as a separate order. Final prices and availability are checked at checkout.")}</p><Link className="button paustik-order-action" href="/customer/checkout">{t("Proceed to checkout")} →</Link><Link className="text-link" href="/customer/marketplace">{t("Browse homemade products")}</Link></aside>
+  {!cart.lines.length?<div className="dashboard-card paustik-cart-empty"><h2>{t("Your cart is empty")}</h2><p>{t("Choose a meal or homemade product to get started.")}</p><Link className="button" href="/customer/dashboard?mode=once#customer-discover">{t("Browse meals")}</Link><Link className="button button-quiet" href="/customer/marketplace">{t("Browse products")}</Link></div>:<div className="paustik-dedicated-cart-layout"><section aria-label={t("Selected items")} className="paustik-cart-list">{groups.map(group=>{
+   const key=cartGroupKey(group[0]),current=key===activeKey;
+   return <section key={key} className="dashboard-card" style={{display:"grid",gap:8,minWidth:0}}>
+    <button type="button" className={current?"button":"button button-light"} aria-pressed={current} onClick={()=>{setActiveGroup(key);setExcluded([]);}} style={{width:"100%",minHeight:44,textAlign:"left",whiteSpace:"normal"}}>{current?"✓ ":""}{group[0].kitchen} · {group.length} {t(group.length===1?"item":"items")}</button>
+    {group[0].kind==="meal"&&<small>{group[0].serviceDate} · {group[0].deliveryTime} IST</small>}
+    {group.map(line=><article key={lineKey(line)} className="paustik-cart-line">
+     <CartLinePhoto line={line}/><div className="paustik-cart-line-info"><CartLineDetails line={line}/>
+      <label style={{display:"flex",alignItems:"center",gap:8,minHeight:44}}><input type="checkbox" checked={current&&!excluded.includes(lineKey(line))} disabled={busy} onChange={e=>{if(!current){setActiveGroup(key);setExcluded(group.filter(l=>lineKey(l)!==lineKey(line)).map(lineKey));}else setExcluded(prev=>e.target.checked?prev.filter(k=>k!==lineKey(line)):[...prev,lineKey(line)]);}}/><UiText text="Include in checkout"/></label>
+      <div className="paustik-quantity-controls"><button type="button" disabled={busy||line.quantity<=line.min} aria-label={t("Decrease quantity")} onClick={()=>void change(line,line.quantity-1)}>−</button><output>{line.quantity}</output><button type="button" disabled={busy||line.quantity>=(line.kind==="meal"?Math.min(5,line.max):line.max)} aria-label={t("Increase quantity")} onClick={()=>void change(line,line.quantity+1)}>+</button></div>
+      <div className="paustik-cart-line-actions"><button type="button" className="plain-button" disabled={busy} onClick={()=>void change(line)}>{t("Remove")}</button></div></div><strong className="paustik-cart-price">{kitchenMoney(line.price*line.quantity)}</strong></article>)}
+   </section>;
+  })}</section>
+    <aside className="paustik-cart-totals"><h2>{t("Order summary")}</h2><dl><div><dt><UiText text="Selected items"/></dt><dd>{selected.length}</dd></div><div><dt><UiText text="Food subtotal"/></dt><dd>{kitchenMoney(subtotal)}</dd></div><div><dt>{t("Platform fee")} · {t("Estimate")}</dt><dd>{kitchenMoney(platformEstimate)}</dd></div><div><dt>{t("ASAP delivery fee")}</dt><dd>{t("Calculated at checkout")}</dd></div></dl>{selected.length>1&&<p><UiText text="One order, one payment. Delivery fee includes ₹10 once for the grouped delivery."/></p>}{groups.length>1&&<p><UiText text="Choose one kitchen and delivery slot per checkout. Other items remain in your cart."/></p>}{selected.length?<Link className="button paustik-order-action" href={url}>{t("Proceed to checkout")} →</Link>:<button className="button paustik-order-action" disabled>{t("Proceed to checkout")}</button>}<Link className="text-link" href="/customer/marketplace">{t("Browse homemade products")}</Link></aside>
   </div>}
  </main>;
 }
