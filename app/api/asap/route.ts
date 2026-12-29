@@ -296,7 +296,7 @@ export async function POST(request: Request) {
         if (row.status !== "OFFERED" || row.offerEndsAt.getTime() > Date.now()) throw new AsapError("Wait for the current offer to expire.");
         if(row.businessFeePaise && !businessSlot())throw new AsapError(closedMessage);
         const payoutRupees = row.payoutRupees + (input.extra ?? 0);
-        if (payoutRupees > ASAP_MAX_RUPEES) throw new AsapError("The pilot payout cannot exceed ₹299.");
+        if (payoutRupees > ASAP_MAX_RUPEES && (input.extra ?? 0)>0) throw new AsapError("The rider base fare cannot exceed ₹29. Reoffer without extra pay.");
         if(row.businessFeePaise && input.feePaise!==businessFee(payoutRupees))throw new AsapError("Refresh to review the service fee.");
         const renewed = await tx.asapShipment.update({where:{id:row.id},data:{
           payoutRupees, businessFeePaise:row.businessFeePaise?businessFee(payoutRupees):0, version:{increment:1}, declinedBy:[], offerEndsAt:new Date(Date.now()+ASAP_OFFER_MS)

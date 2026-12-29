@@ -1,8 +1,8 @@
-import {ASAP_MAX_RUPEES} from "./asap-rules";
+import {ASAP_LEGACY_MAX_RUPEES} from "./asap-rules";
 import {indiaMinutes} from "./service-windows";
 
 export function businessFee(fareRupees:number) {
-  if (!Number.isSafeInteger(fareRupees) || fareRupees <= 0 || fareRupees > ASAP_MAX_RUPEES) throw Error("Invalid fare");
+  if (!Number.isSafeInteger(fareRupees) || fareRupees <= 0 || fareRupees > ASAP_LEGACY_MAX_RUPEES) throw Error("Invalid fare");
   return 500 + fareRupees * 10; // ₹5 base plus 10% of the final fare, in paise
 }
 export function businessSlot(now=new Date()) {

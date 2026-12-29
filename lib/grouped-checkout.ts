@@ -7,7 +7,7 @@ import { MAX_BATCH_MEALS } from "@/lib/dispatch-rules";
 import { customerDeliveryDistance } from "@/lib/customer-service-area";
 import { deliveryPhone } from "@/lib/order-calling";
 import { sameWorkspaceIdentity } from "@/lib/role-workspace-policy";
-import { configuredKitchenFee, kitchenFeeInput, kitchenDeliverySnapshot } from "@/lib/kitchen-delivery-policy";
+import { configuredKitchenFee, kitchenFeeInput, promotionalKitchenSnapshot } from "@/lib/kitchen-delivery-policy";
 import { CheckoutError, priceCheckout, inputHash, previousCheckout, saveCheckout, checkWalletQuote, redeemCoupon } from "@/lib/checkout-pricing";
 import { allocateCredit } from "@/lib/checkout-allocation";
 import { foodOnlyPrice } from "@/lib/menu-price";
@@ -105,7 +105,7 @@ export async function groupCheckout(tx:Prisma.TransactionClient,user:SessionUser
     return {kitchenNetPaise:acc.kitchenNetPaise+net,kitchenCommissionPaise:acc.kitchenCommissionPaise+Math.max(0,Math.round(items[index].lineTotal*100)-net)};
    },{kitchenNetPaise:legacy.kitchenNetPaise,kitchenCommissionPaise:legacy.kitchenCommissionPaise});
    // Preserve each published kitchen net; calculate the legacy commission once on the legacy subtotal.
-   const settlement=kitchenDeliverySnapshot(combinedBase,distanceKm,Math.max(0,pricing.deliveryFee-(pricing.deliveryDiscount?pricing.discount:0)),fee,product);
+   const settlement=promotionalKitchenSnapshot(combinedBase,distanceKm,Math.max(0,pricing.deliveryFee-(pricing.deliveryDiscount?pricing.discount:0)),fee,product,pricing.deliveryValueSavings[0]);
    const funds=x.skipWallet?{available:0,review:false}:await checkoutFunds(tx,user.id);
    const {walletApplied,amountDue}=allocateCredit(pricing.total,funds.available);
    if(!x.quoteId){

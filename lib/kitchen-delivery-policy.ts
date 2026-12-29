@@ -1,3 +1,4 @@
+import {deliverySavingsFunding,DELIVERY_VALUE_PRICING_VERSION,type DeliveryValueDiscount} from "./delivery-value-discount";
 import {distanceFare,sharedMealSnapshot} from "./delivery-fares";
 export const MIN_KITCHEN_DELIVERY_PAISE=900;
 export const MAX_KITCHEN_DELIVERY_PAISE=20000;
@@ -42,4 +43,17 @@ export function fleetOfferAllows(order:{ownFleet:boolean;kitchenId:string;delive
 }
 export function fleetPickupAllowed(kitchen:{id?:string;ownFleet?:boolean},agent:{fleetKitchenId:string|null}){
  return kitchen.ownFleet===true?agent.fleetKitchenId===kitchen.id:agent.fleetKitchenId===null;
+}
+
+// Applies the promotion exactly once to an unadjusted kitchen settlement.
+// Rider reserve, base kitchen delivery contribution and actual customer charge stay distinct.
+export function promotionalKitchenSnapshot(base:{kitchenNetPaise?:number;kitchenCommissionPaise?:number},km:number,customerCharge:number,flatFeePaise:number|null|undefined,product:boolean,saving:DeliveryValueDiscount){
+ const normal=kitchenDeliverySnapshot(base,km,customerCharge,flatFeePaise,product);
+ const {kitchenPaise,paustikPaise}=deliverySavingsFunding(saving);
+ const net=normal.kitchenNetPaise??0;
+ if(net<=kitchenPaise)throw Error("Insufficient kitchen share for delivery");
+ return {...normal,kitchenNetPaise:net-kitchenPaise,kitchenCommissionPaise:(normal.kitchenCommissionPaise??0)+kitchenPaise,
+   customerDeliveryPaise:Math.round(customerCharge*100),deliveryValuePricingVersion:DELIVERY_VALUE_PRICING_VERSION,
+   deliveryValueDiscountPercent:saving.discountPercent,deliveryValueBasisPaise:saving.foodBasisPaise,deliveryCapSavingPaise:saving.capSavingPaise,
+   deliveryValueSavingPaise:saving.discountPaise,deliveryPromoKitchenPaise:kitchenPaise,deliveryPromoPaustikPaise:paustikPaise};
 }

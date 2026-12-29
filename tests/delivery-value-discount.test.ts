@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {deliveryValueDiscount} from '../lib/delivery-value-discount';
+const quote=(foodBasisPaise:number,customerDeliveryPaise=1900,mealPlan=false,groupingSurchargePaise=0)=>deliveryValueDiscount({foodBasisPaise,customerDeliveryPaise,mealPlan,groupingSurchargePaise});
+test('strict order-value thresholds, highest tier only',()=>{
+ for(const [food,percent,fee] of [[29999,0,1900],[30000,0,1900],[30001,20,1520],[50000,20,1520],[50001,50,950]]){
+  const q=quote(food); assert.equal(q.discountPercent,percent);assert.equal(q.payableDeliveryPaise,fee);
+ }
+});
+test('₹19 cap only on meal plan dates; discount applies to capped customer fee',()=>{
+ assert.equal(quote(10000,2900,true).payableDeliveryPaise,1900);
+ assert.equal(quote(10000,2900,false).payableDeliveryPaise,2900);
+ assert.equal(quote(30100,2900,true).payableDeliveryPaise,1520);
+ assert.equal(quote(50100,2900,true).payableDeliveryPaise,950);
+ assert.equal(quote(50100,2900,true).capSavingPaise,1000);
+ assert.equal(quote(10000,1450,true).payableDeliveryPaise,1450);
+});
+test('grouping surcharge stays separate; free delivery cannot yield negative totals',()=>{
+ assert.equal(quote(50100,1900,false,1000).payableDeliveryPaise,1950);
+ assert.equal(quote(50100,0,false,1000).payableDeliveryPaise,1000);
+ assert.equal(quote(50100,0,true).payableDeliveryPaise,0);
+});
+test('paise rounding conserves charge and bounds discounts; invalid inputs rejected',()=>{
+ for(let amount=0;amount<=10000;amount++)for(const food of [30001,50001]){
+  const q=quote(food,amount,true);assert.equal(q.capSavingPaise+q.discountPaise+q.netDeliveryPaise,amount);assert.ok(q.netDeliveryPaise>=0&&q.netDeliveryPaise<=1900);
+ }
+ for(const amount of [-1,1.25,NaN,Infinity])assert.throws(()=>quote(50100,amount),/Invalid/);
+});
+
+import {deliverySavingsFunding} from '../lib/delivery-value-discount';
+import {promotionalKitchenSnapshot,kitchenDeliverySnapshot} from '../lib/kitchen-delivery-policy';
+import {splitFood} from '../lib/settlement';
+import {cancellationRefundSplit} from '../lib/cancellation-refund-split';
+import type {Prisma} from '../app/generated/prisma/client';
+import {priceCheckout,inputHash} from '../lib/checkout-pricing';
+test('both sponsors fund half the additional cap and discount, without reducing rider fare',()=>{
+ const s=quote(50100,1450,true);
+ assert.equal(s.netDeliveryPaise,725);assert.deepEqual(deliverySavingsFunding(s),{kitchenPaise:362,paustikPaise:363});
+ const base=splitFood(150);
+ const before=kitchenDeliverySnapshot(base,12,14.5,null);
+ const after=promotionalKitchenSnapshot(base,12,7.25,null,false,s);
+ assert.equal(after.kitchenNetPaise,before.kitchenNetPaise!-362);
+ assert.equal(after.kitchenCommissionPaise,before.kitchenCommissionPaise!+362);
+ assert.ok("kitchenDeliveryPaise" in after);assert.equal(after.kitchenDeliveryPaise,1450);
+ assert.equal(after.customerDeliveryPaise,725);
+ assert.equal(after.deliveryPromoKitchenPaise,362);
+ assert.equal(after.deliveryPromoPaustikPaise,363);
+ assert.deepEqual(deliverySavingsFunding(quote(50001,1)),{kitchenPaise:0,paustikPaise:1});
+ assert.throws(()=>promotionalKitchenSnapshot({kitchenNetPaise:1700},12,7.25,null,false,s),/Insufficient/);
+});
+test('7-day total food basis, normal fee sharing, no discount added twice, old quotes rejected',async()=>{
+ const tx={order:{count:async()=>1}} as unknown as Prisma.TransactionClient;
+ const input={target:"menus:weekly",food:[80,80,80,80,80,80,80],distanceKm:12,couponCode:""};
+ const q=await priceCheckout(tx,"c",input);
+ assert.deepEqual(q.delivery,Array(7).fill(7.25));assert.equal(q.deliveryFee,50.75);
+ assert.equal(q.deliveryValueSavingsPaise,5075);
+ assert.equal(q.discount,0);assert.equal(q.total,652.75);
+ assert.equal(q.totals.reduce((a,b)=>a+b,0),q.total);
+ assert.equal(q.deliveryValueSavings[0].foodBasisPaise,56000);
+ const saved={customerId:"c",expiresAt:new Date(Date.now()+60000),inputHash:inputHash(input),payload:{...q,feeRule:{...q.feeRule,deliveryValuePricingVersion:undefined}}};
+ const confirm={checkoutQuote:{findUnique:async()=>saved}} as unknown as Prisma.TransactionClient;
+ await assert.rejects(priceCheckout(confirm,"c",input,"old"),/Review/);
+ const single=await priceCheckout(tx,"c",{...input,target:"menus:single",food:[501]});
+ assert.equal(single.deliveryFee,7.25);
+ const group=await priceCheckout(tx,"c",{...input,target:"menus:group",food:[501],groupedDelivery:true});
+ assert.equal(group.deliveryFee,17.25);
+ const product=await priceCheckout(tx,"c",{...input,target:"products:group",food:[501],groupedDelivery:true,kitchenDeliveryFeePaise:2900});
+ assert.equal(product.deliveryFee,24.5);
+});
+test('source refunds use only discounted money actually paid, not the promotional credit',()=>{
+ const s=quote(50100,2450,true);
+ const dailyPaid=15000+900+s.netDeliveryPaise;
+ const r=cancellationRefundSplit(10000,dailyPaid-10000,500,"source");
+ assert.equal(r.walletPaise,10000);assert.equal(r.gatewayPaise,dailyPaid-10500);assert.equal(r.totalPaise,dailyPaid-500);
+});

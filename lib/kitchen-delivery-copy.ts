@@ -78,3 +78,8 @@ Object.assign(uiTranslations,{
  "Confirmed group savings reduce your share after delivery.":["डिलीवरी के बाद पुष्टि की गई समूह बचत से आपका हिस्सा कम होता है।","ଡେଲିଭରି ପରେ ନିଶ୍ଚିତ ହୋଇଥିବା ଗୋଷ୍ଠୀ ସଞ୍ଚୟ ଆପଣଙ୍କ ଅଂଶ କମାଏ।"],
  "Your kitchen funds the shortfall against the standard delivery fare. Existing orders keep their prices.":["मानक डिलीवरी शुल्क से कम राशि का अंतर रसोई वहन करती है। पुराने ऑर्डर के दाम नहीं बदलते।","ସାଧାରଣ ଡେଲିଭରି ଶୁଳ୍କରୁ କମ୍ ଥିବା ରାଶି ରୋଷେଇଘର ବହନ କରେ। ପୁରୁଣା ଅର୍ଡରର ମୂଲ୍ୟ ବଦଳେ ନାହିଁ।"]
 });
+
+Object.assign(uiTranslations,{
+ "Share this eight-character rider code with kitchens that want to request you directly.":["आपसे सीधे अनुरोध करने वाली रसोई के साथ आठ वर्णों का राइडर कोड साझा करें।","ସିଧା ଅନୁରୋଧ କରିବାକୁ ଚାହୁଁଥିବା ରୋଷେଇଘର ସହ ଆଠ ଅକ୍ଷରର ରାଇଡର କୋଡ୍ ସେୟାର କରନ୍ତୁ।"],
+ "Standard delivery and configured kitchen fees remain separate from automatic promotions. Existing orders keep their prices.":["मानक और रसोई द्वारा तय डिलीवरी शुल्क स्वतः छूट से अलग हैं। पुराने ऑर्डर का मूल्य नहीं बदलेगा।","ସାଧାରଣ ଓ ରୋଷେଇଘର ନିର୍ଦ୍ଧାରିତ ଡେଲିଭରି ଶୁଳ୍କ ସ୍ୱୟଂଚାଳିତ ଛାଡ଼ରୁ ଅଲଗା। ପୁରୁଣା ଅର୍ଡର ମୂଲ୍ୟ ବଦଳିବ ନାହିଁ।"]
+});

@@ -1,7 +1,8 @@
-// One fare per address and service date, independent of servings.
+// One gross fare per address/service date, independent of servings or distance.
+export const RIDER_GROSS_CAP_RUPEES=29;
 export function distanceFare(meters:number){
   if(!Number.isFinite(meters)||meters<0)throw Error("Invalid delivery distance");
-  return 29+10*Math.max(0,Math.ceil(meters/5000)-1);
+  return RIDER_GROSS_CAP_RUPEES;
 }
 export function sharedMealSnapshot(base:{kitchenNetPaise?:number;kitchenCommissionPaise?:number},km:number,customerCharge:number){
   const kitchenDeliveryPaise=distanceFare(km*1000)*50;

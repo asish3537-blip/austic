@@ -32,7 +32,6 @@ import {WorkspaceState} from "@/components/workspace-state";
 import {OrderPhotos} from "@/components/order-photos";
 
 import {menuPrice} from "@/lib/menu-price";
-import {distanceFare} from "@/lib/delivery-fares";
 import { UiDate, UiText,useUiLanguage } from "@/components/ui-language";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -465,14 +464,12 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
           {mealSave&&<p className="mother-menu-result" role={mealSave.error?"alert":"status"}><UiText text={mealSave.text}/>{!mealSave.error&&<> <a href="#scheduled-menu" onClick={()=>revealKitchenSection("scheduled-menu")}><UiText text="See scheduled meals"/> →</a></>}</p>}
           <details className="pk-price-guide">
             <summary><UiText text="Pricing & delivery fees"/></summary>
-            {(!editing||editing.deliveryIncluded)&&<small>{menuLang==="hi"?"शुल्क से पहले भोजन मूल्य":menuLang==="or"?"ଶୁଳ୍କ ପୂର୍ବରୁ ଖାଦ୍ୟ ମୂଲ୍ୟ":"Food price before fees"} · ₹{menuPrice(Math.max(1,priceDraft??editing?.price??69),8,0)}</small>}
+            {(!editing||editing.deliveryIncluded)&&<small>{menuLang==="hi"?"सुझाया गया भोजन मूल्य":menuLang==="or"?"ପ୍ରସ୍ତାବିତ ଖାଦ୍ୟ ମୂଲ୍ୟ":"Suggested meal price"} · ₹{menuPrice(Math.max(1,priceDraft??editing?.price??69),8,0)}</small>}
             {workspace.kitchen.deliveryFeePaise==null?<>
-              <small><strong><UiText text="Standard Paustik pricing"/></strong> · <UiText text="50% of the standard delivery fare is deducted from kitchen earnings. The customer pays the other half unless a discount applies."/></small>
-              <small><UiText text="Your contribution per delivery"/>: {[5,10,15,20,25].map((km,index)=><span key={km}>{index>0?" · ":""}{"≤ "}{km} km ₹{(distanceFare(km*1000)/2).toFixed(2)}</span>)}</small>
-              <small><UiText text="Confirmed group savings reduce your share after delivery."/></small>
+              <small><strong><UiText text="Standard Paustik pricing"/></strong></small>
             </>:<>
               <small><strong><UiText text={workspace.kitchen.deliveryFeePaise===0?"Free delivery":workspace.kitchen.deliveryPerKmPaise?"Kitchen distance fee":"Kitchen flat fee"}/></strong> · ₹{(workspace.kitchen.deliveryFeePaise/100).toFixed(2)}{!!workspace.kitchen.deliveryPerKmPaise&&<> + ₹{(workspace.kitchen.deliveryPerKmPaise/100).toFixed(2)}/km</>}. <UiText text="Manage in Delivery management."/></small>
-              <small><UiText text="Your kitchen funds the shortfall against the standard delivery fare. Existing orders keep their prices."/></small>
+
             </>}
             <small><UiText text="Breakfast starts at ₹50. Veg lunch and dinner start at ₹49 (₹69 suggested). Non-veg starts at ₹89."/></small>
           </details>

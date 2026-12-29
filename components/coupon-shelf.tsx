@@ -14,6 +14,14 @@ export function useCouponTitle(){
  return discount+" "+(delivery?w("off delivery","डिलीवरी पर छूट","ଡେଲିଭରି ଛାଡ଼"):w("off food","खाने पर छूट","ଖାଦ୍ୟରେ ଛାଡ଼"));
  };
 }
+export function AutomaticDeliveryVouchers(){
+ const w=useOfferWords();
+ return <div className="voucher-list" aria-label={w("Automatic delivery vouchers","स्वचालित डिलीवरी वाउचर","ସ୍ୱୟଂଚାଳିତ ଡେଲିଭରି ଭାଉଚର")}>
+  <article><div><strong>{w("20% off delivery","डिलीवरी पर 20% छूट","ଡେଲିଭରିରେ 20% ଛାଡ଼")}</strong><small>{w("Food value above ₹300","भोजन मूल्य ₹300 से अधिक","ଭୋଜନ ମୂଲ୍ୟ ₹300 ରୁ ଅଧିକ")}</small></div><small>{w("Automatic","स्वचालित","ସ୍ୱୟଂଚାଳିତ")}</small></article>
+  <article><div><strong>{w("50% off delivery","डिलीवरी पर 50% छूट","ଡେଲିଭରିରେ 50% ଛାଡ଼")}</strong><small>{w("Food value above ₹500","भोजन मूल्य ₹500 से अधिक","ଭୋଜନ ମୂଲ୍ୟ ₹500 ରୁ ଅଧିକ")}</small></div><small>{w("Automatic","स्वचालित","ସ୍ୱୟଂଚାଳିତ")}</small></article>
+  <p>{w("Highest tier applies once. Plans use the total booked food value; no code required.","सबसे बड़ी छूट एक बार। प्लान के कुल भोजन मूल्य पर लागू; कोड आवश्यक नहीं।","ସର୍ବାଧିକ ଛାଡ଼ ଥରେ। ପ୍ଲାନ୍‌ର ମୋଟ ଭୋଜନ ମୂଲ୍ୟ ଅନୁସାରେ; କୋଡ୍ ଦରକାର ନାହିଁ।")}</p>
+ </div>;
+}
 export function CouponShelf({items}:{items:CouponCard[]|null}){
  const {locale}=useUiLanguage(),w=useOfferWords(),title=useCouponTitle();
  const [note,set]=useState("");

@@ -112,7 +112,7 @@ test("weekly fee is capped per scheduled delivery and grouping surcharge never m
  const {priceCheckout}=await import("../lib/checkout-pricing");
  const f=fixture("meal");
  const q=await priceCheckout(f.tx,user.id,{target:"menus:weekly",food:[300,300,300],distanceKm:1,kitchenDeliveryFeePaise:2900});
- assert.deepEqual(q.platformFees,[9,9,9]);assert.equal(q.deliveryFee,87);
+ assert.deepEqual(q.platformFees,[9,9,9]);assert.equal(q.deliveryFee,28.5);
  const group=await priceCheckout(f.tx,user.id,{target:"menus:group",food:[500],distanceKm:1,groupedDelivery:true,kitchenDeliveryFeePaise:2900});
- assert.equal(group.deliveryFee,39);assert.equal(group.platformFee,9);
+ assert.equal(group.deliveryFee,33.2);assert.equal(group.platformFee,9);
 });

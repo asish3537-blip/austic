@@ -42,6 +42,7 @@ export function reviewOrder(o:Order){
   kitchen:o.kitchen.name,rider:o.delivery?.agent?.user.name??"Unassigned",
   service:o.subscriptionId?"Plan":o.orderNumber.startsWith("PP-")?"Product":"Meal",status:o.status,
   food:toPaise(o.subtotal),customerDelivery:historical("customerDeliveryPaise"),kitchenDelivery:historical("kitchenDeliveryPaise"),
+  deliveryValueBasis:historical("deliveryValueBasisPaise"),deliveryCapSaving:historical("deliveryCapSavingPaise"),deliveryValueSaving:historical("deliveryValueSavingPaise"),deliveryPromoKitchen:historical("deliveryPromoKitchenPaise"),deliveryPromoPaustik:historical("deliveryPromoPaustikPaise"),
   discount:toPaise(o.discountAmount),tax:toPaise(o.taxAmount),total,gateway,cash,debit,funded,
   refunded,outstanding,returned,savings,walletChange:returned+savings-debit,
   kitchenEarned:earned("MOTHER"),riderEarned:earned("DELIVERY_AGENT"),

@@ -5,7 +5,7 @@ import {AppIcon} from "./app-icon";
 import {UiText,useUiLanguage} from "./ui-language";
 import {CustomerCartButton} from "./customer-cart-provider";
 import {CustomerPaySummary} from "./customer-pay-summary";
-import {CouponShelf,type CouponCard} from "./coupon-shelf";
+import {AutomaticDeliveryVouchers,CouponShelf,type CouponCard} from "./coupon-shelf";
 import {HomeCarousel} from "./home-carousel";
 
 export function CustomerHomeShortcuts({offer,extra}:{offer:{id:string;headline:string;text:string}|null;extra:CouponCard[]|null}){
@@ -25,6 +25,7 @@ export function CustomerHomeShortcuts({offer,extra}:{offer:{id:string;headline:s
  <dialog ref={dialog} className="pk-coupon-dialog" aria-labelledby="pk-coupon-title">
   <header><h2 id="pk-coupon-title"><UiText text="Coupons & vouchers"/></h2><button type="button" aria-label={t("Close")} onClick={()=>dialog.current?.close()}>×</button></header>
   {offer&&<p>{offer.text}</p>}
+  <AutomaticDeliveryVouchers/>
   <CouponShelf items={extra}/>
  </dialog></>;
 }

@@ -3,7 +3,8 @@ export const ASAP_MAX_GRAMS = 5000;
 export const ASAP_MAX_METERS = 20000;
 export const ASAP_MAX_KM = ASAP_MAX_METERS / 1000;
 export const ASAP_INITIAL_RUPEES = 29;
-export const ASAP_MAX_RUPEES = 299;
+export const ASAP_MAX_RUPEES = 29;
+export const ASAP_LEGACY_MAX_RUPEES = 299;
 export const ASAP_MIN_METERS = 20;
 
 export function asapDistanceAllowed(meters: number, mode: "live" | "practice" = "live") {
