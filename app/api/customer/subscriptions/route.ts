@@ -1,3 +1,4 @@
+import {savedAddressOrder} from "@/lib/saved-address-identity";
 import {fullPlanDeadline} from "@/lib/full-plan-payment";
 import {weeklyCheckoutAvailable,weeklyCheckoutMode} from "@/lib/weekly-payment";
 import {MAX_BATCH_MEALS} from "@/lib/dispatch-rules";
@@ -50,7 +51,7 @@ export async function POST(request: Request) {
     if (replay) return NextResponse.json(replay, { status: 201 });
     if (parsed.data.cod) throw new CheckoutError("Weekly plans must be paid before cooking.");
     const [address, menus] = await Promise.all([
-      prisma.address.findFirst({ where: { userId: user.id, id:parsed.data.addressId }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }] }),
+      prisma.address.findFirst({ where: { userId: user.id, id:parsed.data.addressId }, orderBy: savedAddressOrder }),
       prisma.menu.findMany({ where: { id: { in: parsed.data.menuIds } }, include: { meal: true, cycle: true, kitchen: { include: { mother: { include: { user: true } } } } } }),
     ]);
     if (!address) return NextResponse.json({ error: "Add a delivery address before selecting a weekly meal plan." }, { status: 409 });

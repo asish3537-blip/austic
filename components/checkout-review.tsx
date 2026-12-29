@@ -82,7 +82,7 @@ export function CheckoutReview({ review, foodSubtotal, compact=false }: { review
     {(review.weekly || compact) && (bill || (foodSubtotal !== undefined && <dl className="kitchen-plan-totals">
       <div><dt><UiText text="Food subtotal"/></dt><dd>{incomeMoney(foodSubtotal)}</dd></div>
     </dl>))}
-    {!review.product && <SavedDeliveryAddressPicker value={review.addressId} onChange={review.setAddressId} showAddressSummary={compact}/>}
+    {!review.product && <SavedDeliveryAddressPicker value={review.quote?.addressId??review.addressId} onChange={id=>{review.setAddressId(id);review.retry();}} showAddressSummary={compact} allowPinCorrection onPinBusy={review.setSavingEmails}/>}
     {q?.deliveryAddress && <p className="checkout-quoted-address">{review.weekly ? null : <><UiText text="Deliver to"/> · </>}{q.deliveryAddress}</p>}
     {review.product&&<div role="group" aria-label={words("Payment method","भुगतान का तरीका","ଦେୟ ପଦ୍ଧତି")} style={{display:"flex",gap:8,flexWrap:"wrap",marginBlock:12}}>
       {(review.product ? [false,true] : [false]).map(cash=><button key={String(cash)} type="button" aria-pressed={review.cod===cash}
@@ -137,7 +137,7 @@ function CheckoutBill({ quote: q, weekly }: { quote: CheckoutQuote; weekly: bool
     <h3><UiText text="Bill details"/></h3>
     <dl>
       <div><dt><UiText text="Food subtotal"/></dt><dd>{incomeMoney(q.subtotal).replace(/\.00$/,"")}</dd></div>
-      <div><dt>{words("ASAP delivery fee","ASAP डिलीवरी शुल्क","ASAP ଡେଲିଭରି ଶୁଳ୍କ")}</dt><dd>{incomeMoney(q.deliveryFee)}</dd></div>
+      <div><dt>{words("Delivery fee","डिलीवरी शुल्क","ଡେଲିଭରି ଶୁଳ୍କ")}</dt><dd>{incomeMoney(q.deliveryFee)}</dd></div>
       {q.charges && <>
         <div><dt><UiText text="Platform fee"/></dt><dd>{incomeMoney(q.charges.platform)}</dd></div>
         {q.charges.gstAdded>0&&<div><dt><UiText text="GST added separately"/></dt><dd>{incomeMoney(q.charges.gstAdded)}</dd></div>}
@@ -152,7 +152,7 @@ function CheckoutBill({ quote: q, weekly }: { quote: CheckoutQuote; weekly: bool
     </dl>
     {!!q.feeRule?.groupedDeliveryPaise&&<small style={{display:"block"}}>{words("One delivery · grouped fee included","एक डिलीवरी · समूह शुल्क शामिल","ଗୋଟିଏ ଡେଲିଭରି · ଗ୍ରୁପ୍ ଶୁଳ୍କ ଅନ୍ତର୍ଭୁକ୍ତ")} · {incomeMoney(q.feeRule.groupedDeliveryPaise/100)}</small>}
     {q.feeRule?.method==="KITCHEN_FLAT_V1"&&<small style={{display:"block"}}>{words("Delivery fee set by this kitchen. Your confirmed price does not increase if a different rider delivers.","इस रसोई ने डिलीवरी शुल्क तय किया है। राइडर बदलने पर पुष्टि की गई कीमत नहीं बढ़ेगी।","ଏହି ରୋଷେଇଘର ଡେଲିଭରି ଶୁଳ୍କ ସ୍ଥିର କରିଛି। ରାଇଡର ବଦଳିଲେ ନିଶ୍ଚିତ ମୂଲ୍ୟ ବଢ଼ିବ ନାହିଁ।")}</small>}
-    {(q.feeRule?.method==="SHARED_5KM_V1"||q.feeRule?.method==="MEAL_DISTANCE_BANDS_V2")&&<small style={{display:"block"}}><strong>{words("Standard Paustik delivery","सामान्य पौष्टिक डिलीवरी","ସାଧାରଣ ପୌଷ୍ଟିକ ଡେଲିଭରି")} · {q.distanceKm.toFixed(1)} km</strong>{" · "}{words("Delivery is calculated using your saved address.","डिलीवरी शुल्क आपके सहेजे गए पते के आधार पर तय होता है।","ଆପଣଙ୍କ ସଞ୍ଚିତ ଠିକଣା ଅନୁସାରେ ଡେଲିଭରି ଶୁଳ୍କ ଗଣନା କରାଯାଏ।")}</small>}
+    {(q.feeRule?.method==="SHARED_5KM_V1"||q.feeRule?.method==="MEAL_DISTANCE_BANDS_V2")&&<small style={{display:"block"}}><strong>{words("Standard Paustik delivery","सामान्य पौष्टिक डिलीवरी","ସାଧାରଣ ପୌଷ୍ଟିକ ଡେଲିଭରି")} · ~{q.distanceKm.toFixed(0)} km</strong>{" · "}{words("Delivery is calculated using your saved address.","डिलीवरी शुल्क आपके सहेजे गए पते के आधार पर तय होता है।","ଆପଣଙ୍କ ସଞ୍ଚିତ ଠିକଣା ଅନୁସାରେ ଡେଲିଭରି ଶୁଳ୍କ ଗଣନା କରାଯାଏ।")}</small>}
     {!weekly && <small style={{display:"block",marginTop:8}}><UiText text="Quote valid for 15 minutes. Delivery uses the distance between saved pins. Wallet credit is checked again when you confirm." /></small>}
   </section>;
 }

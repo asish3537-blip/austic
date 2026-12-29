@@ -1,3 +1,4 @@
+import {savedAddressOrder} from "@/lib/saved-address-identity";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import type { SessionUser } from "@/lib/auth";
@@ -46,7 +47,7 @@ export async function groupCheckout(tx:Prisma.TransactionClient,user:SessionUser
    if(previous)return previous;
    // Serialize stock edits in deterministic ID order. Quote never reserves stock.
    if(x.quoteId&&product)for(const line of lines)await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"product:"+line.id},0))`;
-   const address=await tx.address.findFirst({where:{userId:user.id,id:x.addressId},orderBy:[{isDefault:"desc"},{createdAt:"asc"}]});
+   const address=await tx.address.findFirst({where:{userId:user.id,id:x.addressId},orderBy:savedAddressOrder});
    if(!address||!deliveryPhone(address.phone)||address.latitude==null||address.longitude==null)throw new CheckoutError("Save a valid delivery address, phone and delivery pin.");
    const menus=product?[]:await tx.menu.findMany({where:{id:{in:lines.map(l=>l.id)}},include:{meal:true,cycle:true,kitchen:{include:{mother:{include:{user:true}}}}},orderBy:{id:"asc"}});
    const products=product?await tx.foodProduct.findMany({where:{id:{in:lines.map(l=>l.id)}},include:productInclude,orderBy:{id:"asc"}}):[];

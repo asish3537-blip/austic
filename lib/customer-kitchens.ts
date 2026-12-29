@@ -1,3 +1,4 @@
+import {savedAddressOrder} from "@/lib/saved-address-identity";
 import {foodOnlyPrice} from "@/lib/menu-price";
 import {configuredKitchenFee} from "@/lib/kitchen-delivery-policy";
 import {mealCustomerFarePaise} from "@/lib/delivery-fares";
@@ -51,7 +52,7 @@ export async function loadCustomerKitchenDiscovery(customerId: string, browseOut
   if (isLocalAuthMode()) return { kitchens: [] as CustomerKitchen[], hasDeliveryPin: false, deliveryArea: "", deliveryLabel: "", deliveryCity: "", cityHasKitchens: null, areaOperational: null, postalCode: "", available: true };
 
   const [address, favorites, linkedParties] = await Promise.all([
-    prisma.address.findFirst({ where: { userId: customerId }, orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }], select: { label: true, locality: true, city: true, pinCode: true, latitude: true, longitude: true } }),
+    prisma.address.findFirst({ where: { userId: customerId }, orderBy: savedAddressOrder, select: { label: true, locality: true, city: true, pinCode: true, latitude: true, longitude: true } }),
     prisma.favoriteKitchen.findMany({ where: { customerId }, select: { kitchenId: true } }),
     linkedOrderParties(customerId),
   ]);

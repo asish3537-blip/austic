@@ -18,7 +18,7 @@ test("checkout CTA fits its card and can wrap longer translations",()=>{
 });
 test("the full selected address is readable in product and meal checkout without changing address selection",()=>{
   assert.match(screen,/<SavedDeliveryAddressPicker value=\{productAddress\} onChange=\{setProductAddress\} showAddressSummary\/>/);
-  assert.match(review,/<SavedDeliveryAddressPicker value=\{review.addressId\} onChange=\{review.setAddressId\} showAddressSummary=\{compact\}\/>/);
+  assert.match(review,/<SavedDeliveryAddressPicker value=\{review.quote\?.addressId\?\?review.addressId\} onChange=\{id=>\{review.setAddressId\(id\);review.retry\(\);\}\} showAddressSummary=\{compact\} allowPinCorrection onPinBusy=\{review.setSavingEmails\}\/>/);
   assert.match(picker,/showAddressSummary&&selectedAddress&&<small className="checkout-address-summary">\{addressName\(selectedAddress\)\}/);
   assert.match(picker,/selectedAddress&&!selectedAddress.pinned/);
 });

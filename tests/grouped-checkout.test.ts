@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
-import {cartGroups,cartSubtotal,parseCart,type CartLine} from "../lib/customer-cart";
+import {cartGroups,cartSubtotal,cartGroupDeliveryEstimate,parseCart,type CartLine} from "../lib/customer-cart";
 import {splitFood} from "../lib/settlement";
 import {restoreUnpreparedCapacity} from "../lib/restore-capacity";
 import {reservationExpired} from "../lib/meal-dispatch-day";
@@ -15,6 +15,12 @@ test("cart groups verified kitchen IDs and exact slots, not display names",()=>{
  assert.equal(cartGroups([a,b,c,different,later]).length,3);
  assert.equal(cartSubtotal([a,b,c]),300);
  assert.equal(cartSubtotal([a]),100);
+ for(const deliveryEstimate of [9,19,29,92]){
+  const first=meal({deliveryEstimate}),second=meal({deliveryEstimate});
+  assert.equal(cartGroupDeliveryEstimate([first]),deliveryEstimate);
+  assert.equal(cartGroupDeliveryEstimate([first,second]),19);
+ }
+ assert.equal(cartGroupDeliveryEstimate([a,b]),null);
  const product=(overrides:Partial<CartLine>={})=>({...base,kind:"product",id:randomUUID(),kitchenId,unit:"pack",...overrides}) as CartLine;
  assert.equal(cartGroups([product(),product(),product({addressId:randomUUID()}),product({kitchenId:undefined})]).length,3);
  assert.equal(parseCart([product()]).length,1);
@@ -109,11 +115,11 @@ test("grouped cancellation restores every meal or product line exactly once",asy
  assert.deepEqual(restored,["a","b","c"]);
 });
 
-test("weekly fee is capped per scheduled delivery and grouping surcharge never multiplies by servings",async()=>{
+test("weekly platform fee is capped once per checkout and grouping surcharge never multiplies by servings",async()=>{
  const {priceCheckout}=await import("../lib/checkout-pricing");
  const f=fixture("meal");
  const q=await priceCheckout(f.tx,user.id,{target:"menus:weekly",food:[300,300,300],distanceKm:1,kitchenDeliveryFeePaise:2900});
- assert.deepEqual(q.platformFees,[9,9,9]);assert.equal(q.deliveryFee,13.5);
+ assert.deepEqual(q.platformFees,[3,3,3]);assert.equal(q.deliveryFee,13.5);
  const group=await priceCheckout(f.tx,user.id,{target:"menus:group",food:[500],distanceKm:1,groupedDelivery:true,kitchenDeliveryFeePaise:2900});
  assert.equal(group.deliveryFee,17.2);assert.equal(group.platformFee,9);
 });

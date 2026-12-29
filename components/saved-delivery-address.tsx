@@ -31,7 +31,7 @@ export async function loadSavedDeliveryAddresses(signal?:AbortSignal):Promise<Sa
   return (await response.json()).addresses;
 }
 
-export function SavedDeliveryAddressPicker({value,onChange,name,showAddressSummary=false}:{value?:string;onChange?:(id:string)=>void;name?:string;showAddressSummary?:boolean}) {
+export function SavedDeliveryAddressPicker({value,onChange,name,showAddressSummary=false,allowPinCorrection=false,onPinBusy}:{value?:string;onChange?:(id:string)=>void;name?:string;showAddressSummary?:boolean;allowPinCorrection?:boolean;onPinBusy?:(busy:boolean)=>void}) {
   const { t } = useUiLanguage();
   const [addresses,setAddresses] = useState<SavedDeliveryAddress[]>([]);
   const [addressStatus,setAddressStatus] = useState<"loading"|"ready"|"error">("loading");
@@ -49,15 +49,16 @@ export function SavedDeliveryAddressPicker({value,onChange,name,showAddressSumma
   async function confirmCurrentLocation(){
     if(!selectedAddress||!onChange||pinBusy)return;
     if(!navigator.geolocation){setPinError("Location is not available on this device. Set your map pin in Settings.");return;}
-    setPinBusy(true);setPinError("");
+    setPinBusy(true);onPinBusy?.(true);setPinError("");
     try{
       const position=await new Promise<GeolocationPosition>((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:15000,maximumAge:0}));
-      const response=await fetch(addressesEndpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({addressId:selectedAddress.id,latitude:position.coords.latitude,longitude:position.coords.longitude,consent:true})});
+      if(!Number.isFinite(position.coords.accuracy)||position.coords.accuracy>100)throw Error("GPS accuracy is too low. Try again outdoors or set your map pin in Settings.");
+      const response=await fetch(addressesEndpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({addressId:selectedAddress.id,latitude:position.coords.latitude,longitude:position.coords.longitude,consent:true,...(selectedAddress.pinned?{replacePin:true}:{})})});
       const result=await response.json();
       if(!response.ok||typeof result.addressId!=="string")throw Error("Could not save your map pin. Try again or set it in Settings.");
       setAddresses(await loadSavedDeliveryAddresses());onChange(result.addressId);
     }catch(error){setPinError(error instanceof Error?error.message:"Location permission or GPS unavailable. Set your map pin in Settings.");}
-    finally{setPinBusy(false);}
+    finally{setPinBusy(false);onPinBusy?.(false);}
   }
   const addressName = (address: SavedDeliveryAddress) => [address.label, address.addressLine1, address.locality, address.city].filter(Boolean).join(" · ");
   return <div className="checkout-address-picker">
@@ -70,7 +71,7 @@ export function SavedDeliveryAddressPicker({value,onChange,name,showAddressSumma
     </select></label>}
     {showAddressSummary&&selectedAddress&&<small className="checkout-address-summary">{addressName(selectedAddress)}</small>}
     {selectedAddress&&!selectedAddress.pinned&&<p className="checkout-delivery-note" role="status"><UiText text="Your saved address needs a map pin before placing an order."/> <a href="/account/settings#delivery-address"><UiText text="Confirm map pin"/> →</a></p>}
-    {selectedAddress&&!selectedAddress.pinned&&onChange&&<div><button type="button" className="button button-small button-quiet" disabled={pinBusy} onClick={()=>void confirmCurrentLocation()}><UiText text={pinBusy?"Locating…":"Use my current location"}/></button><small className="checkout-address-summary"><UiText text="Only use your current location if you are at this delivery address."/></small>{pinError&&<p role="alert"><UiText text={pinError}/></p>}</div>}
+    {selectedAddress&&(!selectedAddress.pinned||allowPinCorrection)&&onChange&&<div><button type="button" className="button button-small button-quiet" disabled={pinBusy} onClick={()=>void confirmCurrentLocation()}><UiText text={pinBusy?"Locating…":selectedAddress.pinned?"Update delivery pin":"Use my current location"}/></button><small className="checkout-address-summary"><UiText text="Only use your current location if you are at this delivery address."/></small>{pinError&&<p role="alert"><UiText text={pinError}/></p>}</div>}
     <a className="text-link" href="/account/settings#delivery-address"><UiText text="Manage saved addresses"/> →</a>
   </div>;
 }

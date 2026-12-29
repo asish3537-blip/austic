@@ -3,7 +3,7 @@ import {splitFood} from "@/lib/settlement";
 import {CustomerPaySummary} from "@/components/customer-pay-summary";
 import Link from "next/link";
 import {useState} from "react";
-import {cartGroups,cartGroupKey,cartSubtotal,cartMoney as kitchenMoney,lineKey,type CartLine} from "@/lib/customer-cart";
+import {cartGroups,cartGroupKey,cartSubtotal,cartGroupDeliveryEstimate,cartMoney as kitchenMoney,lineKey,type CartLine} from "@/lib/customer-cart";
 import {kitchenMenuDate} from "@/lib/customer-kitchen-types";
 import {useCustomerCart} from "./customer-cart-provider";
 import {MealCatalogPhoto} from "./catalog-meal";
@@ -37,8 +37,7 @@ export function CustomerCartScreen(){
  const selected=active.filter(line=>!excluded.includes(lineKey(line)));
  const subtotal=cartSubtotal(selected);
  const platformEstimate=subtotal>0?splitFood(subtotal).platformFeePaise/100:0;
- const deliveryKnown=selected.length>0&&selected.every(line=>line.kind==="meal"&&line.deliveryEstimate!==undefined);
- const deliveryEstimate=deliveryKnown?Math.max(...selected.map(line=>line.kind==="meal"?line.deliveryEstimate??0:0))+(selected.length>1?10:0):null;
+ const deliveryEstimate=cartGroupDeliveryEstimate(selected);
  const activeKey=active.length?cartGroupKey(active[0]):"";
  const url="/customer/checkout?items="+encodeURIComponent(selected.map(lineKey).join(","));
  return <main className="dashboard-shell paustik-cart-page">
@@ -61,7 +60,7 @@ export function CustomerCartScreen(){
       <div className="paustik-cart-line-actions"><button type="button" className="plain-button" disabled={busy} onClick={()=>void change(line)}>{t("Remove")}</button></div></div></div><strong className="paustik-cart-price">{kitchenMoney(line.price*line.quantity)}</strong></article>)}
    </section>;
   })}</section>
-    <aside className="paustik-cart-totals"><h2>{t("Order summary")}</h2><dl><div><dt><UiText text="Selected items"/></dt><dd>{selected.length}</dd></div><div><dt><UiText text="Food subtotal"/></dt><dd>{kitchenMoney(subtotal)}</dd></div><div><dt>{t("Platform fee")} · {t("Estimate")}</dt><dd>{kitchenMoney(platformEstimate)}</dd></div><div><dt>{t("ASAP delivery fee")}</dt><dd>{deliveryEstimate===null?t("Calculated at checkout"):kitchenMoney(deliveryEstimate)+" · "+t("Estimate")}</dd></div>{deliveryEstimate!==null&&<div><dt>{t("Estimate before discounts")}</dt><dd>{kitchenMoney(subtotal+platformEstimate+deliveryEstimate)}</dd></div>}</dl>{selected.length>1&&<p><UiText text="One order, one payment. Delivery fee includes ₹10 once for the grouped delivery."/></p>}{groups.length>1&&<p><UiText text="Choose one kitchen and delivery slot per checkout. Other items remain in your cart."/></p>}{selected.length?<Link className="button paustik-order-action" href={url}>{t("Proceed to checkout")} →</Link>:<button className="button paustik-order-action" disabled>{t("Proceed to checkout")}</button>}<Link className="text-link" href="/customer/marketplace">{t("Browse homemade products")}</Link></aside>
+    <aside className="paustik-cart-totals"><h2>{t("Order summary")}</h2><dl><div><dt><UiText text="Selected items"/></dt><dd>{selected.length}</dd></div><div><dt><UiText text="Food subtotal"/></dt><dd>{kitchenMoney(subtotal)}</dd></div><div><dt>{t("Platform fee")} · {t("Estimate")}</dt><dd>{kitchenMoney(platformEstimate)}</dd></div><div><dt>{t("Delivery fee")}</dt><dd>{deliveryEstimate===null?t("Calculated at checkout"):kitchenMoney(deliveryEstimate)+" · "+t("Estimate")}</dd></div>{deliveryEstimate!==null&&<div><dt>{t("Estimate before discounts")}</dt><dd>{kitchenMoney(subtotal+platformEstimate+deliveryEstimate)}</dd></div>}</dl>{selected.length>1&&<p><UiText text={selected[0].kind==="meal"?"One order, one payment. Grouped meal delivery is capped at ₹19.":"One order, one payment. Delivery fee includes ₹10 once for the grouped delivery."}/></p>}{groups.length>1&&<p><UiText text="Choose one kitchen and delivery slot per checkout. Other items remain in your cart."/></p>}{selected.length?<Link className="button paustik-order-action" href={url}>{t("Proceed to checkout")} →</Link>:<button className="button paustik-order-action" disabled>{t("Proceed to checkout")}</button>}<Link className="text-link" href="/customer/marketplace">{t("Browse homemade products")}</Link></aside>
   </div>}
  </main>;
 }

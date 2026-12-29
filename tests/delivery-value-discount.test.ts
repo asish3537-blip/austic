@@ -54,12 +54,14 @@ test('7-day total food basis, normal fee sharing, no discount added twice, old q
  const q=await priceCheckout(tx,"c",input);
  assert.deepEqual(q.delivery,Array(7).fill(9.5));assert.equal(q.deliveryFee,66.5);
  assert.equal(q.deliveryValueSavingsPaise,13650);
- assert.equal(q.discount,0);assert.equal(q.total,668.5);
- assert.equal(q.totals.reduce((a,b)=>a+b,0),q.total);
+ assert.equal(q.discount,0);assert.equal(q.total,635.5);
+ assert.equal(Math.round(q.totals.reduce((a,b)=>a+b,0)*100),Math.round(q.total*100));
  assert.equal(q.deliveryValueSavings[0].foodBasisPaise,56000);
  const saved={customerId:"c",expiresAt:new Date(Date.now()+60000),inputHash:inputHash(input),payload:{...q,feeRule:{...q.feeRule,deliveryValuePricingVersion:undefined}}};
  const confirm={checkoutQuote:{findUnique:async()=>saved}} as unknown as Prisma.TransactionClient;
  await assert.rejects(priceCheckout(confirm,"c",input,"old"),/Review/);
+ const oldDailyFeeQuote={...saved,payload:{...q,platformFees:Array(7).fill(6),platformFee:42,total:668.5}};
+ await assert.rejects(priceCheckout({checkoutQuote:{findUnique:async()=>oldDailyFeeQuote}} as unknown as Prisma.TransactionClient,"c",input,"old-daily-fees"),/Review/);
  const single=await priceCheckout(tx,"c",{...input,target:"menus:single",food:[501]});
  assert.equal(single.deliveryFee,28);
  const group=await priceCheckout(tx,"c",{...input,target:"menus:group",food:[501],groupedDelivery:true});
@@ -92,4 +94,19 @@ test("customer distance bands, hard daily group cap, and unchanged ASAP gross fa
  assert.equal(flat.deliveryFee,9);
  const grouped=quote(30100,2900,true,1000);assert.equal(grouped.payableDeliveryPaise,1520);assert.equal(grouped.groupingSurchargePaise,0);
  const short=quote(50100,900,true,1000);assert.equal(short.payableDeliveryPaise,1450);assert.equal(short.groupingSurchargePaise,1000);
+});
+
+test("screenshot fare at 20 km is preserved, and a corrected nearby pin changes the quote",async()=>{
+ const tx={order:{count:async()=>1}} as unknown as Prisma.TransactionClient;
+ for(const food of [55,99]){
+  const old=await priceCheckout(tx,"c",{target:"menus:single",food:[food],distanceKm:20});
+  const fixed=await priceCheckout(tx,"c",{target:"menus:single",food:[food],distanceKm:1});
+  assert.equal(old.deliveryFee,92);assert.equal(fixed.deliveryFee,9);
+  assert.equal(old.total,food===55?151.75:197.95);
+  assert.equal(fixed.total,food===55?68.75:114.95);
+ }
+ const plan=await priceCheckout(tx,"c",{target:"menus:weekly",food:[100,100,100],distanceKm:20});
+ assert.equal(plan.platformFee,9);assert.deepEqual(plan.platformFees,[3,3,3]);
+ const group=await priceCheckout(tx,"c",{target:"menus:group",food:[501],distanceKm:20,groupedDelivery:true});
+ assert.equal(group.deliveryFee,9.5);
 });
