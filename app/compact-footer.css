@@ -125,3 +125,8 @@ html body .role-customer .pk-lower-shortcuts .paustik-earn-strip {min-height:44p
   html body .role-customer .menu-first-results .pk-meal-carousel .compact-dish .paustik-menu-card-actions>:is(a,button) {font-size:13px!important;padding:4px 3px;}
   html body .role-customer .menu-first-home .pk-image-menu>button>span {max-height:72px;}
 }
+
+/* The older stand-alone floating button translated itself by half its width.
+   The new grid already centres it, so explicitly remove that legacy offset. */
+html body .workspace-utility-row .utility-scroll>.go-to-top {transform:none!important;translate:none!important;inset:auto!important;padding:0!important;}
+
