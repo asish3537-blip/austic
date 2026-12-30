@@ -11,7 +11,7 @@ const groups=[
  ["ASAP Delivery",[["ASAP riders","audience?group=riders"],["ASAP deliveries","asap"],["Dispatch & offers","dispatch"],["Operations map","map"],["Bulk delivery","bulk"],["ScooFoo schools","scoofoo"]]],
  ["Marketing",[["Email subscribers","audience?group=offers"],["Delivery campaigns","campaigns"],["First order audience","audience?group=first"]]],
  ["Finance",[["Analytics & pricing","analytics"],["Partner performance","performance"],["Partner earnings","earnings"],["Finance & activity","dashboard"],["Payment settings","payment-setup"]]],
- ["Administration",[["Accounts & roles","accounts"],["Security","security"],["App preview","app-preview"],["Test evidence","test-evidence"],["Demo marketplace & P&L","demo-marketplace"]]]
+ ["Administration",[["Accounts & roles","accounts"],["Security","security"],["Payment verification","test-evidence"]]]
 ] as const;
 function Menu(){
  const path=usePathname(),group=useSearchParams().get("group");

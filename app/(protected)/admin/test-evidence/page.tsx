@@ -1,10 +1,48 @@
-import { UiText } from "@/components/ui-language";
-import Image from "next/image";
 import Link from "next/link";
-import { requireRole } from "@/lib/auth";
-import evidence from "@/lib/test-evidence.json";
-type Evidence = { id: string; file: string; title: string; group: string; note: string; width: number; height: number };
-export default async function TestEvidencePage({ searchParams }: { searchParams: Promise<{ group?: string }> }) {
-  await requireRole("ADMIN"); const group = (await searchParams).group || "All"; const screenshots = evidence.screenshots as Evidence[]; const groups = ["All", ...new Set(screenshots.map(s => s.group))]; const shown = screenshots.filter(s => group === "All" || s.group === group);
-  return <main className="console-page"><div className="console-page-head"><div><span className="eyebrow">Quality assurance</span><h1><UiText text="Test evidence"/></h1><p>Captured steps from the isolated test system. All accounts and orders in these screenshots are synthetic.</p></div><Link className="button button-light" href="/admin/orders?view=test">Five lifecycle examples →</Link></div><div className="console-card"><h2>Verified run · {evidence.runId}</h2><p>{evidence.capturedAt ? new Date(evidence.capturedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST" : "No completed run has been published yet."}</p><ul className="evidence-checks">{(evidence.checks as string[]).map(check => <li key={check}>✓ {check}</li>)}</ul><p className="console-footnote">This verifies software behaviour using a local database, captured mail and simulated GPS. It does not confirm physical delivery, live SMS/WhatsApp, an inbox receipt, a real charge or bank settlement. Screenshots are a saved test run, not a live view.</p></div><nav className="evidence-filters" aria-label="Test categories">{groups.map(g => <Link key={g} href={`?group=${encodeURIComponent(g)}`} aria-current={g === group ? "page" : undefined}>{g} ({g === "All" ? screenshots.length : screenshots.filter(s => s.group === g).length})</Link>)}</nav><div className="evidence-grid">{shown.map(s => <article className="console-card" key={s.id}><span className="eyebrow">{s.group}</span><h2>{s.title}</h2><a href={`/api/admin/test-evidence/${s.id}`} target="_blank" rel="noopener noreferrer"><Image src={`/api/admin/test-evidence/${s.id}`} alt={s.title} width={s.width} height={s.height} unoptimized className="evidence-image" /></a><p>{s.note}</p><a className="console-text-link" href={`/api/admin/test-evidence/${s.id}`} target="_blank" rel="noopener noreferrer">Open full screenshot ↗</a></article>)}</div>{!shown.length && <p className="console-empty">No screenshots in this category.</p>}</main>;
+import {requireRole} from "@/lib/auth";
+import {kitchenTips} from "@/lib/kitchen-tips";
+import {manualConfig} from "@/lib/manual-upi";
+
+export const dynamic="force-dynamic";
+const checks=[
+ ["Visa debit","₹10"],["Mastercard credit","₹10"],["ICICI netbanking","₹10"],
+ ["HDFC netbanking","₹10"],["SBI netbanking","₹10"],["Mother Kitchen tip","₹20"]
+] as const;
+
+export default async function PaymentVerification(){
+ await requireRole("ADMIN");
+ const manual=manualConfig();
+ return <main className="console-page">
+  <div className="console-page-head">
+   <div><span className="eyebrow">Razorpay Test Mode · 30 December 2026</span>
+    <h1>Payment verification</h1><p>Saved results from isolated checkout. These transactions do not affect sales or bank settlements.</p>
+   </div>
+   <Link className="button button-light" href="/admin/payment-setup">Payment settings</Link>
+  </div>
+  <section className="console-metrics" aria-label="Sandbox totals">
+   <article><span>Verified payments</span><strong>{checks.length}</strong></article>
+   <article><span>Captured</span><strong>₹70</strong></article>
+   <article><span>Refunded</span><strong>₹70</strong></article>
+   <article><span>Outstanding</span><strong>₹0</strong></article>
+  </section>
+  <section className="console-card">
+   <h2>Card, bank and tip checks</h2>
+   <div className="console-table-wrap"><table className="console-table">
+    <thead><tr><th scope="col">Payment</th><th scope="col">Captured</th><th scope="col">Refund</th></tr></thead>
+    <tbody>{checks.map(([name,amount])=><tr key={name}><th scope="row">{name}</th><td>{amount}</td><td>Processed in full</td></tr>)}</tbody>
+   </table></div>
+   <p>All six checkout signatures passed. One HDFC attempt was cancelled after the simulator imposed a rate limit. The retry succeeded.</p>
+  </section>
+  <section className="console-card">
+   <h2>Mother Kitchen tips</h2>
+   <p>The ₹20 test allocated ₹18 to the kitchen and ₹2 to Paustik. The full refund left the meal order unchanged. The receipt test simulated a no-debit result. No partner received money.</p>
+   <p>Signed capture and refund replays passed. Direct delivery from Razorpay to the protected tip test endpoint was not verified in this run.</p>
+  </section>
+  <section className="console-card">
+   <h2>Current settings</h2>
+   <p>Kitchen tip collection is {kitchenTips.collectionEnabled()?"enabled":"off"}.</p>
+   <p>{manual?`Manual UPI · ₹${(manual.limit/100).toLocaleString("en-IN")} per weekly request`:"Manual UPI is off."}</p>
+   <Link className="console-text-link" href="/admin/earnings#weekly-payouts">Review weekly payouts →</Link>
+  </section>
+ </main>;
 }

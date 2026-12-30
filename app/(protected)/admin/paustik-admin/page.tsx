@@ -9,7 +9,7 @@ import { isPhoneOtpConfigured } from "@/lib/phone-otp";
 import { isDemoAuthEnabled } from "@/lib/demo-auth";
 import { razorpayConfig } from "@/lib/razorpay";
 import { payoutConfig } from "@/lib/razorpayx";
-import evidence from "@/lib/test-evidence.json";
+import {manualConfig} from "@/lib/manual-upi";
 import { UiText } from "@/components/ui-language";
 import Link from "next/link";
 import {CustomerJourneyOverview} from "@/components/customer-journey-overview";
@@ -59,7 +59,7 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
   for (const payment of payments) { const b = buckets.find(row => row.date === payment.day); if (b) b.value += Number(payment.amount); }
   const max = Math.max(1, ...buckets.map(b => b.value));
   const countRole=(role:string)=>users.find(row=>row.role===role)?._count._all??0;
-  const checkout=razorpayConfig(),payout=payoutConfig(),demoAuth=isDemoAuthEnabled();
+  const checkout=razorpayConfig(),payout=payoutConfig(),manual=manualConfig(),demoAuth=isDemoAuthEnabled();
   return <main className="console-page ops-overview">
     <header className="ops-hero"><div><span className="ops-eyebrow">Paustik administration</span><h1><UiText text="Operations overview"/></h1><p><UiText text="Welcome, {name}" values={{name:admin.name}}/></p></div>
       <div className="ops-hero-meta"><span><UiText text="Database snapshot"/> · {now.toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</span><a href={`?days=${days}`} className="ops-refresh"><UiText text="Refresh"/> ↻</a></div>
@@ -87,12 +87,12 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
       ].map(([name,value,detail,href])=><Link key={name} prefetch={false} href={String(href)} className="ops-cell"><span><UiText text={String(name)}/> ↗</span><strong>{value}</strong><small>{detail}</small></Link>)}
     </section>
     <AdminWorkspaceShortcuts/>
-    <AdminReadiness capturedAt={evidence.capturedAt||null} checks={[
+    <AdminReadiness checks={[
       {title:"Authentication",status:demoAuth?"Preview mode":"Preview sign-in off",ready:!demoAuth},
       {title:"Email sender",status:isEmailConfigured()?"Configured":"Setup required",ready:!!isEmailConfigured()},
       {title:"Phone verification",status:isPhoneOtpConfigured()?"Configured":"Setup required",ready:!!isPhoneOtpConfigured()},
       {title:"Razorpay checkout",status:!checkout?"Setup required":checkout.id.startsWith("rzp_live_")?"Live key configured":"Test key configured",ready:!!checkout?.id.startsWith("rzp_live_")},
-      {title:"RazorpayX payouts",status:payout?.enabled?"Transfer flag enabled":payout?"Transfers disabled":"Setup required",ready:!!payout?.enabled},
+      manual?{title:"Weekly partner payouts",status:`Manual UPI · ₹${(manual.limit/100).toLocaleString("en-IN")} limit`,ready:true}:{title:"RazorpayX payouts",status:payout?.enabled?"Transfer flag enabled":payout?"Transfers disabled":"Setup required",ready:!!payout?.enabled},
     ]}/>
     <section className="console-two-col"><article className="console-card"><div className="console-card-head"><div><h2>Recorded captures over time</h2><p>INR · daily in IST · excludes labelled test orders and synthetic customer emails; includes recorded non-bank payments.</p></div><a className="console-text-link" href={`/api/admin/reports?days=${days}`}>Full report CSV ↓</a></div><div className="console-chart" role="img" aria-label={`Daily recorded captures across ${days} days. Total ${rupees(receipts)}. Hover or focus a bar for the exact daily value.`}>{buckets.map(b => <div tabIndex={0} key={b.date} title={`${b.date}: ${rupees(b.value)}`} aria-label={`${b.date}: ${rupees(b.value)}`}><i style={{ height: `${b.value / max * 100}%` }} /><span>{b.date}: {rupees(b.value)}</span></div>)}</div><div className="console-chart-axis"><span>{buckets[0].date}</span><span>{receipts ? "Daily captured payments" : "No captured payments in this period"}</span><span>{buckets.at(-1)!.date}</span></div></article>
       <article className="ops-notices" aria-label="Recent notifications"><header><h2>Recent notifications · {unread} unread</h2><a href={`?days=${days}`}>Refresh</a></header>{notices.map(n=><div key={n.id}><span>{!n.readAt&&<b aria-label="Unread">● </b>}{n.title}</span><time dateTime={n.createdAt.toISOString()}>{n.createdAt.toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</time></div>)}{!notices.length&&<p>No notifications for this account yet.</p>}<Link prefetch={false} href="/admin/campaigns">Review campaign drafts →</Link></article>

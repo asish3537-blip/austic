@@ -1,15 +1,13 @@
 "use client";
 import {CoinRewardsPanel} from "./coin-rewards-panel";
-import {loadCheckout} from "./razorpay-payment";
 import {useOfferWords} from "./coupon-shelf";
 import { UiText } from "@/components/ui-language";
-import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 type Wallet = { rewardsEnabled?:boolean; held?:number;coins?:{uses:{orderNumber:string;coins:number;released:boolean;pending:boolean}[];welcome:number;total:number;awards:{orderNumber:string;coins:number}[]};testHistory?:boolean;next?:string|null;balance: number; pilot: { enabled: boolean; topUpRemaining: number }; entries: { id: string; direction: string; amount: number; createdAt:string;description: string;orderNumber?:string|null }[] };
 export function PilotCustomerWallet() {
   const w=useOfferWords();
   const [expanded,expand]=useState(false);
-  const [wallet, setWallet] = useState<Wallet | null>(null); const [amount, setAmount] = useState(100); const [busy, setBusy] = useState(false); const [message, setMessage] = useState(""); const [error, setError] = useState(""); const requestId = useRef<string | null>(null); const router = useRouter();
+  const [wallet, setWallet] = useState<Wallet | null>(null); const [busy, setBusy] = useState(false); const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
     async function load() {
@@ -21,32 +19,6 @@ export function PilotCustomerWallet() {
     }
     void load(); const refresh = () => { void load(); }; window.addEventListener("paustik-wallet-updated", refresh); return () => { active = false; window.removeEventListener("paustik-wallet-updated", refresh); };
   }, []);
-  async function addCredit(){
-    setBusy(true);setMessage("");setError("");requestId.current??=crypto.randomUUID();
-    const send=async(body:unknown)=>{
-      const r=await fetch("/api/customer/wallet",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-      const d=await r.json();
-      if(!r.ok)throw Error(d.error||"Test checkout unavailable.");
-      return d;
-    };
-    try{
-      await loadCheckout();
-      const d=await send({action:"topup",amount,requestId:requestId.current});
-      if(!window.Razorpay||!d.key.startsWith("rzp_test_")||d.amount!==amount*100)throw Error("Test checkout unavailable.");
-      const checkout=new window.Razorpay({key:d.key,amount:d.amount,currency:"INR",order_id:d.providerOrderId,name:"Paustik Pay",description:"Test top-up · no real money",theme:{color:"#155443"},
-        handler:async(result:{razorpay_payment_id:string;razorpay_signature:string})=>{
-          try{
-            const confirmation=await send({action:"confirm",order:d.providerOrderId,payment:result.razorpay_payment_id,signature:result.razorpay_signature});
-            setMessage(confirmation.paid?"Test credit confirmed. No real money added.":"Awaiting capture. Check wallet activity.");
-          }catch{setError("Check wallet activity before retrying.")}
-          finally{requestId.current=null;setBusy(false);window.dispatchEvent(new Event("paustik-wallet-updated"));router.refresh()}
-        },
-        modal:{ondismiss:()=>setBusy(false)}
-      });
-      checkout.on("payment.failed",()=>{setBusy(false);setError("Test payment failed.")});
-      checkout.open();
-    }catch(e){setBusy(false);setError(e instanceof Error?e.message:"Could not open test checkout.")}
-  }
   async function older(){
     if(!wallet?.next||busy)return;
     setBusy(true);setError("");
@@ -65,7 +37,6 @@ export function PilotCustomerWallet() {
    <p>{w("500 welcome coins once. Earn 1–100 on eligible paid deliveries. Use coins for delivery fees instead of a coupon.","एक बार 500 स्वागत कॉइन। योग्य भुगतान वाली डिलीवरी पर 1–100 कॉइन। डिलीवरी शुल्क पर कूपन की जगह कॉइन लगाएँ।","ପ୍ରଥମେ ଥରେ ୫୦୦ କଏନ୍। ଯୋଗ୍ୟ ପେଡ୍ ଡେଲିଭରିରେ ୧–୧୦୦ କଏନ୍। ଡେଲିଭରି ଶୁଳ୍କରେ କୁପନ ବଦଳରେ କଏନ୍ ଲଗାନ୍ତୁ।")}</p>
    <ul><li><span>{w("Welcome","स्वागत","ସ୍ୱାଗତ")}</span><b>+{wallet.coins.welcome}</b></li>{wallet.coins.uses?.map(u=><li key={"use"+u.orderNumber}><span>{u.orderNumber} · {u.released?w("Released","वापस","ଫେରସ୍ତ"):u.pending?w("Reserved","आरक्षित","ସଂରକ୍ଷିତ"):w("Used","इस्तेमाल","ବ୍ୟବହୃତ")}</span><b>{u.released?"":"−"}{u.coins}</b></li>)}{wallet.coins.awards.map(a=><li key={a.orderNumber}><span>{a.orderNumber}</span><b>+{a.coins}</b></li>)}</ul>
   </details>}
-  {wallet&&<details className="pk-money"><summary>{w("Add money","पैसे जोड़ें","ଟଙ୍କା ଯୋଡ଼ନ୍ତୁ")}</summary>
-    {!wallet.pilot.enabled?<p>{w("Deposits aren’t available yet. Eligible wallet credit is applied at meal and product checkout. Choose wallet credit separately for ASAP Delivery.","अभी पैसे जोड़ना उपलब्ध नहीं है। भोजन और उत्पाद पर योग्य वॉलेट क्रेडिट अपने आप लगेगा। ASAP डिलीवरी के लिए वॉलेट चुनें।","ଏବେ ଟଙ୍କା ଯୋଡ଼ି ହେବ ନାହିଁ। ଭୋଜନ ଓ ଉତ୍ପାଦ ପାଇଁ ଯୋଗ୍ୟ ୱାଲେଟ୍ କ୍ରେଡିଟ୍ ଆପେ ଲାଗେ। ASAP ଡେଲିଭରି ପାଇଁ ୱାଲେଟ୍ ବାଛନ୍ତୁ।")}</p>:wallet.pilot.topUpRemaining>0&&<div className="pilot-wallet-topup"><div>{[1,100,200,500].map(n=><button type="button" key={n} disabled={busy||n>wallet.pilot.topUpRemaining} aria-pressed={n===amount} onClick={()=>{setAmount(n);requestId.current=null}}>₹{n}</button>)}</div><label htmlFor="test-credit"><UiText text={"Add test credit · ₹"}/>{wallet.pilot.topUpRemaining}{" "}<UiText text={"available"}/><input id="test-credit" type="number" min={1} max={Math.min(500, wallet.pilot.topUpRemaining)} step={1} value={amount} disabled={busy} onChange={e => { setAmount(Number(e.target.value)); requestId.current = null; }}/></label><button type="button" className="button button-small" disabled={busy || !Number.isInteger(amount) || amount < 1 || amount > wallet.pilot.topUpRemaining} onClick={addCredit}>{busy ? "Adding…" : <UiText text="Add test money"/>}</button><small><UiText text="No real charge or bank transfer."/></small></div>}</details>}{wallet?.pilot.enabled && wallet.pilot.topUpRemaining === 0 && <p><UiText text="All ₹500 of extra test credit has been added."/></p>}{message && <p role="status"><UiText text={message}/></p>}{error && <p role="alert">{error}</p>}<h3>{w("Wallet activity","वॉलेट गतिविधि","ୱାଲେଟ୍ କାରବାର")}</h3>{wallet?.entries.length ? <ul>{wallet.entries.slice(0,expanded?undefined:6).map(entry => <li key={entry.id}><span>{entry.description}{entry.orderNumber&&<small>{entry.orderNumber}</small>}<small>{new Date(entry.createdAt).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})} <UiText text="IST"/></small></span><b className={entry.direction === "CREDIT" ? "wallet-credit" : "wallet-debit"}><UiText text={entry.direction === "CREDIT" ? "+" : "−"}/>₹{entry.amount.toFixed(2)}</b></li>)}</ul> : <p className="customer-wallet-empty"><UiText text={"Your credit and reservation activity will appear here."}/></p>}
+  {error && <p role="alert">{error}</p>}<h3>{w("Wallet activity","वॉलेट गतिविधि","ୱାଲେଟ୍ କାରବାର")}</h3>{wallet?.entries.length ? <ul>{wallet.entries.slice(0,expanded?undefined:6).map(entry => <li key={entry.id}><span>{entry.description}{entry.orderNumber&&<small>{entry.orderNumber}</small>}<small>{new Date(entry.createdAt).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})} <UiText text="IST"/></small></span><b className={entry.direction === "CREDIT" ? "wallet-credit" : "wallet-debit"}><UiText text={entry.direction === "CREDIT" ? "+" : "−"}/>₹{entry.amount.toFixed(2)}</b></li>)}</ul> : <p className="customer-wallet-empty"><UiText text={"Your credit and reservation activity will appear here."}/></p>}
   {wallet&&(!expanded&&wallet.entries.length>6||expanded&&wallet.next)&&<button className="plain-button" type="button" disabled={busy} onClick={()=>expanded?void older():expand(true)}>{w("Show more","और देखें","ଅଧିକ ଦେଖନ୍ତୁ")}</button>}</section>;
 }
