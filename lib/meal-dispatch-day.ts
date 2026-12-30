@@ -30,7 +30,7 @@ export function reservationDeadline(order: Reservation) {
 export function reservationExpired(order: Reservation & {
   orderNumber: string; subscriptionId: string | null;
 }, now = new Date()) {
-  if (order.orderNumber.startsWith("TEST-LIFE-")) return !!order.weeklyPaymentDueAt && order.weeklyPaymentDueAt <= now;
+  if (order.orderNumber.startsWith("TEST-LIFE-")&&!requiresFullPlanPayment(order.policySnapshot)) return !!order.weeklyPaymentDueAt && order.weeklyPaymentDueAt <= now;
   if (!order.subscriptionId && !order.orderNumber.startsWith("PS-") && !(order.orderNumber.startsWith("PP-")&&order.policySnapshot&&typeof order.policySnapshot==="object"&&"groupedCheckout" in order.policySnapshot&&order.policySnapshot.groupedCheckout===true)) return false;
   const due = reservationDeadline(order);
   return due !== null && due <= now;

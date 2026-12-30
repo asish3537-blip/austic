@@ -1,3 +1,4 @@
+import {combinedMeal} from "./full-plan-payment";
 import {requiresFullPlanPayment} from "./full-plan-payment";
 import {ensurePilotWallet} from "./pilot-wallet";
 import {sameDay} from "@/lib/meal-dispatch-day";
@@ -44,6 +45,7 @@ export async function createWeeklyCheckout(subscriptionId:string,customerId:stri
       include:{weeklyPayments:{where:{supersededAt:null},include:{payments:{include:{order:true}}}},orders:{include:{payments:true,walletEntries:{where:{userId:customerId},select:{direction:true,amount:true,reference:true,currency:true}}}}},
     });
     if(!subscription)throw new Error("This subscription is unavailable.");
+    const combined=combinedMeal(subscription.policySnapshot);
     const fullPlan=requiresFullPlanPayment(subscription.policySnapshot);
     if(fullPlan&&subscription.orders.some(order=>closed(order.status)||order.paymentStatus!=="PENDING"||reservationExpired(order)))throw new Error("The subscription reservation has expired or changed.");
     const prior = subscription.weeklyPayments[0];
@@ -66,7 +68,7 @@ export async function createWeeklyCheckout(subscriptionId:string,customerId:stri
     }
     const orders=subscription.orders.filter(order=>!closed(order.status)&&order.scheduledFor>now&&!reservationExpired(order,now)&&order.paymentStatus==="PENDING");
     if(fullPlan&&orders.length!==subscription.orders.length)throw new Error("The entire subscription must be payable.");
-    if(orders.length<(prior?1:2)||orders.length>7)throw new Error("This plan has no combined payable balance.");
+    if(orders.length<(prior||combined?1:2)||orders.length>(combined?50:7))throw new Error("This plan has no combined payable balance.");
     let usesCredit=false;
     const allocations=orders.map(order=>{
       const pending=order.payments.filter(payment=>payment.status==="PENDING");
@@ -75,7 +77,7 @@ export async function createWeeklyCheckout(subscriptionId:string,customerId:stri
         ||(payment.weeklyPaymentId && payment.weeklyPaymentId!==prior?.id)||payment.providerPaymentId||payment.idempotencyKey||payment.amount.lte(0)||payment.amount.gt(order.totalAmount)){
         throw new Error("An order needs individual payment review.");
       }
-      if(fullPlan&&!payment.amount.eq(order.totalAmount))throw new Error("The full subscription total must be paid.");
+      if(fullPlan&&!combined&&!payment.amount.eq(order.totalAmount))throw new Error("The full subscription total must be paid.");
       if(!payment.amount.eq(order.totalAmount)){
         const [debit]=order.walletEntries;
         if(order.walletEntries.length!==1 || debit.direction!=="DEBIT" || debit.currency!=="INR"
@@ -177,7 +179,7 @@ export async function recordWeeklyReceipt(providerOrderId:string,paymentId:strin
       const orderClosed=Boolean(group.supersededAt)||fullPlanInvalid||expired||closed(row.order.status);
       refundPending ||= orderClosed;
       await tx.payment.update({where:{id:row.id},data:{capturedAt,status:"CAPTURED"}});
-      if(!group.supersededAt)await tx.order.update({where:{id:row.orderId},data:{paymentStatus:"CAPTURED"}});
+      if(!group.supersededAt)await tx.order.update({where:{id:row.orderId},data:{paymentStatus:"CAPTURED",...(!orderClosed&&combinedMeal(row.order.policySnapshot)&&row.order.status==="ORDER_PLACED"?{status:"CONFIRMED" as const}:{})}});
       await tx.paymentLedgerEntry.create({data:{paymentId:row.id,orderId:row.orderId,category:"CUSTOMER_CHARGE",amount:row.amount,currency:"INR",reference:"razorpay-weekly:"+paymentId,metadata:{weeklyPaymentId:group.id,providerOrderId,paymentMode:mode,refundPending:orderClosed}}});
       if(orderClosed)await queueFullWeeklyRefund(tx,{...row,weeklyPayment:{...group,providerPaymentId:paymentId}});
       else if(mode==="live")fulfilmentOrderIds.push(row.orderId);
@@ -200,7 +202,7 @@ export async function recordWeeklyReceipt(providerOrderId:string,paymentId:strin
         body:"Payment received. View your selected meals and delivery dates.",emailPending:false}});
     }
     // The capturedAt replay guard and wallet lock cover the receipt as well as the allocations.
-    if(mode==="live")await tx.notification.create({data:receiptNotice(matched.subscription.customerId,group.id,"PLAN_RECEIPT")});
+    if(mode==="live"&&!refundPending)await tx.notification.create({data:receiptNotice(matched.subscription.customerId,group.id,"PLAN_RECEIPT")});
     return {receiptId:mode==="live"?group.id:undefined,receipt:{paid:true,refundPending},affectedOrderIds:mode==="live"?group.payments.map(row=>row.orderId):[],fulfilmentOrderIds};
   });
   // Dispatch only after the database transaction commits. Repeated gateway events

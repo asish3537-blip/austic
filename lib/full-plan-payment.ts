@@ -5,3 +5,7 @@ export function requiresFullPlanPayment(snapshot:unknown):boolean {
 export function fullPlanDeadline(deadlines:Date[],now=new Date()):Date {
   return new Date(Math.min(now.getTime()+120*60_000,...deadlines.map(d=>d.getTime())));
 }
+
+export function combinedMeal(snapshot:unknown){
+ return !!snapshot&&typeof snapshot==="object"&&"combinedMealVersion" in snapshot&&snapshot.combinedMealVersion===1;
+}

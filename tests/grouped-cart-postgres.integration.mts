@@ -164,4 +164,90 @@ try{
  assert.equal(await db.paymentLedgerEntry.count({where:{order:{subscriptionId:subscription.id},category:"CUSTOMER_CHARGE"}}),3);
  assert.equal((await cart()).length,0);assert.equal(providerRequests,6);
  console.log("PASS three-day plan paid through one mocked gateway order and capture, three day allocations, one cart entry removed");
+
+ process.env.PAUSTIK_COMBINED_MEALS="1";
+ const {changeBooking}=await import("../lib/combined-booking");
+ const act=(u:typeof mother,a:Parameters<typeof changeBooking>[2])=>db.$transaction(tx=>changeBooking(tx,u,a));
+ const mix={lines:[...weeklyMenuIds.map(id=>({id,quantity:1,plan:true})),{id:ids.meal[0],quantity:1,plan:false}],addressId:weeklyAddress.id,wallet:false,mode:"prepaid" as const,coupon:""};
+ const qmix=await act(weeklyCustomer,{action:"quote",selection:mix});
+ assert.ok("summary" in qmix&&qmix.summary&&qmix.revision);
+ assert.equal(qmix.summary.trips.length,3);assert.equal(qmix.summary.platform,900);
+ assert.equal(qmix.summary.trips[0].meals.length,2);
+ const bookId=randomUUID();
+ const requestMix={action:"request" as const,id:bookId,revision:qmix.revision,selection:mix};
+ await act(weeklyCustomer,requestMix);await act(weeklyCustomer,requestMix);
+ await assert.rejects(act(weeklyCustomer,{action:"place",id:bookId}));
+ await assert.rejects(act(rider,{action:"accept",id:bookId}));
+ await act(mother,{action:"accept",id:bookId});
+ await assert.rejects(act(customer,{action:"place",id:bookId}));
+ await act(weeklyCustomer,{action:"place",id:bookId});
+ await act(weeklyCustomer,{action:"place",id:bookId});
+ const pendingMix=await cart();assert.equal(pendingMix.length,1);assert.equal(pendingMix[0].payable,true);
+ const sumMix=qmix.summary.due;
+ let newOrders=0;
+ globalThis.fetch=async(input,init)=>{
+   const url=new URL(String(input));assert.equal(url.origin,"https://api.razorpay.com");
+   if(url.pathname==="/v1/orders"){newOrders++;const payload=JSON.parse(String(init?.body));assert.equal(payload.amount,sumMix);return Response.json({id:"order_mixed"+suffix,amount:sumMix,currency:"INR"});}
+   assert.equal(url.pathname,"/v1/payments/pay_mixed"+suffix);
+   return Response.json({id:"pay_mixed"+suffix,order_id:"order_mixed"+suffix,status:"captured",captured:true,amount:sumMix,currency:"INR"});
+ };
+ for(let n=0;n<2;n++)assert.equal((await week({action:"checkout",subscriptionId:bookId})).status,200);
+ assert.equal(newOrders,1);
+ const signatureMix=createHmac("sha256",process.env.RAZORPAY_KEY_SECRET!).update("order_mixed"+suffix+"|pay_mixed"+suffix).digest("hex");
+ for(let n=0;n<2;n++)assert.equal((await (await week({action:"confirm",subscriptionId:bookId,providerOrderId:"order_mixed"+suffix,paymentId:"pay_mixed"+suffix,signature:signatureMix})).json()).paid,true);
+ const entries=await db.paymentLedgerEntry.findMany({where:{order:{subscriptionId:bookId},category:"CUSTOMER_CHARGE"}});
+ assert.equal(entries.length,3);assert.equal(entries.reduce((a,e)=>a+Math.round(Number(e.amount)*100),0),sumMix);
+ assert.equal(await db.order.count({where:{subscriptionId:bookId,status:"CONFIRMED",paymentStatus:"CAPTURED"}}),3);
+ console.log("PASS mixed plan plus single, acceptance gate, role denial, one mocked checkout, replay, three deliveries, ledger paise",sumMix);
+
+ const podSelection={...mix,mode:"delivery" as const};
+ const podQuote=await act(weeklyCustomer,{action:"quote",selection:podSelection});
+ assert.ok("summary" in podQuote&&podQuote.summary&&podQuote.revision);
+ assert.equal(podQuote.summary.extra,1500);
+ const podId=randomUUID();
+ await act(weeklyCustomer,{action:"request",selection:podSelection,id:podId,revision:podQuote.revision});
+ await act(mother,{action:"accept",id:podId});
+ await act(weeklyCustomer,{action:"place",id:podId});
+ const podRows=await db.order.findMany({where:{policySnapshot:{path:["bookingId"],equals:podId}},include:{payments:true}});
+ assert.equal(podRows.length,3);assert.equal(podRows.reduce((n,o)=>n+Math.round(Number(o.totalAmount)*100),0),podQuote.summary.total);
+ for(const o of podRows){
+  assert.equal(o.status,"CONFIRMED");assert.equal(o.paymentStatus,"PENDING");assert.equal(o.payments.length,1);
+  assert.equal((await post({action:"checkout",orderId:o.id})).status,409);
+ }
+ console.log("PASS three QR-payable trips with 500 paise each and pre-pickup payment denied");
+ const single={...mix,lines:[mix.lines[3]]};
+ const one=await act(weeklyCustomer,{action:"quote",selection:single});
+ assert.ok("revision" in one&&one.revision&&one.summary);
+ const rejected=randomUUID();
+ await act(weeklyCustomer,{action:"request",selection:single,revision:one.revision,id:rejected});
+ await act(mother,{action:"decline",id:rejected});
+ await assert.rejects(act(weeklyCustomer,{action:"place",id:rejected}));
+ const lateId=randomUUID();
+ await act(weeklyCustomer,{action:"request",selection:single,revision:one.revision,id:lateId});
+ await act(mother,{action:"accept",id:lateId});
+ const inventory=await db.menu.findUniqueOrThrow({where:{id:ids.meal[0]}});
+ await db.menu.update({where:{id:inventory.id},data:{stockCount:0}});
+ await assert.rejects(act(weeklyCustomer,{action:"place",id:lateId}));
+ assert.equal(await db.order.count({where:{subscriptionId:lateId}}),0);
+ await db.menu.update({where:{id:inventory.id},data:{stockCount:inventory.stockCount}});
+ await act(weeklyCustomer,{action:"place",id:lateId});
+ const lateAmount=one.summary.due;
+ let failed=true;
+ globalThis.fetch=async(input,init)=>{
+   const url=new URL(String(input));assert.equal(url.origin,"https://api.razorpay.com");
+   if(url.pathname==="/v1/orders"){assert.equal(JSON.parse(String(init?.body)).amount,lateAmount);return Response.json({id:"order_late"+suffix,amount:lateAmount,currency:"INR"});}
+   assert.equal(url.pathname,"/v1/payments/pay_late"+suffix);
+   return Response.json({id:"pay_late"+suffix,order_id:"order_late"+suffix,status:failed?"failed":"captured",captured:!failed,amount:lateAmount,currency:"INR"});
+ };
+ assert.equal((await week({action:"checkout",subscriptionId:lateId})).status,200);
+ const {recordWeeklyReceipt}=await import("../lib/weekly-payment");
+ const settleLate=()=>recordWeeklyReceipt("order_late"+suffix,"pay_late"+suffix,db);
+ assert.equal((await settleLate())?.paid,false);
+ await db.order.updateMany({where:{subscriptionId:lateId},data:{weeklyPaymentDueAt:new Date(Date.now()-60000)}});
+ failed=false;
+ await settleLate();await settleLate();
+ assert.equal(await db.orderSourceRefund.count({where:{providerPaymentId:"pay_late"+suffix}}),1);
+ assert.equal(await db.order.count({where:{subscriptionId:lateId,status:"CANCELLED"}}),1);
+ assert.equal((await db.menu.findUniqueOrThrow({where:{id:inventory.id}})).stockCount,inventory.stockCount);
+ console.log("PASS decline, stock conflict, one-time checkout, provider failure, late capture and one refund intent on replay");
 }finally{await db.$disconnect();hooks.deregister()}

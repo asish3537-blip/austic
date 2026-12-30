@@ -4,6 +4,7 @@ import {KitchenDeliveryManagement} from "@/components/kitchen-delivery-managemen
 import {OrderChoice} from "@/components/order-choice";
 import "@/components/order-choice.css";
 import {mealSuggestions} from "../lib/meal-suggestions";
+import {MealRequests} from "./meal-requests";
 import {PartnerWorkHighlights} from "./partner-work-highlights";
 import {HomeCarousel} from "./home-carousel";
 import {usePartnerOrdersAnchor} from "@/components/customer-orders-shortcut";
@@ -346,6 +347,7 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
   const tomorrowCount=workspace.menus.filter(m=>m.serviceDate===tomorrow).length;
   return <div className="mother-workspace">
     <PartnerWorkHighlights role="MOTHER" name={name} kitchenName={workspace.kitchen.name} locationValue={workspace.kitchen.hasLocation?"Kitchen pin saved":"Add your kitchen pickup pin"} todayCount={todayMeals.filter(m=>m.isPublished&&m.isAvailable).length} prepCount={toPrepare} pending={workspace.orders.filter(o=>o.status==="ORDER_PLACED"&&(o.cod||o.paymentStatus==="CAPTURED")).length} kitchenAlert={!workspace.kitchen.approved?"Waiting for Paustik approval":!workspace.kitchen.hasLocation?"Add your kitchen pickup pin":""} highlights={kitchenWorkHighlights(workspace.orders.filter(o=>o.cod||o.paymentStatus==="CAPTURED"))}/>
+    <MealRequests kitchen/>
     {demand&&<section className="dashboard-card" aria-labelledby="tomorrow-demand">
       <h2 id="tomorrow-demand"><UiText text="Tomorrow’s meal demand"/> · <UiDate value={tomorrow+"T00:00:00+05:30"} dateOnly/></h2>
       <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:12}}>

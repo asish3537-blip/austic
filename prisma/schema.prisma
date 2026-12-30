@@ -1732,3 +1732,20 @@ model KitchenTipBankReceipt {
   @@map("kitchen_tip_bank_receipts")
   @@schema("paustik_marketplace")
 }
+
+model MealBooking {
+  id String @id @default(uuid()) @db.Uuid
+  customerId String @map("customer_id") @db.Uuid
+  revision String
+  selection Json
+  summary Json
+  owners String[]
+  accepted String[] @default([])
+  status String @default("REQUESTED")
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  @@index([customerId, status])
+  @@index([owners],type: Gin)
+  @@map("meal_bookings")
+  @@schema("paustik_marketplace")
+}

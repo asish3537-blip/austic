@@ -1,4 +1,5 @@
 "use client";
+import {mealWeek} from "@/lib/meal-week";
 import {mealDisplaySubtotal} from "@/lib/meal-delivery-display";
 import { CatalogDetail } from "@/components/catalog-detail";
 import { CatalogMealFacts, MealCatalogPhoto } from "@/components/catalog-meal";
@@ -6,6 +7,7 @@ import { CheckoutReview, useCheckoutQuote } from "@/components/checkout-review";
 import { useAddressDeliveryAvailability } from "./saved-delivery-address";
 import "./order-choice.css";
 import { UiDate, UiText, useUiLanguage } from "@/components/ui-language";
+import {useBookingMode} from "./meal-booking-mode";
 import Link from "next/link";
 import { useEffect,useRef,useState } from "react";
 import { useRouter } from "next/navigation";
@@ -47,6 +49,7 @@ function WeeklyPlanWizard({menus:allMenus,kitchenName,kitchenId,preview=false,ca
   const cart=useCustomerCart();
   const router = useRouter();
   const heading=useRef<HTMLHeadingElement>(null);
+  const booking=useBookingMode()&&!preview&&!!cart&&!!kitchenId;
   const focusNext=useRef(false);
   const dayTabs=useRef<HTMLDivElement>(null);
   const [selection,setSelection]=useState<PlanSelection>(()=>{
@@ -82,8 +85,8 @@ function WeeklyPlanWizard({menus:allMenus,kitchenName,kitchenId,preview=false,ca
   const current=days[dayIndex];
   const [day, dayMenus]=current??["",[]];
   const chosenToday=chosen.find(menu=>menu.serviceDate===day);
-  const review=useCheckoutQuote(!preview&&step===2&&readyReview?{menuIds:chosenIds,quantity}:null,true,renewal?.addressId);
-  const delivery=useAddressDeliveryAvailability(!preview&&step===2&&readyReview?chosen[0]?.menuId:undefined,review.quote?.addressId??review.addressId);
+  const review=useCheckoutQuote(!booking&&!preview&&step===2&&readyReview?{menuIds:chosenIds,quantity}:null,true,renewal?.addressId);
+  const delivery=useAddressDeliveryAvailability(!booking&&!preview&&step===2&&readyReview?chosen[0]?.menuId:undefined,review.quote?.addressId??review.addressId);
   const reserved=useRef(false);
   useEffect(()=>{
     if(!focusNext.current)return;
@@ -157,6 +160,7 @@ function WeeklyPlanWizard({menus:allMenus,kitchenName,kitchenId,preview=false,ca
     }catch(cause){setError(true);setMessage(cause instanceof Error?cause.message:"Could not reserve those meal days.");}
     finally{if(!reserved.current)setBusy(false);}
   }
+  const calendarWeek=mealWeek(dates.length?dates:menuWeek(allMenus,groups).map(([d])=>d),locale);
   const datesAction=(<button type="button" className="button" disabled={busy||!readyDates} onClick={chooseDatesNext}><UiText text="Next: choose meals"/> →</button>);
   const mealAction=(<button type="button" className="button" disabled={!chosenToday||busy} onClick={nextMeal}><UiText text={dayIndex<days.length-1?"Next day":readyReview?"Review plan":"Choose remaining meals"}/> →</button>);
   const missingDates=dates.filter(date=>!groups.some(([d])=>d===date));
@@ -194,7 +198,7 @@ function WeeklyPlanWizard({menus:allMenus,kitchenName,kitchenId,preview=false,ca
         <button type="button" disabled={!dates.length} onClick={()=>apply({dates:[],menuIds:[],activeDate:undefined,step:0})}><UiText text="Clear"/></button>
       </div>
       {availableDays.length<MIN_SUBSCRIPTION_DAYS&&<p className="kitchen-plan-notice"><UiText text="A subscription needs at least three days. Try fewer servings or a different meal period."/></p>}
-      {allMenus.length?<h4><UiText text="7-day menu"/></h4>:<p role="status"><UiText text="No menu published"/></p>}
+      {allMenus.length?<div><h4>{calendarWeek?.title??t("7-day menu")}</h4><small>{calendarWeek?.range}</small></div>:<p role="status"><UiText text="No menu published"/></p>}
       <div className="subscription-date-picker pk-week" role="group" aria-label={t("Choose delivery dates")}>
         {[...menuWeek(allMenus,groups),...missingDates.filter(date=>!menuWeek(allMenus,groups).some(([d])=>d===date)).map((date):[string,PlanMenu[]]=>[date,[]])].map(([date,options],index)=>{
           const dateSelected=dates.includes(date);
@@ -258,7 +262,8 @@ function WeeklyPlanWizard({menus:allMenus,kitchenName,kitchenId,preview=false,ca
       <div className="subscription-step-actions">{mealAction}</div>
     </div>}
 
-    {step===2&&<div className="subscription-step-panel kitchen-plan-summary" aria-labelledby="plan-summary-title">
+    {step===2&&booking&&<div className="subscription-step-actions"><button type="button" className="button button-quiet" onClick={()=>navigate(1,days[0]?.[0])}><UiText text="Back to meals"/></button><Link className="button" href="/customer/cart#meal-review"><UiText text="Review order"/> →</Link></div>}
+    {step===2&&!booking&&<div className="subscription-step-panel kitchen-plan-summary" aria-labelledby="plan-summary-title">
       <h3 id="plan-summary-title" ref={heading} tabIndex={-1}><UiText text="Review your subscription"/></h3>
       <p>{kitchenName} · {chosen.length} <UiText text="days"/> · {quantity} <UiText text={quantity===1?"serving per day":"servings per day"}/></p>
       <details className="subscription-review-meals" open>

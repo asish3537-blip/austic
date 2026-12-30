@@ -1,0 +1,22 @@
+.mb-panel{--ink:#193a33;--accent:#085d4a;--line:#23493a22;color:var(--ink);background:linear-gradient(135deg,#fffdf6ef,#e7f7efe6);border-radius:22px;padding:clamp(14px,3vw,24px);margin:12px auto;max-width:800px;width:100%;box-sizing:border-box;backdrop-filter:blur(14px);overflow-wrap:anywhere;font-size:1rem;line-height:1.45;scroll-margin-block:90px}
+.mb-panel :is(fieldset,article,.mb-trip){display:grid;gap:10px;margin:0;padding:12px 0;min-width:0;border:0}
+.mb-panel .mb-trip,.mb-panel article{border-top:1px solid var(--line)}
+.mb-panel .mb-trip{gap:3px}
+.mb-panel :is(h2,p,dl,dd){margin:0}
+.mb-panel h2{font-size:clamp(1.1rem,4vw,1.42rem);letter-spacing:-.02em}
+.mb-panel :is(header,.mb-actions,.mb-line,label,dl>div){display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
+.mb-panel label{justify-content:start;min-height:44px}
+.mb-panel :is(button,summary){cursor:pointer;font:inherit;font-weight:600;min-height:44px;box-sizing:border-box}
+.mb-panel summary{padding-block:10px}
+.mb-panel button:not(.button){color:var(--accent);background:transparent;border:0;padding:8px}
+.mb-panel .mb-actions>button{flex:1;border:1px solid var(--line);border-radius:14px}
+.mb-panel .mb-actions>button[aria-pressed=true],.mb-panel .button{background:#115e4c;color:white;border-radius:14px;white-space:normal;height:auto;padding:11px 14px}
+.mb-panel input[type=checkbox]{accent-color:var(--accent);width:20px;height:20px}
+.mb-panel .mb-actions>input{min-height:44px;min-width:0;width:10ch;flex:2;border-radius:12px;border:1px solid var(--line);padding-inline:10px}
+.mb-panel dl>div{padding:4px 0;font-variant-numeric:tabular-nums}
+.mb-panel dl>div:last-child{border-top:1px solid var(--line);font-size:1.16rem;font-weight:700;margin-top:6px;padding-top:10px}
+.mb-panel :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.mb-panel button:disabled{opacity:.6;cursor:default}
+.mb-panel [role=alert]{color:#9a2525}
+@media(prefers-color-scheme:dark){.mb-panel{--ink:#f3fcf9;--accent:#96e6d0;--line:#ffffff30;background:linear-gradient(135deg,#1c332ff7,#122623eb)}.mb-panel [role=alert]{color:#ffc2b8}}
+@media(min-width:720px){.mb-panel .mb-trip{grid-template-columns:1fr 1fr}.mb-panel .mb-trip small{grid-column:1/-1}}

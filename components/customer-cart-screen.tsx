@@ -1,4 +1,7 @@
 "use client";
+import {mealWeek} from "@/lib/meal-week";
+import {MealRequests} from "./meal-requests";
+import {useBookingMode} from "./meal-booking-mode";
 import {splitFood} from "@/lib/settlement";
 import {CustomerPaySummary} from "@/components/customer-pay-summary";
 import Link from "next/link";
@@ -21,6 +24,7 @@ export function CartLineDetails({line}:{line:CartLine}){
  return <><strong><UiText text={line.name}/></strong><small>{line.kitchen}</small><small>{line.kind==="meal"?kitchenMenuDate(line.serviceDate,locale)+" · "+line.deliveryTime+" IST":line.unit}</small></>;
 }
 export function CustomerCartScreen(){
+ const booking=useBookingMode();
  const cart=useCustomerCart(),{t}=useUiLanguage();
  const [error,setError]=useState(""),[busy,setBusy]=useState(false);
  const [activeGroup,setActiveGroup]=useState<string|null>(null),[excluded,setExcluded]=useState<string[]>([]);
@@ -31,8 +35,8 @@ export function CustomerCartScreen(){
   finally{setBusy(false);}
  }
  if(!cart?.ready)return <main className="dashboard-shell"><p role="status">{t("Loading cart…")}</p></main>;
- const groups=cartGroups(cart.lines);
- const count=groups.length+cart.pending.length+cart.planDrafts.length;
+ const groups=cartGroups(booking?cart.lines.filter(l=>l.kind!=="meal"):cart.lines);
+ const count=(booking?cart.lines.filter(l=>l.kind==="meal").length:0)+groups.length+cart.pending.length+cart.planDrafts.length;
  const active=groups.find(group=>cartGroupKey(group[0])===activeGroup)??groups[0]??[];
  const selected=active.filter(line=>!excluded.includes(lineKey(line)));
  const subtotal=cartSubtotal(selected);
@@ -42,13 +46,14 @@ export function CustomerCartScreen(){
  const url="/customer/checkout?items="+encodeURIComponent(selected.map(lineKey).join(","));
  return <main className="dashboard-shell paustik-cart-page">
   <header className="paustik-flow-header"><Link className="text-link" href="/customer/dashboard?mode=once#customer-discover">← {t("Continue shopping")}</Link><h1>{t("Your cart")}</h1><p>{count} <UiText text={count===1?"order":"orders"}/>{cart.planDrafts.length>0&&<> · {cart.planDrafts.length} <UiText text="saved plans"/></>}{cart.pending.length>0&&<> · {cart.pending.length} <UiText text="payment pending"/></>}</p></header>
+  {booking&&<MealRequests/>}
   <CustomerPaySummary/>
   {error&&<p role="alert" className="checkout-review-error">{error}</p>}
   {cart.pendingError&&<p role="alert"><UiText text="Pending payments could not load."/> <button className="plain-button" type="button" onClick={cart.refreshPending}>{t("Retry")}</button></p>}
   {cart.pendingLoading&&!cart.pending.length&&<p role="status"><UiText text="Checking pending payments…"/></p>}
   {cart.pending.length>0&&<section aria-label={t("Pending payments")} className="paustik-cart-list" style={{marginBlock:"12px 20px"}}><h2><UiText text="Pending payments"/> · {cart.pending.length}</h2>{cart.pending.map(group=><PendingCartCard key={group.id} group={group}/>)}</section>}
   {cart.planDrafts.length>0&&<section aria-label={t("Saved meal plans")} className="paustik-cart-list" style={{marginBlock:"12px 20px"}}><h2><UiText text="Saved meal plans"/> · {cart.planDrafts.length}</h2>{cart.planDrafts.map(draft=><DraftPlanCard key={planDraftKey(draft)} draft={draft} onRemove={()=>cart.removePlanDraft(planDraftKey(draft))}/>)}</section>}
-  {!cart.lines.length?(cart.pending.length||cart.planDrafts.length?<div className="dashboard-card paustik-cart-empty"><Link className="button button-quiet" href="/customer/dashboard?mode=once#customer-discover">{t("Browse meals")}</Link><Link className="button button-quiet" href="/customer/marketplace">{t("Browse products")}</Link></div>:!cart.pendingLoading&&!cart.pendingError?<div className="dashboard-card paustik-cart-empty"><h2>{t("Your cart is empty")}</h2><p>{t("Choose a meal or homemade product to get started.")}</p><Link className="button" href="/customer/dashboard?mode=once#customer-discover">{t("Browse meals")}</Link><Link className="button button-quiet" href="/customer/marketplace">{t("Browse products")}</Link></div>:null):<div className="paustik-dedicated-cart-layout"><section aria-label={t("Selected items")} className="paustik-cart-list">{groups.map(group=>{
+  {booking&&!groups.length?null:!cart.lines.length?(cart.pending.length||cart.planDrafts.length?<div className="dashboard-card paustik-cart-empty"><Link className="button button-quiet" href="/customer/dashboard?mode=once#customer-discover">{t("Browse meals")}</Link><Link className="button button-quiet" href="/customer/marketplace">{t("Browse products")}</Link></div>:!cart.pendingLoading&&!cart.pendingError?<div className="dashboard-card paustik-cart-empty"><h2>{t("Your cart is empty")}</h2><p>{t("Choose a meal or homemade product to get started.")}</p><Link className="button" href="/customer/dashboard?mode=once#customer-discover">{t("Browse meals")}</Link><Link className="button button-quiet" href="/customer/marketplace">{t("Browse products")}</Link></div>:null):<div className="paustik-dedicated-cart-layout"><section aria-label={t("Selected items")} className="paustik-cart-list">{groups.map(group=>{
    const key=cartGroupKey(group[0]),current=key===activeKey;
    return <section key={key} className="paustik-cart-group" style={{display:"grid",gap:8,minWidth:0}}>
     <button type="button" className={current?"button":"button button-light"} aria-pressed={current} onClick={()=>{setActiveGroup(key);setExcluded([]);}} style={{width:"100%",minHeight:44,textAlign:"left",whiteSpace:"normal"}}>{current?"✓ ":""}{group[0].kitchen} · {group.length} {t(group.length===1?"item":"items")}</button>
@@ -68,9 +73,11 @@ export function CustomerCartScreen(){
 function DraftPlanCard({draft,onRemove}:{draft:PlanDraft;onRemove:()=>void}){
  const {t,locale}=useUiLanguage();
  const [confirmRemove,setConfirmRemove]=useState(false);
+ const week=mealWeek(draft.dates,locale);
  const subtotal=draft.meals.reduce((n,m)=>n+Math.round(m.price*draft.quantity*100),0)/100;
  return <article className="dashboard-card" style={{display:"grid",gap:10,minWidth:0}}>
   <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",alignItems:"center"}}><strong>{draft.kitchenName}</strong><span className="status-pill"><UiText text="Draft · not reserved"/></span></div>
+  {week&&<div><strong>{week.title}</strong><br/><small>{week.range}</small></div>}
   <small><UiText text="Meal plan"/> · <UiText text={draft.period==="LUNCH"?"Lunch":draft.period==="BREAKFAST"?"Breakfast":"Dinner"}/> · {draft.dates.length} <UiText text={draft.dates.length===1?"day":"days"}/> · {draft.quantity} <UiText text="servings per day"/></small>
   {draft.dates.slice().sort().map(date=>{const meal=draft.meals.find(m=>m.serviceDate===date);return <div key={date} style={{minWidth:0,overflowWrap:"anywhere"}}><small>{kitchenMenuDate(date,locale)}</small><p style={{margin:0}}>{meal?<>{draft.quantity} × {meal.name}{meal.deliveryTime&&<> · {meal.deliveryTime} IST</>}</>:<UiText text="Meal not selected yet"/>}</p></div>})}
   {draft.meals.length>0&&<div style={{display:"flex",justifyContent:"space-between",gap:8}}><strong><UiText text="Food subtotal"/> · <UiText text="Estimate"/></strong><strong>{kitchenMoney(subtotal)}</strong></div>}

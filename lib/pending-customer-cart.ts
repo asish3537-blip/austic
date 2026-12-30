@@ -1,3 +1,4 @@
+import {combinedMeal} from "./full-plan-payment";
 import {isCashOrder} from "./cod";
 import {reservationDeadline,reservationExpired} from "./meal-dispatch-day";
 import {requiresFullPlanPayment} from "./full-plan-payment";
@@ -25,11 +26,12 @@ export function pendingCartGroups(rows:PendingOrderRow[],options:{onlineReady:bo
   const first=parts[0],weekly=Boolean(first.subscriptionId),fullPlan=requiresFullPlanPayment(first.subscription?.policySnapshot);
   const due=parts.map(r=>r.payments.filter(p=>p.status==="PENDING"||p.status==="AUTHORIZED"));
   const valid=due.every((p,i)=>p.length===1&&Number(p[0].amount)>0&&Number(p[0].amount)<=Number(parts[i].totalAmount)&&Number.isFinite(Number(p[0].amount)));
+  const combined=combinedMeal(first.subscription?.policySnapshot);
   const dates=parts.map(reservationDeadline).filter((d):d is Date=>!!d);
   const payable=valid&&parts.every(r=>r.paymentStatus==="PENDING"&&r.payments.filter(p=>p.status==="PENDING").length===1)&&
-   (weekly?(options.weeklyReady&&first.subscription?.status==="ACTIVE"&&parts.length<=7&&parts.every(r=>r.scheduledFor>now)&&(!fullPlan||(parts.length===first.subscription.mealPlan.mealCount&&due.every((p,i)=>Math.round(Number(p[0].amount)*100)===Math.round(Number(parts[i].totalAmount)*100))))&&
+   (weekly?(options.weeklyReady&&first.subscription?.status==="ACTIVE"&&parts.length<=(combined?50:7)&&parts.every(r=>r.scheduledFor>now)&&(!fullPlan||(parts.length===first.subscription.mealPlan.mealCount&&(combined||due.every((p,i)=>Math.round(Number(p[0].amount)*100)===Math.round(Number(parts[i].totalAmount)*100)))))&&
     parts.every(r=>r.orderNumber.startsWith("TEST-LIFE-")===options.weeklyTest)&&
-    (parts.length>=2||due.some(p=>Boolean(p[0]?.weeklyPaymentId)))&&due.every(p=>!p[0].idempotencyKey)):
+    (combined||parts.length>=2||due.some(p=>Boolean(p[0]?.weeklyPaymentId)))&&due.every(p=>!p[0].idempotencyKey)):
     (options.onlineReady&&!due[0][0].weeklyPaymentId));
   const kind=weekly?"weekly":first.productRequest?"product":"meal";
   return {id,kitchen:first.kitchen.name,kind,href:weekly?"/customer/orders?plans=1#plan-"+first.subscriptionId:(kind==="product"?"/customer/purchases#order-":"/customer/orders#order-")+first.id,

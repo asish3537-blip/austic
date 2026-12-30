@@ -1,4 +1,5 @@
 "use client";
+import {useBookingMode} from "./meal-booking-mode";
 import Link from "next/link";
 import {useState,useRef} from "react";
 import {useRouter} from "next/navigation";
@@ -20,12 +21,14 @@ async function post(path:string,payload:object){
 export function CustomerCheckoutScreen({requestedKey,requestedItems}:{requestedKey?:string;requestedItems?:string}){
  const cart=useCustomerCart(),{t}=useUiLanguage();
  const [completed,setCompleted]=useState<{url:string;name:string;due:number|null;cod?:boolean;orderId?:string}|null>(null);
+ const booking=useBookingMode();
  const groups=cartGroups(cart?.lines??[]);
  const keys=requestedItems?.split(",")??(requestedKey?[requestedKey]:null);
  const selectedLines=keys?groups.find(g=>g.some(l=>keys.includes(lineKey(l))))?.filter(l=>keys.includes(lineKey(l)))??[]:groups[0]??[];
  const selected=selectedLines[0];
  const invalid=keys!==null&&(new Set(keys).size!==keys.length||selectedLines.length!==keys.length);
  if(!cart?.ready)return <main className="dashboard-shell"><p role="status">{t("Loading cart…")}</p></main>;
+ if(booking&&selected?.kind==="meal")return <main className="dashboard-shell"><Link className="button" href="/customer/cart#meal-review">{t("Review order")} →</Link></main>;
  return <main className="dashboard-shell paustik-checkout-page">
   <header className="paustik-flow-header"><Link className="text-link" href="/customer/cart">← {t("Back to cart")}</Link><h1>{t("Checkout")}</h1></header>
   {completed?<section className="dashboard-card paustik-checkout-result" role="status"><h2>{completed.due!==null&&completed.due>0&&!completed.cod?t("Reserved · payment pending"):completed.due===0&&!completed.cod?t("Payment confirmed."):t("Order saved")}</h2><p>{completed.name}</p>{completed.due!==null&&completed.due>0&&<p>{t(completed.cod?"Pay on delivery (UPI)":"Remaining payable")}: {kitchenMoney(completed.due)}</p>}{completed.orderId&&completed.due!==null&&completed.due>0&&!completed.cod&&<RazorpayPayment orderId={completed.orderId} onPaid={()=>setCompleted(prev=>prev?{...prev,due:0}:prev)}/>}<Link className="button button-quiet" href={completed.url}>{t("View order")}</Link>{(cart.pending.length+cartGroups(cart.lines).length+cart.planDrafts.length)>0&&<Link className="button button-quiet" href="/customer/cart">{t("Back to cart")} ({cart.pending.length+cartGroups(cart.lines).length+cart.planDrafts.length}) →</Link>}</section>:invalid?<div className="dashboard-card"><p><UiText text="These selections changed or require separate delivery. Review your cart."/></p><Link href="/customer/cart">{t("Back to cart")}</Link></div>:!selected?<div className="dashboard-card"><p>{t("Your cart is empty")}</p><Link href="/customer/cart">{t("Back to cart")}</Link></div>:<>

@@ -44,6 +44,11 @@ export async function POST(request: Request) {
       await lockWallet(tx, user.id);
       const order = await tx.order.findFirst({ where: { id: input.data.orderId, customerId: user.id }, include: { payments: true } });
       if (!order || ["CANCELLED", "FAILED"].includes(order.status) || order.paymentStatus !== "PENDING" || order.currency.trim() !== "INR") throw new Error("This order has no payable balance.");
+      const policy=order.policySnapshot;
+      if(policy&&typeof policy==="object"&&"qrOnly" in policy&&policy.qrOnly===true){
+        if(policy.providerMode!==mode||order.status!=="OUT_FOR_DELIVERY"||!await tx.delivery.findFirst({where:{orderId:order.id,status:"OUT_FOR_DELIVERY",pickupAt:{not:null},agentId:{not:null}}}))
+          throw Error("Payment is available after pickup.");
+      }
       if (requiresFullPlanPayment(order.policySnapshot)) throw new Error("Pay the full subscription from Orders.");
       if (reservationExpired(order)) throw new Error("WEEKLY_PAYMENT_EXPIRED");
       const pending = order.payments.filter(p => p.status === "PENDING");
