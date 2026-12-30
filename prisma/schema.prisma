@@ -320,6 +320,9 @@ model User {
   walletEntries        WalletLedgerEntry[]
   coinActivities       CoinActivity[]
   favoriteKitchens     FavoriteKitchen[]
+  kitchenTipsReceived KitchenTip[] @relation("KitchenTipBeneficiary")
+  kitchenTipsClaimed KitchenTip[] @relation("KitchenTipClaimAdmin")
+  kitchenTipBankReceipts KitchenTipBankReceipt[] @relation("KitchenTipReceiptAdmin")
   customerOrders       Order[]                  @relation("CustomerOrders")
   ratingsGiven         Rating[]                 @relation("RatingsGiven")
   ratingsReceived      Rating[]                 @relation("RatingsReceived")
@@ -649,6 +652,7 @@ model Order {
   kitchen              Kitchen               @relation(fields: [kitchenId], references: [id], onDelete: Restrict)
   address              Address               @relation(fields: [addressId], references: [id], onDelete: Restrict)
   subscription         Subscription?         @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  kitchenTip           KitchenTip?
   items                OrderItem[]
   payments             Payment[]
   delivery             Delivery?
@@ -1660,5 +1664,62 @@ model CoinActivity {
   user      User     @relation(fields:[userId],references:[id],onDelete:Restrict)
   @@index([userId,createdAt])
   @@map("coin_activities")
+  @@schema("paustik_marketplace")
+}
+
+model KitchenTip {
+  id                    String   @id @default(uuid()) @db.Uuid
+  orderId               String   @unique @map("order_id") @db.Uuid
+  beneficiaryId         String   @map("beneficiary_id") @db.Uuid
+  grossPaise            Int      @map("gross_paise")
+  kitchenPaise          Int      @map("kitchen_paise")
+  platformPaise         Int      @map("platform_paise")
+  providerMode          String   @map("provider_mode")
+  providerOrderId       String   @unique @map("provider_order_id")
+  providerPaymentId     String?  @unique @map("provider_payment_id")
+  paymentStatus         String   @default("PENDING") @map("payment_status")
+  capturedAt            DateTime? @map("captured_at") @db.Timestamptz(6)
+  refundedPaise         Int      @default(0) @map("refunded_paise")
+  refundRequestedAt     DateTime? @map("refund_requested_at") @db.Timestamptz(6)
+  refundReason          String? @map("refund_reason")
+  providerRefundId      String? @unique @map("provider_refund_id")
+  refundedAt            DateTime? @map("refunded_at") @db.Timestamptz(6)
+  disputedAt            DateTime? @map("disputed_at") @db.Timestamptz(6)
+  payoutStatus          String @default("NONE") @map("payout_status")
+  encryptedVpa          String? @map("encrypted_vpa")
+  maskedVpa             String? @map("masked_vpa")
+  payoutRequestedAt     DateTime? @map("payout_requested_at") @db.Timestamptz(6)
+  claimAdminId          String? @map("claim_admin_id") @db.Uuid
+  claimBeneficiaryName  String? @map("claim_beneficiary_name")
+  settlementReference   String? @map("settlement_reference")
+  verifiedFundsPaise    Int? @map("verified_funds_paise")
+  payoutClaimedAt       DateTime? @map("payout_claimed_at") @db.Timestamptz(6)
+  payoutPaidAt          DateTime? @map("payout_paid_at") @db.Timestamptz(6)
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  order                 Order @relation(fields:[orderId], references:[id], onDelete:Restrict)
+  beneficiary           User @relation("KitchenTipBeneficiary", fields:[beneficiaryId], references:[id], onDelete:Restrict)
+  claimAdmin            User? @relation("KitchenTipClaimAdmin", fields:[claimAdminId], references:[id], onDelete:Restrict)
+  bankReceipts          KitchenTipBankReceipt[]
+
+  @@index([beneficiaryId, createdAt(sort: Desc)])
+  @@index([paymentStatus, payoutStatus, createdAt])
+  @@map("kitchen_tips")
+  @@schema("paustik_marketplace")
+}
+
+model KitchenTipBankReceipt {
+  id           String @id @default(uuid()) @db.Uuid
+  tipId        String @map("tip_id") @db.Uuid
+  reference    String @unique
+  kind         String
+  amountPaise  Int @map("amount_paise")
+  adminId      String @map("admin_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tip          KitchenTip @relation(fields:[tipId], references:[id], onDelete:Restrict)
+  admin        User @relation("KitchenTipReceiptAdmin",fields:[adminId],references:[id],onDelete:Restrict)
+
+  @@unique([tipId,kind])
+  @@map("kitchen_tip_bank_receipts")
   @@schema("paustik_marketplace")
 }
