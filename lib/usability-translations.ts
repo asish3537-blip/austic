@@ -1,5 +1,10 @@
 export const usabilityTranslations:Record<string,[string,string]>={
 
+ "Pay on delivery":["डिलीवरी पर भुगतान","ଡେଲିଭରି ସମୟରେ ଦେୟ"],
+ "Payment deadline approaching":["भुगतान की समय सीमा नज़दीक है","ଦେୟ ଦେବାର ସମୟ ପାଖେଇ ଆସୁଛି"],
+ "Kitchen accepted":["रसोई ने स्वीकार किया","ରୋଷେଇଘର ଗ୍ରହଣ କରିଛି"],
+ "Kitchen declined":["रसोई ने अस्वीकार किया","ରୋଷେଇଘର ଅସ୍ୱୀକାର କରିଛି"],
+ "Payment ready":["अब भुगतान करें","ଏବେ ଦେୟ ଦିଅନ୍ତୁ"],
  "Tomorrow’s meal demand": [
   "कल के भोजन की मांग",
   "ଆସନ୍ତାକାଲିର ଭୋଜନ ଚାହିଦା"

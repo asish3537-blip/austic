@@ -22,7 +22,7 @@ export function requestedTrips(requests:{summary:unknown}[],owner:string,now:Dat
    const scheduledFor=new Date(trip.slot);
    if(!(scheduledFor>=gte&&scheduledFor<lt))continue;
    const items=trip.meals.flatMap((label:unknown)=>{
-    const match=typeof label==="string"&&label.match(/^([1-5]) × (.+)$/s);
+    const match=typeof label==="string"&&label.match(/^([1-5]) × ([\s\S]+)$/);
     return match?[{quantity:Number(match[1]),mealName:match[2]}]:[];
    });
    if(items.length)result.push({scheduledFor,items,paymentStatus:"PENDING",policySnapshot:{}});
