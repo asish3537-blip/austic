@@ -1,6 +1,6 @@
 import {createCipheriv,createDecipheriv,randomBytes} from "node:crypto";
 import {parseUpi} from "./upi-address";
-export {parseUpi} from "./upi-address";
+export {parseUpi,amountQr} from "./upi-address";
 export const manualScope="manual-upi:v1";
 export function manualConfig(env:Record<string,string|undefined>=process.env){
  const key=env.MANUAL_UPI_ENCRYPTION_KEY??"";
@@ -23,8 +23,4 @@ export function canonicalUtr(value:string){
  const reference=value.trim().toUpperCase();
  if(!/^[A-Z0-9]{12,35}$/.test(reference))throw new Error("INVALID_REFERENCE");
  return reference;
-}
-export function amountQr(vpa:string,paise:number){
- if(!Number.isSafeInteger(paise)||paise<=0)throw new Error("INVALID_AMOUNT");
- return "upi://pay?"+new URLSearchParams({pa:parseUpi(vpa),am:(paise/100).toFixed(2),cu:"INR"});
 }

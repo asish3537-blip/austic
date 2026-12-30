@@ -9,3 +9,7 @@ export function parseUpi(value:string){
  if(vpa.length>100||!/^[a-z0-9._-]{2,}@[a-z0-9.-]{2,}$/.test(vpa))throw new Error("INVALID_UPI");
  return vpa;
 }
+export function amountQr(vpa:string,paise:number){
+ if(!Number.isSafeInteger(paise)||paise<=0)throw new Error("INVALID_AMOUNT");
+ return "upi://pay?"+new URLSearchParams({pa:parseUpi(vpa),am:(paise/100).toFixed(2),cu:"INR"});
+}
