@@ -39,12 +39,19 @@ jobs:
       - name: Isolated checkout, wallet, payouts and simulated gateway
         run: |
           export NODE_ENV=test
+          failed=0
           for f in tests/*postgres.integration.mts tests/wallet-postgres.integration.ts; do
-            node --import tsx "$f"
+            echo "$f"
+            node --import tsx "$f" || failed=1
           done
+          exit "$failed"
       - name: Menu, rider, refund webhook and release regressions
+        if: ${{ !cancelled() }}
         run: |
           export NODE_ENV=test DATABASE_URL=postgresql://test@127.0.0.1:5557/paustik_test
+          failed=0
           for f in tests/*.integration.mjs; do
-            node --import tsx "$f"
+            echo "$f"
+            node --import tsx "$f" || failed=1
           done
+          exit "$failed"
