@@ -354,7 +354,9 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
         <div><strong><UiText text="Paid portions"/> · {demand.paid}</strong><br/><small><UiText text="Deliveries"/> · {demand.paidDeliveries}</small></div>
         <div><strong><UiText text="Unpaid portions"/> · {demand.pending}</strong><br/><small><UiText text="Requested deliveries"/> · {demand.pendingDeliveries}</small></div>
       </div>
-      {demand.pending>0&&<p><UiText text="Unpaid meals are for planning only. Wait for payment before cooking."/></p>}
+      {!!demand.confirmedTrips&&<div className="mb-confirmed"><strong><UiText text="Pay on delivery (UPI)"/> · {demand.confirmedPortions}</strong> · <UiText text="Deliveries"/> {demand.confirmedTrips}
+     {demand.onDelivery.map(d=><div key={d.slot+d.name}>{d.slot} IST · {d.name} × {d.portions}</div>)}</div>}
+    {demand.pending>0&&<p><UiText text="Unpaid meals are for planning only. Wait for payment before cooking."/></p>}
       {demand.meals.length>0&&<details><summary style={{paddingBlock:12}}><UiText text="Dishes by delivery time"/></summary>
         <table style={{width:"100%",tableLayout:"fixed",overflowWrap:"anywhere",textAlign:"start"}}>
           <thead><tr><th style={{width:"50%"}} scope="col"><UiText text="Meal"/> · IST</th><th scope="col"><UiText text="Paid portions"/></th><th scope="col"><UiText text="Unpaid portions"/></th></tr></thead>
