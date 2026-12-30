@@ -1,5 +1,8 @@
 export const usabilityTranslations:Record<string,[string,string]>={
 
+ "Request finance review":["वित्त टीम से समीक्षा का अनुरोध करें","ଆର୍ଥିକ ସମୀକ୍ଷା ପାଇଁ ଅନୁରୋଧ କରନ୍ତୁ"],
+ "Finance review requested. Your earnings remain available.":["वित्त टीम को अनुरोध भेजा गया। आपकी कमाई उपलब्ध है।","ଆର୍ଥିକ ସମୀକ୍ଷା ପାଇଁ ଅନୁରୋଧ ପଠାଗଲା। ଆପଣଙ୍କ ଆୟ ଉପଲବ୍ଧ ଅଛି।"],
+ "Above ₹5,000. Finance review does not reserve or transfer money.":["₹5,000 से अधिक। समीक्षा के लिए पैसे रोके या भेजे नहीं जाते।","₹୫,୦୦୦ରୁ ଅଧିକ। ସମୀକ୍ଷା ପାଇଁ ଟଙ୍କା ରଖାଯାଏ ନାହିଁ କି ପଠାଯାଏ ନାହିଁ।"],
  "Pay on delivery":["डिलीवरी पर भुगतान","ଡେଲିଭରି ସମୟରେ ଦେୟ"],
  "Payment deadline approaching":["भुगतान की समय सीमा नज़दीक है","ଦେୟ ଦେବାର ସମୟ ପାଖେଇ ଆସୁଛି"],
  "Kitchen accepted":["रसोई ने स्वीकार किया","ରୋଷେଇଘର ଗ୍ରହଣ କରିଛି"],

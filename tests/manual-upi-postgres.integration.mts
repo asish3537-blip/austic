@@ -54,6 +54,18 @@ try{
  sign(customer);assert.equal((await destination(req({kind:"UPI",vpa:"rider@bank"}))).status,403);
  sign(rider);const registered=await destination(req({kind:"UPI",vpa:"upi://pay?pa=rider%40bank&am=999"}));assert.equal(registered.status,201);const dest=(await registered.json()).destination;
  assert.ok(!dest.label.includes("rider@bank"));
+ const reviewBalance=()=>payout(req({destinationId:dest.id,reviewOnly:true}));
+ assert.equal((await reviewBalance()).status,409);
+ process.env.MANUAL_UPI_MAX_PAISE="500000";
+ await db.earning.update({where:{id:earning.id},data:{grossAmount:5001.01,netAmount:5000.01}});
+ assert.equal((await payout(req({destinationId:dest.id}))).status,409);
+ for(const result of await Promise.all([reviewBalance(),reviewBalance()]))assert.equal(result.status,202);
+ assert.equal(await db.notification.count({where:{userId:admin.id,entityId:rider.id,title:"Weekly payout needs finance review"}}),1);
+ assert.equal((await db.earning.findUniqueOrThrow({where:{id:earning.id}})).payoutId,null);
+ assert.equal(await db.payout.count({where:{userId:rider.id}}),0);
+ await db.earning.update({where:{id:earning.id},data:{grossAmount:29,netAmount:28}});
+ process.env.MANUAL_UPI_MAX_PAISE="100000";
+ console.log("PASS above-cap review deduplicated, no payout or reservation, stale review denied");
  const reservations=await Promise.all([payout(req({destinationId:dest.id})),payout(req({destinationId:dest.id}))]);
  assert.deepEqual(reservations.map(r=>r.status).sort(),[201,409]);
  const id=(await reservations.find(r=>r.status===201)!.json()).id;
