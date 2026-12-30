@@ -1,0 +1,58 @@
+import {razorpayRequest,razorpayConfig,validRazorpaySignature} from "@/lib/razorpay";
+import {rejectCrossOrigin} from "@/lib/http";
+import {randomUUID} from "node:crypto";
+function enabled(){
+ return process.env.VERCEL_ENV==="preview"&&process.env.VERCEL_PROJECT_ID==="prj_rim1WSvdhDbQfQtki84kvQeyalX0"&&razorpayConfig()?.id.startsWith("rzp_test_")&&Date.now()<Date.parse("2027-01-01T00:00:00Z");
+}
+export async function GET(){
+ if(!enabled())return new Response(null,{status:404});
+ const results=["Ready"];
+ return new Response(`<!doctype html><meta name="viewport" content="width=device-width"><title>Paustik sandbox</title><h1>Paustik · Razorpay Test Mode</h1><p>Fictional checkout · INR 10 · full automatic test refund. No live funds.</p><button id="go">Run test checkout</button> <button id="check" hidden>Recheck test refund</button><pre id="result">${JSON.stringify(results).replaceAll("<","&lt;")}</pre><script src="https://checkout.razorpay.com/v1/checkout.js"></script><script>
+const show=v=>document.querySelector('#result').textContent=JSON.stringify(v,null,2);
+async function post(x){const r=await fetch(location.pathname,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(x)});return r.json()}
+let proof;
+check.onclick=async()=>show(await post(proof));
+go.onclick=async()=>{go.disabled=true;show("Requesting one test order. Please wait.");const d=await post({create:true});if(!d.id){show(d);if(d.http===429)setTimeout(()=>{go.disabled=false},60000);return;}show({testOrder:d.id});
+const checkout=new Razorpay({key:d.key,order_id:d.id,currency:"INR",amount:1000,name:"Paustik QA",description:"Test payment with full refund",retry:{enabled:false},prefill:{name:"Paustik QA",email:"checkout-test@example.com",contact:"9000090000"},handler:async r=>{proof=r;check.hidden=false;show(await post(r))}});checkout.on("payment.failed",r=>show({code:r.error.code,reason:r.error.reason,description:r.error.description,step:r.error.step,source:r.error.source}));checkout.open()}
+</script>`,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
+}
+export async function POST(request:Request){
+ const cfg=razorpayConfig();
+ if(!enabled()||!cfg||rejectCrossOrigin(request))return Response.json({error:"unavailable"},{status:403});
+ let stage="order";
+ try{
+ const b=await request.json();
+ if(b.create===true){
+ const requestOrder=()=>fetch("https://api.razorpay.com/v1/orders",{method:"POST",redirect:"error",headers:{"Content-Type":"application/json",Authorization:"Basic "+Buffer.from(cfg.id+":"+cfg.secret).toString("base64")},body:JSON.stringify({amount:1000,currency:"INR",receipt:"qa175_"+randomUUID().replaceAll("-",""),notes:{qa:"paustik-pr175"}})});
+ let response=await requestOrder();
+ // Only retry an explicit throttling response. Do not replay ambiguous network failures.
+ if(response.status===429){
+  const seconds=Number(response.headers.get("retry-after")||"12");
+  if(Number.isFinite(seconds)&&seconds>=0&&seconds<=20){
+   await response.body?.cancel();
+   await new Promise(resolve=>setTimeout(resolve,Math.max(12,seconds)*1000));
+   response=await requestOrder();
+  }
+ }
+ const order=await response.json();if(!response.ok){const safe=(x:unknown)=>typeof x==="string"&&/^[a-zA-Z_]{1,64}$/.test(x)?x:null;return Response.json({stage,http:response.status,code:safe(order.error?.code),reason:safe(order.error?.reason),field:safe(order.error?.field)},{status:400});}
+ return Response.json({id:order.id,key:cfg.id});
+ }
+ const {razorpay_order_id:o,razorpay_payment_id:p,razorpay_signature:s}=b;
+ if(!/^order_[a-zA-Z0-9]+$/.test(o)||!/^pay_[a-zA-Z0-9]+$/.test(p)||!validRazorpaySignature(o+"|"+p,s,cfg.secret))throw Error();
+ stage="verify";
+ const order=await razorpayRequest("orders/"+o);
+ if(order.amount!==1000||order.currency!=="INR"||order.notes?.qa!=="paustik-pr175"||!order.receipt.startsWith("qa175_"))throw Error();
+ const path="payments/"+p;
+ let payment=await razorpayRequest(path);
+ if(payment.order_id!==o||payment.currency!=="INR"||payment.amount!==1000)throw Error();
+ stage="capture";
+ if(payment.status==="authorized")payment=await razorpayRequest(path+"/capture",{amount:1000,currency:"INR"});
+ if(!payment.captured)return Response.json({status:payment.status});
+ stage="refund";
+ let refund=(await razorpayRequest(path+"/refunds")).items[0];
+ if(!refund&&payment.status==="captured"&&!payment.amount_refunded)refund=await razorpayRequest(path+"/refund",{amount:1000,speed:"normal",notes:{qa:"paustik-pr175"}},"qa175-refund-"+p);
+ if(!refund||refund.payment_id!==p||refund.amount!==1000)throw Error();
+ const final=await razorpayRequest(path);
+ return Response.json({order:o,payment:p,signatureVerified:true,captured:final.captured,refund:refund.id,refundState:refund.status,paymentState:final.status,refundedPaise:final.amount_refunded});
+ }catch(e){return Response.json({error:stage,kind:e instanceof Error?e.name:"unknown"},{status:400})}
+}
