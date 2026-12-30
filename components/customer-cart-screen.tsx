@@ -35,7 +35,7 @@ export function CustomerCartScreen(){
   finally{setBusy(false);}
  }
  if(!cart?.ready)return <main className="dashboard-shell"><p role="status">{t("Loading cart…")}</p></main>;
- const groups=cartGroups(booking?cart.lines.filter(l=>l.kind!=="meal"):cart.lines);
+ const groups=cartGroups(booking?cart.lines.filter(l=>l.kind==="product"&&!!l.requestId):cart.lines);
  const count=(booking?cart.lines.filter(l=>l.kind==="meal").length:0)+groups.length+cart.pending.length+cart.planDrafts.length;
  const active=groups.find(group=>cartGroupKey(group[0])===activeGroup)??groups[0]??[];
  const selected=active.filter(line=>!excluded.includes(lineKey(line)));

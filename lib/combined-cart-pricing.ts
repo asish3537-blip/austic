@@ -1,4 +1,4 @@
-import { allocateDiscount, MAX_BATCH_MEALS } from "./dispatch-rules";
+import { allocateDiscount, deliveryQuote, DEFAULT_DISPATCH, MAX_BATCH_MEALS, type DispatchSettings } from "./dispatch-rules";
 import { mealCustomerFarePaise } from "./delivery-fares";
 import { splitFood } from "./settlement";
 import { validKitchenFee } from "./kitchen-delivery-policy";
@@ -98,8 +98,8 @@ export function quoteMealRequest(lines: readonly ResolvedCartLine[], options: {
   firstOrderEligible: boolean;
   discount?: {basis:"delivery"|"food";paise:number};
   availableCreditPaise?: number;
+  dispatchPolicy?: DispatchSettings;
 }) {
-  if(lines.some(l=>l.kind!=="meal")) throw Error("Use separate Pantry checkout");
   const trips=groupCartDeliveries(lines);
   const food=trips.map(g=>sum(g.lines.map(l=>l.quantity*l.unitFoodPaise)));
   const subtotalPaise=sum(food);
@@ -108,7 +108,15 @@ export function quoteMealRequest(lines: readonly ResolvedCartLine[], options: {
   if(sum(fees)!==platformPaise) throw Error("Fee allocation mismatch");
   const fares=trips.map((g,i)=>{
     const grouped=g.lines.length>1;
-    const mealPlan=grouped||g.lines.some(l=>Boolean(l.planId));
+    const hasMeal=g.lines.some(l=>l.kind==="meal");
+    const mealPlan=hasMeal&&(grouped||g.lines.some(l=>Boolean(l.planId)));
+    if(!hasMeal){
+      const flat=g.configuredDeliveryPaise;
+      const included=includedDelivery(food[i]/100);
+      const free=i===0&&options.firstOrderEligible&&flat===null&&!included;
+      const base=flat??(free||included?0:Math.round(deliveryQuote(g.distanceMeters/1000,options.dispatchPolicy??DEFAULT_DISPATCH)*100));
+      return deliveryValueDiscount({foodBasisPaise:subtotalPaise,customerDeliveryPaise:base,mealPlan:false,groupingSurchargePaise:grouped?1000:0});
+    }
     const band=mealCustomerFarePaise(g.distanceMeters);
     const cap=mealPlan?Math.min(2900,band):band;
     const flat=g.configuredDeliveryPaise;

@@ -11,7 +11,9 @@ import { configuredKitchenFee, promotionalKitchenSnapshot } from "@/lib/kitchen-
 import { CheckoutError, inputHash, validateCoupon } from "@/lib/checkout-pricing";
 import { foodOnlyPrice } from "@/lib/menu-price";
 import { splitFood } from "@/lib/settlement";
-import { componentsAllowed, slotAllowed, DELIVERY_WINDOW_POLICY } from "@/lib/service-windows";
+import { componentsAllowed, slotAllowed, DELIVERY_WINDOW_POLICY, nextProductDelivery, validProductSlot } from "@/lib/service-windows";
+import { availableProduct, assertProductArea, assertProductSlot, productInclude, productTerms, type LoadedProduct } from "@/lib/food-marketplace";
+import { DEFAULT_DISPATCH } from "@/lib/dispatch-rules";
 import { hasOnlineCourier, NO_COURIER_MESSAGE } from "@/lib/delivery-availability";
 import { orderCommissionPolicy } from "@/lib/order-commission";
 import type {Prisma} from "@/app/generated/prisma/client";
@@ -25,7 +27,7 @@ type Tx=Prisma.TransactionClient;
 const selection=z.object({
  addressId:z.string().uuid().optional(),wallet:z.boolean(),mode:z.enum(["prepaid","delivery"]),
  coupon:z.string().trim().max(40).toUpperCase(),
- lines:z.array(z.object({id:z.string().uuid(),quantity:z.number().int().min(1).max(5),plan:z.boolean()}).strict()).min(1).max(50)
+ lines:z.array(z.object({id:z.string().uuid(),kind:z.enum(["meal","product"]).optional(),quantity:z.number().int().min(1).max(100),plan:z.boolean(),scheduledFor:z.iso.datetime().optional()}).strict().refine(l=>l.kind==="product"?!l.plan:l.quantity<=5&&!l.scheduledFor,"Invalid cart line.")).min(1).max(50)
 }).strict();
 export const bookingAction=z.discriminatedUnion("action",[
  z.object({action:z.literal("quote"),selection}),
@@ -47,11 +49,20 @@ async function resolve(tx:Tx,user:SessionUser,x:Selection){
  requireThat(weeklyCheckoutAvailable(user.email),"Online checkout is unavailable.");
  const address=await tx.address.findFirst({where:{userId:user.id,id:x.addressId},orderBy:savedAddressOrder});
  requireThat(address&&address.latitude!=null&&address.longitude!=null&&deliveryPhone(address.phone),"Choose a verified address and phone number.");
- const lines=[...x.lines].sort((a,b)=>a.id.localeCompare(b.id));
- const menus=await tx.menu.findMany({where:{id:{in:lines.map(l=>l.id)}},include:{meal:true,cycle:true,kitchen:{include:{mother:{include:{user:true}}}}},orderBy:{id:"asc"}});
- requireThat(menus.length===lines.length,"Remove duplicate or unavailable dishes.");
+ const lines=[...x.lines].sort((a,b)=>(a.kind??"meal").localeCompare(b.kind??"meal")||a.id.localeCompare(b.id));
+ const mealLines=lines.filter(l=>l.kind!=="product"),productLines=lines.filter(l=>l.kind==="product");
+ requireThat(!pod||!productLines.length,"Use prepaid checkout for a mixed Pantry order.");
+ const menus=await tx.menu.findMany({where:{id:{in:mealLines.map(l=>l.id)}},include:{meal:true,cycle:true,kitchen:{include:{mother:{include:{user:true}}}}},orderBy:{id:"asc"}});
+ const products=await tx.foodProduct.findMany({where:{id:{in:productLines.map(l=>l.id)}},include:productInclude,orderBy:{id:"asc"}});
+ requireThat(menus.length===mealLines.length&&products.length===productLines.length,"Remove duplicate or unavailable items.");
+ const productById=new Map(products.map(p=>["product:"+p.id,p]));
+ if(productLines.length){
+  const active=await tx.productRequest.count({where:{customerId:user.id,productId:{in:productLines.map(l=>l.id)},orderId:null,status:{in:["KITCHEN_REVIEW","CUSTOMER_CONFIRM"]},expiresAt:{gt:new Date()}}});
+  requireThat(!active,"Finish or cancel the existing Pantry request before adding it to a new booking.");
+ }
+ const normalizedProductLines:typeof productLines=[];
  const plans=new Map<string,Set<string>>();
- for(const m of menus.filter(m=>lines.some(l=>l.id===m.id&&l.plan))){
+ for(const m of menus.filter(m=>mealLines.some(l=>l.id===m.id&&l.plan))){
   const key=m.kitchenId+":"+m.mealPeriod;
   const dates=plans.get(key)??new Set<string>();
   requireThat(!dates.has(m.serviceDate.toISOString()),"Choose only one plan dish per date and meal period.");
@@ -61,8 +72,8 @@ async function resolve(tx:Tx,user:SessionUser,x:Selection){
  const byId=new Map(menus.map(m=>[m.id,m]));
  const checked=new Set<string>();
  const deadlines:number[]=[];
- const resolved=[];
- for(const line of lines){
+ const resolved:import("./combined-cart-pricing").ResolvedCartLine[]=[];
+ for(const line of mealLines){
   const m=byId.get(line.id)!;
   const k=m.kitchen;
   if(!checked.has(k.id)){
@@ -81,37 +92,71 @@ async function resolve(tx:Tx,user:SessionUser,x:Selection){
    scheduledFor,quantity:line.quantity,unitFoodPaise:Math.round(foodOnlyPrice(m.meal)*100),distanceMeters:meters,
    configuredDeliveryPaise:configuredKitchenFee(k,meters/1000)??null,includesDelivery:m.meal.kitchenNet!=null});
  }
+ // Preserve explicit product slots; when unspecified, prefer a compatible meal
+ // trip or a shared published preparation window at the same kitchen.
+ const now=new Date();
+ const prep=(p:LoadedProduct)=>p.preparationMode==="READY"?0:p.preparationMinutes;
+ const compatible=(p:LoadedProduct,d:Date)=>validProductSlot(d,prep(p),now)&&(p.preparationMode!=="READY"||p.readyUntil!==null&&d<=p.readyUntil);
+ const sharedSlots=new Map<string,Date>();
+ for(const k of new Set(products.map(p=>p.meal.kitchenId))){
+  const peers=products.filter(p=>p.meal.kitchenId===k&&productLines.some(l=>l.id===p.id&&!l.scheduledFor));
+  if(!peers.length)continue;
+  const preferred=[...resolved.filter(l=>l.kitchenId===k).map(l=>l.scheduledFor),...productLines.filter(l=>l.scheduledFor&&productById.get("product:"+l.id)?.meal.kitchenId===k).map(l=>new Date(l.scheduledFor!))].sort((a,b)=>a.getTime()-b.getTime()).find(d=>peers.every(p=>compatible(p,d)));
+  const readyDeadlines=peers.filter(p=>p.preparationMode==="READY").map(p=>p.readyUntil?.getTime()??0);
+  const readyUntil=readyDeadlines.length?new Date(Math.min(...readyDeadlines)):null;
+  const shared=preferred??nextProductDelivery(Math.max(...peers.map(prep)),readyUntil,now);
+  if(shared)sharedSlots.set(k,shared);
+ }
+ for(const line of productLines){
+  const p=productById.get("product:"+line.id)!,k=p.meal.kitchen;
+  requireThat(availableProduct(p,now)&&line.quantity>=p.minimumQuantity&&line.quantity<=p.stockCount&&!sameWorkspaceIdentity(user,k.mother.user),"A Pantry item is no longer available. Review your cart.");
+  assertProductArea(p,address);
+  if(!checked.has(k.id)){requireThat(await hasOnlineCourier(k,tx),NO_COURIER_MESSAGE);checked.add(k.id);}
+  const meters=customerDeliveryDistance(address,k);
+  requireThat(meters!=null&&Number.isFinite(meters)&&meters<=CUSTOMER_DELIVERY_RADIUS_METERS,"Delivery unavailable for this address.");
+  const slot=line.scheduledFor?new Date(line.scheduledFor):sharedSlots.get(k.id)??resolved.filter(l=>l.kitchenId===k.id).map(l=>l.scheduledFor).find(d=>compatible(p,d))??nextProductDelivery(prep(p),p.preparationMode==="READY"?p.readyUntil:null,now);
+  requireThat(slot,"No compatible Pantry delivery slot is available.");
+  assertProductSlot(p,slot,now);
+  deadlines.push(slot.getTime()-(prep(p)+30)*60000);
+  resolved.push({key:"product:"+p.id,kind:"product",kitchenId:k.id,addressId:address.id,scheduledFor:slot,quantity:line.quantity,unitFoodPaise:Math.round(Number(p.meal.price)*100),distanceMeters:meters,configuredDeliveryPaise:configuredKitchenFee(k,meters/1000)??null});
+  normalizedProductLines.push({...line,scheduledFor:slot.toISOString()});
+ }
+ const normalizedLines=[...mealLines,...normalizedProductLines];
  const deadline=Math.min(...deadlines);
  requireThat(deadline>Date.now(),"A menu closed for booking. Choose a later slot.");
  const firstOrderEligible=await tx.order.count({where:{customerId:user.id,status:{notIn:["CANCELLED","FAILED"]}}})===0;
- const base=quoteMealRequest(resolved,{firstOrderEligible});
+ const dispatch=productLines.length?await tx.dispatchPolicy.findUnique({where:{id:"pilot"}}):null;
+ const dispatchPolicy=dispatch?{...dispatch,baseFee:Number(dispatch.baseFee),includedKm:Number(dispatch.includedKm),perKm:Number(dispatch.perKm),maximumFee:Number(dispatch.maximumFee)}:DEFAULT_DISPATCH;
+ const base=quoteMealRequest(resolved,{firstOrderEligible,dispatchPolicy});
  const promo=await validateCoupon(tx,user.id,x.coupon,base.subtotalPaise/100,base.deliveryPaise/100);
  const deliveryCoupon=!!promo&&(promo.coupon.kind==="DELIVERY"||!!stageFor(promo.coupon.kind));
  const funds=x.wallet?await checkoutFunds(tx,user.id):{available:0,review:false};
  requireThat(!funds.review,"Wallet balance needs review.");
- const quote=quoteMealRequest(resolved,{firstOrderEligible,availableCreditPaise:Math.round(100*funds.available),
+ const quote=quoteMealRequest(resolved,{firstOrderEligible,dispatchPolicy,availableCreditPaise:Math.round(100*funds.available),
   discount:promo?{basis:deliveryCoupon?"delivery":"food",paise:Math.round(promo.discount*100)}:undefined});
  requireThat(quote.groups.length<=50&&(!quote.amountDuePaise||quote.amountDuePaise>=100)&&
   (!quote.amountDuePaise||quote.groups.every(g=>g.amountDuePaise>0)),"Choose a smaller order or turn off wallet credit.");
  const extra=pod?500:0;
+ const kitchenFor=(l:typeof resolved[number])=>l.kind==="product"?productById.get(l.key)!.meal.kitchen:byId.get(l.key)!.kitchen;
  const trips=quote.groups.map(g=>{
-  const k=byId.get(g.lines[0].key)!.kitchen;
+  const k=kitchenFor(g.lines[0]);
   return {owner:k.mother.userId,kitchen:k.name,slot:g.scheduledFor,
-   meals:g.lines.map(l=>l.quantity+" × "+byId.get(l.key)!.meal.name),
+   meals:g.lines.map(l=>l.quantity+" × "+(l.kind==="product"?productById.get(l.key)!.meal.name:byId.get(l.key)!.meal.name)),
+   items:g.lines.map(l=>({name:l.kind==="product"?productById.get(l.key)!.meal.name:byId.get(l.key)!.meal.name,kind:l.kind,quantity:l.quantity,unitPaise:l.unitFoodPaise,linePaise:l.quantity*l.unitFoodPaise})),
    food:g.foodPaise,delivery:g.deliveryPaise,fee:g.platformPaise,discount:g.discountPaise,due:g.amountDuePaise+extra};
  });
  const owners=[...new Set(trips.map(t=>t.owner))];
  const summary={trips,food:quote.subtotalPaise,delivery:quote.deliveryPaise,platform:quote.platformPaise,
   wallet:quote.walletAppliedPaise,discount:quote.discountPaise,extra:extra*trips.length,mode:x.mode,
   total:quote.totalPaise+extra*trips.length,due:quote.amountDuePaise+extra*trips.length};
- const revision=inputHash({lines,summary,address:[address.id,address.addressLine1,address.pinCode,address.latitude,address.longitude,address.phone],
-  terms:menus.map(m=>[m.mealId,m.meal.kitchenNet,m.meal.category,m.meal.allergens,m.kitchen.ownFleet]),coupon:promo?.coupon.id,deadline,mode:weeklyCheckoutMode()});
- return {address,owners,byId,deadline,summary,revision,quote,promo,deliveryCoupon};
+ const revision=inputHash({lines:normalizedLines,summary,address:[address.id,address.addressLine1,address.pinCode,address.latitude,address.longitude,address.phone],
+  terms:menus.map(m=>[m.mealId,m.meal.kitchenNet,m.meal.category,m.meal.allergens,m.kitchen.ownFleet]),...(products.length?{products:products.map(p=>[p.id,productTerms(p),p.meal.kitchen.ownFleet])}:{}),coupon:promo?.coupon.id,deadline,mode:weeklyCheckoutMode()});
+ return {address,owners,byId,productById,kitchenFor,normalizedLines,deadline,summary,revision,quote,promo,deliveryCoupon};
 }
 
 type Resolved=Awaited<ReturnType<typeof resolve>>;
 type Summary=Resolved["summary"];
-const publicSummary=(s:Summary)=>({...s,trips:s.trips.map(t=>({kitchen:t.kitchen,meals:t.meals,slot:t.slot,food:t.food,delivery:t.delivery,due:t.due}))});
+const publicSummary=(s:Summary)=>({...s,trips:s.trips.map(t=>({kitchen:t.kitchen,meals:t.meals,items:t.items,slot:t.slot,food:t.food,delivery:t.delivery,fee:t.fee,discount:t.discount,due:t.due}))});
 async function materialize(tx:Tx,user:SessionUser,id:string,x:Selection,r:Resolved){
  const pod=x.mode==="delivery",test=weeklyCheckoutMode()==="test";
  const deadline=new Date(Math.min(r.deadline,Date.now()+7200000));
@@ -119,20 +164,34 @@ async function materialize(tx:Tx,user:SessionUser,id:string,x:Selection,r:Resolv
  const policy={combinedMealVersion:1,bookingId:id,providerMode:test?"test":"live",
    ...(pod?{...singleMealCodPolicy,qrOnly:true,collectionFeePaise:500}:{fullPlanPaymentVersion:1,reservationMinutes:120,planPaymentDeadline:deadline.toISOString()})};
  const walletOnly=!pod&&!r.quote.amountDuePaise;
+ // Same lock namespace as ordinary Pantry checkout and stock restoration.
+ for(const p of [...r.productById.values()].sort((a,b)=>a.id.localeCompare(b.id)))await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"product:"+p.id},0))`;
  if(!pod){
-  const plan=await tx.mealPlan.create({data:{name:"Meals · "+id.slice(0,8).toUpperCase(),description:"Combined meal order",cadence:"WEEKLY",mealCount:groups.length,price:r.summary.total/100,currency:"INR"}});
+  const plan=await tx.mealPlan.create({data:{name:"Order · "+id.slice(0,8).toUpperCase(),description:"Combined cart booking",cadence:"WEEKLY",mealCount:groups.length,price:r.summary.total/100,currency:"INR"}});
   await tx.subscription.create({data:{id,customerId:user.id,mealPlanId:plan.id,kitchenId:r.owners.length===1?groups[0].kitchenId:null,
    startsAt:new Date(groups[0].scheduledFor),endsAt:new Date(groups[groups.length-1].scheduledFor),
    weeklyDays:groups.map(g=>new Date(g.scheduledFor).toLocaleDateString("en-US",{weekday:"long",timeZone:"Asia/Kolkata"})),
    cancellationCutoffHours:CANCELLATION_CUTOFF_HOURS,cancellationOperationFee:CANCELLATION_OPERATION_FEE_INR,
-   preferences:{menuIds:x.lines.map(l=>l.id),renewal:"MANUAL"},policySnapshot:{...policy,dailyPlatformFeesINR:groups.map(g=>g.platformPaise/100),dailyDeliveryFeesINR:groups.map(g=>g.deliveryPaise/100)}}});
+   preferences:{menuIds:x.lines.filter(l=>l.kind!=="product").map(l=>l.id),renewal:"MANUAL"},policySnapshot:{...policy,dailyPlatformFeesINR:groups.map(g=>g.platformPaise/100),dailyDeliveryFeesINR:groups.map(g=>g.deliveryPaise/100)}}});
  }
  const orderIds:string[]=[];
  for(const g of groups){
-  const k=r.byId.get(g.lines[0].key)!.kitchen;
-  const items=[];
+  const k=r.kitchenFor(g.lines[0]);
+  const productOnly=g.lines.every(l=>l.kind==="product");
+  const items:Prisma.OrderItemUncheckedCreateWithoutOrderInput[]=[];
   let legacy=0,net=0,commission=0;
   for(const l of g.lines){
+   if(l.kind==="product"){
+    const quoted=r.productById.get(l.key)!;
+    const p=await tx.foodProduct.findUniqueOrThrow({where:{id:quoted.id},include:productInclude});
+    requireThat(availableProduct(p)&&productTerms(p)===productTerms(quoted)&&p.meal.kitchenId===k.id&&l.quantity>=p.minimumQuantity&&p.stockCount>=l.quantity,"Pantry availability changed. No payment was taken.");
+    assertProductSlot(p,new Date(g.scheduledFor));assertProductArea(p,r.address);
+    const held=await tx.foodProduct.updateMany({where:{id:p.id,isActive:true,stockCount:{gte:l.quantity},meal:{isAvailable:true,price:p.meal.price},OR:[{preparationMode:"MADE_TO_ORDER"},{readyUntil:{gte:new Date(g.scheduledFor)}}]},data:{stockCount:{decrement:l.quantity}}});
+    requireThat(held.count===1,"A Pantry item sold out. No payment was taken.");
+    const gross=l.quantity*l.unitFoodPaise;legacy+=gross;
+    items.push({mealId:p.mealId,mealName:p.meal.name,quantity:l.quantity,unitPrice:l.unitFoodPaise/100,lineTotal:gross/100,dietarySnapshot:{productId:p.id,unit:p.unitLabel,ingredients:p.meal.ingredients,allergens:p.meal.allergens,storage:p.storageInstructions,shelfLifeHours:p.shelfLifeHours,readyUntil:p.readyUntil?.toISOString()??null,category:p.meal.category}});
+    continue;
+   }
    const m=r.byId.get(l.key)!;
    const fromStock=!!l.planId||m.meal.oneTimeOnly;
    const held=await tx.menu.updateMany({where:{id:m.id,kitchenId:k.id,serviceDate:m.serviceDate,deliveryTime:m.deliveryTime,
@@ -149,22 +208,28 @@ async function materialize(tx:Tx,user:SessionUser,id:string,x:Selection,r:Resolv
   }
   if(legacy){const split=splitFood(legacy/100);net+=split.kitchenNetPaise;commission+=split.kitchenCommissionPaise;}
   const settlement=promotionalKitchenSnapshot({kitchenNetPaise:net,kitchenCommissionPaise:commission},g.distanceMeters/1000,
-    (g.deliveryPaise-(r.deliveryCoupon?g.discountPaise:0))/100,g.configuredDeliveryPaise,false,g.fare);
+    (g.deliveryPaise-(r.deliveryCoupon?g.discountPaise:0))/100,g.configuredDeliveryPaise,productOnly,g.fare);
   const surcharge=pod?500:0;
-  const orderNumber=(test&&!pod?"TEST-LIFE-":"PS-")+id.slice(0,8).toUpperCase()+"-"+randomUUID().slice(0,8).toUpperCase();
+  const orderNumber=(test&&!pod?"TEST-LIFE-":productOnly?"PP-":"PS-")+id.slice(0,8).toUpperCase()+"-"+randomUUID().slice(0,8).toUpperCase();
   const order=await tx.order.create({data:{orderNumber,customerId:user.id,kitchenId:k.id,motherId:k.motherId,addressId:r.address.id,ownFleet:k.ownFleet,
    subscriptionId:pod?null:id,scheduledFor:new Date(g.scheduledFor),weeklyPaymentDueAt:pod?null:!g.lines.some(l=>l.planId)?deadline:weeklyMealSchedule(new Date(g.scheduledFor),k.weeklyCookingLeadMinutes).paymentDueAt,
    status:pod||walletOnly?"CONFIRMED":"ORDER_PLACED",paymentStatus:walletOnly?"CAPTURED":"PENDING",
    subtotal:g.foodPaise/100,deliveryFee:g.deliveryPaise/100,discountAmount:g.discountPaise/100,taxAmount:0,
    totalAmount:(g.totalPaise+surcharge)/100,currency:"INR",
    policySnapshot:{...policy,...DELIVERY_WINDOW_POLICY,...orderCommissionPolicy,...settlement,
-     platformFeePaise:g.platformPaise,couponCode:x.coupon,groupedCheckout:true,groupedDeliveryPaise:g.fare.groupingSurchargePaise,
+     ...(productOnly?{kind:"PRODUCT"}:{}),platformFeePaise:g.platformPaise,couponCode:x.coupon,groupedCheckout:true,groupedDeliveryPaise:g.fare.groupingSurchargePaise,
      cutoffHours:CANCELLATION_CUTOFF_HOURS,operationFeeINR:CANCELLATION_OPERATION_FEE_INR},
-   items:{create:items as Prisma.OrderItemUncheckedCreateWithoutOrderInput[]},
+   items:{create:items},
    ...(!walletOnly?{payments:{create:{provider:pod?codProvider:"not_configured",status:"PENDING",amount:(g.amountDuePaise+surcharge)/100,currency:"INR"}}}:{}),
    events:{create:{actorUserId:user.id,status:pod||walletOnly?"CONFIRMED":"ORDER_PLACED",detail:pod?"Kitchen accepted. QR payment required before handover.":walletOnly?"Paid by wallet.":"Kitchen accepted. Awaiting full payment."}}
   }});
   orderIds.push(order.id);
+  // Product-only trips preserve the existing Pantry classification marker.
+  // Do not mark the marker confirmed until the combined payment is captured.
+  if(productOnly){
+   const first=g.lines[0],p=r.productById.get(first.key)!;
+   await tx.productRequest.create({data:{customerId:user.id,productId:p.id,addressId:r.address.id,orderId:order.id,quantity:first.quantity,status:walletOnly?"CONFIRMED":"BOOKING_PENDING",scheduledFor:new Date(g.scheduledFor),expiresAt:deadline,unitPrice:p.meal.price,deliveryFee:g.deliveryPaise/100,snapshot:{directCheckout:true,groupedCheckout:true,bookingId:id,terms:productTerms(p),name:p.meal.name,unit:p.unitLabel,items:items.map(i=>({name:i.mealName,quantity:i.quantity,unitPrice:Number(i.unitPrice),lineTotal:Number(i.lineTotal)}))},history:[{role:"CUSTOMER",action:walletOnly?"CHECKOUT":"BOOKING_HELD",at:new Date().toISOString(),deliveryAt:g.scheduledFor}]}});
+  }
   if(g.walletAppliedPaise)await tx.walletLedgerEntry.create({data:{orderId:order.id,userId:user.id,subscriptionId:id,direction:"DEBIT",amount:g.walletAppliedPaise/100,
    reference:"subscription:"+id+":order:"+order.id,description:"Meal order "+orderNumber}});
   if(pod||walletOnly)await tx.notification.create({data:{userId:k.mother.userId,entityId:order.id,kind:"ORDER",emailPending:false,
@@ -187,13 +252,13 @@ export async function changeBooking(tx:Tx,user:SessionUser,a:z.infer<typeof book
    if(prior){requireThat(prior.customerId===user.id&&prior.revision===a.revision,"Refresh your request.");return {id:prior.id,status:prior.status};}
   }
   const r=await resolve(tx,user,a.selection);
-  if(a.action==="quote")return {revision:r.revision,addressId:r.address.id,address:r.address.label+" · "+r.address.locality+" "+r.address.pinCode,summary:publicSummary(r.summary)};
+  if(a.action==="quote")return {revision:r.revision,addressId:r.address.id,address:r.address.label+" · "+r.address.locality+" "+r.address.pinCode,summary:publicSummary(r.summary),selection:{...a.selection,addressId:r.address.id,lines:r.normalizedLines}};
   requireThat(a.revision===r.revision,"The bill changed. Review it again.");
   const duplicate=await tx.mealBooking.findFirst({where:{customerId:user.id,revision:r.revision,status:{in:["REQUESTED","ACCEPTED"]},expiresAt:{gt:new Date()}}});
   if(duplicate)return {id:duplicate.id,status:duplicate.status};
   requireThat(!await tx.mealBooking.findFirst({where:{customerId:user.id,status:{in:["REQUESTED","ACCEPTED"]},expiresAt:{gt:new Date()}}}),"Finish or withdraw your current request first.");
   const id=a.id;
-  await tx.mealBooking.create({data:{id,customerId:user.id,owners:r.owners,revision:r.revision,selection:{...a.selection,addressId:r.address.id},
+  await tx.mealBooking.create({data:{id,customerId:user.id,owners:r.owners,revision:r.revision,selection:{...a.selection,addressId:r.address.id,lines:r.normalizedLines},
     summary:r.summary,expiresAt:new Date(Math.min(r.deadline,Date.now()+7200000))}});
   await tx.notification.createMany({data:r.owners.map(userId=>({userId,entityId:id,kind:"ORDER",emailPending:false,title:"Meal request",body:"Review portions and delivery times in your kitchen."}))});
   return {id,status:"REQUESTED"};

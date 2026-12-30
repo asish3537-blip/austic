@@ -4,6 +4,7 @@ import {rejectCrossOrigin} from "@/lib/http";
 import {readBoundedBody} from "@/lib/request-body";
 import {bookingEnabled,bookingAction,changeBooking,listBookings} from "@/lib/combined-booking";
 import {CheckoutError} from "@/lib/checkout-pricing";
+import {MarketError} from "@/lib/food-marketplace";
 import {scheduleEntityPush} from "@/lib/web-push";
 const reply=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store"}});
 export async function GET(){
@@ -25,6 +26,7 @@ export async function POST(request:Request){
   return reply(result);
  }catch(e){
   if(e instanceof CheckoutError)return reply({error:e.message},409);
+  if(e instanceof MarketError)return reply({error:e.message},e.status);
   return reply({error:"Refresh your cart and check the order status before retrying."},409);
  }
 }

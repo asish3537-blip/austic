@@ -33,6 +33,7 @@ export async function expireWeeklyMeal(tx: Prisma.TransactionClient, orderId: st
   if (!order) return false;
   const changed = await tx.order.updateMany({ where: { id: orderId, ...activeReservation, ...eligibility }, data: { status: "CANCELLED" } });
   if (!changed.count) return false;
+  if(order.policySnapshot&&typeof order.policySnapshot==="object"&&"kind" in order.policySnapshot&&order.policySnapshot.kind==="PRODUCT"&&requiresFullPlanPayment(order.policySnapshot))await tx.productRequest.updateMany({where:{orderId,status:"BOOKING_PENDING"},data:{status:"CANCELLED",version:{increment:1}}});
   const walletDebit = (await tx.walletLedgerEntry.aggregate({
     where: { orderId, userId: order.customerId, direction: "DEBIT" }, _sum: { amount: true },
   }))._sum.amount;

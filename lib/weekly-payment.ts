@@ -183,6 +183,7 @@ export async function recordWeeklyReceipt(providerOrderId:string,paymentId:strin
       refundPending ||= orderClosed;
       await tx.payment.update({where:{id:row.id},data:{capturedAt,status:"CAPTURED"}});
       if(!group.supersededAt)await tx.order.update({where:{id:row.orderId},data:{paymentStatus:"CAPTURED",...(!orderClosed&&combinedMeal(row.order.policySnapshot)&&row.order.status==="ORDER_PLACED"?{status:"CONFIRMED" as const}:{})}});
+      if(!orderClosed&&combinedMeal(row.order.policySnapshot)&&row.order.policySnapshot&&typeof row.order.policySnapshot==="object"&&"kind" in row.order.policySnapshot&&row.order.policySnapshot.kind==="PRODUCT")await tx.productRequest.updateMany({where:{orderId:row.orderId,status:"BOOKING_PENDING"},data:{status:"CONFIRMED",version:{increment:1}}});
       await tx.paymentLedgerEntry.create({data:{paymentId:row.id,orderId:row.orderId,category:"CUSTOMER_CHARGE",amount:row.amount,currency:"INR",reference:"razorpay-weekly:"+paymentId,metadata:{weeklyPaymentId:group.id,providerOrderId,paymentMode:mode,refundPending:orderClosed}}});
       if(orderClosed)await queueFullWeeklyRefund(tx,{...row,weeklyPayment:{...group,providerPaymentId:paymentId}});
       else if(mode==="live")fulfilmentOrderIds.push(row.orderId);

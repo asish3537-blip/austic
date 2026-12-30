@@ -357,4 +357,48 @@ const issue=async(u:any)=>{
  assert.equal(await db.order.count({where:{subscriptionId:lateId,status:"CANCELLED"}}),1);
  assert.equal((await db.menu.findUniqueOrThrow({where:{id:inventory.id}})).stockCount,inventory.stockCount);
  console.log("PASS decline, stock conflict, one-time checkout, provider failure, late capture and one refund intent on replay");
+
+ // Real database/API verification of mixed Pantry and meal reservations. All provider calls remain intercepted.
+ const pantryMix={...single,lines:[single.lines[0],{id:ids.product[0],kind:"product",quantity:1,plan:false},{id:ids.product[1],kind:"product",quantity:1,plan:false,scheduledFor:new Date(day.getTime()+86400000+7*3600000).toISOString()}]};
+ const pantryStart=await db.foodProduct.findMany({where:{id:{in:ids.product.slice(0,2)}},orderBy:{id:"asc"}});
+ const pantryQuote=await act(weeklyCustomer,{action:"quote",selection:pantryMix});
+ assert.equal(pantryQuote.summary.trips.length,2);assert.equal(pantryQuote.summary.trips[0].meals.length,2);assert.equal(pantryQuote.summary.platform,900);
+ assert.ok(pantryQuote.selection.lines.filter((l:any)=>l.kind==="product").every((l:any)=>l.scheduledFor));
+ const pantryId=randomUUID();
+ await act(weeklyCustomer,{action:"request",id:pantryId,revision:pantryQuote.revision,selection:pantryQuote.selection});
+ await act(mother,{action:"accept",id:pantryId});
+ await act(weeklyCustomer,{action:"place",id:pantryId});await act(weeklyCustomer,{action:"place",id:pantryId});
+ const pantryOrders=await db.order.findMany({where:{subscriptionId:pantryId},include:{items:true,productRequest:true,payments:true},orderBy:{scheduledFor:"asc"}});
+ assert.equal(pantryOrders.length,2);assert.equal(pantryOrders[0].items.length,2);assert.equal(pantryOrders[1].productRequest?.status,"BOOKING_PENDING");
+ assert.ok(pantryOrders.every(o=>o.status==="ORDER_PLACED"&&o.paymentStatus==="PENDING"));
+ const after=await db.foodProduct.findMany({where:{id:{in:ids.product.slice(0,2)}},orderBy:{id:"asc"}});assert.deepEqual(after.map(p=>p.stockCount),pantryStart.map(p=>p.stockCount-1));
+ const {loadCustomerActivity}=await import("../lib/customer-activity");
+ const activity=await loadCustomerActivity(weeklyCustomer.id,1,false),purchases=await loadCustomerActivity(weeklyCustomer.id,1,true);
+ assert.equal(activity[3].filter(o=>o.subscriptionId===pantryId).length,2);
+ assert.equal(purchases[3].filter(o=>o.subscriptionId===pantryId).length,0);
+ const pantryDue=pantryQuote.summary.due;let pantryCreates=0;
+ globalThis.fetch=async(input,init)=>{
+  const url=new URL(String(input));assert.equal(url.origin,"https://api.razorpay.com");
+  if(url.pathname==="/v1/orders"){pantryCreates++;assert.equal(JSON.parse(String(init?.body)).amount,pantryDue);return Response.json({id:"order_pantry"+suffix,amount:pantryDue,currency:"INR"});}
+  assert.equal(url.pathname,"/v1/payments/pay_pantry"+suffix);return Response.json({id:"pay_pantry"+suffix,order_id:"order_pantry"+suffix,status:"captured",captured:true,amount:pantryDue,currency:"INR"});
+ };
+ assert.equal((await week({action:"checkout",subscriptionId:pantryId})).status,200);assert.equal((await week({action:"checkout",subscriptionId:pantryId})).status,200);assert.equal(pantryCreates,1);
+ for(let i=0;i<2;i++)assert.equal((await recordWeeklyReceipt("order_pantry"+suffix,"pay_pantry"+suffix,db))?.paid,true);
+ assert.equal(await db.order.count({where:{subscriptionId:pantryId,status:"CONFIRMED",paymentStatus:"CAPTURED"}}),2);
+ assert.equal((await db.productRequest.findUniqueOrThrow({where:{id:pantryOrders[1].productRequest!.id}})).status,"CONFIRMED");
+ const pantryLedger=await db.paymentLedgerEntry.findMany({where:{order:{subscriptionId:pantryId},category:"CUSTOMER_CHARGE"}});
+ assert.equal(pantryLedger.length,2);assert.equal(pantryLedger.reduce((sum,e)=>sum+Math.round(Number(e.amount)*100),0),pantryDue);
+ console.log("PASS mixed meal+Pantry: two groups, one mocked gateway order, duplicate receipt, product stock, marker and ledger");
+ const beforeExpiry=await db.foodProduct.findMany({where:{id:{in:ids.product.slice(0,2)}},orderBy:{id:"asc"}});
+ const expiryQuote=await act(weeklyCustomer,{action:"quote",selection:pantryMix}),expiryId=randomUUID();
+ await act(weeklyCustomer,{action:"request",id:expiryId,revision:expiryQuote.revision,selection:expiryQuote.selection});
+ await act(mother,{action:"accept",id:expiryId});await act(weeklyCustomer,{action:"place",id:expiryId});
+ const expiryOrders=await db.order.findMany({where:{subscriptionId:expiryId},include:{productRequest:true}});
+ await db.$transaction(async tx=>{await lockWallet(tx,weeklyCustomer.id);for(const o of expiryOrders){assert.equal(await expireWeeklyMeal(tx,o.id,new Date(),true),true);assert.equal(await expireWeeklyMeal(tx,o.id,new Date(),true),false);}});
+ const restored=await db.foodProduct.findMany({where:{id:{in:ids.product.slice(0,2)}},orderBy:{id:"asc"}});
+ assert.deepEqual(restored.map(p=>p.stockCount),beforeExpiry.map(p=>p.stockCount));
+ const marker=expiryOrders.find(o=>o.productRequest)?.productRequest;
+ assert.equal((await db.productRequest.findUniqueOrThrow({where:{id:marker!.id}})).status,"CANCELLED");
+ console.log("PASS unpaid mixed reservation stock restoration once and Pantry marker cancellation");
+
 }finally{await db.$disconnect();hooks.deregister()}

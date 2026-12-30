@@ -34,17 +34,20 @@ async function customerPlans(customerId:string) {
   }));
 }
 export async function loadCustomerActivity(customerId: string, page: number, productsOnly=false) {
+  // A Pantry fulfilment of a prepaid parent belongs to the consolidated order,
+  // not a second checkout on the legacy purchases page.
+  const scope:Prisma.OrderWhereInput=productsOnly?{productRequest:{isNot:null},subscriptionId:null}:{OR:[{productRequest:{is:null}},{subscriptionId:{not:null}}]};
   return Promise.all([
     prisma.order.findMany({
-      where: { customerId,status:{in:[...terminal]},...(productsOnly?{productRequest:{isNot:null}}:{productRequest:{is:null}}) },
+      where: { customerId,status:{in:[...terminal]},...scope },
       orderBy: [{ scheduledFor: "desc" }, { id: "desc" }],
       take: 20,
       skip: (page - 1) * 20,
       select: orderSelect(customerId),
     }),
     productsOnly ? Promise.resolve([]) : customerPlans(customerId),
-    prisma.order.count({ where: { customerId,status:{in:[...terminal]},...(productsOnly?{productRequest:{isNot:null}}:{productRequest:{is:null}}) } }),
-    prisma.order.findMany({where:{customerId,status:{notIn:[...terminal]},...(productsOnly?{productRequest:{isNot:null}}:{productRequest:{is:null}})},orderBy:[{scheduledFor:"asc"},{id:"asc"}],select:orderSelect(customerId)}),
+    prisma.order.count({ where: { customerId,status:{in:[...terminal]},...scope } }),
+    prisma.order.findMany({where:{customerId,status:{notIn:[...terminal]},...scope},orderBy:[{scheduledFor:"asc"},{id:"asc"}],select:orderSelect(customerId)}),
   ]);
 }
 

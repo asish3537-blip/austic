@@ -65,3 +65,15 @@ test("weekly cap and exact amount",()=>{
  assert.equal(weeklyRequestAllowed(500000,499999),false);
  for(const n of [499999,500000])assert.equal(new URL(amountQr("synthetic@test",n)).searchParams.get("am"),(n/100).toFixed(2));
 });
+
+
+test("mixed Pantry, meals and plans use one quote, one platform cap and exact payment",()=>{
+ const a=line("one"),b={...line("two"),kind:"product" as const,unitFoodPaise:9900},c={...line("three"),unitFoodPaise:12000},d={...line("four",2),kind:"product" as const,unitFoodPaise:9700};
+ const q=quoteMealRequest([{...a,unitFoodPaise:10800},b,c,d],opts);
+ assert.equal(q.subtotalPaise,42400);assert.equal(q.groups.length,2);assert.equal(q.groups[0].lines.length,3);assert.equal(q.platformPaise,900);
+ const plan=openPayment({...request,quote:q},1);assert.equal(plan.gatewayPaise,q.amountDuePaise);assert.equal(plan.allocations.length,2);
+ const weekly=quoteMealRequest([{...a,planId:"week"},{...line("w2",2),planId:"week"},{...line("w3",3),planId:"week"},b],opts);
+ assert.equal(weekly.groups.length,3);assert.equal(weekly.platformPaise,900);
+ const separate=quoteMealRequest([a,{...b,kitchenId:"other"}],opts);assert.equal(separate.groups.length,2);
+ assert.throws(()=>quoteMealRequest([a,{...b,quantity:5}],opts));
+});

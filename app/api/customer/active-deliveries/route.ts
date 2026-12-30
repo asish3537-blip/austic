@@ -15,7 +15,7 @@ export async function GET() {
       prisma.order.findMany({
         where: { customerId: user.id, status: { notIn: ["DELIVERED", "CANCELLED", "FAILED"] } },
         orderBy: { scheduledFor: "asc" }, take: 8,
-        select: { id: true, status: true, scheduledFor: true, productRequest: { select: { id: true } }, items: { select: { mealName: true } } },
+        select: { id: true, status: true, scheduledFor: true, subscriptionId:true, productRequest: { select: { id: true } }, items: { select: { mealName: true } } },
       }),
       prisma.asapShipment.findMany({
         where: { senderId: user.id, status: { in: ["OFFERED", "ACCEPTED", "PICKED_UP"] } },
@@ -27,7 +27,7 @@ export async function GET() {
       ...orders.map(order => ({
         id: order.id, title: order.items.map(item => item.mealName).join(", ") || "Paustik order",
         status: order.status, scheduledFor: order.scheduledFor.toISOString(),
-        href: (order.productRequest ? "/customer/purchases#order-" : "/customer/orders#order-") + order.id,
+        href: (order.productRequest && !order.subscriptionId ? "/customer/purchases#order-" : "/customer/orders#order-") + order.id,
       })),
       ...parcels.filter(parcel => parcel.status !== "OFFERED" || parcel.offerEndsAt.getTime() > Date.now()).map(parcel => ({
         id: parcel.id, title: "ASAP parcel", status: parcel.status, href: "/asap",

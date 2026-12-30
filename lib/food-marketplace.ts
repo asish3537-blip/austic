@@ -41,6 +41,6 @@ export async function getProductCatalog(userId:string,includeBrowse=false,addres
  });
  return {needsPin,deliveryArea:[address.locality,city].filter(Boolean).join(", "),products:local.length?local:await browse()};
 }
-export async function productRequests(user:{id:string;role:string}){return prisma.productRequest.findMany({where:user.role==="CUSTOMER"?{customerId:user.id}:user.role==="MOTHER"?{product:{meal:{kitchen:{mother:{userId:user.id}}}}}:{},include:{product:{select:{unitLabel:true,meal:{select:{name:true,kitchen:{select:{name:true}}}}}},customer:{select:{name:true}},order:{select:{orderNumber:true,status:true}}},orderBy:{createdAt:"desc"},take:60});}
+export async function productRequests(user:{id:string;role:string}){return prisma.productRequest.findMany({where:{...(user.role==="CUSTOMER"?{customerId:user.id}:user.role==="MOTHER"?{product:{meal:{kitchen:{mother:{userId:user.id}}}}}:{}),...(user.role==="ADMIN"?{}:{OR:[{orderId:null},{order:{subscriptionId:null}}]})},include:{product:{select:{unitLabel:true,meal:{select:{name:true,kitchen:{select:{name:true}}}}}},customer:{select:{name:true}},order:{select:{orderNumber:true,status:true}}},orderBy:{createdAt:"desc"},take:60});}
 
 export function productTerms(p:LoadedProduct){return createHash("sha256").update(JSON.stringify([p.meal.name,p.meal.category,Number(p.meal.price),p.unitLabel,p.preparationMode,p.preparationMinutes,p.minimumQuantity,p.meal.ingredients,p.meal.allergens,p.storageInstructions,p.shelfLifeHours,p.readyUntil?.toISOString()??null])).digest("hex");}

@@ -54,7 +54,7 @@ export async function loadActiveWork(user:{id:string;role:string},acceptedOnly=f
         status:["PICKED_UP","OUT_FOR_DELIVERY"].includes(order.delivery?.status??"")?order.delivery!.status:order.status,
         scheduledFor:order.scheduledFor.toISOString(),
         paymentStatus:order.paymentStatus==="PENDING"&&isCashOrder(order.policySnapshot)?"Pay on delivery (UPI)":order.paymentStatus,
-        href:customer?(order.productRequest?"/customer/purchases#order-":"/customer/orders#order-")+order.id:target?.href??orderUpdatePath(order.id),action:target?.action,
+        href:customer?(order.productRequest&&!order.subscriptionId?"/customer/purchases#order-":"/customer/orders#order-")+order.id:target?.href??orderUpdatePath(order.id),action:target?.action,
       };
     }),
     ...parcels.map(parcel=>({id:parcel.id,title:"ASAP parcel",status:parcel.status,href:rider?"/delivery/dashboard#asap-deliveries":"/asap"})),
