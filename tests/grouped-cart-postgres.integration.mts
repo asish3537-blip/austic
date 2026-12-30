@@ -199,12 +199,17 @@ const issue=async(u:any)=>{
  await act(weeklyCustomer,{action:"place",id:bookId});
  const pendingMix=await cart();assert.equal(pendingMix.length,1);assert.equal(pendingMix[0].payable,true);
  const sumMix=qmix.summary.due;
- let newOrders=0;
+ let newOrders=0, captureAttempts=0, capturedMix=false;
  globalThis.fetch=async(input,init)=>{
    const url=new URL(String(input));assert.equal(url.origin,"https://api.razorpay.com");
    if(url.pathname==="/v1/orders"){newOrders++;const payload=JSON.parse(String(init?.body));assert.equal(payload.amount,sumMix);return Response.json({id:"order_mixed"+suffix,amount:sumMix,currency:"INR"});}
-   assert.equal(url.pathname,"/v1/payments/pay_mixed"+suffix);
-   return Response.json({id:"pay_mixed"+suffix,order_id:"order_mixed"+suffix,status:"captured",captured:true,amount:sumMix,currency:"INR"});
+   if(url.pathname==="/v1/payments/pay_mixed"+suffix+"/capture"){
+     captureAttempts++;
+     assert.equal(JSON.parse(String(init?.body)).amount,sumMix);
+     if(captureAttempts===1)throw Error("simulated provider timeout");
+     capturedMix=true;
+   }else assert.equal(url.pathname,"/v1/payments/pay_mixed"+suffix);
+   return Response.json({id:"pay_mixed"+suffix,order_id:"order_mixed"+suffix,status:capturedMix?"captured":"authorized",captured:capturedMix,amount:sumMix,currency:"INR"});
  };
  for(let n=0;n<2;n++)assert.equal((await week({action:"checkout",subscriptionId:bookId})).status,200);
  assert.equal(newOrders,1);
@@ -224,11 +229,15 @@ const issue=async(u:any)=>{
  const confirmedMix=()=>db.order.count({where:{subscriptionId:bookId,status:"CONFIRMED",paymentStatus:"CAPTURED"}});
  assert.equal((await sendWeekly("payment.captured",process.env.RAZORPAY_WEBHOOK_SECRET!)).status,401);
  assert.equal(await confirmedMix(),0);
- for(const event of ["payment.captured","payment.captured","payment.authorized"]){
+ assert.equal((await sendWeekly("payment.authorized")).status,503);
+ assert.equal(await confirmedMix(),0);
+ assert.equal(captureAttempts,1);
+ for(const event of ["payment.authorized","payment.captured","payment.captured","payment.authorized"]){
    assert.equal((await sendWeekly(event)).status,200);
    assert.equal(await confirmedMix(),3);
  }
- console.log("PASS signed weekly webhook before callback, wrong secret rejected, duplicate and delayed events");
+ assert.equal(captureAttempts,2);
+ console.log("PASS signed weekly webhook capture timeout, retry, wrong secret, duplicate and delayed events");
  const signatureMix=createHmac("sha256",process.env.RAZORPAY_KEY_SECRET!).update("order_mixed"+suffix+"|pay_mixed"+suffix).digest("hex");
  for(let n=0;n<2;n++)assert.equal((await (await week({action:"confirm",subscriptionId:bookId,providerOrderId:"order_mixed"+suffix,paymentId:"pay_mixed"+suffix,signature:signatureMix})).json()).paid,true);
  const entries=await db.paymentLedgerEntry.findMany({where:{order:{subscriptionId:bookId},category:"CUSTOMER_CHARGE"}});

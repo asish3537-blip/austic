@@ -156,6 +156,9 @@ export async function recordWeeklyReceipt(providerOrderId:string,paymentId:strin
       remote = await razorpayRequest(path);
     }
     if(!matches(remote))throw new Error("The captured amount does not match the plan.");
+    // A timed-out capture may still be authorized at the provider. Keep the
+    // payment claim and let the same signed authorization retry reconciliation.
+    if(remote.status==="authorized")return {paid:false,capturePending:true};
   }
   if(remote.status!=="captured"||remote.captured!==true)return {paid:false};
   const settlement = await database.$transaction(async tx=>{

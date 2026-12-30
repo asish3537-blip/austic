@@ -38,6 +38,14 @@ export async function POST(request: Request) {
       const tip=await kitchenTips.webhookCapture(payment.order_id,payment.id);
       if(tip)return NextResponse.json(tip.paid?{received:true}:{error:"Tip capture not confirmed yet."},{status:tip.paid?200:503});
     }
+    if (event.event === "payment.authorized") {
+      const weekly = await recordWeeklyReceipt(payment.order_id,payment.id);
+      if (weekly && "capturePending" in weekly && weekly.capturePending) {
+        report("authorization_capture_pending");
+        return NextResponse.json({ error: "Capture not confirmed yet." }, { status: 503 });
+      }
+      return NextResponse.json({ received: true });
+    }
     if (weeklyEndpoint) {
       // The existing merchant endpoint receives all captures. Preserve its
       // dedicated secret and never route these events into pilot deposits.
@@ -46,10 +54,6 @@ export async function POST(request: Request) {
         ? await recordKnownReceipt(payment.order_id,payment.id) ?? await recordAsapFeeReceipt(payment.order_id,payment.id)
         : null);
       if (event.event==="payment.captured" && result && !result.paid) { report("capture_pending"); return NextResponse.json({ error: "Capture not confirmed yet." }, { status: 503 }); }
-      return NextResponse.json({ received: true });
-    }
-    if (event.event === "payment.authorized") {
-      await recordWeeklyReceipt(payment.order_id,payment.id);
       return NextResponse.json({ received: true });
     }
     const result = await confirmDeposit(payment.order_id,payment.id) ?? await recordAsapFeeReceipt(payment.order_id,payment.id) ?? await recordWeeklyReceipt(payment.order_id,payment.id) ?? await recordKnownReceipt(payment.order_id, payment.id);
