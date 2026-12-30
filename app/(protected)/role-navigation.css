@@ -45,3 +45,34 @@ body .handover-code>:is(span,small){color:inherit!important;white-space:normal}
 
 .pk-incoming-notice{position:fixed;z-index:170;top:calc(12px + env(safe-area-inset-top));inset-inline:0;margin:auto;width:min(92vw,390px);max-height:70dvh;overflow:auto;box-sizing:border-box;display:grid;gap:8px;padding:16px;background:#f5fffaf7;color:#13372c;border-radius:18px;box-shadow:0 6px 26px #0e291d30;overflow-wrap:anywhere;backdrop-filter:blur(16px)}
 .pk-incoming-notice strong{font-size:1.1rem;font-variant-numeric:tabular-nums}
+
+/* Shared reading surfaces. Preserve the coloured status and handover controls. */
+body :is(.role-app-shell,.admin-console){
+ --pk-sheet:rgb(255 255 255 / .84);
+ --pk-divider:rgb(31 63 51 / .12);
+ --pk-glow:linear-gradient(160deg,#f4f8f5,#faf9f6 56%,#f5f7f6);
+ background:var(--pk-glow);
+}
+body .role-app-shell :is(.dashboard-card,.customer-panel,.mb-panel,.catalog-product-card,.paustik-menu-card.compact-dish),
+body .admin-console :is(.console-card,.ops-grid>a,.ops-workspace){
+ border:1px solid var(--pk-divider);
+ border-radius:18px;
+ box-shadow:0 2px 8px #173b2a06;
+}
+body .role-app-shell :is(.dashboard-card,.customer-panel,.mb-panel),
+body .admin-console .console-card{background:var(--pk-sheet)}
+body .role-app-shell :is(.dashboard-card,.customer-panel) :is(.dashboard-card,.customer-panel),
+body .admin-console .console-card .console-card{background:transparent;border:0;box-shadow:none;border-radius:0;padding-inline:0}
+body :is(.role-app-shell,.admin-console) :is(h1,h2,h3){text-wrap:balance;line-height:1.28}
+body :is(.role-app-shell,.admin-console) :is(button,a,summary):focus-visible{outline:3px solid #328772;outline-offset:3px}
+body :is(.role-app-shell,.admin-console) :is(dd,td,.price,.amount){font-variant-numeric:tabular-nums}
+body .role-app-shell :is(.delivery-jobs-grid,.mother-workspace,.delivery-workspace){gap:clamp(12px,2vw,20px)}
+body .role-app-shell :is(.dashboard-card,.mb-panel,.customer-panel,.courier-status-bar){min-width:0;overflow-wrap:anywhere}
+@media(max-width:600px){
+ body .role-app-shell :is(.dashboard-card,.customer-panel,.mb-panel),body .admin-console .console-card{padding:14px;border-radius:15px}
+ body .role-app-shell .delivery-jobs-grid{grid-template-columns:minmax(0,1fr)}
+ body .role-app-shell :is(.mb-panel,.delivery-jobs-grid,.mother-workspace) :is(input,select,textarea){font-size:16px}
+}
+@media(prefers-color-scheme:dark){
+ body :is(.role-app-shell,.admin-console){--pk-glow:linear-gradient(155deg,#102520,#151f1c);--pk-divider:#ffffff21;--pk-sheet:#172d27f2}
+}
