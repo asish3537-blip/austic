@@ -14,6 +14,11 @@ overrides:
   semver@6.3.1: 6.3.2
   semver@7.8.5: 7.8.6
 
+patchedDependencies:
+  web-push@3.6.7:
+    hash: ab75f9c142506b1db1b7211ce904feca4e4668a874ad05cc1c368c9d7a9fc63b
+    path: patches/web-push-3.6.7.patch
+
 importers:
 
   .:
@@ -59,7 +64,7 @@ importers:
         version: 19.3.0(react@19.3.0)
       web-push:
         specifier: ^3.6.7
-        version: 3.6.7(supports-color@7.2.0)
+        version: 3.6.7(patch_hash=ab75f9c142506b1db1b7211ce904feca4e4668a874ad05cc1c368c9d7a9fc63b)(supports-color@7.2.0)
       zod:
         specifier: 4.6.6
         version: 4.6.6
@@ -5751,7 +5756,7 @@ snapshots:
     optionalDependencies:
       typescript: 5.9.3
 
-  web-push@3.6.7(supports-color@7.2.0):
+  web-push@3.6.7(patch_hash=ab75f9c142506b1db1b7211ce904feca4e4668a874ad05cc1c368c9d7a9fc63b)(supports-color@7.2.0):
     dependencies:
       asn1.js: 5.4.1
       http_ece: 1.2.0

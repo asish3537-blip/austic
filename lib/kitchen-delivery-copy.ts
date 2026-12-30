@@ -83,3 +83,8 @@ Object.assign(uiTranslations,{
  "Share this eight-character rider code with kitchens that want to request you directly.":["आपसे सीधे अनुरोध करने वाली रसोई के साथ आठ वर्णों का राइडर कोड साझा करें।","ସିଧା ଅନୁରୋଧ କରିବାକୁ ଚାହୁଁଥିବା ରୋଷେଇଘର ସହ ଆଠ ଅକ୍ଷରର ରାଇଡର କୋଡ୍ ସେୟାର କରନ୍ତୁ।"],
  "Standard delivery and configured kitchen fees remain separate from automatic promotions. Existing orders keep their prices.":["मानक और रसोई द्वारा तय डिलीवरी शुल्क स्वतः छूट से अलग हैं। पुराने ऑर्डर का मूल्य नहीं बदलेगा।","ସାଧାରଣ ଓ ରୋଷେଇଘର ନିର୍ଦ୍ଧାରିତ ଡେଲିଭରି ଶୁଳ୍କ ସ୍ୱୟଂଚାଳିତ ଛାଡ଼ରୁ ଅଲଗା। ପୁରୁଣା ଅର୍ଡର ମୂଲ୍ୟ ବଦଳିବ ନାହିଁ।"]
 });
+
+Object.assign(uiTranslations,{
+ "Register an approved kitchen rider first, then refresh.":["पहले अपनी रसोई के राइडर का पंजीकरण और अनुमोदन पूरा करें, फिर रीफ़्रेश करें।","ପ୍ରଥମେ ନିଜ ରୋଷେଇଘରର ରାଇଡରଙ୍କ ପଞ୍ଜୀକରଣ ଓ ଅନୁମୋଦନ ସାରି ରିଫ୍ରେଶ କରନ୍ତୁ।"],
+ "Choose an empty Monday after the original week.":["मूल सप्ताह के बाद ऐसा सोमवार चुनें जिसका पूरा सप्ताह खाली हो।","ମୂଳ ସପ୍ତାହ ପରେ ଏମିତି ଏକ ସୋମବାର ବାଛନ୍ତୁ ଯାହାର ସମ୍ପୂର୍ଣ୍ଣ ସପ୍ତାହ ଖାଲି ଅଛି।"]
+});

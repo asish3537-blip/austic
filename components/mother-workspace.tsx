@@ -1,4 +1,5 @@
 "use client";
+import {scheduled} from "@/lib/kitchen-preflight";
 import {KitchenDeliveryManagement} from "@/components/kitchen-delivery-management";
 import {OrderChoice} from "@/components/order-choice";
 import "@/components/order-choice.css";
@@ -555,7 +556,7 @@ function Tomorrow({tomorrow,todayMeals,menus,refresh,add}:{tomorrow:string;today
  const [saving,setSaving]=useState(false);
  const [feedback,setFeedback]=useState<string[]>([]);
  const dates=Array.from({length:days},(_,i)=>new Date(Date.parse(tomorrow)+86400000*i).toISOString().slice(0,10));
- const rows=todayMeals.map(m=>({m,qty:counts[m.id]??Math.max(1,m.servings),exists:menus.some(n=>n.mealId===m.mealId&&n.mealPeriod===m.mealPeriod&&dates.includes(n.serviceDate))}));
+ const rows=todayMeals.map(m=>({m,qty:counts[m.id]??Math.max(1,m.servings),exists:scheduled(m,menus,dates)}));
  const selected=rows.filter(r=>!r.exists&&r.qty>0);
  const signature=JSON.stringify([dates,selected]);
  const reviewing=review===signature;
