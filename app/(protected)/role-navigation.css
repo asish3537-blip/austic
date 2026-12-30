@@ -42,3 +42,6 @@ body .handover-code>:is(span,small){color:inherit!important;white-space:normal}
  }
  body .handover-code{background:#183e34!important;color:#effff7!important}
 }
+
+.pk-incoming-notice{position:fixed;z-index:170;top:calc(12px + env(safe-area-inset-top));inset-inline:0;margin:auto;width:min(92vw,390px);max-height:70dvh;overflow:auto;box-sizing:border-box;display:grid;gap:8px;padding:16px;background:#f5fffaf7;color:#13372c;border-radius:18px;box-shadow:0 6px 26px #0e291d30;overflow-wrap:anywhere;backdrop-filter:blur(16px)}
+.pk-incoming-notice strong{font-size:1.1rem;font-variant-numeric:tabular-nums}

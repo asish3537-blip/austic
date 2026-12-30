@@ -1,3 +1,4 @@
+import {isCashOrder} from "./cod";
 import {requiresFullPlanPayment} from "./full-plan-payment";
 import {reservationDeadline,serviceDay,unpaidCutoff} from "./meal-dispatch-day";
 import { closeFinishedMealPlans } from "@/lib/meal-plan-lifecycle";
@@ -97,6 +98,29 @@ export async function processWeeklyMealDeadlines(now = new Date(), customerId?: 
   }
 
   if (!customerId && !expiryOnly) {
+    // Reuse the expiry policy and worker. Only notify actual expiring orders,
+    // never unsubmitted drafts or an already authorized provider payment.
+    const cutoff=new Date(now.getTime()+30*60_000);
+    const soon={...activeReservation,...due(cutoff),paymentStatus:"PENDING" as const,
+      orderNumber:{not:{startsWith:"TEST-LIFE-"}}};
+    const expiring=await prisma.order.findMany({where:soon,select:{id:true,customerId:true},orderBy:{orderedAt:"asc"},take:75});
+    for(const item of expiring){
+      const sent=await prisma.$transaction(async tx=>{
+        await lockWallet(tx,item.customerId);
+        const row=await tx.order.findFirst({where:{...soon,id:item.id,customerId:item.customerId},
+          select:{orderedAt:true,weeklyPaymentDueAt:true,policySnapshot:true,subscriptionId:true,
+            payments:{where:{status:"AUTHORIZED"},select:{id:true},take:1}}});
+        if(!row||isCashOrder(row.policySnapshot)||row.payments.length)return false;
+        const end=reservationDeadline(row);
+        if(!end||end<=now||end>cutoff)return false;
+        const full=row.subscriptionId&&requiresFullPlanPayment(row.policySnapshot);
+        const notice={userId:item.customerId,kind:"PAYMENT",entityId:full?row.subscriptionId!:item.id,title:"Payment deadline approaching"};
+        if(await tx.notification.findFirst({where:notice,select:{id:true}}))return false;
+        await tx.notification.create({data:{...notice,emailPending:false,body:"Check your cart by "+deadlineText(end)+". Unpaid items expire then. If you already paid, check the payment status before retrying."}});
+        return true;
+      });
+      if(sent)recipients.add(item.customerId);
+    }
     const reminders = await prisma.order.findMany({
       where: {
         ...activeReservation, weeklyPaymentDueAt: { gt: now, lte: new Date(now.getTime() + 60 * 60_000) },
@@ -110,7 +134,7 @@ export async function processWeeklyMealDeadlines(now = new Date(), customerId?: 
         const order = await tx.order.findFirst({ where: { id: candidate.id, ...activeReservation }, select: { policySnapshot:true,orderedAt:true,weeklyPaymentDueAt: true, orderNumber: true } });
         if (!order?.weeklyPaymentDueAt) return false;
         const dueAt = reservationDeadline(order) ?? order.weeklyPaymentDueAt;
-        if(weeklyPaymentExpired(dueAt,now))return false;
+        if(weeklyPaymentExpired(dueAt,now)||dueAt<=cutoff||requiresFullPlanPayment(order.policySnapshot)||isCashOrder(order.policySnapshot))return false;
         const notification = { userId: candidate.customerId, entityId: candidate.id, kind: "PAYMENT", title: deadlineReminder };
         const existing = await tx.notification.findFirst({ where: notification, select: { readAt: true } });
         if (existing) return existing.readAt === null;

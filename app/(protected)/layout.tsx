@@ -15,14 +15,14 @@ export default async function ProtectedLayout({ children }: Readonly<{ children:
   const user = await requireAuthenticatedUser();
   if (user.role==="ADMIN") return <>{children}<AppBottomNavigation role="ADMIN"/></>;
   const incoming=user.role==="MOTHER"&&!isLocalAuthMode()?await prisma.order.findFirst({
-    where:{mother:{userId:user.id},status:"ORDER_PLACED",scheduledFor:serviceDay(),...fulfilmentFilter},orderBy:{orderedAt:"desc"},select:{id:true},
+    where:{mother:{userId:user.id},status:"ORDER_PLACED",scheduledFor:serviceDay(),...fulfilmentFilter},orderBy:{orderedAt:"desc"},select:{id:true,scheduledFor:true,orderedAt:true,totalAmount:true,items:{select:{mealName:true,quantity:true}}},
   }).catch(()=>null):null;
   return <OrderRecipient name={user.name}>
     <div className={`customer-app-shell role-app-shell market-workspace role-${user.role.toLowerCase()}`}>
       {user.role==="CUSTOMER"&&<CustomerWelcome/>}
       <AccountNavigation name={user.name} role={user.role}/>
       {children}
-      {user.role==="MOTHER"&&<KitchenIncomingAlert orderId={incoming?.id}/>}
+      {user.role==="MOTHER"&&<KitchenIncomingAlert orderId={incoming?.id} summary={incoming?{placed:incoming.orderedAt.toISOString(),slot:incoming.scheduledFor.toISOString(),total:Number(incoming.totalAmount),meals:incoming.items.map(m=>m.quantity+" × "+m.mealName).join(", ")}:undefined}/>}
       <AppBottomNavigation role={user.role}/>
     </div>
   </OrderRecipient>;

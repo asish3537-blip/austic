@@ -259,6 +259,7 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not update this order.");
+      window.dispatchEvent(new Event("paustik-kitchen-response"));
       setMessage(greet("MOTHER_"+status));
       if(status==="CANCELLED")setCancelOrder(null);
       await refresh();

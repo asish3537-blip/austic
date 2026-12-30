@@ -206,6 +206,7 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
     try { const r = await fetch("/api/notifications", { method: "POST", keepalive:true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(id ? { id } : { all: true }) }); if (!r.ok) throw new Error();const data=await r.json();++feedVersion.current;setItems(current => current.map(item => !id || item.id === id ? { ...item, readAt: new Date().toISOString() } : item)); if(Number.isSafeInteger(data.unread)&&data.unread>=0)setUnread(data.unread);window.dispatchEvent(new Event("paustik-notifications-changed")); } catch { setMessage("Could not mark notifications as read. Try again."); }finally{reading.current.delete(key);}
   }
   function destination(item:Item){
+    if(item.kind==="PAYMENT"&&item.title==="Payment deadline approaching"&&ordersHref.startsWith("/customer/"))return "/customer/cart";
     if(item.href)return item.href;
     if(/scoofoo|school pickup|SF-/i.test(item.title+" "+item.body))return ordersHref.startsWith("/delivery/")?"/delivery/dashboard#school-deliveries":"/school-tiffins";
     if(/ASAP/i.test(item.title))return ordersHref.startsWith("/delivery/")?"/delivery/dashboard#asap-deliveries":"/asap";
