@@ -40,9 +40,9 @@ try{
  const {riderShareCode,resolveRiderShareCode}=await import("../lib/rider-share-code");
  const {profileContact}=await import("../lib/profile-contact");
  const adminContact=await db.user.create({data:{role:"ADMIN",name:"Isolated admin",email:randomUUID()+"@example.invalid",passwordHash:"disabled",status:"ACTIVE"}});
- const ids=await Promise.all([customer,mother,rider,adminContact].map(u=>profileContact(u)));
- assert.deepEqual(ids.map(code=>code?.[0]),["C","M","S","A"]);
- assert.equal(ids[2],riderShareCode(riderProfile.id));
+ const contactCodes=await Promise.all([customer,mother,rider,adminContact].map(u=>profileContact(u)));
+ assert.deepEqual(contactCodes.map(code=>code?.[0]),["C","M","S","A"]);
+ assert.equal(contactCodes[2],riderShareCode(riderProfile.id));
  assert.equal(await profileContact({...customer,status:"SUSPENDED"}),null);
  const collision=await create("CUSTOMER");
  const otherContact=await create("CUSTOMER");

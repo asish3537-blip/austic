@@ -1,3 +1,4 @@
+import "./role-navigation.css";
 import "./order-density.css";
 import {serviceDay} from "@/lib/meal-dispatch-day";
 import {fulfilmentFilter} from "@/lib/cod";
