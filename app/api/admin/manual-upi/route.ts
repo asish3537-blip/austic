@@ -87,15 +87,16 @@ export async function POST(request:Request){
   }
   if(payout.status!=="PENDING"&&!(payout.status==="PROCESSING"&&claim?.adminId===admin.id))throw new Error("REVIEW");
   const vpa=decryptUpi(cfg.key,dest.id,payout.userId,secret.encryptedVpa);
+  const statement={amountPaise:amount,orders:rows.map(r=>({number:r.order.orderNumber,date:r.order.scheduledFor,net:toPaise(r.netAmount)})),grossPaise:total.gross,commissionPaise:total.commission};
   if(data.action==="claim"){
    if(claim||payout.status!=="PENDING"||data.amountPaise!==amount||data.verifiedFundsPaise<amount)throw new Error("REVIEW");
    await tx.manualUpiReview.create({data:{payoutId:payout.id,adminId:admin.id,beneficiaryName:data.beneficiaryName,settlementReference:canonicalUtr(data.settlementReference)}});
    await tx.payout.update({where:{id:payout.id},data:{status:"PROCESSING",providerStatus:"manual_claimed",lastCheckedAt:new Date()}});
    await audit("MANUAL_UPI_CLAIMED",{amountPaise:amount,earningIds:rows.map(r=>r.id)});
-   return {message:"Claimed for manual reconciliation only. No transfer submitted.",vpa,qr:amountQr(vpa,amount)};
+   return {message:"Claimed for manual reconciliation only. No transfer submitted.",...statement,claimed:true,vpa,qr:amountQr(vpa,amount)};
   }
   await audit("MANUAL_UPI_INSPECTED",{amountPaise:amount});
-  return {message:"Verify beneficiary and settled bank funds before claiming.",vpa,amountPaise:amount,orders:rows.map(r=>({number:r.order.orderNumber,date:r.order.scheduledFor,net:toPaise(r.netAmount)})),grossPaise:total.gross,commissionPaise:total.commission,claimed:Boolean(claim),...(claim?{qr:amountQr(vpa,amount)}:{})};
+  return {message:claim?"Confirm the bank debit before recording a receipt.":"Verify beneficiary and settled bank funds before claiming.",...statement,vpa,claimed:Boolean(claim),...(claim?{qr:amountQr(vpa,amount)}:{})};
  });
  return reply(result);
  }catch{return reply({error:"Review the allocation and bank evidence. No transfer was submitted. Do not retry a potentially paid transfer."},409);}

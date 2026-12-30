@@ -18,3 +18,15 @@ test("non-UPI QR and ambiguous payee are denied",()=>{
  for(const raw of ["https://example.invalid","upi://pay?pa=one@bank&pa=two@bank","upi://pay?pa=nope"]){const {pixels,w}=fixture(raw);assert.throws(()=>decodeUpiPixels(pixels,w,w));}
  assert.throws(()=>decodeUpiPixels(new Uint8ClampedArray(4),1,100));
 });
+
+import {amountQr} from "../lib/manual-upi";
+import jsQR from "jsqr";
+test("settlement QR round trips the exact net amount and only the verified payee",()=>{
+ for(const paise of [1,1425,9000,1000000]){
+  const raw=amountQr("Fixture@bank",paise);
+  const {pixels,w}=fixture(raw);
+  assert.equal(jsQR(pixels,w,w)?.data,`upi://pay?pa=fixture%40bank&am=${(paise/100).toFixed(2)}&cu=INR`);
+ }
+ for(const invalid of [-1,0,NaN,12.5])assert.throws(()=>amountQr("fixture@bank",invalid));
+ assert.throws(()=>amountQr("missing",1000));
+});
