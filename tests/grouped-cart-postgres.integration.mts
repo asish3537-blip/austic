@@ -9,7 +9,7 @@ assert.equal(process.env.PAUSTIK_LOCAL_POSTGRES,"true");
 assert.ok(!process.env.VERCEL&&process.env.NODE_ENV!=="production");
 const hooks=registerHooks({resolve(name,ctx,next){
  if(name==="server-only")return {url:"data:text/javascript,export default {}",shortCircuit:true};
- if(name==="@/lib/auth")return {url:"data:text/javascript,export async function getCurrentUser(){return globalThis.__isolatedUser}",shortCircuit:true};
+ if(name==="next/headers")return {url:"data:text/javascript,"+encodeURIComponent("export async function cookies(){return {get:name=>({value:globalThis.__jar.get(globalThis.__isolatedUser?.id)}),set:(name,value)=>globalThis.__jar.set(globalThis.__isolatedUser.id,value)}};export async function headers(){return new Headers()}"),shortCircuit:true};
  if(name==="@/lib/courier-offers")return {url:"data:text/javascript,"+encodeURIComponent("export function scheduleCourierOffers(){}; export {courierCovers} from "+JSON.stringify(new URL("../lib/courier-area.ts",import.meta.url).href)),shortCircuit:true};
  if(name==="@/lib/web-push"||name==="./web-push")return {url:"data:text/javascript,export function scheduleEntityPush(){};export async function sendPendingPush(){}",shortCircuit:true};
  return next(name,ctx)
@@ -32,6 +32,15 @@ const {pendingCartGroups}=await import("../lib/pending-customer-cart");
 try{
  const create=(role:"CUSTOMER"|"MOTHER"|"DELIVERY_AGENT")=>db.user.create({data:{role,name:"Isolated fixture",email:randomUUID()+"@example.invalid",passwordHash:"disabled",emailVerifiedAt:new Date(),status:"ACTIVE"}});
  const [customer,mother,rider]=await Promise.all([create("CUSTOMER"),create("MOTHER"),create("DELIVERY_AGENT")]);
+const jar=new Map<string,string>();Object.assign(globalThis,{__jar:jar});
+const auth=await import("../lib/auth");
+const issue=async(u:any)=>{
+ const prev=(globalThis as any).__isolatedUser;Object.assign(globalThis,{__isolatedUser:u});
+ if(u.role==="ADMIN")await db.adminAuthenticator.create({data:{userId:u.id,enabledAt:new Date(),encryptedSecret:"test-fixture-disabled"}});
+ await auth.createSession(u.id,u.adminAuthVersion);assert.equal((await auth.getCurrentUser())?.id,u.id);
+ Object.assign(globalThis,{__isolatedUser:prev});
+};
+ for(const u of [customer,mother,rider])await issue(u);
  const profile=await db.motherProfile.create({data:{userId:mother.id,cuisine:"Fixture",verificationStatus:"APPROVED"}});
  const loc={addressLine1:"Fixture",locality:"Fixture",city:"Bhubaneswar",pinCode:"751018",latitude:20.25,longitude:85.83};
  const kitchen=await db.kitchen.create({data:{...loc,motherId:profile.id,cuisine:"Fixture",name:"Fixture kitchen",verificationStatus:"APPROVED",isAcceptingOrders:true,deliveryFeePaise:2900}});
@@ -116,7 +125,7 @@ try{
  const q=await db.$transaction(tx=>groupCheckout(tx,user,selection));if(!("quoteId" in q))throw Error("No quote");
  const order=await db.$transaction(tx=>groupCheckout(tx,user,{...selection,quoteId:q.quoteId,scheduledFor:q.scheduledFor}));if(!("orderId" in order))throw Error("No order");
  assert.equal((await cart()).length,1);assert.equal((await cart())[0].days[0].items.length,3);
- const other=await create("CUSTOMER");Object.assign(globalThis,{__isolatedUser:{id:other.id,name:other.name,email:other.email,status:"ACTIVE",role:"CUSTOMER"}});
+ const other=await create("CUSTOMER");await issue(other);Object.assign(globalThis,{__isolatedUser:{id:other.id,name:other.name,email:other.email,status:"ACTIVE",role:"CUSTOMER"}});
  assert.equal((await cart()).length,0);Object.assign(globalThis,{__isolatedUser:user});
  const post=(x:object)=>payPost(new Request("http://localhost/api/customer/razorpay",{method:"POST",headers:{Origin:"http://localhost","Content-Type":"application/json"},body:JSON.stringify(x)}));
  const checkout=await post({action:"checkout",orderId:order.orderId});assert.equal(checkout.status,200);
@@ -140,6 +149,7 @@ try{
   const menu=await db.menu.create({data:{cycleId:cycle2.id,kitchenId:kitchen.id,mealId:m.id,serviceDate:new Date(day.getTime()+i*86400000),deliveryTime:"12:30",mealPeriod:"LUNCH",stockCount:5}});
   weeklyMenuIds.push(menu.id);
  }
+ await issue(weeklyCustomer);
  Object.assign(globalThis,{__isolatedUser:{id:weeklyCustomer.id,name:weeklyCustomer.name,email:weeklyCustomer.email,role:"CUSTOMER",status:"ACTIVE"}});
  const {POST:quotePost}=await import("../app/api/checkout/quote/route");
  const {POST:subPost}=await import("../app/api/customer/subscriptions/route");
@@ -167,7 +177,12 @@ try{
 
  process.env.PAUSTIK_COMBINED_MEALS="1";
  const {changeBooking}=await import("../lib/combined-booking");
- const act=(u:typeof mother,a:Parameters<typeof changeBooking>[2])=>db.$transaction(tx=>changeBooking(tx,u,a));
+ const {POST:bookingPost}=await import("../app/api/meal-bookings/route");
+ const act=async(u:any,a:any)=>{
+  const prev=(globalThis as any).__isolatedUser;Object.assign(globalThis,{__isolatedUser:u});
+  try{const res=await bookingPost(request("/api/meal-bookings",a));const data=await res.json();if(!res.ok)throw Error("booking "+a.action+" "+res.status+" "+data.error);return data}
+  finally{Object.assign(globalThis,{__isolatedUser:prev})}
+ };
  const mix={lines:[...weeklyMenuIds.map(id=>({id,quantity:1,plan:true})),{id:ids.meal[0],quantity:1,plan:false}],addressId:weeklyAddress.id,wallet:false,mode:"prepaid" as const,coupon:""};
  const qmix=await act(weeklyCustomer,{action:"quote",selection:mix});
  assert.ok("summary" in qmix&&qmix.summary&&qmix.revision);
@@ -193,6 +208,27 @@ try{
  };
  for(let n=0;n<2;n++)assert.equal((await week({action:"checkout",subscriptionId:bookId})).status,200);
  assert.equal(newOrders,1);
+ // The webhook can arrive before the browser callback, more than once, and out of order.
+ const {POST:receiveWeekly}=await import("../app/api/payments/razorpay/webhook/route");
+ const weeklySecret=randomUUID()+randomUUID();
+ process.env.RAZORPAY_WEEKLY_WEBHOOK_SECRET=weeklySecret;
+ const sendWeekly=(event:string,key=weeklySecret)=>{
+   const raw=JSON.stringify({event,payload:{payment:{entity:{
+     id:"pay_mixed"+suffix,order_id:"order_mixed"+suffix,amount:sumMix,currency:"INR"
+   }}}});
+   return receiveWeekly(new Request("https://paustik.invalid/api/payments/razorpay/webhook?flow=weekly",{
+     method:"POST",body:raw,headers:{"content-type":"application/json",
+       "x-razorpay-signature":createHmac("sha256",key).update(raw).digest("hex")}
+   }));
+ };
+ const confirmedMix=()=>db.order.count({where:{subscriptionId:bookId,status:"CONFIRMED",paymentStatus:"CAPTURED"}});
+ assert.equal((await sendWeekly("payment.captured",process.env.RAZORPAY_WEBHOOK_SECRET!)).status,401);
+ assert.equal(await confirmedMix(),0);
+ for(const event of ["payment.captured","payment.captured","payment.authorized"]){
+   assert.equal((await sendWeekly(event)).status,200);
+   assert.equal(await confirmedMix(),3);
+ }
+ console.log("PASS signed weekly webhook before callback, wrong secret rejected, duplicate and delayed events");
  const signatureMix=createHmac("sha256",process.env.RAZORPAY_KEY_SECRET!).update("order_mixed"+suffix+"|pay_mixed"+suffix).digest("hex");
  for(let n=0;n<2;n++)assert.equal((await (await week({action:"confirm",subscriptionId:bookId,providerOrderId:"order_mixed"+suffix,paymentId:"pay_mixed"+suffix,signature:signatureMix})).json()).paid,true);
  const entries=await db.paymentLedgerEntry.findMany({where:{order:{subscriptionId:bookId},category:"CUSTOMER_CHARGE"}});
@@ -218,7 +254,7 @@ try{
  // Each rider QR resolves to a customer-owned trip with its own exact merchant amount.
  const trip=podRows[0],tripAmount=Math.round(Number(trip.totalAmount)*100);
  await db.order.update({where:{id:trip.id},data:{status:"OUT_FOR_DELIVERY"}});
- await db.delivery.create({data:{orderId:trip.id,agentId:riderProfile.id,status:"OUT_FOR_DELIVERY",pickupAt:new Date(),acceptedAt:new Date(),handoverNonce:randomUUID()}});
+ const deliveryQA=await db.delivery.create({data:{orderId:trip.id,agentId:riderProfile.id,status:"OUT_FOR_DELIVERY",pickupAt:new Date(),acceptedAt:new Date(),handoverNonce:randomUUID()}});
  const {verifyTripBalance}=await import("../lib/cod");
  const walletTrip=podRows[1];
  const remaining=walletTrip.totalAmount.minus(1);
@@ -228,6 +264,17 @@ try{
  await assert.rejects(db.$transaction(tx=>verifyTripBalance(tx,walletTrip,{currency:"INR",amount:remaining.minus(1)})));
  await assert.rejects(db.$transaction(tx=>verifyTripBalance(tx,{...walletTrip,customerId:other.id},{currency:"INR",amount:remaining})));
  await db.walletLedgerEntry.delete({where:{reference:"cod-wallet:"+walletTrip.id}});
+ process.env.AUTH_SECRET=randomUUID()+randomUUID();
+ const {PATCH:deliver}=await import("../app/api/delivery/jobs/[deliveryId]/route");
+ const {deliveryHandoverCode}=await import("../lib/delivery-handover");
+ const otp=deliveryHandoverCode(deliveryQA.id,deliveryQA.handoverNonce!);
+ const handover=async(actor:any,code:string)=>{
+  const prev=(globalThis as any).__isolatedUser;Object.assign(globalThis,{__isolatedUser:actor});
+  try{return await deliver(new Request("http://localhost/api/delivery/jobs/"+deliveryQA.id,{method:"PATCH",headers:{Origin:"http://localhost","Content-Type":"application/json"},body:JSON.stringify({method:"OTP",otp:code,status:"DELIVERED"})}),{params:Promise.resolve({deliveryId:deliveryQA.id})})}
+  finally{Object.assign(globalThis,{__isolatedUser:prev})}
+ };
+ assert.equal((await handover(weeklyCustomer,otp)).status,403);
+ assert.equal((await handover(rider,otp)).status,409);
  const tripCheckout=()=>post({action:"checkout",orderId:trip.id});
  const originalActor=(globalThis as any).__isolatedUser;
  Object.assign(globalThis,{__isolatedUser:rider});assert.equal((await tripCheckout()).status,403);
@@ -258,6 +305,13 @@ try{
  assert.equal((await tripCheckout()).status,409);
  assert.equal(await db.paymentLedgerEntry.count({where:{orderId:trip.id,category:"CUSTOMER_CHARGE"}}),1);
  assert.equal(await db.order.count({where:{id:{in:podRows.map(t=>t.id)},paymentStatus:"PENDING"}}),2);
+ assert.equal((await handover(rider,otp==="000000"?"111111":"000000")).status,400);
+ const okDelivery=await handover(rider,otp);assert.equal(okDelivery.status,200,JSON.stringify(await okDelivery.json()));
+ assert.equal((await handover(rider,otp)).status,200);
+ assert.equal(await db.orderEvent.count({where:{orderId:trip.id,status:"DELIVERED"}}),1);
+ assert.equal((await db.deliveryAgentProfile.findUniqueOrThrow({where:{id:riderProfile.id}})).completedDeliveries,1);
+ assert.equal((await db.delivery.findUniqueOrThrow({where:{id:deliveryQA.id}})).handoverNonce,null);
+ console.log("PASS database sessions + booking API + OTP handover after verified trip only");
  console.log("PASS post-pickup trip, role and amount checks, duplicate collection blocked, other trips outstanding");
  const single={...mix,lines:[mix.lines[3]]};
  const one=await act(weeklyCustomer,{action:"quote",selection:single});

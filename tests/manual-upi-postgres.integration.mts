@@ -5,7 +5,7 @@ assert.equal(process.env.DATABASE_URL,"postgresql://test@127.0.0.1:5559/paustik_
 assert.equal(process.env.PAUSTIK_LOCAL_POSTGRES,"true");assert.ok(!process.env.VERCEL&&process.env.NODE_ENV!=="production");
 const hook=registerHooks({resolve(name,ctx,next){
  if(name==="server-only")return {url:"data:text/javascript,export default {}",shortCircuit:true};
- if(name==="@/lib/auth")return {url:"data:text/javascript,export async function getCurrentUser(){return globalThis.__isolatedUser}",shortCircuit:true};
+ if(name==="next/headers")return {url:"data:text/javascript,"+encodeURIComponent("export async function cookies(){return {get:name=>({value:globalThis.__jar.get(globalThis.__isolatedUser?.id)}),set:(name,value)=>globalThis.__jar.set(globalThis.__isolatedUser.id,value)}};export async function headers(){return new Headers()}"),shortCircuit:true};
  if(name==="@/lib/web-push"||name==="./web-push")return {url:"data:text/javascript,export function scheduleEntityPush(){};export async function sendPendingPush(){}",shortCircuit:true};
  return next(name,ctx);
 }});
@@ -41,6 +41,16 @@ const req=(data:object)=>new Request("http://localhost/api/test",{method:"POST",
 try{
  const create=(role:"CUSTOMER"|"MOTHER"|"DELIVERY_AGENT"|"ADMIN")=>db.user.create({data:{role,name:"Fixture",email:randomUUID()+"@example.invalid",passwordHash:"disabled",emailVerifiedAt:new Date(),status:"ACTIVE"}});
  const [customer,mother,rider,admin,admin2]=await Promise.all([create("CUSTOMER"),create("MOTHER"),create("DELIVERY_AGENT"),create("ADMIN"),create("ADMIN")]);
+const jar=new Map<string,string>();Object.assign(globalThis,{__jar:jar});
+const auth=await import("../lib/auth");
+const issue=async(u:any)=>{
+ const prev=(globalThis as any).__isolatedUser;Object.assign(globalThis,{__isolatedUser:u});
+ if(u.role==="ADMIN")await db.adminAuthenticator.create({data:{userId:u.id,enabledAt:new Date(),encryptedSecret:"test-fixture-disabled"}});
+ await auth.createSession(u.id,u.adminAuthVersion);assert.equal((await auth.getCurrentUser())?.id,u.id);
+ Object.assign(globalThis,{__isolatedUser:prev});
+};
+ for(const u of [customer,mother,rider,admin,admin2])await issue(u);
+ console.log("PASS four isolated database sessions including admin business-session gate");
  const sign=(u:typeof customer)=>Object.assign(globalThis,{__isolatedUser:u});
  const profile=await db.motherProfile.create({data:{userId:mother.id,cuisine:"Fixture",verificationStatus:"APPROVED"}});
  const loc={addressLine1:"Fixture",locality:"Fixture",city:"Bhubaneswar",pinCode:"751018",latitude:20.25,longitude:85.83};
