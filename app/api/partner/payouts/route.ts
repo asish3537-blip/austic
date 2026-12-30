@@ -1,4 +1,4 @@
-import {manualConfig} from "@/lib/manual-upi";
+import {manualConfig,weeklyRequestAllowed} from "@/lib/manual-upi";
 import { scheduleEntityPush } from "@/lib/web-push";
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
@@ -36,7 +36,7 @@ export async function POST(request:Request) {
    if(rows.length>500)throw new Error("REVIEW");
    const total=summarizeEarnings(rows);
    if(total.net<100)throw new Error("NO_BALANCE");
-   if(total.net>cfg.limit)throw new Error("REVIEW");
+   if(!weeklyRequestAllowed(total.net,cfg.limit))throw new Error("LIMIT");
    const payout=await tx.payout.create({data:{userId:user.id,amount:total.net/100,grossAmount:total.gross/100,commissionAmount:total.commission/100,weekCutoff:cutoff,destinationId:dest.id,providerScope:cfg.scope,currency:"INR",status:"PENDING",provider:payoutRequestProvider,idempotencyKey:payoutRolePrefix(role)+randomUUID()}});
    const reserved=await tx.earning.updateMany({where:{...where,id:{in:rows.map(r=>r.id)}},data:{payoutId:payout.id}});
    if(reserved.count!==rows.length)throw new Error("REVIEW");
@@ -48,7 +48,7 @@ export async function POST(request:Request) {
   return NextResponse.json({id:payout.id,status:payout.status,message:"Weekly payout requested. Paustik will review the net earning and destination before sending funds."},{status:201});
  }catch(e){
   const code=e instanceof Error?e.message:"";
-  const messages:Record<string,string>={VERIFY:"Your partner profile needs approval first.",EXISTS:"You already have a payout under review.",DESTINATION:"Choose an active payout destination.",NO_BALANCE:"No eligible earnings from completed weeks. Earnings must be reconciled first.",REVIEW:"This payout needs manual reconciliation.",INVALID_AMOUNT:"The earning totals need review."};
+  const messages:Record<string,string>={LIMIT:"Above the weekly limit. No request was created. Your earnings are unchanged. Contact Paustik Finance through Help & support.",VERIFY:"Your partner profile needs approval first.",EXISTS:"You already have a payout under review.",DESTINATION:"Choose an active payout destination.",NO_BALANCE:"No eligible earnings from completed weeks. Earnings must be reconciled first.",REVIEW:"This payout needs manual reconciliation.",INVALID_AMOUNT:"The earning totals need review."};
   return messages[code]?NextResponse.json({error:messages[code]},{status:409}):serviceUnavailable();
  }
 }

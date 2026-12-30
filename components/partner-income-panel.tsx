@@ -15,7 +15,7 @@ export function PartnerIncomePanel({ role,compact=false }: { role:"MOTHER"|"DELI
   const [payoutBusy,setPayoutBusy]=useState(false),[payoutMessage,setPayoutMessage]=useState("");
   async function requestPayout(){
     setPayoutBusy(true);setPayoutMessage("");
-    try {const response=await fetch("/api/partner/payouts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({destinationId})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Unable to request payout.");setPayoutMessage(result.message+(result.id?" · Request reference: "+result.id.replaceAll("-",""):""));setRevision(n=>n+1);}
+    try {const response=await fetch("/api/partner/payouts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({destinationId})});const result=await response.json();if(!response.ok||response.status!==201||!result.id)throw new Error(result.error||"Unable to request payout.");setPayoutMessage(result.message+(result.id?" · Request reference: "+result.id.replaceAll("-",""):""));setRevision(n=>n+1);}
     catch(error){setPayoutMessage(error instanceof Error?error.message:"Unable to request payout.");}
     finally{setPayoutBusy(false);}
   }
@@ -46,9 +46,9 @@ export function PartnerIncomePanel({ role,compact=false }: { role:"MOTHER"|"DELI
  <h3><UiText text="Recent payouts"/></h3>
  {!data.payouts.length?<p><UiText text="No payout records yet."/></p>:<ul>{data.payouts.map(row=><li key={row.id}><span>{new Date(row.at).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"})} · {row.status.toLowerCase().replaceAll("_"," ")}</span><b>{incomeMoney(row.amount)}</b>{row.gross!=null&&row.fees!=null&&<small>{word("Gross","सकल","ମୋଟ")} {incomeMoney(row.gross)} · <UiText text="Recorded partner fees"/> {incomeMoney(row.fees)} · {word("Net","शुद्ध","ନିଟ୍")} {incomeMoney(row.amount)}</small>}<small style={{overflowWrap:"anywhere"}}><UiText text="Request reference"/>: {row.id.replaceAll("-","")}</small>{row.providerStatus&&<small>{row.providerStatus}{row.reference&&" · "+row.reference}{row.utr&&" · UTR "+row.utr}</small>}</li>)}</ul>}</>:<p role="status">{error||"Loading income…"}</p>}
  {data&&<div className="partner-payout-request">
- <button className="button button-small" type="button" disabled={payoutBusy||data.payoutRequestBlocked||data.requestable<=0||!destinationId} onClick={()=>void requestPayout()}>{data.payoutRequestBlocked?"Payout under review":payoutBusy?"Requesting…":"Request payout · "+incomeMoney(data.requestable)}</button>
+ <button className="button button-small" type="button" disabled={Math.round(data.requestable*100)>500000||payoutBusy||data.payoutRequestBlocked||data.requestable<=0||!destinationId} onClick={()=>void requestPayout()}>{data.payoutRequestBlocked?"Payout under review":payoutBusy?"Requesting…":"Request payout · "+incomeMoney(data.requestable)}</button>
  <p><UiText text="Weekly requests are reviewed by Paustik Finance. A request or approval is not proof of bank credit."/></p>
- {payoutMessage&&<p role="status">{payoutMessage}</p>}</div>}
+ {Math.round(data.requestable*100)>500000?<p role="status"><UiText text="Above the weekly limit. No request was created. Your earnings are unchanged. Contact Paustik Finance through Help & support."/></p>:payoutMessage&&<p role="status"><UiText text={payoutMessage}/></p>}</div>}
  
  <Link href="/help"><UiText text="Get payout help"/> →</Link>
  </details>;

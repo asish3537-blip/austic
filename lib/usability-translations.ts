@@ -1,4 +1,5 @@
 export const usabilityTranslations:Record<string,[string,string]>={
+ "Above the weekly limit. No request was created. Your earnings are unchanged. Contact Paustik Finance through Help & support.":["साप्ताहिक सीमा से अधिक। अनुरोध नहीं बना और कमाई सुरक्षित है। सहायता से Paustik Finance से संपर्क करें।","ସାପ୍ତାହିକ ସୀମାଠାରୁ ଅଧିକ। ଅନୁରୋଧ ହୋଇନାହିଁ ଓ ଆୟ ଅପରିବର୍ତ୍ତିତ ଅଛି। ସହାୟତା ବିଭାଗରୁ Paustik Finance ସହ ଯୋଗାଯୋଗ କରନ୍ତୁ।"],
  "No payout requested":["भुगतान अनुरोध नहीं किया गया","ଦେୟ ଅନୁରୋଧ ହୋଇନାହିଁ"],
  "Tip Mother Kitchen":["मदर किचन को टिप दें","ମଦର କିଚେନ୍‌କୁ ଟିପ୍ ଦିଅନ୍ତୁ"],
  "Kitchen tips":["रसोई की टिप","ରୋଷେଇଘରର ଟିପ୍"],

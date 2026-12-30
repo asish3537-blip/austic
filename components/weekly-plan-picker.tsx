@@ -157,6 +157,8 @@ function WeeklyPlanWizard({menus:allMenus,kitchenName,kitchenId,preview=false,ca
     }catch(cause){setError(true);setMessage(cause instanceof Error?cause.message:"Could not reserve those meal days.");}
     finally{if(!reserved.current)setBusy(false);}
   }
+  const datesAction=(<button type="button" className="button" disabled={busy||!readyDates} onClick={chooseDatesNext}><UiText text="Next: choose meals"/> →</button>);
+  const mealAction=(<button type="button" className="button" disabled={!chosenToday||busy} onClick={nextMeal}><UiText text={dayIndex<days.length-1?"Next day":readyReview?"Review plan":"Choose remaining meals"}/> →</button>);
   const missingDates=dates.filter(date=>!groups.some(([d])=>d===date));
   const unavailableChoices=selected.filter(id=>!chosenIds.includes(id));
   return <div className="weekly-subscription-wizard">
@@ -171,6 +173,7 @@ function WeeklyPlanWizard({menus:allMenus,kitchenName,kitchenId,preview=false,ca
 
     {step===0&&<div className="subscription-step-panel">
       <h3 ref={heading} tabIndex={-1}><UiText text="Choose your delivery dates"/></h3>
+      <div className="subscription-step-actions">{datesAction}</div>
       <div className="kitchen-plan-period">
         <div className="pk-periods" role="group" aria-label={t("Meal period")}>
           {["BREAKFAST","LUNCH","DINNER"].map((p,index)=><button key={p} type="button" aria-pressed={period===p} disabled={busy} onClick={()=>{
@@ -211,7 +214,7 @@ function WeeklyPlanWizard({menus:allMenus,kitchenName,kitchenId,preview=false,ca
       </div>
       <div className="subscription-step-actions">
         <span role="status">{dates.length} <UiText text="dates selected"/></span>
-        <button type="button" className="button" disabled={!readyDates} onClick={chooseDatesNext}><UiText text="Next: choose meals"/> →</button>
+        {datesAction}
       </div>
     </div>}
 
@@ -228,7 +231,7 @@ function WeeklyPlanWizard({menus:allMenus,kitchenName,kitchenId,preview=false,ca
       <p className="subscription-step-hint"><UiText text="Select one meal for this date."/> · {quantity} <UiText text={quantity===1?"serving":"servings"}/></p>
       <div className="subscription-step-actions subscription-day-navigation">
         <button type="button" className="button button-quiet" disabled={busy} onClick={()=>dayIndex>0?navigate(1,days[dayIndex-1][0]):navigate(0)}>← <UiText text={dayIndex>0?"Previous day":"Back to dates"}/></button>
-        <button type="button" className="button" disabled={!chosenToday||busy} onClick={nextMeal}><UiText text={dayIndex<days.length-1?"Next day":readyReview?"Review plan":"Choose remaining meals"}/> →</button>
+        {mealAction}
       </div>
       <fieldset className="kitchen-plan-day subscription-day-options visual-plan-options" disabled={busy} tabIndex={0}>
         <legend className="visually-hidden">{day?kitchenMenuDate(day,locale):t("Choose meals")}</legend>
@@ -252,7 +255,7 @@ function WeeklyPlanWizard({menus:allMenus,kitchenName,kitchenId,preview=false,ca
           navigate(next?1:2,next);
         }}><UiText text="Repeat on available dates"/> (+{matchingMeals.length})</button>}
         <p className="subscription-selection-summary" role="status">{chosen.length} / {days.length} <UiText text="meals chosen"/> · <strong>{kitchenMoney(chosen.reduce((sum,menu)=>sum+Math.round(mealDisplaySubtotal(menu.price,menu.deliveryContribution,quantity)*100),0)/100)}</strong> <UiText text="Estimated meal subtotal"/></p>
-
+      <div className="subscription-step-actions">{mealAction}</div>
     </div>}
 
     {step===2&&<div className="subscription-step-panel kitchen-plan-summary" aria-labelledby="plan-summary-title">

@@ -5,7 +5,7 @@ export const manualScope="manual-upi:v1";
 export function manualConfig(env:Record<string,string|undefined>=process.env){
  const key=env.MANUAL_UPI_ENCRYPTION_KEY??"";
  const limit=Number(env.MANUAL_UPI_MAX_PAISE);
- return env.MANUAL_UPI_ENABLED==="true"&&/^[0-9a-fA-F]{64}$/.test(key)&&Number.isSafeInteger(limit)&&limit>=100&&limit<=1_000_000?{key:Buffer.from(key,"hex"),scope:manualScope,limit}:null;
+ return env.MANUAL_UPI_ENABLED==="true"&&/^[0-9a-fA-F]{64}$/.test(key)&&Number.isSafeInteger(limit)&&limit>=100&&limit<=1_000_000?{key:Buffer.from(key,"hex"),scope:manualScope,limit:Math.min(limit,500_000)}:null;
 }
 export function encryptUpi(key:Buffer,id:string,userId:string,vpa:string){
  const iv=randomBytes(12),cipher=createCipheriv("aes-256-gcm",key,iv);
@@ -23,4 +23,8 @@ export function canonicalUtr(value:string){
  const reference=value.trim().toUpperCase();
  if(!/^[A-Z0-9]{12,35}$/.test(reference))throw new Error("INVALID_REFERENCE");
  return reference;
+}
+
+export function weeklyRequestAllowed(netPaise:number,limit:number){
+ return Number.isSafeInteger(netPaise)&&netPaise>=100&&Number.isSafeInteger(limit)&&netPaise<=Math.min(limit,500_000);
 }
