@@ -1,3 +1,4 @@
+import {mondayOf} from "@/lib/kitchen-preflight";
 import {NextResponse} from "next/server";
 import {z} from "zod";
 import {getCurrentUser} from "@/lib/auth";
@@ -13,7 +14,9 @@ export async function GET(){
  const user=await getCurrentUser();if(!user||user.role!=="MOTHER"||user.status!=="ACTIVE")return NextResponse.json({error:"Mother access required."},{status:403});
  try{
   const weeks=await prisma.menuCycle.findMany({where:{kitchen:{mother:{userId:user.id}},menus:{some:{meal:{product:null}}}},orderBy:{startsOn:"desc"},take:26,select:{id:true,startsOn:true,endsOn:true,status:true,_count:{select:{menus:true}}}});
-  return NextResponse.json({weeks:weeks.map(w=>({id:w.id,start:w.startsOn.toISOString().slice(0,10),end:w.endsOn.toISOString().slice(0,10),count:w._count.menus,status:w.status}))},{headers:{"Cache-Control":"private, no-store"}});
+  const slots=await prisma.menu.findMany({where:{kitchen:{mother:{userId:user.id}},serviceDate:{gte:new Date(Date.now()-7*86400000)}},distinct:["serviceDate"],select:{serviceDate:true}});
+  const occupied=Array.from(new Set(slots.map(row=>mondayOf(row.serviceDate))));
+  return NextResponse.json({occupied,weeks:weeks.filter(w=>w.startsOn.getUTCDay()===1&&w.endsOn.getTime()-w.startsOn.getTime()===6*86400000).map(w=>({id:w.id,start:w.startsOn.toISOString().slice(0,10),end:w.endsOn.toISOString().slice(0,10),count:w._count.menus,status:w.status}))},{headers:{"Cache-Control":"private, no-store"}});
  }catch{return serviceUnavailable();}
 }
 export async function POST(request:Request){

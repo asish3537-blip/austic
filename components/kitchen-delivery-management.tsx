@@ -1,4 +1,5 @@
 "use client";
+import {hasOwnRider} from "@/lib/kitchen-preflight";
 import {useState} from "react";
 import {UiText} from "@/components/ui-language";
 import {AppIcon} from "@/components/app-icon";
@@ -19,7 +20,12 @@ export function KitchenDeliveryManagement({orders,ownFleet,onChanged}:{orders:Or
   setBusy(true);setError("");setMessage("");
   try{
    const r=await fetch("/api/mother/delivery-management",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(action)});
-   const d=await r.json();if(!r.ok)throw Error(d.error||"Delivery settings could not save.");
+   const d=await r.json();
+   if(r.status===409){
+    if(["offer","offerGroup","release"].includes(String(action.action))){setOrderIds([]);setRiderId("");}
+    await Promise.allSettled([load(),Promise.resolve().then(onChanged)]);
+   }
+   if(!r.ok)throw Error(d.error||"Delivery settings could not save.");
    setMessage((action.action==="offer"||action.action==="offerGroup")?"Request sent. The rider has five minutes to accept.":action.action==="release"?"Rider request released.":"Delivery settings saved.");
    if(action.action==="offer"||action.action==="offerGroup"){setOrderIds([]);setRiderId("");}
    if(action.action==="save")setCode("");
@@ -42,8 +48,9 @@ export function KitchenDeliveryManagement({orders,ownFleet,onChanged}:{orders:Or
    <fieldset className="kitchen-delivery-settings kitchen-fleet-options">
     <legend><UiText text="Delivery method for new orders"/></legend>
     <label className="kitchen-fleet-option"><input type="radio" name="kitchen-fleet-mode" checked={!data.ownFleet} disabled={busy} onChange={()=>void submit({action:"fleet",ownFleet:false})}/><span><strong><UiText text="ASAP delivery partners"/></strong><small><UiText text="Use approved ASAP riders or request a favourite."/></small></span></label>
-    <label className="kitchen-fleet-option"><input type="radio" name="kitchen-fleet-mode" checked={data.ownFleet} disabled={busy} onChange={()=>void submit({action:"fleet",ownFleet:true})}/><span><strong><UiText text="Own kitchen riders"/></strong><small><UiText text="Register and assign your own delivery team only."/></small></span></label>
+    <label className="kitchen-fleet-option"><input type="radio" name="kitchen-fleet-mode" checked={data.ownFleet} disabled={busy||(!data.ownFleet&&data.riders.filter(r=>r.own).length<100&&!hasOwnRider(data.riders))} onChange={()=>void submit({action:"fleet",ownFleet:true})}/><span><strong><UiText text="Own kitchen riders"/></strong><small><UiText text="Register and assign your own delivery team only."/></small></span></label>
     <small><UiText text="Own-team orders wait for kitchen assignment. Unaccepted offers return to the kitchen, not the public pool."/></small>
+    {!data.ownFleet&&!hasOwnRider(data.riders)&&data.riders.filter(r=>r.own).length<100&&<small><UiText text="Register an approved kitchen rider first, then refresh."/></small>}
    </fieldset>
    <form className="kitchen-delivery-settings" onSubmit={e=>{e.preventDefault();void submit({action:"fee",feePaise:mode==="ASAP"?null:mode==="FREE"?0:Math.round(Number(fee)*100),perKmPaise:mode==="DISTANCE"?Math.round(Number(rate)*100):null});}}>
     <h3><UiText text="Delivery charges"/></h3>

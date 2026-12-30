@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   output: "standalone",
   outputFileTracingIncludes: { "/api/admin/test-evidence/*": ["./test-artifacts/screenshots/*.png"] },
+  async redirects() {
+    return [{source:"/downloads",destination:"/install",permanent:false}];
+  },
   async rewrites() {
     return [{source:"/api/whatsapp/support",destination:"/api/cleanup?handler=whatsapp-support"}];
   },
