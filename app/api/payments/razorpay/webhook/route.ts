@@ -1,3 +1,4 @@
+import {kitchenTips} from "@/lib/kitchen-tips";
 import {isVerifiedQaCapture} from "@/lib/qa-capture";
 import {checkRefundEvent} from "@/lib/order-source-refund";
 import {recordDispute} from "@/lib/dispute-review";
@@ -21,17 +22,22 @@ export async function POST(request: Request) {
   try {
     const event = JSON.parse(raw);
     if(typeof event.event==="string"&&event.event.startsWith("payment.dispute.")){
-      await recordDispute(event.payload?.dispute?.entity);
+      if(!await kitchenTips.webhookDispute(event.payload?.dispute?.entity?.payment_id)) await recordDispute(event.payload?.dispute?.entity);
       return NextResponse.json({received:true});
     }
-    if(["refund.processed","refund.failed"].includes(event.event)){
+    if(["refund.created","refund.processed","refund.failed"].includes(event.event)){
       const refund=event.payload?.refund?.entity;
-      await checkRefundEvent(refund?.id,refund?.payment_id);
+      if(!await kitchenTips.webhookRefund(refund?.id,refund?.payment_id)&&event.event!=="refund.created")await checkRefundEvent(refund?.id,refund?.payment_id);
       return NextResponse.json({received:true});
     }
     if (!["payment.captured","payment.authorized"].includes(event.event)) return NextResponse.json({ received: true });
     const payment = event.payload?.payment?.entity;
     if (!/^order_[A-Za-z0-9]+$/.test(payment?.order_id) || !/^pay_[A-Za-z0-9]+$/.test(payment?.id)) return NextResponse.json({ error: "Invalid payment event." }, { status: 400 });
+    if(event.event==="payment.authorized"&&await kitchenTips.webhookAuthorized(payment.order_id))return NextResponse.json({received:true});
+    if(event.event==="payment.captured"){
+      const tip=await kitchenTips.webhookCapture(payment.order_id,payment.id);
+      if(tip)return NextResponse.json(tip.paid?{received:true}:{error:"Tip capture not confirmed yet."},{status:tip.paid?200:503});
+    }
     if (weeklyEndpoint) {
       // The existing merchant endpoint receives all captures. Preserve its
       // dedicated secret and never route these events into pilot deposits.

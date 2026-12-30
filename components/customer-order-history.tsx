@@ -1,3 +1,5 @@
+import {CustomerKitchenTip} from "@/components/kitchen-tip-customer";
+import {kitchenTips} from "@/lib/kitchen-tips";
 import {requiresFullPlanPayment} from "@/lib/full-plan-payment";
 import {WorkspaceFeedbackLink} from "@/components/workspace-feedback";
 import {repeatMealLink} from "@/lib/order-actions";
@@ -107,6 +109,7 @@ export default async function CustomerOrderHistory({ searchParams,productsOnly=f
               <CancelOrderButton orderId={order.id} orderStatus={order.status} scheduledFor={order.scheduledFor.toISOString()}
                 weekly={Boolean(order.subscriptionId)} cutoffOverride={order.weeklyPaymentDueAt?.toISOString()}/>
             </div>}
+            {!productsOnly&&order.status==="DELIVERED"&&kitchenTips.configMode()!==null&&<CustomerKitchenTip orderId={order.id}/>}
             <small className="customer-order-reference"><UiText text="Order reference"/> · {order.orderNumber}</small>
           </li>)}
 </ul>;
