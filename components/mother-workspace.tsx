@@ -40,7 +40,7 @@ import type { FormEvent } from "react";
 type MenuItem = {deliveryIncluded?:boolean; ingredients?:string[]; allergens?:string[]; oneTimeOnly?:boolean; mealPeriod?:string; id: string; mealId: string; name: string; description: string | null; category: string; tier: string; components: string[]; deliveryTime: string; price: number; serviceDate: string; servings: number; isAvailable: boolean; isPublished: boolean };
 type KitchenInfo = { ownFleet?:boolean; deliveryFeePaise?:number|null; deliveryPerKmPaise?:number|null; weeklyCookingLeadMinutes:number; id:string; name: string; approved: boolean; acceptingOrders: boolean; hasLocation: boolean; marketplaceRadiusKm: number; hasFssai:boolean; fssaiReview:string|null };
 type MotherOrder = { deliveryArea?:string; ownFleet?:boolean; canRequestDelivery?:boolean; deliveryOfferUntil?:string|null; paymentStatus:string; weeklyPaymentDueAt:string|null; cod?:boolean; quantity:number; id: string; orderNumber: string; status: string; customer: string; items: string[]; total: number; scheduledFor: string; deliveryStatus: string | null };
-type Workspace = { kitchen: KitchenInfo; menus: MenuItem[]; orders: MotherOrder[]; earningsRecorded: number; currency: string };
+type Workspace = { tomorrowDemand?:ReturnType<typeof import("@/lib/tomorrow-demand").tomorrowDemand>; kitchen: KitchenInfo; menus: MenuItem[]; orders: MotherOrder[]; earningsRecorded: number; currency: string };
 
 function dateLabel(value: string) {
   return new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value + "T00:00:00.000Z"));
@@ -259,6 +259,7 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not update this order.");
+      window.dispatchEvent(new Event("paustik-kitchen-response"));
       setMessage(greet("MOTHER_"+status));
       if(status==="CANCELLED")setCancelOrder(null);
       await refresh();
@@ -341,9 +342,25 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
   const overdueOrders=deliveryDays.filter(([date])=>date<localToday);
   const upcomingOrders=deliveryDays.filter(([date])=>date>localToday);
   const todayListed=todayMeals.filter(m=>m.isPublished&&m.isAvailable).length;
+  const demand=workspace.tomorrowDemand;
   const tomorrowCount=workspace.menus.filter(m=>m.serviceDate===tomorrow).length;
   return <div className="mother-workspace">
     <PartnerWorkHighlights role="MOTHER" name={name} kitchenName={workspace.kitchen.name} locationValue={workspace.kitchen.hasLocation?"Kitchen pin saved":"Add your kitchen pickup pin"} todayCount={todayMeals.filter(m=>m.isPublished&&m.isAvailable).length} prepCount={toPrepare} pending={workspace.orders.filter(o=>o.status==="ORDER_PLACED"&&(o.cod||o.paymentStatus==="CAPTURED")).length} kitchenAlert={!workspace.kitchen.approved?"Waiting for Paustik approval":!workspace.kitchen.hasLocation?"Add your kitchen pickup pin":""} highlights={kitchenWorkHighlights(workspace.orders.filter(o=>o.cod||o.paymentStatus==="CAPTURED"))}/>
+    {demand&&<section className="dashboard-card" aria-labelledby="tomorrow-demand">
+      <h2 id="tomorrow-demand"><UiText text="Tomorrow’s meal demand"/> · <UiDate value={tomorrow+"T00:00:00+05:30"} dateOnly/></h2>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:12}}>
+        <div><strong><UiText text="Paid portions"/> · {demand.paid}</strong><br/><small><UiText text="Deliveries"/> · {demand.paidDeliveries}</small></div>
+        <div><strong><UiText text="Unpaid portions"/> · {demand.pending}</strong><br/><small><UiText text="Requested deliveries"/> · {demand.pendingDeliveries}</small></div>
+      </div>
+      {!!demand.confirmedTrips&&<div className="mb-confirmed"><strong><UiText text="Pay on delivery (UPI)"/> · {demand.confirmedPortions}</strong> · <UiText text="Deliveries"/> {demand.confirmedTrips}
+     {demand.onDelivery.map(d=><div key={d.slot+d.name}>{d.slot} IST · {d.name} × {d.portions}</div>)}</div>}
+    {demand.pending>0&&<p><UiText text="Unpaid meals are for planning only. Wait for payment before cooking."/></p>}
+      {demand.meals.length>0&&<details><summary style={{paddingBlock:12}}><UiText text="Dishes by delivery time"/></summary>
+        <table style={{width:"100%",tableLayout:"fixed",overflowWrap:"anywhere",textAlign:"start"}}>
+          <thead><tr><th style={{width:"50%"}} scope="col"><UiText text="Meal"/> · IST</th><th scope="col"><UiText text="Paid portions"/></th><th scope="col"><UiText text="Unpaid portions"/></th></tr></thead>
+          <tbody>{demand.meals.map(dish=><tr key={dish.slot+dish.name}><th scope="row" style={{textAlign:"start"}}>{dish.slot} · {dish.name}</th><td style={{textAlign:"center"}}>{dish.paid}</td><td style={{textAlign:"center"}}>{dish.pending}</td></tr>)}</tbody>
+        </table></details>}
+    </section>}
     <div className="kitchen-daily-actions" aria-label="Daily meal planning">
       <a href="#today-menu" className="kitchen-daily-action" onClick={()=>revealKitchenSection("today-menu")}><AppIcon name="menu"/><span><strong><UiText text="Today’s menu"/></strong><small><UiText text="{count} live meals" values={{count:todayListed}}/></small></span><span aria-hidden="true">›</span></a>
       <button type="button" className="kitchen-daily-action" aria-expanded={planning} aria-controls="tomorrow-planner" onClick={()=>setPlanning(v=>!v)}><AppIcon name="calendar"/><span><strong><UiText text="Plan tomorrow’s menu"/></strong><small><UiText text="{count} scheduled meals" values={{count:tomorrowCount}}/></small></span><span aria-hidden="true">{planning?"−":"›"}</span></button>

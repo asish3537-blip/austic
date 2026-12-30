@@ -36,7 +36,7 @@ const statusLabel: Record<string,string> = {
 function ParcelCashStatus({ parcel }: { parcel: Shipment }) {
   if(parcel.discountPaise===parcel.payoutRupees*100)return <UiText text="No cash due"/>;
   if (!parcel.cashAtDropoff) return <UiText text="Cash at pickup"/>;
-  return <><UiText text="Cash on Delivery"/> · <UiText text={parcel.cashReceivedAt ? "Cash received" : "Cash due at drop-off"}/></>;
+  return <><UiText text="Pay on delivery"/> · <UiText text={parcel.cashReceivedAt ? "Cash received" : "Cash due at drop-off"}/></>;
 }
 
 function ParcelJobDetails({ parcel }: { parcel: Shipment }) {
@@ -294,7 +294,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
           <fieldset hidden={!cash} className="tiffin-cash">
             <legend className="cash-question">{t("When will the rider receive cash?")}</legend>
             <label><input type="radio" name="cash-timing" value="pickup" checked={cashTiming === "pickup"} onChange={()=>setCashTiming("pickup")}/>{t("Cash at pickup")}</label>
-            <label><input type="radio" name="cash-timing" value="dropoff" checked={cashTiming === "dropoff"} onChange={()=>setCashTiming("dropoff")}/>{t("Cash on Delivery")}</label>
+            <label><input type="radio" name="cash-timing" value="dropoff" checked={cashTiming === "dropoff"} onChange={()=>setCashTiming("dropoff")}/>{t("Pay on delivery")}</label>
           </fieldset>
           <div className="tiffin-consent">
             <label>

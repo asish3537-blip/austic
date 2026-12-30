@@ -36,6 +36,7 @@ type DeliveryJob = {
   pickupPinned: boolean; dropoffPinned: boolean; isSharingLocation: boolean;
   pickupNavigation: string | null; dropoffNavigation: string | null;
 };
+import {ContactId} from "./contact-id";
 type Jobs = { riderCode?:string; declined?:{orderId:string;orderNumber?:string;declinedAt:string;available:boolean}[]; planned?:DeliveryJob[]; available: DeliveryJob[]; assigned: DeliveryJob[]; upcoming:DeliveryJob[];userScope?:string;area?:{online:boolean;city:string;radiusKm:number;hasPin?:boolean;pin?:{latitude:number;longitude:number}|null;pickupsOpen?:boolean};zones?:{id:string;name:string;locality:string;city:string}[];policy?:EstimatePolicy;dispatch?:{handoverRadiusMeters:number;allowGpsHandover:boolean};capacity?:{arrangedBulk?:boolean;maxOrders:number;mealCapacity:number;vehicleCapacity?:number;activeOrders:number;activeMeals:number};route?:{id:string;kind:string}[] };
 const nextAction: Record<string, { status: string; label: string }> = {
   ACCEPTED: { status: "GOING_TO_PICKUP", label: "Head to pickup" },
@@ -343,7 +344,7 @@ export function DeliveryWorkspace({name=""}:{name?:string}={}) {
     <nav className="pk-partner-shortcuts pk-partner-shortcuts-rail" aria-label="ASAP Delivery"><HomeCarousel id="rider-shortcuts-rail" title="ASAP Delivery" count={7} hideHeading><a href="#available-jobs"><AppIcon name="jobs"/><UiText text="Available deliveries"/></a><a href="#declined-offers"><AppIcon name="jobs"/><UiText text="Declined deliveries"/></a><a href="#delivery-route"><AppIcon name="route"/><UiText text="Assigned deliveries"/></a><a href="#asap-deliveries"><AppIcon name="meal"/><UiText text="Home tiffins"/></a><a href="#school-deliveries"><AppIcon name="school"/>SCOFOO</a><a href="#rider-income"><AppIcon name="pay"/><UiText text="Earnings"/></a><a href="#rider-feedback"><AppIcon name="people"/><UiText text="Feedback"/></a></HomeCarousel></nav>
     <ManualRefreshButton label="Refresh jobs" refresh={async()=>{seen.current.clear();await refresh();}}/>{message && <p className="workspace-message" role="status"><UiText text={message}/></p>}
     <section className="courier-status-bar"><div><span className="courier-online-dot" data-online={jobs.area?.online?"true":"false"}/><strong><UiText text={areaBusy?"Updating…":jobs.area?.online?"Online":"Offline"}/></strong><small>{(jobs.area?.hasPin || jobs.area?.pin)?<>{jobs.area.city} · <UiText text="Pickup search · {count} km" values={{count:jobs.area.radiusKm}}/></>:copy("Save a pickup area in Settings.","सेटिंग्स में पिकअप क्षेत्र सहेजें।","ସେଟିଂସ୍‌ରେ ପିକ୍‌ଅପ୍ ଅଞ୍ଚଳ ସେଭ୍ କରନ୍ତୁ।")}</small></div><div className="courier-status-actions">{jobs.area?.online?<button type="button" className="button button-small" disabled={areaBusy} onClick={()=>void availability(false)}><UiText text="Go offline"/></button>:(jobs.area?.hasPin || jobs.area?.pin)?<button type="button" className="button button-small" disabled={areaBusy} onClick={()=>void availability(true)}>{copy("Go online","ऑनलाइन जाएँ","ଅନ୍‌ଲାଇନ୍ ହୁଅନ୍ତୁ")}</button>:null}<Link href="/account/settings#delivery-preferences"><UiText text="Settings"/> →</Link></div>{areaMessage&&<p role="status"><UiText text={areaMessage}/></p>}</section>
-    {jobs.riderCode&&<details className="dashboard-card kitchen-rider-code"><summary><UiText text="My rider code"/></summary><p><UiText text="Share this eight-character rider code with kitchens that want to request you directly."/></p><input aria-label="Rider code" readOnly value={jobs.riderCode} onFocus={e=>e.currentTarget.select()}/></details>}
+    {jobs.riderCode&&<div className="dashboard-card"><ContactId code={jobs.riderCode}/></div>}
 
     <DeliveryChimeControl chime={chime}/>
 
@@ -359,7 +360,7 @@ export function DeliveryWorkspace({name=""}:{name?:string}={}) {
     </section>}
     {reminders.map(j=><p key={j.deliveryId} role="status" className="workspace-message">🔔 {copy("Delivery reminder","डिलीवरी अनुस्मारक","ଡେଲିଭରି ସ୍ମାରକ")} · {j.dropoff} · {time(j.scheduledFor)}</p>)}
     <label className="delivery-gps-preference"><input type="checkbox" checked={autoResume} onChange={event => toggleAutoResume(event.target.checked)}/><UiText text="Resume previously allowed GPS sharing for active deliveries"/></label>
-    <div id="rider-income"><PartnerIncomePanel role="DELIVERY_AGENT" compact/></div><section className="delivery-jobs-grid" id="delivery-jobs" tabIndex={-1} aria-label={copy("Delivery orders","डिलीवरी ऑर्डर","ଡେଲିଭରି ଅର୍ଡର")}>
+    <section className="delivery-jobs-grid" id="delivery-jobs" tabIndex={-1} aria-label={copy("Delivery orders","डिलीवरी ऑर्डर","ଡେଲିଭରି ଅର୍ଡର")}>
       <article className="dashboard-card">
         <div className="workspace-section-heading"><div><span className="eyebrow"><UiText text="Your route"/></span><h2 id="delivery-route"><UiText text="Assigned deliveries"/></h2></div><span className="customer-count">{jobs.assigned.length}</span></div>
         {jobs.assigned.length ? <div className="workspace-record-list">{jobs.assigned.map((job) => {
@@ -409,6 +410,7 @@ export function DeliveryWorkspace({name=""}:{name?:string}={}) {
         </article>)}</div> : <div className="customer-empty-state"><strong><UiText text="No ready jobs nearby"/></strong><span><UiText text={!jobs.area?.online?"Go online with your location to receive offers.":"No unassigned orders are ready within your saved area."}/></span></div>}
       </article>
     </section>
+    <div id="rider-income"><PartnerIncomePanel role="DELIVERY_AGENT" compact/></div>
 
     <section id="declined-offers" className="dashboard-card"><h2><UiText text="Declined deliveries"/> · {jobs.declined?.length??0}</h2>
       <p><UiText text="Review previously declined offers if they are still available. An offer may become unavailable after another rider accepts it."/></p>

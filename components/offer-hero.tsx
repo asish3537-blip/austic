@@ -34,8 +34,8 @@ export function OfferHero({offer,kitchen,newKitchen,order,notice,hasPin,availabl
  const welcome=<section className="live-meal-offer pk-home-welcome"><h1>{greeting?<UiText text={greeting.text} values={{name:greeting.name}}/>:<UiText text="Welcome to Paustik"/>}</h1><p>{w("Welcome to Paustik. Home-cooked meals nearby.","पौष्टिक में स्वागत है। पास का घर का खाना।","ପୌଷ୍ଟିକକୁ ସ୍ୱାଗତ। ପାଖର ଘରୋଇ ଭୋଜନ।")}</p>{(hasPin||postcodeCoverage)&&available&&kitchenCount>0&&<p className="pk-hero-context">{nearbyText}</p>}<Link href="#customer-discover-filters"><UiText text="Explore meals"/> →</Link></section>;
  const deliveryVoucher=<section className="live-meal-offer pk-offer"><span className="pk-slide-label">{w("Automatic delivery vouchers","स्वचालित डिलीवरी वाउचर","ସ୍ୱୟଂଚାଳିତ ଡେଲିଭରି ଭାଉଚର")}</span><h2>{w("Up to 50% off delivery","डिलीवरी पर 50% तक छूट","ଡେଲିଭରିରେ ୫୦% ପର୍ଯ୍ୟନ୍ତ ଛାଡ଼")}</h2><p>{w("20% above ₹300 · 50% above ₹500 food value","₹300 से अधिक पर 20% · ₹500 से अधिक पर 50%","₹300 ରୁ ଅଧିକ 20% · ₹500 ରୁ ଅଧିକ 50%")}</p><p>{w("Meal plans: delivery up to ₹19/day before discount.","मील प्लान: छूट से पहले अधिकतम ₹19/दिन डिलीवरी।","ଭୋଜନ ପ୍ଲାନ୍: ଛାଡ଼ ପୂର୍ବରୁ ଦିନକୁ ସର୍ବାଧିକ ₹19।")}</p><Link href={browseHref}><UiText text="Explore meals"/> →</Link></section>;
  const slides=[
-  {title:w("Delivery vouchers","डिलीवरी वाउचर","ଡେଲିଭରି ଭାଉଚର"),content:deliveryVoucher},
   {title:w("Welcome","स्वागत","ସ୍ୱାଗତ"),content:welcome},
+  {title:w("Delivery vouchers","डिलीवरी वाउचर","ଡେଲିଭରି ଭାଉଚର"),content:deliveryVoucher},
   ...(order?[{title:w("Your active order","चालू ऑर्डर","ସକ୍ରିୟ ଅର୍ଡର"),content:orderCard}]:[]),
   ...(!hasPin?[{title:w("Delivery address","डिलीवरी पता","ଡେଲିଭରି ଠିକଣା"),content:addressCard}]:[]),
   ...(offer?[{title:w("Offer","ऑफ़र","ଅଫର୍"),content:offerCard}]:[]),

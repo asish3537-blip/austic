@@ -1,4 +1,5 @@
 "use client";
+import {mealWeek} from "@/lib/meal-week";
 import {splitFood} from "@/lib/settlement";
 import {CustomerPaySummary} from "@/components/customer-pay-summary";
 import Link from "next/link";
@@ -68,9 +69,11 @@ export function CustomerCartScreen(){
 function DraftPlanCard({draft,onRemove}:{draft:PlanDraft;onRemove:()=>void}){
  const {t,locale}=useUiLanguage();
  const [confirmRemove,setConfirmRemove]=useState(false);
+ const week=mealWeek(draft.dates,locale);
  const subtotal=draft.meals.reduce((n,m)=>n+Math.round(m.price*draft.quantity*100),0)/100;
  return <article className="dashboard-card" style={{display:"grid",gap:10,minWidth:0}}>
   <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",alignItems:"center"}}><strong>{draft.kitchenName}</strong><span className="status-pill"><UiText text="Draft · not reserved"/></span></div>
+  {week&&<div><strong>{week.title}</strong><br/><small>{week.range}</small></div>}
   <small><UiText text="Meal plan"/> · <UiText text={draft.period==="LUNCH"?"Lunch":draft.period==="BREAKFAST"?"Breakfast":"Dinner"}/> · {draft.dates.length} <UiText text={draft.dates.length===1?"day":"days"}/> · {draft.quantity} <UiText text="servings per day"/></small>
   {draft.dates.slice().sort().map(date=>{const meal=draft.meals.find(m=>m.serviceDate===date);return <div key={date} style={{minWidth:0,overflowWrap:"anywhere"}}><small>{kitchenMenuDate(date,locale)}</small><p style={{margin:0}}>{meal?<>{draft.quantity} × {meal.name}{meal.deliveryTime&&<> · {meal.deliveryTime} IST</>}</>:<UiText text="Meal not selected yet"/>}</p></div>})}
   {draft.meals.length>0&&<div style={{display:"flex",justifyContent:"space-between",gap:8}}><strong><UiText text="Food subtotal"/> · <UiText text="Estimate"/></strong><strong>{kitchenMoney(subtotal)}</strong></div>}

@@ -1,0 +1,110 @@
+/* Keep the existing trigger, keyboard focus and collapse behavior. */
+body nav.workspace-collapsible-dock[data-workspace-dock][data-expanded="true"] {
+ inset-inline:0!important; bottom:0!important; width:100%!important;
+ max-width:none!important; margin:0!important; transform:none!important;
+ box-sizing:border-box; border:0!important; border-radius:0!important;
+ padding:4px max(5px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left))!important;
+ background:linear-gradient(110deg,rgba(255,248,239,.94),rgba(230,248,242,.91))!important;
+ color:#153c32; backdrop-filter:blur(20px) saturate(135%);
+ box-shadow:0 -3px 16px #172c2310!important;
+}
+body nav[data-workspace-dock] .workspace-dock-grid:not([hidden]){
+ display:grid!important; max-width:780px; margin-inline:auto; width:100%; gap:2px!important;
+}
+body nav[data-workspace-dock] .workspace-dock-grid>a{
+ display:grid!important; grid-template-rows:24px auto!important; justify-items:center;
+ align-content:start; gap:3px!important; padding:5px 1px!important; min-width:0; min-height:58px;
+ height:auto!important; color:inherit!important; text-decoration:none!important;
+}
+body nav[data-workspace-dock] .workspace-dock-grid>a[aria-current=page]{
+ background:#13785a22!important; border-radius:14px!important; font-weight:700;
+}
+body nav[data-workspace-dock] a .app-nav-icon{display:grid;place-items:center;width:26px;height:24px}
+body nav[data-workspace-dock] .app-nav-icon :is(svg,img){width:22px!important;height:22px!important;object-fit:contain}
+body nav[data-workspace-dock] .workspace-dock-grid a .app-nav-label{
+ display:block!important; font-size:clamp(.69rem,2.8vw,.8rem)!important; line-height:1.22!important;
+ white-space:normal!important; overflow-wrap:anywhere; text-align:center; text-wrap:balance;
+ max-width:100%; color:inherit!important;
+}
+body .handover-code{
+ display:grid!important;gap:5px; padding:12px!important; border-radius:16px;
+ text-align:center; background:#e6f6ee!important; color:#123c30!important;
+}
+body .handover-code>strong{
+ display:block!important; font:700 clamp(1.6rem,7vw,2.125rem)/1.25 system-ui!important;
+ letter-spacing:.14em!important; font-variant-numeric:tabular-nums!important;
+ color:inherit!important; direction:ltr; white-space:nowrap; user-select:all;
+}
+body .handover-code>:is(span,small){color:inherit!important;white-space:normal}
+@media(prefers-color-scheme:dark){
+ body nav.workspace-collapsible-dock[data-workspace-dock][data-expanded="true"]{
+  background:linear-gradient(115deg,#193c34f2,#172f2bee)!important;color:#f6fff9;
+ }
+ body .handover-code{background:#183e34!important;color:#effff7!important}
+}
+
+.pk-incoming-notice{position:fixed;z-index:170;top:calc(12px + env(safe-area-inset-top));inset-inline:0;margin:auto;width:min(92vw,390px);max-height:70dvh;overflow:auto;box-sizing:border-box;display:grid;gap:8px;padding:16px;background:#f5fffaf7;color:#13372c;border-radius:18px;box-shadow:0 6px 26px #0e291d30;overflow-wrap:anywhere;backdrop-filter:blur(16px)}
+.pk-incoming-notice strong{font-size:1.1rem;font-variant-numeric:tabular-nums}
+
+/* Shared reading surfaces. Preserve the coloured status and handover controls. */
+body :is(.role-app-shell,.admin-console){
+ --pk-sheet:rgb(255 255 255 / .84);
+ --pk-divider:rgb(31 63 51 / .12);
+ --pk-glow:linear-gradient(160deg,#f4f8f5,#faf9f6 56%,#f5f7f6);
+ background:var(--pk-glow);
+}
+body .role-app-shell :is(.dashboard-card,.customer-panel,.mb-panel,.catalog-product-card,.paustik-menu-card.compact-dish),
+body .admin-console :is(.console-card,.ops-grid>a,.ops-workspace){
+ border:1px solid var(--pk-divider);
+ border-radius:18px;
+ box-shadow:0 2px 8px #173b2a06;
+}
+body .role-app-shell :is(.dashboard-card,.customer-panel,.mb-panel),
+body .admin-console .console-card{background:var(--pk-sheet)}
+body .role-app-shell :is(.dashboard-card,.customer-panel) :is(.dashboard-card,.customer-panel),
+body .admin-console .console-card .console-card{background:transparent;border:0;box-shadow:none;border-radius:0;padding-inline:0}
+body :is(.role-app-shell,.admin-console) :is(h1,h2,h3){text-wrap:balance;line-height:1.28}
+body :is(.role-app-shell,.admin-console) :is(button,a,summary):focus-visible{outline:3px solid #328772;outline-offset:3px}
+body :is(.role-app-shell,.admin-console) :is(dd,td,.price,.amount){font-variant-numeric:tabular-nums}
+body .role-app-shell :is(.delivery-jobs-grid,.mother-workspace,.delivery-workspace){gap:clamp(12px,2vw,20px)}
+body .role-app-shell :is(.dashboard-card,.mb-panel,.customer-panel,.courier-status-bar){min-width:0;overflow-wrap:anywhere}
+@media(max-width:600px){
+ body .role-app-shell :is(.dashboard-card,.customer-panel,.mb-panel),body .admin-console .console-card{padding:14px;border-radius:15px}
+ body .role-app-shell .delivery-jobs-grid{grid-template-columns:minmax(0,1fr)}
+ body .role-app-shell :is(.mb-panel,.delivery-jobs-grid,.mother-workspace) :is(input,select,textarea){font-size:16px}
+}
+@media(prefers-color-scheme:dark){
+ body :is(.role-app-shell,.admin-console){--pk-glow:linear-gradient(155deg,#102520,#151f1c);--pk-divider:#ffffff21;--pk-sheet:#172d27f2}
+}
+
+/* Keep the quick actions and the expanded destinations on one glass surface. */
+html body .workspace-utility-row[data-role] {
+ --rail-glass:linear-gradient(110deg,rgba(255,249,241,.96),rgba(229,248,241,.94));
+ --rail-line:#173e321c;
+}
+html body .workspace-utility-row[data-role]::before {
+ content:""; display:block; position:absolute; pointer-events:none; z-index:-1;
+ inset:-6px auto calc(-1 * var(--utility-bottom,var(--paustik-edge,12px))) 50%;
+ width:100vw; transform:translateX(-50%); border-radius:0;
+ background:var(--rail-glass); border:0; border-top:1px solid var(--rail-line);
+ box-shadow:none; backdrop-filter:blur(18px) saturate(130%);
+}
+html body .workspace-utility-row[data-role]:not([data-role=ADMIN])
+ :is(.utility-role-link,.go-to-top,.paustik-header-cart,.workspace-dock-toggle,.app-notification-link)::before {
+ box-shadow:none; border-color:transparent;
+}
+html body nav.workspace-collapsible-dock[data-workspace-dock][data-inline-trigger="true"][data-expanded="true"] {
+ inset:auto 0 calc(var(--utility-bottom,var(--paustik-edge,12px)) + var(--utility-height,44px) + 6px) 0!important;
+ max-width:none!important; padding-bottom:5px!important;
+}
+html body nav.workspace-collapsible-dock[data-workspace-dock][data-expanded="true"] .workspace-dock-grid:not([hidden]) {
+ background:transparent!important; border:none!important; box-shadow:none!important;
+}
+@media(prefers-color-scheme:dark) {
+ html body .workspace-utility-row[data-role] {
+  --rail-glass:linear-gradient(110deg,#142b24fa,#11221ef5); --rail-line:#ffffff24;
+ }
+}
+@media(prefers-reduced-transparency:reduce) {
+ html body .workspace-utility-row[data-role]::before {background:var(--paustik-control-surface);backdrop-filter:none}
+}
