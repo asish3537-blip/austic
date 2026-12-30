@@ -1,3 +1,4 @@
+import {isQrTrip,verifyTripBalance} from "@/lib/cod";
 import {NextResponse} from "next/server";
 import {z} from "zod";
 import {getCurrentUser} from "@/lib/auth";
@@ -30,6 +31,10 @@ export async function POST(request:Request){
     return {paid:order.paymentStatus==="CAPTURED",appliedPaise:amountPaise,remainingPaise:order.paymentStatus==="CAPTURED"?0:Math.round(Number(pending?.amount??0)*100),changed:false};
    }
    if(order.status!=="OUT_FOR_DELIVERY"||order.delivery?.status!=="OUT_FOR_DELIVERY"||order.paymentStatus!=="PENDING"||order.payments.length!==1||pending.status!=="PENDING"||pending.currency.trim()!=="INR"||pending.weeklyPaymentId||pending.idempotencyKey||pending.providerPaymentId||![codProvider,"razorpay"].includes(pending.provider))throw Error("Wallet payment is unavailable once online checkout is open. Check the existing payment instead.");
+   if(isQrTrip(order.policySnapshot)){
+    if(!order.delivery?.pickupAt||!order.delivery.agentId)throw Error("Pickup required before payment.");
+    await verifyTripBalance(tx,order,pending);
+   }
    const duePaise=Math.round(Number(pending.amount)*100);
    if(!Number.isSafeInteger(duePaise)||duePaise<=0||pending.amount.gt(order.totalAmount))throw Error("Order balance requires review.");
    const funds=await checkoutFunds(tx,user.id);

@@ -44,3 +44,24 @@ export async function cancelCash(tx:Prisma.TransactionClient,orderId:string){
   const result=await tx.payment.updateMany({where:{orderId,provider:codProvider,status:"PENDING"},data:{status:"FAILED"}});
   if(result.count===1)await tx.order.update({where:{id:orderId},data:{paymentStatus:"FAILED"}});
 }
+
+export function isQrTrip(policy:unknown){
+ return !!policy&&typeof policy==="object"&&"qrOnly" in policy&&policy.qrOnly===true;
+}
+
+// The only permitted reduction is the customer's committed, trip-specific wallet debit.
+export async function verifyTripBalance(tx:Prisma.TransactionClient,
+ order:{id:string;customerId:string;totalAmount:Prisma.Decimal;currency:string},
+ payment:{amount:Prisma.Decimal;currency:string}){
+ const difference=order.totalAmount.minus(payment.amount);
+ if(order.currency!=="INR"||payment.currency!=="INR"||payment.amount.lte(0)||difference.lt(0))
+  throw Error("Trip amount needs reconciliation.");
+ const debit=await tx.walletLedgerEntry.findUnique({where:{reference:"cod-wallet:"+order.id}});
+ if(!debit&&difference.isZero())return;
+ const meta=debit?.metadata;
+ if(!debit||debit.direction!=="DEBIT"||debit.userId!==order.customerId||debit.orderId!==order.id||
+    debit.currency!=="INR"||!difference.gt(0)||!difference.eq(debit.amount)||
+    !meta||typeof meta!=="object"||!("method" in meta)||meta.method!=="COD_WALLET"||
+    typeof meta.remainingPaise!=="number"||!payment.amount.mul(100).eq(meta.remainingPaise))
+  throw Error("Trip amount needs reconciliation.");
+}

@@ -215,6 +215,50 @@ try{
   assert.equal((await post({action:"checkout",orderId:o.id})).status,409);
  }
  console.log("PASS three QR-payable trips with 500 paise each and pre-pickup payment denied");
+ // Each rider QR resolves to a customer-owned trip with its own exact merchant amount.
+ const trip=podRows[0],tripAmount=Math.round(Number(trip.totalAmount)*100);
+ await db.order.update({where:{id:trip.id},data:{status:"OUT_FOR_DELIVERY"}});
+ await db.delivery.create({data:{orderId:trip.id,agentId:riderProfile.id,status:"OUT_FOR_DELIVERY",pickupAt:new Date(),acceptedAt:new Date(),handoverNonce:randomUUID()}});
+ const {verifyTripBalance}=await import("../lib/cod");
+ const walletTrip=podRows[1];
+ const remaining=walletTrip.totalAmount.minus(1);
+ await db.walletLedgerEntry.create({data:{userId:weeklyCustomer.id,orderId:walletTrip.id,direction:"DEBIT",amount:1,currency:"INR",
+  reference:"cod-wallet:"+walletTrip.id,description:"Isolated allocation check",metadata:{method:"COD_WALLET",remainingPaise:remaining.mul(100).toNumber()}}});
+ await db.$transaction(tx=>verifyTripBalance(tx,walletTrip,{currency:"INR",amount:remaining}));
+ await assert.rejects(db.$transaction(tx=>verifyTripBalance(tx,walletTrip,{currency:"INR",amount:remaining.minus(1)})));
+ await assert.rejects(db.$transaction(tx=>verifyTripBalance(tx,{...walletTrip,customerId:other.id},{currency:"INR",amount:remaining})));
+ await db.walletLedgerEntry.delete({where:{reference:"cod-wallet:"+walletTrip.id}});
+ const tripCheckout=()=>post({action:"checkout",orderId:trip.id});
+ const originalActor=(globalThis as any).__isolatedUser;
+ Object.assign(globalThis,{__isolatedUser:rider});assert.equal((await tripCheckout()).status,403);
+ Object.assign(globalThis,{__isolatedUser:other});assert.equal((await tripCheckout()).status,409);
+ Object.assign(globalThis,{__isolatedUser:originalActor});
+ let tripCalls=0,verifiedAmount=tripAmount-1;
+ const providerTrip="order_trip"+suffix,payTrip="pay_trip"+suffix;
+ globalThis.fetch=async(input,init)=>{
+  const url=new URL(String(input));assert.equal(url.origin,"https://api.razorpay.com");
+  if(url.pathname==="/v1/orders"){
+   const payload=JSON.parse(String(init?.body));assert.equal(payload.amount,tripAmount);assert.equal(payload.partial_payment,false);tripCalls++;
+   return Response.json({id:providerTrip,amount:tripAmount,currency:"INR"});
+  }
+  assert.equal(url.pathname,"/v1/payments/"+payTrip);
+  return Response.json({id:payTrip,order_id:providerTrip,status:"captured",captured:true,amount:verifiedAmount,currency:"INR"});
+ };
+ await db.payment.update({where:{id:trip.payments[0].id},data:{amount:(tripAmount-1)/100}});
+ assert.equal((await tripCheckout()).status,409);assert.equal(tripCalls,0);
+ await db.payment.update({where:{id:trip.payments[0].id},data:{amount:tripAmount/100}});
+ for(let n=0;n<2;n++)assert.equal((await (await tripCheckout()).json()).amount,tripAmount);
+ assert.equal(tripCalls,1);
+ const tripSignature=createHmac("sha256",process.env.RAZORPAY_KEY_SECRET!).update(providerTrip+"|"+payTrip).digest("hex");
+ const verifyTrip=()=>post({action:"confirm",orderId:trip.id,paymentId:payTrip,signature:tripSignature});
+ assert.equal((await verifyTrip()).status,409);
+ assert.equal((await db.order.findUniqueOrThrow({where:{id:trip.id}})).paymentStatus,"PENDING");
+ verifiedAmount=tripAmount;
+ for(let n=0;n<2;n++)assert.equal((await (await verifyTrip()).json()).paid,true);
+ assert.equal((await tripCheckout()).status,409);
+ assert.equal(await db.paymentLedgerEntry.count({where:{orderId:trip.id,category:"CUSTOMER_CHARGE"}}),1);
+ assert.equal(await db.order.count({where:{id:{in:podRows.map(t=>t.id)},paymentStatus:"PENDING"}}),2);
+ console.log("PASS post-pickup trip, role and amount checks, duplicate collection blocked, other trips outstanding");
  const single={...mix,lines:[mix.lines[3]]};
  const one=await act(weeklyCustomer,{action:"quote",selection:single});
  assert.ok("revision" in one&&one.revision&&one.summary);

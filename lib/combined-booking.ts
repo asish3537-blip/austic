@@ -35,7 +35,10 @@ export const bookingAction=z.discriminatedUnion("action",[
 type Selection=z.infer<typeof selection>;
 function requireThat(ok:unknown,message:string):asserts ok{if(!ok)throw new CheckoutError(message);}
 export function bookingEnabled(){
- return process.env.PAUSTIK_COMBINED_MEALS==="1" || (process.env.VERCEL_ENV==="preview" && weeklyCheckoutMode()==="test");
+ // Never replace the working cart when a deployment lacks the matching merchant setup.
+ if(!weeklyCheckoutAvailable())return false;
+ if(process.env.VERCEL_ENV==="production")return weeklyCheckoutMode()==="live"&&process.env.PAUSTIK_COMBINED_MEALS==="1";
+ return weeklyCheckoutMode()==="test"&&(process.env.PAUSTIK_COMBINED_MEALS==="1"||process.env.VERCEL_ENV==="preview");
 }
 
 async function resolve(tx:Tx,user:SessionUser,x:Selection){
@@ -63,7 +66,7 @@ async function resolve(tx:Tx,user:SessionUser,x:Selection){
   const m=byId.get(line.id)!;
   const k=m.kitchen;
   if(!checked.has(k.id)){
-   requireThat(k.verificationStatus==="APPROVED"&&k.isAcceptingOrders&&k.mother.user.status==="ACTIVE"&&k.mother.user.role==="MOTHER"&&!sameWorkspaceIdentity(user,k.mother.user),"Kitchen is unavailable.");
+   requireThat(k.verificationStatus==="APPROVED"&&k.mother.verificationStatus==="APPROVED"&&k.isAcceptingOrders&&k.mother.user.status==="ACTIVE"&&k.mother.user.role==="MOTHER"&&!sameWorkspaceIdentity(user,k.mother.user),"Kitchen is unavailable.");
    requireThat(await hasOnlineCourier(k,tx),NO_COURIER_MESSAGE);
    checked.add(k.id);
   }
@@ -221,7 +224,8 @@ export async function changeBooking(tx:Tx,user:SessionUser,a:z.infer<typeof book
  const status=a.action==="decline"?"DECLINED":accepted.length===row.owners.length?"ACCEPTED":"REQUESTED";
  await tx.mealBooking.update({where:{id:row.id},data:{accepted,status}});
  if(status!=="REQUESTED")await tx.notification.create({data:{userId:row.customerId,entityId:row.id,kind:"ORDER",emailPending:false,
-   title:status==="DECLINED"?"Kitchen declined":"Kitchen accepted",body:"View meal request "+row.id.slice(0,8).toUpperCase()+" in your cart."}});
+   title:status==="DECLINED"?"Kitchen declined":"Kitchen accepted",body:"Meal request "+row.id.slice(0,8).toUpperCase()+" · "+
+    (status==="DECLINED"?"Review your cart.":(row.summary as unknown as Summary).mode==="delivery"?"Confirm delivery in your cart.":"Review and pay in your cart.")}});
  return {id:row.id,status};
 }
 
@@ -232,7 +236,7 @@ export async function listBookings(tx:Tx,user:SessionUser){
    status:{in:mother?["REQUESTED","ACCEPTED"]:["REQUESTED","ACCEPTED","DECLINED"]},expiresAt:{gt:new Date()}},orderBy:{createdAt:"desc"},take:50});
  return rows.map(row=>{
   const s=row.summary as unknown as Summary;
-  return {id:row.id,status:row.status,...(!mother?{lines:selection.parse(row.selection).lines}:{}),accepted:row.accepted.includes(user.id),expiresAt:row.expiresAt,
+  return {id:row.id,createdAt:row.createdAt,status:row.status,...(!mother?{lines:selection.parse(row.selection).lines}:{}),accepted:row.accepted.includes(user.id),expiresAt:row.expiresAt,
    summary:mother?{mode:s.mode,trips:s.trips.filter(t=>t.owner===user.id).map(t=>({slot:t.slot,kitchen:t.kitchen,meals:t.meals,food:t.food}))}:publicSummary(s)};
  });
 }

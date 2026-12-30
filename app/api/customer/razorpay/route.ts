@@ -1,3 +1,4 @@
+import {verifyTripBalance} from "@/lib/cod";
 import {requiresFullPlanPayment} from "@/lib/full-plan-payment";
 import { reservationExpired } from "@/lib/meal-dispatch-day";
 import {ensurePilotWallet} from "@/lib/pilot-wallet";
@@ -55,6 +56,10 @@ export async function POST(request: Request) {
 
       if (pending.length !== 1 || pending[0].weeklyPaymentId || pending[0].amount.lte(0) || pending[0].amount.gt(order.totalAmount)) throw new Error("Contact support to reconcile this order.");
       const payment = pending[0];
+      if(policy&&typeof policy==="object"&&"qrOnly" in policy&&policy.qrOnly===true){
+        if(order.payments.length!==1)throw Error("Trip amount needs reconciliation.");
+        await verifyTripBalance(tx,order,payment);
+      }
       // Old pending orders may already include a pilot-funded debit.
       if (mode === "live" && (order.orderNumber.startsWith("TEST-LIFE-") || user.email.endsWith("@paustik.invalid") ||
         (payment.amount.lt(order.totalAmount) && await ensurePilotWallet(tx,user.id)))) {

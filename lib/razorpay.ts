@@ -1,3 +1,4 @@
+import {verifyTripBalance} from "./cod";
 import {sameDay} from "./meal-dispatch-day";
 import { expireWeeklyMeal } from "@/lib/weekly-meal-deadlines";
 import {scheduleCourierOffers} from "./courier-offers";
@@ -44,6 +45,11 @@ export async function recordKnownReceipt(providerOrderId:string,paymentId:string
     const current = await tx.payment.findUniqueOrThrow({ where: { id: row.id }, include: { order: {include:{mother:{select:{userId:true}}}} } });
     if (["CAPTURED", "REFUNDED", "PARTIALLY_REFUNDED"].includes(current.status) && current.providerPaymentId === paymentId) return { paid: true, refundPending: ["CANCELLED","FAILED"].includes(current.order.status) };
     if (current.status !== "PENDING") throw new Error("Payment already changed. Contact support.");
+    const policy=current.order.policySnapshot;
+    if(policy&&typeof policy==="object"&&"qrOnly" in policy&&policy.qrOnly===true){
+      if(policy.providerMode!==mode||!current.amount.eq(row.amount))throw Error("Trip amount needs reconciliation.");
+      await verifyTripBalance(tx,current.order,current);
+    }
     const deadlineExpired = await expireWeeklyMeal(tx, row.orderId, new Date());
     await tx.payment.update({ where: { id: row.id }, data: { provider: "razorpay", providerPaymentId: paymentId, status: "CAPTURED", capturedAt: new Date() } });
     const closed = deadlineExpired || ["CANCELLED", "FAILED"].includes(current.order.status);
