@@ -1,4 +1,39 @@
 export const usabilityTranslations:Record<string,[string,string]>={
+
+ "Request finance review":["वित्त टीम से समीक्षा का अनुरोध करें","ଆର୍ଥିକ ସମୀକ୍ଷା ପାଇଁ ଅନୁରୋଧ କରନ୍ତୁ"],
+ "Finance review requested. Your earnings remain available.":["वित्त टीम को अनुरोध भेजा गया। आपकी कमाई उपलब्ध है।","ଆର୍ଥିକ ସମୀକ୍ଷା ପାଇଁ ଅନୁରୋଧ ପଠାଗଲା। ଆପଣଙ୍କ ଆୟ ଉପଲବ୍ଧ ଅଛି।"],
+ "Above ₹5,000. Finance review does not reserve or transfer money.":["₹5,000 से अधिक। समीक्षा के लिए पैसे रोके या भेजे नहीं जाते।","₹୫,୦୦୦ରୁ ଅଧିକ। ସମୀକ୍ଷା ପାଇଁ ଟଙ୍କା ରଖାଯାଏ ନାହିଁ କି ପଠାଯାଏ ନାହିଁ।"],
+ "Pay on delivery":["डिलीवरी पर भुगतान","ଡେଲିଭରି ସମୟରେ ଦେୟ"],
+ "Payment deadline approaching":["भुगतान की समय सीमा नज़दीक है","ଦେୟ ଦେବାର ସମୟ ପାଖେଇ ଆସୁଛି"],
+ "Kitchen accepted":["रसोई ने स्वीकार किया","ରୋଷେଇଘର ଗ୍ରହଣ କରିଛି"],
+ "Kitchen declined":["रसोई ने अस्वीकार किया","ରୋଷେଇଘର ଅସ୍ୱୀକାର କରିଛି"],
+ "Payment ready":["अब भुगतान करें","ଏବେ ଦେୟ ଦିଅନ୍ତୁ"],
+ "Tomorrow’s meal demand": [
+  "कल के भोजन की मांग",
+  "ଆସନ୍ତାକାଲିର ଭୋଜନ ଚାହିଦା"
+ ],
+ "Paid portions": [
+  "भुगतान की गई थालियाँ",
+  "ଦେୟ ମିଳିଥିବା ଥାଳି"
+ ],
+ "Unpaid portions": [
+  "भुगतान बाकी",
+  "ଦେୟ ବାକି ଥିବା ଥାଳି"
+ ],
+ "Requested deliveries": [
+  "डिलीवरी के अनुरोध",
+  "ଡେଲିଭରି ଅନୁରୋଧ"
+ ],
+ "Unpaid meals are for planning only. Wait for payment before cooking.": [
+  "बिना भुगतान के भोजन केवल योजना के लिए हैं। भुगतान मिलने पर ही पकाएँ।",
+  "ଦେୟ ବାକି ଥିବା ଭୋଜନ କେବଳ ଯୋଜନା ପାଇଁ। ଦେୟ ମିଳିଲେ ହିଁ ରୋଷେଇ କରନ୍ତୁ।"
+ ],
+ "Dishes by delivery time": [
+  "डिलीवरी समय के अनुसार व्यंजन",
+  "ଡେଲିଭରି ସମୟ ଅନୁସାରେ ଖାଦ୍ୟ"
+ ]
+,
+ "Above the weekly limit. No request was created. Your earnings are unchanged. Contact Paustik Finance through Help & support.":["साप्ताहिक सीमा से अधिक। अनुरोध नहीं बना और कमाई सुरक्षित है। सहायता से Paustik Finance से संपर्क करें।","ସାପ୍ତାହିକ ସୀମାଠାରୁ ଅଧିକ। ଅନୁରୋଧ ହୋଇନାହିଁ ଓ ଆୟ ଅପରିବର୍ତ୍ତିତ ଅଛି। ସହାୟତା ବିଭାଗରୁ Paustik Finance ସହ ଯୋଗାଯୋଗ କରନ୍ତୁ।"],
  "No payout requested":["भुगतान अनुरोध नहीं किया गया","ଦେୟ ଅନୁରୋଧ ହୋଇନାହିଁ"],
  "Tip Mother Kitchen":["मदर किचन को टिप दें","ମଦର କିଚେନ୍‌କୁ ଟିପ୍ ଦିଅନ୍ତୁ"],
  "Kitchen tips":["रसोई की टिप","ରୋଷେଇଘରର ଟିପ୍"],

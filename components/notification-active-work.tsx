@@ -1,4 +1,5 @@
 "use client";
+import {KitchenPickupCode} from "./kitchen-pickup-code";
 import Link from "next/link";
 import type { MouseEvent } from "react";
 import type { ActiveWork } from "@/lib/active-work";
@@ -43,5 +44,6 @@ export function WorkspaceOrdersLink({href}:{href:string}){
 
 export function ActiveWorkPayment({order}:{order:ActiveWork}){
   return <>{!!order.paymentDuePaise&&order.paymentAudience&&<DeliveryPaymentPrompt orderId={order.id} duePaise={order.paymentDuePaise} audience={order.paymentAudience}/>}
+   {order.pickupAvailable&&<KitchenPickupCode orderId={order.id}/>}
    {order.handoverCode&&<CustomerDeliveryCode code={order.handoverCode}/>}</>;
 }

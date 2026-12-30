@@ -49,6 +49,7 @@ test("website highlights earning in hero and directly before ASAP, with real par
 test("wizard does not request quotes until all meals are chosen and review is shown",()=>{
  const src=readFileSync("components/weekly-plan-picker.tsx","utf8");
  assert.match(src,/useCheckoutQuote\(!preview&&step===2&&readyReview/);
+ assert.match(src,/useAddressDeliveryAvailability\(!preview&&step===2&&readyReview/);
  assert.match(src,/if\(busy\|\|reserved\.current\|\|step!==2\|\|preview/);
  assert.match(src,/\["Choose dates","Choose meals","Review & reserve"\]/);
 });

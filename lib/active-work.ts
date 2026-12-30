@@ -6,7 +6,7 @@ import { orderUpdatePath, notificationTarget } from "@/lib/notification-target";
 
 export type ActiveWork = {
   id:string; title:string; detail?:string; status:string; scheduledFor?:string;
-  paymentStatus?:string; href:string; action?:string;paymentDuePaise?:number;handoverCode?:string;paymentAudience?:"customer"|"rider";
+  paymentStatus?:string; href:string; action?:string;paymentDuePaise?:number;handoverCode?:string;pickupAvailable?:boolean;paymentAudience?:"customer"|"rider";
 };
 
 export async function loadActiveWork(user:{id:string;role:string},acceptedOnly=false):Promise<ActiveWork[]> {
@@ -49,6 +49,7 @@ export async function loadActiveWork(user:{id:string;role:string},acceptedOnly=f
       const handoverCode=customer&&ready&&order.paymentStatus==="CAPTURED"&&order.delivery?deliveryHandoverCode(order.delivery.id,order.delivery.handoverNonce??"legacy"):undefined;
       return {
         ...(paymentDuePaise>0?{paymentDuePaise,paymentAudience:customer?"customer" as const:"rider" as const}:{}),...(handoverCode?{handoverCode}:{}),
+        ...(mother&&order.status==="DELIVERY_ASSIGNED"&&["ACCEPTED","GOING_TO_PICKUP"].includes(order.delivery?.status??"")?{pickupAvailable:true}:{}),
         id:order.id,title:customer?(order.items.map(item=>item.quantity+" × "+item.mealName).join(", ")||order.kitchen.name):order.kitchen.name,detail:customer?order.kitchen.name:order.items.map(item=>item.quantity+" × "+item.mealName).join(", "),
         status:["PICKED_UP","OUT_FOR_DELIVERY"].includes(order.delivery?.status??"")?order.delivery!.status:order.status,
         scheduledFor:order.scheduledFor.toISOString(),
