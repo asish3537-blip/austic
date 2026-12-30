@@ -43,6 +43,13 @@ test("signed weekly merchant endpoint reconciles single captures and known refun
     const body=JSON.stringify({event,payload:{payment:{entity:{id:providerPaymentId,order_id:providerOrder}},refund:{entity:{id:ref,payment_id:providerPaymentId}}}});
     return POST(new Request("http://localhost/api/payments/razorpay/webhook?flow=weekly",{method:"POST",body,headers:{"x-razorpay-signature":createHmac("sha256",secret).update(body).digest("hex")}}));
    };
+   const unmatched=async(secret)=>{
+    const body=JSON.stringify({event:"payment.captured",payload:{payment:{entity:{id:providerPaymentId,order_id:"order_unknown"+suffix,amount:1000,currency:"INR",notes:{qa:"paustik-pr172"}}}}});
+    return POST(new Request("http://localhost/api/payments/razorpay/webhook",{method:"POST",body,headers:{"x-razorpay-signature":createHmac("sha256",secret).update(body).digest("hex")}}));
+   };
+   assert.equal((await unmatched("wrong")).status,401);
+   assert.equal((await unmatched("general")).status,503);
+   assert.equal(await db.paymentLedgerEntry.count({where:{orderId}}),0);
    const capture=()=>send("payment.captured");
    assert.equal((await send("payment.captured","general")).status,401);
    assert.equal((await send("payment.authorized")).status,200);
