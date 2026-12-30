@@ -76,3 +76,35 @@ body .role-app-shell :is(.dashboard-card,.mb-panel,.customer-panel,.courier-stat
 @media(prefers-color-scheme:dark){
  body :is(.role-app-shell,.admin-console){--pk-glow:linear-gradient(155deg,#102520,#151f1c);--pk-divider:#ffffff21;--pk-sheet:#172d27f2}
 }
+
+/* Keep the quick actions and the expanded destinations on one glass surface. */
+html body .workspace-utility-row[data-role] {
+ --rail-glass:linear-gradient(110deg,rgba(255,249,241,.96),rgba(229,248,241,.94));
+ --rail-line:#173e321c;
+}
+html body .workspace-utility-row[data-role]::before {
+ content:""; display:block; position:absolute; pointer-events:none; z-index:-1;
+ inset:-6px auto calc(-1 * var(--utility-bottom,var(--paustik-edge,12px))) 50%;
+ width:100vw; transform:translateX(-50%); border-radius:0;
+ background:var(--rail-glass); border:0; border-top:1px solid var(--rail-line);
+ box-shadow:none; backdrop-filter:blur(18px) saturate(130%);
+}
+html body .workspace-utility-row[data-role]:not([data-role=ADMIN])
+ :is(.utility-role-link,.go-to-top,.paustik-header-cart,.workspace-dock-toggle,.app-notification-link)::before {
+ box-shadow:none; border-color:transparent;
+}
+html body nav.workspace-collapsible-dock[data-workspace-dock][data-inline-trigger="true"][data-expanded="true"] {
+ inset:auto 0 calc(var(--utility-bottom,var(--paustik-edge,12px)) + var(--utility-height,44px) + 6px) 0!important;
+ max-width:none!important; padding-bottom:5px!important;
+}
+html body nav.workspace-collapsible-dock[data-workspace-dock][data-expanded="true"] .workspace-dock-grid:not([hidden]) {
+ background:transparent!important; border:none!important; box-shadow:none!important;
+}
+@media(prefers-color-scheme:dark) {
+ html body .workspace-utility-row[data-role] {
+  --rail-glass:linear-gradient(110deg,#142b24fa,#11221ef5); --rail-line:#ffffff24;
+ }
+}
+@media(prefers-reduced-transparency:reduce) {
+ html body .workspace-utility-row[data-role]::before {background:var(--paustik-control-surface);backdrop-filter:none}
+}
