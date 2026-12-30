@@ -1,10 +1,11 @@
+import {isVerifiedQaCapture} from "@/lib/qa-capture";
 import {checkRefundEvent} from "@/lib/order-source-refund";
 import {recordDispute} from "@/lib/dispute-review";
 import {recordAsapFeeReceipt} from "@/lib/asap-service-payment";
 import {confirmDeposit} from "@/lib/test-deposit";
 import { readBoundedBody, RequestTooLarge } from "@/lib/request-body";
 import { NextResponse } from "next/server";
-import { validRazorpaySignature, recordRazorpayReceipt, recordKnownReceipt } from "@/lib/razorpay";
+import { validRazorpaySignature, recordKnownReceipt } from "@/lib/razorpay";
 import { recordWeeklyReceipt } from "@/lib/weekly-payment";
 
 export async function POST(request: Request) {
@@ -45,7 +46,12 @@ export async function POST(request: Request) {
       await recordWeeklyReceipt(payment.order_id,payment.id);
       return NextResponse.json({ received: true });
     }
-    const result = await confirmDeposit(payment.order_id,payment.id) ?? await recordAsapFeeReceipt(payment.order_id,payment.id) ?? await recordWeeklyReceipt(payment.order_id,payment.id) ?? await recordRazorpayReceipt(payment.order_id, payment.id);
+    const result = await confirmDeposit(payment.order_id,payment.id) ?? await recordAsapFeeReceipt(payment.order_id,payment.id) ?? await recordWeeklyReceipt(payment.order_id,payment.id) ?? await recordKnownReceipt(payment.order_id, payment.id);
+    if (!result) {
+      // Only after signature verification and all normal account lookups.
+      if (isVerifiedQaCapture(payment)) return NextResponse.json({received:true});
+      throw new Error("Unknown payment order.");
+    }
     if (!result.paid) { report("capture_pending"); return NextResponse.json({ error: "Capture not confirmed yet." }, { status: 503 }); }
     return NextResponse.json({ received: true });
   } catch (error) {
