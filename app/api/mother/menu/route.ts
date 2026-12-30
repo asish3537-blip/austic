@@ -1,3 +1,4 @@
+import {tomorrowWindow,tomorrowDemand} from "@/lib/tomorrow-demand";
 import {checkMealName,lockMenu,DuplicateName} from "@/lib/unique-menu-names";
 import { MAX_COOKING_LEAD_MINUTES } from "@/lib/weekly-meal-schedule";
 import {menuPrice} from "@/lib/menu-price";
@@ -50,7 +51,7 @@ export async function GET() {
     const start = new Date(indiaDate(today)+"T00:00:00.000Z");
     const end = new Date(start);
     end.setUTCDate(end.getUTCDate() + 14);
-    const [menus, orders, earnings, fssaiEvidence] = await Promise.all([
+    const [menus, orders, earnings, fssaiEvidence, planningRows] = await Promise.all([
       prisma.menu.findMany({
         where: { kitchenId: mother.kitchen.id, serviceDate: { gte: start, lt: end } },
         orderBy: [{ serviceDate: "asc" }, { meal: { name: "asc" } }],
@@ -64,8 +65,16 @@ export async function GET() {
       }),
       prisma.earning.aggregate({ where: { motherId: mother.id, beneficiaryRole: "MOTHER" }, _sum: { netAmount: true } }),
       prisma.kitchenEvidence.findFirst({where:{kitchenId:mother.kitchen.id,kind:"FSSAI"},orderBy:{createdAt:"desc"},select:{reviewStatus:true}}),
+      prisma.order.findMany({
+        where:{motherId:mother.id,kitchenId:mother.kitchen.id,scheduledFor:tomorrowWindow(today),
+          productRequest:null,bulkDeliveryRequest:null,
+          status:{in:["ORDER_PLACED","CONFIRMED","ASSIGNED_TO_MOTHER","DELIVERY_ASSIGNED","PREPARING","READY_FOR_PICKUP"]},
+          paymentStatus:{in:["PENDING","AUTHORIZED","CAPTURED"]}},
+        select:{scheduledFor:true,paymentStatus:true,policySnapshot:true,items:{select:{mealName:true,quantity:true}}}
+      }),
     ]);
     return NextResponse.json({
+      tomorrowDemand:tomorrowDemand(planningRows),
       kitchen: { ownFleet:mother.kitchen.ownFleet, deliveryFeePaise:mother.kitchen.deliveryFeePaise,deliveryPerKmPaise:mother.kitchen.deliveryPerKmPaise,id:mother.kitchen.id, name: mother.kitchen.name, approved: mother.kitchen.verificationStatus === "APPROVED", acceptingOrders: mother.kitchen.isAcceptingOrders, hasLocation: mother.kitchen.latitude !== null && mother.kitchen.longitude !== null, marketplaceRadiusKm: 25, weeklyCookingLeadMinutes: mother.kitchen.weeklyCookingLeadMinutes, hasFssai:Boolean(mother.fssaiNumber), fssaiReview:fssaiEvidence?.reviewStatus??null },
       menus: menus.map((menu) => ({
         id: menu.id, mealId: menu.mealId, name: menu.meal.name, description: menu.meal.description,

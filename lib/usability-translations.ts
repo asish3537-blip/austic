@@ -1,4 +1,30 @@
 export const usabilityTranslations:Record<string,[string,string]>={
+
+ "Tomorrow’s meal demand": [
+  "कल के भोजन की मांग",
+  "ଆସନ୍ତାକାଲିର ଭୋଜନ ଚାହିଦା"
+ ],
+ "Paid portions": [
+  "भुगतान की गई थालियाँ",
+  "ଦେୟ ମିଳିଥିବା ଥାଳି"
+ ],
+ "Unpaid portions": [
+  "भुगतान बाकी",
+  "ଦେୟ ବାକି ଥିବା ଥାଳି"
+ ],
+ "Requested deliveries": [
+  "डिलीवरी के अनुरोध",
+  "ଡେଲିଭରି ଅନୁରୋଧ"
+ ],
+ "Unpaid meals are for planning only. Wait for payment before cooking.": [
+  "बिना भुगतान के भोजन केवल योजना के लिए हैं। भुगतान मिलने पर ही पकाएँ।",
+  "ଦେୟ ବାକି ଥିବା ଭୋଜନ କେବଳ ଯୋଜନା ପାଇଁ। ଦେୟ ମିଳିଲେ ହିଁ ରୋଷେଇ କରନ୍ତୁ।"
+ ],
+ "Dishes by delivery time": [
+  "डिलीवरी समय के अनुसार व्यंजन",
+  "ଡେଲିଭରି ସମୟ ଅନୁସାରେ ଖାଦ୍ୟ"
+ ]
+,
  "Above the weekly limit. No request was created. Your earnings are unchanged. Contact Paustik Finance through Help & support.":["साप्ताहिक सीमा से अधिक। अनुरोध नहीं बना और कमाई सुरक्षित है। सहायता से Paustik Finance से संपर्क करें।","ସାପ୍ତାହିକ ସୀମାଠାରୁ ଅଧିକ। ଅନୁରୋଧ ହୋଇନାହିଁ ଓ ଆୟ ଅପରିବର୍ତ୍ତିତ ଅଛି। ସହାୟତା ବିଭାଗରୁ Paustik Finance ସହ ଯୋଗାଯୋଗ କରନ୍ତୁ।"],
  "No payout requested":["भुगतान अनुरोध नहीं किया गया","ଦେୟ ଅନୁରୋଧ ହୋଇନାହିଁ"],
  "Tip Mother Kitchen":["मदर किचन को टिप दें","ମଦର କିଚେନ୍‌କୁ ଟିପ୍ ଦିଅନ୍ତୁ"],
