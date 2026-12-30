@@ -5,9 +5,22 @@ test "$VERCEL_GIT_REPO_SLUG" = austic
 node --input-type=module <<'NODE'
 const {RAZORPAY_KEY_ID:id,RAZORPAY_KEY_SECRET:secret}=process.env;
 if(!/^rzp_test_[a-zA-Z0-9]+$/.test(id)||!secret) throw Error("Test mode required");
-const result=await fetch("https://api.razorpay.com/v1/orders?count=1",{redirect:"error",headers:{Authorization:"Basic "+Buffer.from(id+":"+secret).toString("base64")}});
-console.log("Razorpay test API authentication HTTP",result.status);
-await result.body?.cancel();
+if(process.env.VERCEL_PROJECT_ID!=="prj_rim1WSvdhDbQfQtki84kvQeyalX0")throw Error("QA only");
+async function get(path){
+ const r=await fetch("https://api.razorpay.com/v1/"+path,{redirect:"error",headers:{Authorization:"Basic "+Buffer.from(id+":"+secret).toString("base64")}});
+ if(!r.ok)throw Error("QA read "+r.status);
+ return r.json();
+}
+const orders=(await get("orders?count=30")).items.filter(o=>o.notes?.qa?.startsWith("paustik-pr172")&&/^qa172_|^paid172_/.test(o.receipt)&&/^order_[A-Za-z0-9]+$/.test(o.id));
+for(const o of orders.slice(0,8)){
+ const payments=(await get("orders/"+o.id+"/payments")).items;
+ for(const p of payments){
+ if(!/^pay_[A-Za-z0-9]+$/.test(p.id))continue;
+ const refunds=p.amount_refunded?(await get("payments/"+p.id+"/refunds")).items.map(f=>[f.amount,f.status]):[];
+ console.log("QA payment",JSON.stringify([new Date(p.created_at*1000).toISOString(),p.method,p.status,p.captured,p.amount,p.amount_refunded,p.error_code,p.error_reason,p.error_step,refunds]));
+ }
+}
+
 NODE
 exec env -i PATH="$PATH" HOME=/tmp NODE_ENV=test PAUSTIK_LOCAL_POSTGRES=true DATABASE_URL=postgresql://test@127.0.0.1:5559/paustik_test bash <<'SHELL'
 set -eu
