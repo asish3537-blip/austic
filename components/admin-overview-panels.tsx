@@ -18,7 +18,7 @@ const workspaces = [
   { title:"Delivery operations", links:[["ASAP riders","/admin/audience?group=riders"],["Dispatch & offers","/admin/dispatch"],["Operations map","/admin/map"],["ASAP deliveries","/admin/asap"],["Bulk delivery","/admin/bulk"],["ScooFoo schools","/admin/scoofoo"]] },
   { title:"Payments & finance", links:[["Partner earnings","/admin/earnings"],["Analytics & pricing","/admin/analytics"],["Payment settings","/admin/payment-setup"],["Partner performance","/admin/performance"]] },
   { title:"Growth & marketing", links:[["Coupons & vouchers","/admin/dispatch#coupons-vouchers"],["Delivery campaigns","/admin/campaigns"],["Email subscribers","/admin/audience?group=offers"],["App feedback","/feedback"]] },
-  { title:"Administration & testing", links:[["Accounts & roles","/admin/accounts"],["Security","/admin/security"],["App preview","/admin/app-preview"],["Test evidence","/admin/test-evidence"]] },
+  { title:"Administration", links:[["Accounts & roles","/admin/accounts"],["Security","/admin/security"],["Payment verification","/admin/test-evidence"]] },
 ] as const;
 export function AdminWorkspaceShortcuts(){
   return <section className="ops-section" aria-labelledby="ops-workspace-heading"><div className="ops-section-heading"><h2 id="ops-workspace-heading"><UiText text="Manage Paustik"/></h2></div>
@@ -28,12 +28,10 @@ export function AdminWorkspaceShortcuts(){
   </section>;
 }
 type Check = { title:string; status:string; ready:boolean };
-export function AdminReadiness({checks, capturedAt}:{checks:Check[];capturedAt:string|null}){
+export function AdminReadiness({checks}:{checks:Check[]}){
   return <section className="ops-section ops-readiness" aria-labelledby="ops-qa-heading">
     <div className="ops-section-heading"><h2 id="ops-qa-heading"><UiText text="App readiness"/></h2><Link prefetch={false} href="/admin/payment-setup"><UiText text="Payment settings"/> →</Link></div>
     <div className="ops-check-grid">{checks.map(check=><div key={check.title} className="ops-check"><span><UiText text={check.title}/></span><strong data-ready={check.ready?"true":"false"}><UiText text={check.status}/></strong></div>)}</div>
-    <p><UiText text="Configuration checks only. Live email, checkout, refunds, bank transfers and delivery still require end-to-end testing."/></p>
-    <div className="ops-qa-links"><Link prefetch={false} href="/admin/app-preview"><UiText text="Preview the app"/> →</Link><Link prefetch={false} href="/admin/test-evidence"><UiText text="Saved test evidence"/> · {capturedAt ? new Date(capturedAt).toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"}) : <UiText text="Not recorded"/>} →</Link></div>
-    <p><UiText text="Saved evidence is an isolated test run, not proof of the latest live release."/></p>
+    <p>Configuration reflects current settings. <Link prefetch={false} href="/admin/test-evidence">View sandbox payment results →</Link></p>
   </section>;
 }

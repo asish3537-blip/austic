@@ -1,3 +1,4 @@
+import {kitchenTips} from "@/lib/kitchen-tips";
 import {PartnerFeedback} from "@/components/workspace-feedback";
 import Link from "next/link";
 import { AppIcon } from "@/components/app-icon";
@@ -18,7 +19,7 @@ export default async function MotherDashboardPage() {
       <span aria-hidden="true">→</span>
     </Link>
     
-    <Link className="market-entry kitchen-shop-entry" href="/mother/tips"><span aria-hidden="true">♡</span><span><strong><UiText text="Kitchen tips"/></strong><small><UiText text="Request UPI payout"/></small></span><span aria-hidden="true">→</span></Link>
+    {kitchenTips.configMode()!==null&&<Link className="market-entry kitchen-shop-entry" href="/mother/tips"><span aria-hidden="true">♡</span><span><strong><UiText text="Kitchen tips"/></strong><small><UiText text="Request UPI payout"/></small></span><span aria-hidden="true">→</span></Link>}
     <KitchenBrandingEditor ownerName={user.name} />
   <div id="partner-feedback"><PartnerFeedback userId={user.id} role="MOTHER"/></div>
   </main>;

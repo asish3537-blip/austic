@@ -1,9 +1,7 @@
 
-import {TastingInvite} from "@/components/tasting-invite";
 import { getCurrentUser, roleHome } from "@/lib/auth";
 
 import {loadKitchenDirectory} from "@/lib/customer-kitchens";
-import {publicPilotEnabled} from "@/lib/pilot-catalog";
 import {PublicKitchenBrowser} from "@/components/public-kitchen-browser";
 export const metadata = {
   title:"Home-cooked meals in Bhubaneswar",
@@ -22,5 +20,5 @@ export default async function BrowsePage({searchParams}:{searchParams:Promise<{c
   let kitchens:Awaited<ReturnType<typeof loadKitchenDirectory>>=[];
   let available=true;
   try{kitchens=await loadKitchenDirectory(city);}catch{available=false;}
-  return <PublicKitchenBrowser invite={<TastingInvite/>} initialSearch={search} key={JSON.stringify([city,search])} kitchens={kitchens} city={city} available={available} practiceEnabled={publicPilotEnabled()} accountHome={user?roleHome(user):undefined} customer={user?.role==="CUSTOMER"}/>;
+  return <PublicKitchenBrowser invite={null} initialSearch={search} key={JSON.stringify([city,search])} kitchens={kitchens} city={city} available={available} practiceEnabled={false} accountHome={user?roleHome(user):undefined} customer={user?.role==="CUSTOMER"}/>;
 }
