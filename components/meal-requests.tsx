@@ -10,7 +10,7 @@ import "./meal-requests.css";
 
 type Trip={kitchen:string;slot:string;meals:string[];food:number;delivery:number;due:number};
 type Bill={trips:Trip[];food:number;delivery:number;platform:number;discount:number;extra:number;wallet:number;due:number;mode:string};
-type RequestRow={id:string;summary:Bill;status:string;accepted:boolean;expiresAt:string;lines?:{id:string;quantity:number;plan:boolean}[]};
+type RequestRow={id:string;createdAt:string;summary:Bill;status:string;accepted:boolean;expiresAt:string;lines?:{id:string;quantity:number;plan:boolean}[]};
 const money=(n:number)=>"₹"+(n/100).toFixed(2);
 const path="/api/meal-bookings";
 export function MealRequests({kitchen=false}:{kitchen?:boolean}){
@@ -82,6 +82,7 @@ function RequestPanel({kitchen}:{kitchen:boolean}){
   <header><h2>{w("Meal requests","भोजन के अनुरोध","ଭୋଜନ ଅନୁରୋଧ")}</h2><button type="button" onClick={()=>void refresh()} disabled={busy}>{t("Refresh")}</button></header>
   {error&&<p role="alert">{t(error)}</p>}{message&&<p role="status">{message}</p>}
   {rows.map(r=><article key={r.id}><strong>#{r.id.slice(0,8).toUpperCase()} · {t(r.status==="DECLINED"?"Declined":r.status==="ACCEPTED"||r.accepted?"Accepted":"Pending")}</strong>
+   <small>{w("Requested","अनुरोध","ଅନୁରୋଧ")} · {date(r.createdAt)} IST</small>
    {bill(r.summary)}
    {r.status!=="DECLINED"&&<small>{w("Expires","समाप्ति","ମିଆଦ")} · {date(r.expiresAt)} IST</small>}
    <div className="mb-actions">
@@ -98,8 +99,10 @@ function RequestPanel({kitchen}:{kitchen:boolean}){
    <div className="mb-actions">{["prepaid","delivery"].map(m=><button type="button" key={m} aria-pressed={mode===m} onClick={()=>{setMode(m);if(m==="delivery")setWallet(false);}}>
     {m==="prepaid"?w("Pay once","एक बार भुगतान","ଥରେ ଦେୟ"):t("Pay on delivery (UPI)")+" · "+w("₹5 per trip","₹5 प्रति डिलीवरी","ପ୍ରତି ଡେଲିଭରି ₹5")}</button>)}</div>
    {mode==="prepaid"&&<label><input type="checkbox" checked={wallet} onChange={e=>setWallet(e.target.checked)}/>Paustik Pay</label>}
-   <details><summary>{t("Coupon or voucher")}</summary><div className="mb-actions"><input aria-label={t("Coupon or voucher")} maxLength={40} value={coupon} onChange={e=>setCoupon(e.target.value)}/><button type="button" disabled={!coupon.trim()} onClick={()=>void act("quote")}>{t("Apply")}</button>{coupon&&<button type="button" onClick={()=>setCoupon("")}>{t("Remove")}</button>}</div></details>
-   {quote&&<><small>{quote.address}</small>{bill(quote.summary)}</>}
+   <details className="mb-coupon" open={!!coupon}><summary>{t("Coupon or voucher")}</summary><div className="mb-actions"><input aria-label={t("Coupon or voucher")} maxLength={40} value={coupon} onChange={e=>setCoupon(e.target.value)}/><button type="button" disabled={!coupon.trim()} onClick={()=>void act("quote")}>{t("Apply")}</button>{coupon&&<button type="button" onClick={()=>{setCoupon("");setReview(null);setError("")}}>{t("Remove")}</button>}</div>
+    {!!quote?.summary.discount&&<strong role="status">{w("You save","आपकी बचत","ଆପଣଙ୍କ ସଞ୍ଚୟ")} {money(quote.summary.discount)}</strong>}
+   </details>
+   {quote&&<section className="mb-summary"><h3>{w("Order details","ऑर्डर का विवरण","ଅର୍ଡର ବିବରଣୀ")}</h3><small>{quote.address}</small>{bill(quote.summary)}</section>}
    {next}
   </fieldset>}
  </section>;

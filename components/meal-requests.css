@@ -20,3 +20,12 @@
 .mb-panel [role=alert]{color:#9a2525}
 @media(prefers-color-scheme:dark){.mb-panel{--ink:#f3fcf9;--accent:#96e6d0;--line:#ffffff30;background:linear-gradient(135deg,#1c332ff7,#122623eb)}.mb-panel [role=alert]{color:#ffc2b8}}
 @media(min-width:720px){.mb-panel .mb-trip{grid-template-columns:1fr 1fr}.mb-panel .mb-trip small{grid-column:1/-1}}
+
+.mb-panel .mb-summary{background:color-mix(in srgb,currentColor 4%,transparent);padding:clamp(12px,3vw,20px);border:0;border-radius:16px;box-shadow:none}
+.mb-panel .mb-summary h3{font-size:1rem;margin:0 0 4px}
+.mb-panel .mb-summary .mb-trip:first-of-type{border:0}
+.mb-panel .mb-coupon{border-block:1px solid var(--line);padding-block:3px}
+.mb-panel .mb-coupon input{flex:2 1 9rem;min-width:0;width:100%;height:44px}
+.mb-panel .mb-coupon [role=status]{display:block;margin-block:8px;font-variant-numeric:tabular-nums}
+.mb-panel .mb-trip span{overflow-wrap:anywhere}
+.mb-confirmed{padding:12px 14px;border-inline-start:3px solid #449278;background:#589e7710;font-variant-numeric:tabular-nums}

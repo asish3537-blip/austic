@@ -20,7 +20,6 @@ function due(now:Date):Prisma.OrderWhereInput{
    OR:[{productRequest:null,OR:[{subscriptionId:{not:null}},{orderNumber:{startsWith:"PS-"}}]},{orderNumber:{startsWith:"PP-"},policySnapshot:{path:["groupedCheckout"],equals:true}}]
  }]};
 }
-const deadlineReminder = "Pay to keep your weekly meal";
 const deadlineText = (date: Date) =>
   new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }).format(date) + " IST";
 
@@ -120,31 +119,6 @@ export async function processWeeklyMealDeadlines(now = new Date(), customerId?: 
         return true;
       });
       if(sent)recipients.add(item.customerId);
-    }
-    const reminders = await prisma.order.findMany({
-      where: {
-        ...activeReservation, weeklyPaymentDueAt: { gt: now, lte: new Date(now.getTime() + 60 * 60_000) },
-        orderNumber: { not: { startsWith: "TEST-LIFE-" } },
-      },
-      select: { id: true, customerId: true }, orderBy: { weeklyPaymentDueAt: "asc" }, take: 75,
-    });
-    for (const candidate of reminders) {
-      const shouldNotify = await prisma.$transaction(async tx => {
-        await lockWallet(tx, candidate.customerId);
-        const order = await tx.order.findFirst({ where: { id: candidate.id, ...activeReservation }, select: { policySnapshot:true,orderedAt:true,weeklyPaymentDueAt: true, orderNumber: true } });
-        if (!order?.weeklyPaymentDueAt) return false;
-        const dueAt = reservationDeadline(order) ?? order.weeklyPaymentDueAt;
-        if(weeklyPaymentExpired(dueAt,now)||dueAt<=cutoff||requiresFullPlanPayment(order.policySnapshot)||isCashOrder(order.policySnapshot))return false;
-        const notification = { userId: candidate.customerId, entityId: candidate.id, kind: "PAYMENT", title: deadlineReminder };
-        const existing = await tx.notification.findFirst({ where: notification, select: { readAt: true } });
-        if (existing) return existing.readAt === null;
-        await tx.notification.create({ data: {
-          ...notification, emailPending: false,
-          body: "Pay for " + order.orderNumber + " by " + deadlineText(dueAt) + " in Orders. Unpaid days are released at the deadline.",
-        } });
-        return true;
-      });
-      if (shouldNotify) recipients.add(candidate.customerId);
     }
     const fourHours = WEEKLY_PAYMENT_LEAD_HOURS * 3_600_000;
     const cookingSoon = await prisma.order.findMany({

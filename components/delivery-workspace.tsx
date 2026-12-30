@@ -360,7 +360,7 @@ export function DeliveryWorkspace({name=""}:{name?:string}={}) {
     </section>}
     {reminders.map(j=><p key={j.deliveryId} role="status" className="workspace-message">🔔 {copy("Delivery reminder","डिलीवरी अनुस्मारक","ଡେଲିଭରି ସ୍ମାରକ")} · {j.dropoff} · {time(j.scheduledFor)}</p>)}
     <label className="delivery-gps-preference"><input type="checkbox" checked={autoResume} onChange={event => toggleAutoResume(event.target.checked)}/><UiText text="Resume previously allowed GPS sharing for active deliveries"/></label>
-    <div id="rider-income"><PartnerIncomePanel role="DELIVERY_AGENT" compact/></div><section className="delivery-jobs-grid" id="delivery-jobs" tabIndex={-1} aria-label={copy("Delivery orders","डिलीवरी ऑर्डर","ଡେଲିଭରି ଅର୍ଡର")}>
+    <section className="delivery-jobs-grid" id="delivery-jobs" tabIndex={-1} aria-label={copy("Delivery orders","डिलीवरी ऑर्डर","ଡେଲିଭରି ଅର୍ଡର")}>
       <article className="dashboard-card">
         <div className="workspace-section-heading"><div><span className="eyebrow"><UiText text="Your route"/></span><h2 id="delivery-route"><UiText text="Assigned deliveries"/></h2></div><span className="customer-count">{jobs.assigned.length}</span></div>
         {jobs.assigned.length ? <div className="workspace-record-list">{jobs.assigned.map((job) => {
@@ -410,6 +410,7 @@ export function DeliveryWorkspace({name=""}:{name?:string}={}) {
         </article>)}</div> : <div className="customer-empty-state"><strong><UiText text="No ready jobs nearby"/></strong><span><UiText text={!jobs.area?.online?"Go online with your location to receive offers.":"No unassigned orders are ready within your saved area."}/></span></div>}
       </article>
     </section>
+    <div id="rider-income"><PartnerIncomePanel role="DELIVERY_AGENT" compact/></div>
 
     <section id="declined-offers" className="dashboard-card"><h2><UiText text="Declined deliveries"/> · {jobs.declined?.length??0}</h2>
       <p><UiText text="Review previously declined offers if they are still available. An offer may become unavailable after another rider accepts it."/></p>
