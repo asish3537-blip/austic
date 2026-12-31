@@ -28,7 +28,7 @@ export async function rewardAccount(tx:Prisma.TransactionClient,userId:string,no
  const {rootId,customerId,members}=await rewardIdentity(tx,userId);
  const ids=members.map(m=>m.id);
  const days=rewardDays(now);
- const [delivered,uses,shipments,delta,activities,loginDays]=await Promise.all([
+ const [delivered,uses,shipments,delta,activities,loginDays,invites,recentInvites]=await Promise.all([
    tx.order.findMany({where:{status:"DELIVERED",paymentStatus:"CAPTURED",currency:"INR",OR:[{customerId:{in:ids}},{mother:{userId:{in:ids}}},{delivery:{agent:{userId:{in:ids}}}}],
     payments:{some:{currency:"INR",status:"CAPTURED",amount:{gt:0},capturedAt:{not:null},refundedAt:null,sourceRefund:null,
      OR:[{provider:"razorpay",idempotencyKey:{startsWith:"razorpay:live:order_"},providerPaymentId:{startsWith:"pay_"}},{provider:"cash_on_delivery",providerPaymentId:{startsWith:"cod:"}}]},
@@ -39,7 +39,9 @@ export async function rewardAccount(tx:Prisma.TransactionClient,userId:string,no
    customerId?asapReservations(tx,customerId):[],
    tx.coinActivity.aggregate({where:{userId:rootId},_sum:{delta:true}}),
    tx.coinActivity.findMany({where:{userId:rootId},orderBy:[{createdAt:"desc"},{id:"desc"}],take:60,select:{id:true,kind:true,delta:true,createdAt:true,reference:true}}),
-   tx.coinActivity.findMany({where:{userId:rootId,reference:{in:days.map(d=>"daily-login:"+rootId+":"+d)}},select:{reference:true}})
+   tx.coinActivity.findMany({where:{userId:rootId,reference:{in:days.map(d=>"daily-login:"+rootId+":"+d)}},select:{reference:true}}),
+   tx.inviteReward.count({where:{inviterId:rootId}}),
+   tx.inviteReward.findMany({where:{inviterId:rootId},select:{resolvedAt:true},orderBy:{resolvedAt:"desc"},take:60})
  ]);
  const combinedUses:Parameters<typeof coinStatement>[1]=[...uses];
  for(const s of shipments)if(s.kind==="coins")combinedUses.push({orderNumber:"ASAP · "+s.id.slice(0,8),status:s.status==="DELIVERED"?"DELIVERED":s.status==="CANCELLED"?"CANCELLED":"ORDER_PLACED",paymentStatus:"PENDING",policySnapshot:{coinsUsed:s.paise}});
@@ -49,7 +51,7 @@ export async function rewardAccount(tx:Prisma.TransactionClient,userId:string,no
  const refs=new Set(loginDays.map(d=>d.reference));
  const streak=days.map(day=>({day,claimed:refs.has("daily-login:"+rootId+":"+day)}));
  const awards=statement.awards.map((a,i)=>({...a,orderId:delivered[i].id,at:delivered[i].delivery?.deliveredAt?.toISOString()??null}));
- return {rootId,customerId,coins:{...statement,total:coinBalance(earned.total,statement.used,delta._sum.delta??0),awards,streak,activities:activities.map(a=>({...a,createdAt:a.createdAt.toISOString()}))}};
+ return {rootId,customerId,coins:{...statement,total:coinBalance(earned.total,statement.used,(delta._sum.delta??0)+invites*500),awards,streak,activities:[...activities.map(a=>({id:a.id,kind:a.kind,delta:a.delta,createdAt:a.createdAt.toISOString()})),...recentInvites.map((a,i)=>({id:"invite-"+i,kind:"INVITE",delta:500,createdAt:a.resolvedAt!.toISOString()}))].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,60)}};
 }
 export async function coinAccount(tx:Prisma.TransactionClient,customerId:string){
  if(!rewardsEnabled())return legacyCoinAccount(tx,customerId);

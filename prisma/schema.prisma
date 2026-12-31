@@ -292,7 +292,23 @@ model ProfileContactId {
   @@schema("paustik_marketplace")
 }
 
+model InviteReward {
+  ownerId String @id @map("owner_id") @db.Uuid
+  owner User @relation("InviteOwner", fields:[ownerId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  code String? @unique @db.VarChar(10)
+  issuedAt DateTime? @map("issued_at") @db.Timestamptz(6)
+  firstOpen String? @map("first_open") @db.Uuid
+  inviterId String? @map("inviter_id") @db.Uuid
+  inviter User? @relation("InviteSender",fields:[inviterId],references:[id],onDelete:Restrict,onUpdate:NoAction)
+  resolvedAt DateTime? @map("resolved_at") @db.Timestamptz(6)
+  @@index([inviterId])
+  @@map("invite_rewards")
+  @@schema("paustik_marketplace")
+}
+
 model User {
+  inviteReward InviteReward? @relation("InviteOwner")
+  referrals InviteReward[] @relation("InviteSender")
   contactId ProfileContactId?
   asapShipments AsapShipment[]
   googleSubject String? @unique @map("google_subject")

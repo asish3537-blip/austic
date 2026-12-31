@@ -45,8 +45,8 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
  const weeklyRows=rows.filter(({meal})=>!meal.oneTimeOnly);
  const exploreRows=activeTab==="subscription"?weeklyRows:dailyRows;
  const dishPicks=new Map<string,(typeof rows)[number]["meal"]>();
- if(available&&!query&&mode!=="pantry"){
-  for(const {meal,kitchen} of activeTab==="nearby"?recommendedRows:exploreRows){
+ if(available&&!query&&mode!=="pantry"&&activeTab!=="nearby"){
+  for(const {meal,kitchen} of exploreRows){
    const name=meal.name.trim().toLowerCase();
    if(name&&meal.servings>0&&meal.menuId&&canBrowseOrder(kitchen,hasPin)&&!dishPicks.has(name))dishPicks.set(name,meal);
    if(dishPicks.size===8)break;
@@ -92,7 +92,7 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
     <button type="button" data-filter-group="price" data-filter-value="99" aria-pressed={maxPrice===99} onClick={()=>setMaxPrice(maxPrice===99?0:99)}><span className="menu-chip-content">{t("Up to ₹99")}</span></button>
    </div>
    <div className="pk-home-meal-tabs" id="home-meal-tabs">{mode!=="pantry"&&<div className="menu-explore-tabs" role="tablist" aria-label={t("Order type")}>
-     {tabs.map((value,i)=><button key={value} id={"explore-tab-"+value} type="button" role="tab" aria-selected={activeTab===value} aria-controls="home-explore-panel" tabIndex={activeTab===value?0:-1} onClick={()=>chooseTab(value)} onKeyDown={e=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();const next=tabs[e.key==="Home"?0:e.key==="End"?tabs.length-1:(i+(e.key==="ArrowLeft"?tabs.length-1:1))%tabs.length];chooseTab(next);document.getElementById("explore-tab-"+next)?.focus();}}>{value==="once"&&language==="en"?"One-time meals":t(value==="subscription"?"Weekly meals":value==="nearby"?"Near you":"One-time meals")}</button>)}
+     {tabs.map((value,i)=><button key={value} id={"explore-tab-"+value} type="button" role="tab" aria-selected={activeTab===value} aria-controls="home-explore-panel" tabIndex={activeTab===value?0:-1} onClick={()=>chooseTab(value)} onKeyDown={e=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();const next=tabs[e.key==="Home"?0:e.key==="End"?tabs.length-1:(i+(e.key==="ArrowLeft"?tabs.length-1:1))%tabs.length];chooseTab(next);document.getElementById("explore-tab-"+next)?.focus();}}>{value==="nearby"&&<svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>}{value==="once"&&language==="en"?"One-time meals":t(value==="subscription"?"Weekly meals":value==="nearby"?"Near you":"One-time meals")}</button>)}
     </div>}</div>
    {query&&mode==="pantry"&&<div className="menu-search-context"><span>{t("Search")}: {query}</span><button type="button" onClick={()=>{setQuery("");}}>{t("Clear")}</button></div>}
    <details className="menu-first-more" id="menu-more-filters" ref={moreFilters} onToggle={e=>setMoreOpen(e.currentTarget.open)}><summary className="visually-hidden">{t("More filters")}</summary><div>
@@ -119,7 +119,7 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
      {activeTab==="nearby"?(available&&recommendedRows.length>0?<CustomerDiscoveryShelf rows={recommendedRows} kitchens={kitchens} hasPin={hasPin} offer={offer} showOfferDetails={false}/>:<p role="status">{t(available?"No nearby menus match these filters.":"Kitchen availability is temporarily unavailable")}</p>):<HomeCarousel key={activeTab} id="home-explore-rail" title={activeTab==="subscription"?"Weekly meals":"One-time meals"} count={exploreRows.length} meal hideHeading empty={<>{emptyMeals}{activeTab==="subscription"&&dailyRows.length>0&&<button type="button" className="button button-quiet" onClick={()=>chooseTab("once")}>{t("One-time meals")} →</button>}</>}>{exploreRows.map(mealCard)}</HomeCarousel>}
     </div>
   </section>}
-  {pantryVisible&&<HomePantry query={query} diet={diet} maxPrice={maxPrice} sort={sort}/>}
+  {pantryVisible&&(mode==="pantry"||activeTab!=="nearby")&&<HomePantry query={query} diet={diet} maxPrice={maxPrice} sort={sort}/>}
   <EarnWithPaustik/>
   {shortcuts&&<div className="pk-lower-shortcuts">{shortcuts}</div>}
   <section className="menu-first-location" aria-labelledby="menu-first-location-title">

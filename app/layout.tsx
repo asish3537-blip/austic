@@ -1,4 +1,5 @@
 import "leaflet/dist/leaflet.css";
+import {FirstOpen} from "@/components/invite-coins";
 import {DailyCoinReward} from "@/components/daily-coin-reward";
 import {rewardsEnabled} from "@/lib/coin-rewards-policy";
 import {GuestWebsiteChrome} from "@/components/guest-website-chrome";
@@ -113,6 +114,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <SessionView identity={user?[user.id,user.role,user.status].join(":"):null}>
         {process.env.PAUSTIK_LOCAL_PILOT==="true"&&<aside className="local-pilot-banner">LOCAL TEST ENVIRONMENT · Sample accounts and test wallet only · No real payments or physical deliveries</aside>}
         <PwaRuntime />
+        {rewardsEnabled()&&process.env.PAUSTIK_INVITES_DISABLED!=="true"&&<FirstOpen identity={user?.status==="ACTIVE"&&user.role==="CUSTOMER"?user.id:undefined}/>}
         {rewardsEnabled()&&user?.status==="ACTIVE"&&["CUSTOMER","MOTHER","DELIVERY_AGENT"].includes(user.role)&&<DailyCoinReward identity={user.id}/>}
         <GrowthTracker />
         <span id="paustik-page-top" tabIndex={-1}/>

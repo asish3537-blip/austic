@@ -166,3 +166,92 @@ html body .pk-meal-count{display:grid;grid-template-columns:44px minmax(28px,1fr
 html body .pk-meal-count :is(button,a){display:grid;place-items:center;min-height:44px;min-width:0;width:100%;padding:0!important;font-weight:700;background:none!important;color:inherit!important;font-size:1rem;border:none;box-shadow:none}
 html body .pk-meal-count button{font-size:1.3rem}
 html body .pk-meal-count button:disabled{opacity:.4}
+
+html body .pk-photo-mark[data-photo]{display:inline-flex!important;position:absolute!important;inset:auto auto 6px 6px!important;align-items:center;gap:4px;z-index:2;background:#13221fda!important;color:#fff!important;font:600 11px/1.15 system-ui!important;width:max-content!important;height:auto!important;border-radius:10px!important;padding:4px 6px!important;pointer-events:none;border:none!important;box-shadow:none!important}
+html body .pk-photo-mark[data-photo=demo]:before{content:"";height:7px;width:7px;background:#ff514e;border-radius:50%}
+html body .pk-photo-mark[data-photo=verified]{background:#087440!important;padding-inline:7px!important}
+html body .pk-dish-picks .pk-photo-mark[data-photo]{inset:auto auto 4px 11px!important;font-size:10px!important}
+html body .pk-dish-picks .catalog-meal-photo{position:relative}
+html body #home-meal-tabs #explore-tab-nearby{display:flex!important;align-items:center;justify-content:center;gap:3px;background:#e4f6ed!important;color:#0b6049!important;border:1px solid #8fcab4!important;border-radius:15px!important}
+html body #home-meal-tabs #explore-tab-nearby[aria-selected=true]{color:white!important;background:#0e5646!important}
+#explore-tab-nearby svg{flex:none}
+html body #recommended-kitchens .pk-kitchen-directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,325px),1fr));gap:12px;min-width:0}
+html body #recommended-kitchens .pk-kitchen-directory .pk-nearby-kitchen-card{width:100%!important;min-width:0!important;max-width:none!important;padding:10px;border-radius:20px;background:#fffdf9;overflow:hidden;box-sizing:border-box}
+html body #recommended-kitchens .pk-nearby-kitchen-link{display:grid!important;grid-template-columns:36% minmax(0,1fr);gap:12px;align-items:center}
+html body #recommended-kitchens .pk-nearby-photo{height:100%!important;min-height:134px;aspect-ratio:auto!important;position:relative;overflow:hidden;border-radius:14px}
+html body #recommended-kitchens .pk-nearby-photo img{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover!important}
+html body #recommended-kitchens .pk-nearby-body{padding:3px!important;min-width:0;color:#173e33}
+html body #recommended-kitchens .pk-nearby-action{display:flex;align-items:center;min-height:44px;gap:6px;color:#11634f}
+html body .pk-invite{padding:14px;border-radius:18px;background:#e9f8ef;color:#14382f;line-height:1.4;overflow-wrap:anywhere}
+html body .pk-invite p{color:inherit;margin:6px 0}
+html body .pk-invite :is(code,small){display:block;user-select:text;color:inherit}
+html body .pk-invite-open{position:fixed;left:50%;transform:translateX(-50%);top:12vh;z-index:10001;width:min(390px,92vw);box-sizing:border-box;box-shadow:0 10px 45px #15382744}
+html body .pk-invite input{font-size:16px;width:100%;box-sizing:border-box;min-height:46px}
+html body .pk-invite button,html body .pk-fast-date button{border-radius:12px;min-height:44px;padding:8px 12px;margin:5px 5px 0 0;background:#115747;color:white;white-space:normal}
+html body .pk-fast-date{display:flex;flex-wrap:wrap;gap:4px}
+html body .pk-fast-date button,html body .pk-invite-open button+button{background:white;color:#16503f;border:1px solid #bbd7c9}
+html body #meal-review .pk-bill{background:#f2f8f4;color:#184838;padding:8px 14px;border-radius:16px}
+html body .pk-bill summary{min-height:44px;cursor:pointer;padding-top:10px;box-sizing:border-box}
+html body .pk-bill summary strong{float:right}
+html body #meal-review :is(.pk-pay-action,.mb-review-button){width:100%;min-height:50px;white-space:normal;border-radius:15px;background:#075841;color:white}
+html body #meal-review .mb-trip{margin-block:12px;padding:12px 0;border:0;border-bottom:1px solid #adc6bc70;box-shadow:none}
+
+/* Floating navigation. Keep the existing tap targets, badges and safe area. */
+:root {
+ --pk-halo:#fffef9;--pk-glow:#0d8e663d;--pk-tint:#ffffffba;--pk-shadow:#153f3215;
+ --pk-edge:#ffffffda;--pk-active-ink:#006843;--pk-card-copy:#163e33;
+}
+@media(prefers-color-scheme:dark){
+ html:not([data-theme=light]){--pk-halo:#09241f;--pk-glow:#65ffcc66;--pk-tint:#123b32ed;--pk-shadow:#0003;--pk-edge:#c2ffea40;--pk-active-ink:#a2ffe1;--pk-card-copy:#effff7}
+}
+html[data-theme=dark]{--pk-halo:#09241f;--pk-glow:#65ffcc66;--pk-tint:#123b32ed;--pk-shadow:#0003;--pk-edge:#c2ffea40;--pk-active-ink:#a2ffe1;--pk-card-copy:#effff7}
+html body .workspace-utility-row[data-role][role=group],
+html body .workspace-utility-row[data-role][role=group]::before,
+html body .workspace-utility-row[data-role][role=group]::after{
+ background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html body .workspace-utility-row[data-role][role=group]::before,html body .workspace-utility-row[data-role][role=group]::after{content:none!important;display:none!important}
+html body .workspace-utility-row[data-role][role=group] :is(.utility-role-link,.customer-orders-shortcut,.paustik-header-cart,.pausstik-assistant-launcher,.workspace-dock-toggle,.app-notification-link){
+ background:none!important;box-shadow:none!important;color:var(--footer-ink)!important;
+ text-shadow:0 0 2px var(--pk-halo),0 0 3px var(--pk-halo),0 0 5px var(--pk-halo),0 0 9px var(--pk-glow)!important;
+}
+html body .workspace-utility-row[data-role][role=group] :is(.utility-role-link,.customer-orders-shortcut,.paustik-header-cart,.pausstik-assistant-launcher,.workspace-dock-toggle,.app-notification-link) :is(svg,.paustik-help-portrait){
+ filter:drop-shadow(0 0 1px var(--pk-halo)) drop-shadow(0 0 2px var(--pk-halo)) drop-shadow(0 1px 4px var(--pk-glow))!important;
+}
+html body .workspace-utility-row[data-role][role=group] :is(a[aria-current=page],button[aria-expanded=true],.utility-role-link:focus-visible){
+ --pk-glow:#0dc98d94;color:var(--pk-active-ink)!important;background:none!important;font-weight:750;
+}
+html body .workspace-utility-row[data-role] :is(.app-notification-badge,.paustik-cart-count){text-shadow:none!important}
+html body .role-app-shell :is(.paustik-menu-card.compact-dish,.pk-menu-start,.mother-simple-menu-form,.mb-summary,.mb-coupon),
+html body #recommended-kitchens .pk-kitchen-directory .pk-nearby-kitchen-card {
+ background:linear-gradient(140deg,#ffffff17,transparent 75%),var(--pk-tint)!important;
+ color:var(--pk-card-copy);border-radius:20px!important;
+ box-shadow:inset 0 1px 0 var(--pk-edge),0 5px 18px var(--pk-shadow),0 1px 4px #17896712!important;
+}
+html body #recommended-kitchens .pk-nearby-body{color:var(--pk-card-copy)!important}
+html body #recommended-kitchens .pk-nearby-action{color:var(--pk-active-ink)!important}
+html body .role-app-shell :is(.pk-menu-start,.mb-summary,.mb-coupon){backdrop-filter:blur(12px) saturate(115%);-webkit-backdrop-filter:blur(12px) saturate(115%)}
+html body .role-app-shell :is(.pk-menu-start nav,.pk-fast-date) :is(button,a) svg,
+html body #home-meal-tabs #explore-tab-nearby svg{filter:drop-shadow(0 1px 4px var(--pk-glow))}
+html body #home-meal-tabs .menu-explore-tabs button[aria-selected=true],
+html body .role-app-shell :is(.menu-chip-rail,.kitchen-date-tabs) button[aria-pressed=true]{
+ text-shadow:0 0 7px var(--pk-glow);box-shadow:0 2px 9px var(--pk-glow)!important;
+}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){
+ html body .workspace-utility-row[data-role][role=group]{background:Canvas!important}
+ html body .role-app-shell :is(.pk-menu-start,.mb-summary,.mb-coupon,.paustik-menu-card.compact-dish,.mother-simple-menu-form){background:Canvas!important;color:CanvasText!important;backdrop-filter:none!important}
+}
+
+/* Keep labels distinct when food photos scroll under the transparent controls. */
+html body .workspace-utility-row[data-role][role=group] :is(.footer-nav-label,.customer-orders-shortcut>span,.paustik-header-cart>span.visually-hidden,.workspace-dock-label,.workspace-dock-handle,.pausstik-assistant-launcher) {
+ paint-order:stroke fill;-webkit-text-stroke:2.5px var(--pk-halo);
+ text-shadow:0 0 2px var(--pk-halo),0 0 3px var(--pk-halo),0 0 5px var(--pk-halo),0 1px 8px var(--pk-glow)!important;
+ font-weight:700!important
+}
+html body .workspace-utility-row[data-role][role=group] :is(.workspace-dock-slot,.workspace-dock-toggle,.workspace-dock-handle,.utility-role-link,.customer-orders-shortcut,.paustik-header-cart,.app-notification-link,.pausstik-assistant-launcher){
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;background:transparent!important
+}
+html body .workspace-utility-row[data-role][role=group] :is(.utility-role-link,.customer-orders-shortcut,.paustik-header-cart,.pausstik-assistant-launcher,.workspace-dock-toggle,.app-notification-link) svg{
+ filter:drop-shadow(0 0 1px var(--pk-halo)) drop-shadow(0 0 1px var(--pk-halo)) drop-shadow(0 0 2px var(--pk-halo)) drop-shadow(0 0 4px var(--pk-glow))!important
+}
+html body .workspace-utility-row[data-role][role=group] :is(.app-notification-badge,.paustik-cart-count){-webkit-text-stroke:0!important}

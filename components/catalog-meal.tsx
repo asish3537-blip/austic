@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- The reusable illustration is already a small, static AVIF. */
+import {MenuPhotoMark} from "./menu-photo-mark";
 import {mealDisplaySubtotal} from "@/lib/meal-delivery-display";
 import {mealIllustration} from "@/lib/meal-illustration";
 import { UiText } from "@/components/ui-language";
@@ -12,7 +13,7 @@ export function MealCatalogPhoto({tier,name,mealPeriod,category}:{tier?:string;n
   return <div className="catalog-meal-photo">
     <img src={image} alt="" width={540} height={270} loading="lazy"/>
     {period && <b className="meal-period-badge"><UiText text={period}/></b>}
-    <span><UiText text="Illustrative photo"/></span>
+    <MenuPhotoMark/>
   </div>;
 }
 
