@@ -1,4 +1,5 @@
 "use client";
+import {PaustikPayQr} from "./paustik-pay-qr";
 import {SlideAction} from "./slide-action";
 import { UiText } from "@/components/ui-language";
 import { useState } from "react";
@@ -79,7 +80,7 @@ export function RazorpayPayment({onPaid,walletDuePaise,...target}:PaymentTarget)
     finally { setBusy(false); }
   }
   return <div className="upi-payment">{paid?<p role="status"><UiText text="Payment confirmed."/></p>:<SlideAction label={busy ? "Processing…" : weekly ? (target.test ? "Pay weekly balance · Test" : target.fullPlan?"Pay subscription total":"Pay weekly balance") : "Pay securely"} onConfirm={()=>void pay()} disabled={busy}/>}{!!walletDuePaise&&!paid&&!walletApplied&&<div className="sf-actions">
-    {walletQuote===null?<button type="button" className="button button-quiet" disabled={busy} onClick={()=>void reviewWallet()}><UiText text="Use Paustik Pay wallet"/></button>:<><p><UiText text="Apply wallet credit"/> · ₹{(walletQuote/100).toFixed(2)}</p><button type="button" className="button button-small" disabled={busy} onClick={()=>void applyWallet()}><UiText text="Confirm wallet payment"/></button><button type="button" className="plain-button" disabled={busy} onClick={()=>setWalletQuote(null)}><UiText text="Cancel"/></button></>}
+    {walletQuote===null?<button type="button" className="button button-quiet" disabled={busy} onClick={()=>void reviewWallet()}><UiText text="Use Paustik Pay wallet"/></button>:<><p><UiText text="Apply wallet credit"/> · ₹{(walletQuote/100).toFixed(2)}</p>{"orderId" in target&&walletQuote===walletDuePaise&&<PaustikPayQr orderId={target.orderId} amount={walletQuote}/>}<button type="button" className="button button-small" disabled={busy} onClick={()=>void applyWallet()}><UiText text="Confirm wallet payment"/></button><button type="button" className="plain-button" disabled={busy} onClick={()=>setWalletQuote(null)}><UiText text="Cancel"/></button></>}
   </div>}<button type="button" className="plain-button" disabled={busy||paid} onClick={reconcile}><UiText text="Already paid? Check status"/></button>{message && <p role="status"><UiText text={message}/></p>}</div>;
 }
 

@@ -60,13 +60,15 @@ test("original-source refunds keep wallet credit and external refund split disti
  assert.deepEqual(cancellationRefundSplit(5000,7000,0,"source"),{walletPaise:5000,gatewayPaise:7000,totalPaise:12000,feePaise:0});
  assert.deepEqual(cancellationRefundSplit(9000,0,0,"source"),{walletPaise:9000,gatewayPaise:0,totalPaise:9000,feePaise:0});
 });
-test("source-only caller policy is applied to manual and overdue cancellations",async()=>{
+test("manual defaults to source unless payer opts in, automatic refunds keep source policy",async()=>{
  const {readFile}=await import("node:fs/promises");
  const [manual,overdue,late]=await Promise.all([
   readFile("app/api/customer/orders/[orderId]/cancel/route.ts","utf8"),
   readFile("lib/overdue-orders.ts","utf8"),
   readFile("lib/razorpay.ts","utf8")]);
- assert.match(manual,/const preference = "source" as const/);
+ assert.match(manual,/const preference=optedIn\?"wallet":"source"/);
+ assert.match(manual,/!creditEnabled\|\|requestedPreference!=="wallet"/);
+ assert.match(manual,/!preview&&!expected/);
  assert.match(overdue,/queueFullSourceRefund\(tx,payment\)/);
  assert.doesNotMatch(overdue,/walletSpent \+ captured/);
  assert.match(late,/const sourceRefundQueued = closed;/);

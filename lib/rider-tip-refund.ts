@@ -1,3 +1,6 @@
+import {creditTip} from "./tip-credit";
+import {tipParticipants} from "./rider-tips";
+import {verifyHeldTip} from "./rider-tip-capture";
 import { prisma } from "@/lib/prisma";
 import { lockWallet } from "@/lib/marketplace-rules";
 import { razorpayRequest } from "@/lib/razorpay";
@@ -66,4 +69,29 @@ export async function refundHeldTip(id: string, adminId: string, action: "reques
     }
     return {status,refundId:remote.id};
   });
+}
+
+export async function decideRiderCredit(id:string,adminId:string,approve:boolean){
+ if(!tipConfig())throw Error("DISABLED");
+ return prisma.$transaction(async tx=>{
+  const row=await tx.riderTipPayment.findUniqueOrThrow({where:{id}});
+  await lockWallet(tx,row.payerId);
+  const t=await tx.riderTipPayment.findUniqueOrThrow({where:{id}});
+  if(t.providerMode!=="test"||!t.providerPaymentId||!t.providerOrderId||t.testWithdrawalId||t.providerRefundId||!t.refundRequestedAt||t.payerId!==row.payerId)throw Error("REVIEW");
+  if(t.status==="WALLET_CREDITED"&&approve)return {status:t.status};
+  if(t.status!=="CREDIT_REQUESTED"||(t.deliveryKind!=="MEAL"&&t.deliveryKind!=="ASAP"))throw Error("REVIEW");
+  if(!approve){
+   await tx.adminActivityLog.create({data:{adminId,entityType:"RIDER_TIP",entityId:id,action:"TIP_CREDIT_REJECTED",newValue:{amountPaise:t.amountPaise}}});
+   await tx.riderTipPayment.update({where:{id},data:{status:"CAPTURED_HELD",refundRequestedAt:null}});
+   return {status:"CAPTURED_HELD"};
+  }
+  const parties=await tipParticipants(tx,t.deliveryKind,t.deliveryId);
+  const path="payments/"+t.providerPaymentId;
+  const payment=await razorpayRequest(path),history=await razorpayRequest(path+"/refunds?count=100");
+  if(payment.id!==t.providerPaymentId||payment.currency!=="INR"||!payment.captured||payment.status!=="captured"||!Array.isArray(history.items)||history.items.length)throw Error("REVIEW");
+  verifyHeldTip(t,parties,{orderId:payment.order_id,amount:payment.amount,refunded:payment.amount_refunded});
+  await creditTip(tx,{id,kind:"rider",payer:t.payerId,partner:t.riderId,gross:t.amountPaise,net:t.riderNetPaise,share:t.platformSharePaise,paymentId:t.providerPaymentId,mode:t.providerMode,admin:adminId});
+  await tx.riderTipPayment.update({where:{id},data:{status:"WALLET_CREDITED",refundedAt:new Date()}});
+  return {status:"WALLET_CREDITED"};
+ },{timeout:25000});
 }

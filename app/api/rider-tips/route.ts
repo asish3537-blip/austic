@@ -13,6 +13,7 @@ const target={deliveryKind:base.deliveryKind,deliveryId:base.deliveryId};
 const schema=z.discriminatedUnion("action",[
  z.object({...base,action:z.literal("request"),reason:z.enum(tipReasons)}).strict(),
  z.object({...base,action:z.literal("pay"),confirmed:z.literal(true)}).strict(),
+ z.object({...target,action:z.literal("credit_request"),confirmed:z.literal(true)}).strict(),
  z.object({...target,action:z.literal("status")}).strict(),
  z.object({...target,action:z.literal("confirm"),paymentId:z.string().regex(/^pay_[A-Za-z0-9]+$/),signature:z.string().regex(/^[a-f0-9]{64}$/i)}).strict(),
  z.object({...target,action:z.literal("reconcile")}).strict()
@@ -27,6 +28,17 @@ export async function POST(request:Request){
  if(!parsed.success||("amountPaise" in parsed.data&&parsed.data.amountPaise>cfg.limit))return reply({error:"Invalid tip amount or request."},400);
  const data=parsed.data,delivery={deliveryKind:data.deliveryKind,deliveryId:data.deliveryId};
  try{
+  if(data.action==="credit_request"){
+   if(user.role!=="CUSTOMER"||process.env.PAUSTIK_PAY_REFUND_CREDIT!=="true")return reply({error:"Credit unavailable"},403);
+   await prisma.$transaction(async tx=>{
+    await lockWallet(tx,user.id);
+    const parties=await tipParticipants(tx,data.deliveryKind,data.deliveryId);
+    if(!parties.payers.includes(user.id)||user.id===parties.riderId)throw Error("FORBIDDEN");
+    const claim=await tx.riderTipPayment.updateMany({where:{...delivery,payerId:user.id,riderId:parties.riderId,status:"CAPTURED_HELD",providerMode:cfg.mode,providerRefundId:null,refundRequestedAt:null,testWithdrawalId:null},data:{status:"CREDIT_REQUESTED",refundRequestedAt:new Date()}});
+    if(claim.count!==1)throw Error("CHANGED");
+   });
+   return reply({requested:true});
+  }
   if(data.action==="status"||data.action==="confirm"||data.action==="reconcile"){
    const parties=await prisma.$transaction(tx=>tipParticipants(tx,data.deliveryKind,data.deliveryId));
    const rider=user.role==="DELIVERY_AGENT"&&parties.riderId===user.id;
