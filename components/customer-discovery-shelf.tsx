@@ -1,9 +1,10 @@
 "use client";
+import {MenuPhotoMark} from "./menu-photo-mark";
 import Link from "next/link";
 import type {ReactNode} from "react";
 import {KitchenDietMarks} from "./kitchen-diet-marks";
 import {AppIcon} from "./app-icon";
-import {HomeCarousel} from "./home-carousel";
+
 import {useUiLanguage} from "./ui-language";
 import {mealIllustration} from "@/lib/meal-illustration";
 import {kitchenMoney,kitchenMenuDate,type CustomerKitchen,type KitchenMeal} from "@/lib/customer-kitchen-types";
@@ -34,14 +35,14 @@ export function CustomerDiscoveryShelf({rows,kitchens,hasPin,offer,updates,showO
    <summary><AppIcon name="orders"/><span><strong>{headline}</strong><small>{t("On eligible deliveries")}</small></span><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2"><path d="m5 7 5 5 5-5"/></svg></summary>
    <p>{offer.id===""?t("First eligible delivery only. Later plan days may cost extra."):offer.text}</p>
   </details>)}
-  <HomeCarousel id="home-nearby-kitchens" title={heading} count={rows.length} hideHeading>
+  <div className="pk-kitchen-directory">
    {rows.map(({kitchen,meal})=><article className="pk-nearby-kitchen-card" key={kitchen.id}>
     <Link className="pk-nearby-kitchen-link" href={"/customer/kitchens/"+encodeURIComponent(kitchen.id)+"?"+new URLSearchParams(meal.oneTimeOnly?{mode:"once",day:meal.serviceDate}:{mode:"subscription"}).toString()+(meal.oneTimeOnly?"#kitchen-menu":"#kitchen-subscription")}>
      <div className="pk-nearby-photo">
       {/* eslint-disable-next-line @next/next/no-img-element -- Existing, locally bundled, diet-matched catalog illustration. */}
       <img src={mealIllustration(meal)} width={540} height={270} loading="lazy" alt=""/>
       {offer&&<span className="pk-kitchen-offer-tag">{t("Delivery offer · if eligible")}</span>}
-      <span className="pk-nearby-photo-note">{t("Illustrative photo")}</span>
+      <MenuPhotoMark/>
      </div>
      <div className="pk-nearby-body">
       <div className="pk-nearby-meta">{Number.isFinite(kitchen.rating)&&kitchen.rating>0?<span className="pk-nearby-rating" aria-label={t("Rating")+" "+kitchen.rating.toFixed(1)}><span aria-hidden="true">★</span> {kitchen.rating.toFixed(1)}</span>:<span className="pk-nearby-unrated">{t("Not rated yet")}</span>}<span className="pk-nearby-badges"><KitchenDietMarks meals={kitchens?.find(k=>k.id===kitchen.id)?.meals??kitchen.meals}/>{kitchen.isFavorite&&<span className="pk-nearby-favorite" aria-label={t("Favourite kitchen")}>♥</span>}</span></div>
@@ -52,7 +53,7 @@ export function CustomerDiscoveryShelf({rows,kitchens,hasPin,offer,updates,showO
      </div>
     </Link>
    </article>)}
-  </HomeCarousel>
+  </div>
   {!hasPin&&<p className="menu-location-description">{t("Meals near your postcode. Confirm your map pin at checkout.")}</p>}
  </section>;
 }

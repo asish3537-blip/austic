@@ -166,3 +166,32 @@ html body .pk-meal-count{display:grid;grid-template-columns:44px minmax(28px,1fr
 html body .pk-meal-count :is(button,a){display:grid;place-items:center;min-height:44px;min-width:0;width:100%;padding:0!important;font-weight:700;background:none!important;color:inherit!important;font-size:1rem;border:none;box-shadow:none}
 html body .pk-meal-count button{font-size:1.3rem}
 html body .pk-meal-count button:disabled{opacity:.4}
+
+html body .pk-photo-mark[data-photo]{display:inline-flex!important;position:absolute!important;inset:auto auto 6px 6px!important;align-items:center;gap:4px;z-index:2;background:#13221fda!important;color:#fff!important;font:600 11px/1.15 system-ui!important;width:max-content!important;height:auto!important;border-radius:10px!important;padding:4px 6px!important;pointer-events:none;border:none!important;box-shadow:none!important}
+html body .pk-photo-mark[data-photo=demo]:before{content:"";height:7px;width:7px;background:#ff514e;border-radius:50%}
+html body .pk-photo-mark[data-photo=verified]{background:#087440!important;padding-inline:7px!important}
+html body .pk-dish-picks .pk-photo-mark[data-photo]{inset:auto auto 4px 11px!important;font-size:10px!important}
+html body .pk-dish-picks .catalog-meal-photo{position:relative}
+html body #home-meal-tabs #explore-tab-nearby{display:flex!important;align-items:center;justify-content:center;gap:3px;background:#e4f6ed!important;color:#0b6049!important;border:1px solid #8fcab4!important;border-radius:15px!important}
+html body #home-meal-tabs #explore-tab-nearby[aria-selected=true]{color:white!important;background:#0e5646!important}
+#explore-tab-nearby svg{flex:none}
+html body #recommended-kitchens .pk-kitchen-directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,325px),1fr));gap:12px;min-width:0}
+html body #recommended-kitchens .pk-kitchen-directory .pk-nearby-kitchen-card{width:100%!important;min-width:0!important;max-width:none!important;padding:10px;border-radius:20px;background:#fffdf9;overflow:hidden;box-sizing:border-box}
+html body #recommended-kitchens .pk-nearby-kitchen-link{display:grid!important;grid-template-columns:36% minmax(0,1fr);gap:12px;align-items:center}
+html body #recommended-kitchens .pk-nearby-photo{height:100%!important;min-height:134px;aspect-ratio:auto!important;position:relative;overflow:hidden;border-radius:14px}
+html body #recommended-kitchens .pk-nearby-photo img{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover!important}
+html body #recommended-kitchens .pk-nearby-body{padding:3px!important;min-width:0;color:#173e33}
+html body #recommended-kitchens .pk-nearby-action{display:flex;align-items:center;min-height:44px;gap:6px;color:#11634f}
+html body .pk-invite{padding:14px;border-radius:18px;background:#e9f8ef;color:#14382f;line-height:1.4;overflow-wrap:anywhere}
+html body .pk-invite p{color:inherit;margin:6px 0}
+html body .pk-invite :is(code,small){display:block;user-select:text;color:inherit}
+html body .pk-invite-open{position:fixed;left:50%;transform:translateX(-50%);top:12vh;z-index:10001;width:min(390px,92vw);box-sizing:border-box;box-shadow:0 10px 45px #15382744}
+html body .pk-invite input{font-size:16px;width:100%;box-sizing:border-box;min-height:46px}
+html body .pk-invite button,html body .pk-fast-date button{border-radius:12px;min-height:44px;padding:8px 12px;margin:5px 5px 0 0;background:#115747;color:white;white-space:normal}
+html body .pk-fast-date{display:flex;flex-wrap:wrap;gap:4px}
+html body .pk-fast-date button,html body .pk-invite-open button+button{background:white;color:#16503f;border:1px solid #bbd7c9}
+html body #meal-review .pk-bill{background:#f2f8f4;color:#184838;padding:8px 14px;border-radius:16px}
+html body .pk-bill summary{min-height:44px;cursor:pointer;padding-top:10px;box-sizing:border-box}
+html body .pk-bill summary strong{float:right}
+html body #meal-review :is(.pk-pay-action,.mb-review-button){width:100%;min-height:50px;white-space:normal;border-radius:15px;background:#075841;color:white}
+html body #meal-review .mb-trip{margin-block:12px;padding:12px 0;border:0;border-bottom:1px solid #adc6bc70;box-shadow:none}

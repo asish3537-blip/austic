@@ -82,7 +82,7 @@ function RequestPanel({kitchen}:{kitchen:boolean}){
    <strong>{date(trip.slot)} IST · {trip.kitchen}</strong>{!kitchen&&trip.items?.length?trip.items.map((item,j)=><div className="mb-line" key={j}><span>{item.quantity} × {item.name} · {money(item.unitPaise)}</span><strong>{money(item.linePaise)}</strong></div>):<span>{trip.meals.join(" · ")}</span>}
    <small>{t("Food subtotal")} {money(trip.food)}{!kitchen&&<> · {t("Delivery")} {money(trip.delivery)}{trip.fee!==undefined&&<> · {t("Platform fee")} {money(trip.fee)}</>}{!!trip.discount&&<> · {t("Coupon")} −{money(trip.discount)}</>}{b.mode==="delivery"&&<> · QR {money(trip.due)}</>}</>}</small>
   </div>)}
-  {!kitchen&&<dl>{[[t("Food subtotal"),b.food],[t("Delivery"),b.delivery],[t("Platform fee"),b.platform],[t("Pay on delivery (UPI)"),b.extra],[t("Coupon"),-b.discount],[t("Total"),b.total??b.due+b.wallet],["Paustik Pay",-b.wallet],[w("Amount due","देय राशि","ଦେୟ ରାଶି"),b.due]].map(([label,n],i)=>n||i===5||i===7?<div key={i}><dt>{label}</dt><dd>{money(Number(n))}</dd></div>:null)}</dl>}
+  {!kitchen&&<details className="pk-bill"><summary>{w("Bill breakdown","बिल का विवरण","ବିଲ୍ ବିବରଣୀ")} <strong>{money(b.due)}</strong></summary><dl>{[[t("Food subtotal"),b.food],[t("Delivery"),b.delivery],[t("Platform fee"),b.platform],[t("Pay on delivery (UPI)"),b.extra],[t("Coupon"),-b.discount],[t("Total"),b.total??b.due+b.wallet],["Paustik Pay",-b.wallet],[w("Amount due","देय राशि","ଦେୟ ରାଶି"),b.due]].map(([label,n],i)=>n||i===5||i===7?<div key={i}><dt>{label}</dt><dd>{money(Number(n))}</dd></div>:null)}</dl></details>}
  </>}
 
  const {visible,action,waiting}=cartReviewAction(kitchen,choices.length,rows,!!quote);
@@ -106,7 +106,7 @@ function RequestPanel({kitchen}:{kitchen:boolean}){
    <div className="mb-actions">
    {kitchen&&r.status==="REQUESTED"&&!r.accepted&&<><button type="button" className="button" disabled={busy} onClick={()=>void act("accept",r)}>{t("Accept order")}</button>
     <button type="button" disabled={busy} onClick={()=>void act("decline",r)}>{t("Decline")}</button></>}
-   {!kitchen&&r.status==="ACCEPTED"&&<button className="button" type="button" disabled={busy} onClick={()=>void act("place",r)}>{r.summary.mode==="delivery"?t("Pay on delivery (UPI)"):r.summary.due?w("Continue to payment","भुगतान करें","ଦେୟ ଦିଅନ୍ତୁ"):t("Confirm order")} · {money(r.summary.due)}</button>}
+   {!kitchen&&r.status==="ACCEPTED"&&<button className="button pk-pay-action" type="button" disabled={busy} onClick={()=>void act("place",r)}>{r.summary.mode==="delivery"?t("Pay on delivery (UPI)"):r.summary.due?w("Continue to payment","भुगतान करें","ଦେୟ ଦିଅନ୍ତୁ"):t("Confirm order")} · {money(r.summary.due)}</button>}
    {!kitchen&&r.status!=="DECLINED"&&<button type="button" disabled={busy} onClick={()=>void act("withdraw",r)}>{w("Withdraw request","अनुरोध वापस लें","ଅନୁରୋଧ ଫେରାନ୍ତୁ")}</button>}
    </div></article>)}
   {visible&&<fieldset disabled={busy}>
