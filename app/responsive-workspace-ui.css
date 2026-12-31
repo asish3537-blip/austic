@@ -255,3 +255,37 @@ html body .workspace-utility-row[data-role][role=group] :is(.utility-role-link,.
  filter:drop-shadow(0 0 1px var(--pk-halo)) drop-shadow(0 0 1px var(--pk-halo)) drop-shadow(0 0 2px var(--pk-halo)) drop-shadow(0 0 4px var(--pk-glow))!important
 }
 html body .workspace-utility-row[data-role][role=group] :is(.app-notification-badge,.paustik-cart-count){-webkit-text-stroke:0!important}
+
+/* Mobile audit: match the scrollable width and pair each surface with its own ink. */
+@media(max-width:760px){
+ html body .role-app-shell :is(.pk-home-hero-canvas,.pk-partner-discovery-hero){
+  width:var(--pk-screen,100%)!important;margin-inline:calc((100% - var(--pk-screen,100%))/2)!important;
+ }
+ html:has(.workspace-utility-row){scroll-padding-bottom:calc(var(--paustik-home-utility-height,60px) + env(safe-area-inset-bottom) + 24px)}
+ html body .workspace-utility-row[data-role][role=group]::after{
+  content:""!important;display:block!important;position:absolute;pointer-events:none;z-index:-1;
+  inset:-13px 0 calc(-1 * (env(safe-area-inset-bottom) + 16px));width:100%;
+  backdrop-filter:blur(15px)!important;-webkit-backdrop-filter:blur(15px)!important;
+  mask-image:linear-gradient(transparent,#000 24%);-webkit-mask-image:linear-gradient(transparent,#000 24%);
+ }
+ html body .workspace-utility-row[data-role] .utility-scroll{bottom:calc(100% + 15px)}
+ html body .pk-dish-picks{scrollbar-width:none}
+ .pk-dish-picks::-webkit-scrollbar{display:none}
+ html body .role-app-shell .mother-simple-menu-form .pk-fast-date{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ html body .role-app-shell .pk-fast-date button{margin:0;width:100%;min-width:0;padding:6px 2px;font-size:.86rem}
+ html body #meal-review .mb-trip .mb-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start}
+ html body #meal-review .mb-trip .mb-line>strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+}
+html body .role-app-shell .pk-menu-start :is(h2,button,a),
+html body .role-app-shell #meal-review .mb-coupon>summary{color:var(--pk-card-copy)!important}
+html body .role-app-shell .mother-simple-menu-form{background:rgba(255,254,248,.94)!important;color:#153f35!important}
+html body .role-app-shell .mother-simple-menu-form :is(h3,label,small,summary){color:#153f35!important}
+html body .role-app-shell .mother-simple-menu-form :is(input:not([type=checkbox]),textarea,select){background:#fff!important;color:#183d34!important;color-scheme:light}
+html body .role-app-shell .mother-simple-menu-form [role=group] button{background:#e5f4ed!important;color:#104d3e!important;border:1px solid #c2dfd2!important;font-size:14px;line-height:1.4}
+html body .role-app-shell #meal-review :is(.pk-trip-total,.pk-bill,.pk-bill summary,.pk-bill dl,.pk-bill dt,.pk-bill dd,.pk-trip-total strong,.pk-trip-total span){color:#133f34!important}
+html body .role-app-shell #meal-review .pk-bill summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 0}
+html body .role-app-shell #meal-review .pk-bill summary::after{content:"⌄";font-size:1.2rem}
+html body .role-app-shell #meal-review .pk-bill[open] summary::after{transform:rotate(180deg)}
+html body .role-app-shell #meal-review .pk-bill summary strong{margin-left:auto}
+html body .role-app-shell #meal-review .pk-bill summary strong,html body #meal-review .pk-bill dd{font-variant-numeric:tabular-nums}
+html body .role-app-shell .pk-nearby-meta .pk-nearby-badges{background:#fffdf5;border-radius:10px;padding:3px 5px;align-items:center}

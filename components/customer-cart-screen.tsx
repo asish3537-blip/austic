@@ -25,7 +25,7 @@ export function CartLineDetails({line}:{line:CartLine}){
 }
 export function CustomerCartScreen(){
  const booking=useBookingMode();
- const cart=useCustomerCart(),{t}=useUiLanguage();
+ const cart=useCustomerCart(),{t,language}=useUiLanguage();
  const [error,setError]=useState(""),[busy,setBusy]=useState(false);
  const [activeGroup,setActiveGroup]=useState<string|null>(null),[excluded,setExcluded]=useState<string[]>([]);
  async function change(line:CartLine,quantity?:number){
@@ -45,7 +45,7 @@ export function CustomerCartScreen(){
  const activeKey=active.length?cartGroupKey(active[0]):"";
  const url="/customer/checkout?items="+encodeURIComponent(selected.map(lineKey).join(","));
  return <main className="dashboard-shell paustik-cart-page">
-  <header className="paustik-flow-header"><Link className="text-link" href="/customer/dashboard?mode=once#customer-discover">← {t("Continue shopping")}</Link><h1>{t("Your cart")}</h1><p>{count} <UiText text={count===1?"order":"orders"}/>{cart.planDrafts.length>0&&<> · {cart.planDrafts.length} <UiText text="saved plans"/></>}{cart.pending.length>0&&<> · {cart.pending.length} <UiText text="payment pending"/></>}</p></header>
+  <header className="paustik-flow-header"><Link className="text-link" href="/customer/dashboard?mode=once#customer-discover">← {t("Continue shopping")}</Link><h1>{t("Your cart")}</h1><p>{count} <UiText text={count===1?"order":"orders"}/>{cart.planDrafts.length>0&&<> · {cart.planDrafts.length} {cart.planDrafts.length===1?(language==="hi"?"सहेजी गई योजना":language==="or"?"ସଞ୍ଚିତ ଯୋଜନା":"saved plan"):<UiText text="saved plans"/>}</>}{cart.pending.length>0&&<> · {cart.pending.length} <UiText text="payment pending"/></>}</p></header>
   {booking&&<MealRequests/>}
   <CustomerPaySummary/>
   {error&&<p role="alert" className="checkout-review-error">{error}</p>}
