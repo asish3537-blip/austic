@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import {reviewOrder,financeCsv} from "../lib/finance-review";
 const day={
  orderNumber:"PS-1",scheduledFor:new Date("2026-12-26T18:30:00Z"),subscriptionId:"plan",status:"DELIVERED",
@@ -27,4 +28,9 @@ test("a dispute is a review hold and not a second refund or earned platform fee"
  assert.equal(row.refunded,0);
  assert.equal(row.disputeReview,"Required");
  assert.equal(row.gross,null);
+});
+
+test("annual statement keeps wide financial tables within keyboard-accessible scroll containers",()=>{
+ const source=readFileSync("components/platform-statement.tsx","utf8");
+ assert.equal((source.match(/className="console-table-wrap" role="region" aria-label="[^"]+" tabIndex=\{0\}><table className="console-table"/g)??[]).length,2);
 });
