@@ -55,6 +55,13 @@ export function LiveDeliveryMap({ rider, dropoff, destinationLabel = "Drop-off" 
     if((view.rider&&!bounds.contains(view.rider.getLatLng()))||(dropoff&&!bounds.contains(view.dropoff.getLatLng())))fitMap(view);
   }, [rider, dropoff, view]);
 
+  useEffect(()=>{
+    if(!view||!canvas.current)return;
+    const node=canvas.current;
+    const observer=new ResizeObserver(()=>{if(node.clientWidth>0&&node.clientHeight>0){view.map.invalidateSize({pan:false});fitMap(view);}});
+    observer.observe(node);
+    return()=>observer.disconnect();
+  },[view]);
   return <div className="live-delivery-map">
     <div className="live-delivery-map-canvas" style={{position:"relative",minHeight:230,width:"100%",isolation:"isolate"}}>
       <div className="live-delivery-map-surface" style={{height:"100%",width:"100%"}} ref={canvas} role="region" aria-label={t(rider?"Live delivery map":destinationLabel)}/>

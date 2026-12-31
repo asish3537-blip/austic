@@ -5,8 +5,10 @@ import {Suspense,createContext,useContext,useEffect,useId,useRef,useState,useSyn
 import {createPortal} from "react-dom";
 import {appNavigation,activeNavigationIndex,customerBottomNavigation,customerBottomNavigationIndex,type AppRole} from "@/lib/app-navigation";
 import {AppIcon} from "@/components/app-icon";
-import {AsapWordmark} from "@/components/asap-delivery-brand";
 import {UiText,useUiLanguage} from "@/components/ui-language";
+import {useNotificationSound} from "@/components/nearby-delivery-bell";
+import "@/lib/notification-sound-copy";
+import "@/lib/workspace-refinement-copy";
 
 // The actual dock remains in the role layout. Its single trigger is rendered
 // in the signed-in utility row, regardless of the route's layout boundary.
@@ -38,7 +40,7 @@ function useDockHeight() {
 
 /** One disclosure and one menu. The shared row hosts the same trigger after
  * hydration; a standalone dock still works if no signed-in row is mounted. */
-export function WorkspaceDock({className,label,count,children}:{className:string;label:string;count:number;children:(close:()=>void)=>ReactNode}){
+export function WorkspaceDock({className,label,count,children,videoControl,soundControls=false}:{className:string;label:string;count:number;children:(close:()=>void)=>ReactNode;videoControl?:string;soundControls?:boolean}){
  const {t}=useUiLanguage();
  const dock=useDockHeight();
  const slot=useContext(DockSlotContext)?.target;
@@ -58,18 +60,27 @@ export function WorkspaceDock({className,label,count,children}:{className:string
    document.addEventListener("pointerdown",outside);
    return ()=>document.removeEventListener("pointerdown",outside);
  },[expanded,dock]);
- const toggle=<button ref={trigger} className="workspace-dock-toggle" type="button" aria-expanded={expanded} aria-controls={menuId} aria-label={t(expanded?"Hide footer menu":"Show footer menu")} title={t(expanded?"Hide footer menu":"Show footer menu")} onClick={()=>setExpanded(value=>!value)}>
-    <span className="workspace-dock-handle"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={expanded?"M5 4h14M5 8h14M7 12h10m-9 5 4 4 4-4":"M8 7l4-4 4 4M5 11h14M5 15h14M7 19h10"}/></svg><span className="workspace-dock-label"><UiText text="Menu"/></span></span>
+ const toggle=<button ref={trigger} className="workspace-dock-toggle" type="button" aria-expanded={expanded} aria-controls={menuId} aria-label={t(expanded?"Hide more options":"More options")} title={t(expanded?"Hide more options":"More options")} onClick={()=>setExpanded(value=>!value)}>
+    <span className="workspace-dock-handle"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg><span className="workspace-dock-label"><UiText text="More"/></span></span>
    </button>;
  return <nav ref={dock} data-workspace-dock="" data-inline-trigger={slot?"true":undefined} data-expanded={expanded} className={className+" workspace-collapsible-dock"} aria-label={label}
    onKeyDown={event=>{if(event.key==="Escape"&&expanded){event.preventDefault();close();trigger.current?.focus();}}}>
    <div className="workspace-dock-grid" id={menuId} hidden={!expanded} style={{gridTemplateColumns:`repeat(${count},minmax(0,1fr))`}}>
     {children(close)}
+    {(videoControl||soundControls)&&<div className="workspace-dock-preferences" role="group" aria-label={t("Preferences")}>
+     {videoControl&&<div id={videoControl} className="workspace-dock-video"/>}
+     {soundControls&&<DockSoundControl/>}
+    </div>}
    </div>
    {slot?createPortal(toggle,slot):toggle}
  </nav>;
 }
 
+function DockSoundControl(){
+ const {t}=useUiLanguage(),sound=useNotificationSound();
+ const enabled=sound.status==="on";
+ return <div className="workspace-dock-sound"><button type="button" aria-pressed={enabled} aria-label={t(enabled?"Mute delivery sound":"Enable sound")} onClick={()=>void sound.toggle()}><AppIcon name="bell"/><span>{t(enabled?"Sound on":"Sound off")}</span></button>{sound.status==="unavailable"&&<small role="status"><UiText text="Sound could not start. Check your browser audio settings."/></small>}</div>;
+}
 function CustomerBottomNavigation(){
  const {language,t}=useUiLanguage();
  const daily=language==="hi"?"रोज़":language==="or"?"ଦୈନିକ":"Daily";
@@ -77,7 +88,8 @@ function CustomerBottomNavigation(){
  const path=usePathname();
  const mode=useSearchParams().get("mode");
  const active=customerBottomNavigationIndex(path,mode);
- return <WorkspaceDock className="glass-dock customer-icon-dock" label={t("Customer app navigation")} count={customerBottomNavigation.length+1}>{close=><>{customerBottomNavigation.map((item,index)=><Link key={item.href} href={item.href} aria-label={item.label==="Meals"?t("Daily meals"):item.label==="Plans"?t("Weekly meal plans"):t(item.label)} title={item.label==="Meals"?t("Daily meals"):item.label==="Plans"?t("Weekly meal plans"):t(item.label)} aria-current={index===active?"page":undefined} onClick={close}><span aria-hidden="true" className="app-nav-icon">{item.label==="ASAP Delivery"?<AsapWordmark/>:<AppIcon name={item.icon}/>}</span><span className="app-nav-label">{item.label==="Meals"?daily:item.label==="Plans"?weekly:item.label==="ASAP Delivery"?"ASAP":<UiText text={item.label}/>}</span></Link>)}<Link href="/account/workspaces" onClick={close}><span className="app-nav-icon"><AppIcon name="people"/></span><span className="app-nav-label"><UiText text="Switch role"/></span></Link></>}</WorkspaceDock>;
+ const destinations=[0,2,1,3] as const;
+ return <WorkspaceDock className="glass-dock customer-icon-dock" label={t("Customer app navigation")} count={destinations.length+3} soundControls >{close=><>{destinations.map(index=>{const item=customerBottomNavigation[index];return <Link key={item.href} href={item.href} aria-label={item.label==="Meals"?t("Daily meals"):item.label==="Plans"?t("Weekly meal plans"):t(item.label)} title={item.label==="Meals"?t("Daily meals"):item.label==="Plans"?t("Weekly meal plans"):t(item.label)} aria-current={index===active?"page":undefined} onClick={close}><span aria-hidden="true" className="app-nav-icon"><AppIcon name={item.icon}/></span><span className="app-nav-label">{item.label==="Meals"?daily:item.label==="Plans"?weekly:<UiText text={item.label}/>}</span></Link>})}<Link href="/customer/marketplace" onClick={close}><span className="app-nav-icon"><AppIcon name="shop"/></span><span className="app-nav-label"><UiText text="Paustik Pantry"/></span></Link><Link href="/scoofoo/app" onClick={close}><span className="app-nav-icon"><AppIcon name="school"/></span><span className="app-nav-label">Scoofoo</span></Link><Link href="/account/workspaces" onClick={close}><span className="app-nav-icon"><AppIcon name="people"/></span><span className="app-nav-label"><UiText text="Switch role"/></span></Link></>}</WorkspaceDock>;
 }
 export function AppBottomNavigation({role}:{role:AppRole}){
  if (role === "ADMIN") return <RoleBottomNavigation role={role}/>;
@@ -90,5 +102,5 @@ function RoleBottomNavigation({role}:{role:Exclude<AppRole,"CUSTOMER">}){
  const [selected,setSelected]=useState<{path:string;hash:string}|null>(null);
  useEffect(()=>{const clear=()=>setSelected(null);window.addEventListener("popstate",clear);window.addEventListener("hashchange",clear);return()=>{window.removeEventListener("popstate",clear);window.removeEventListener("hashchange",clear);};},[]);
  const items=appNavigation[role],active=activeNavigationIndex(role,path,selected?.path===path?selected.hash:hash);
- return <WorkspaceDock className={role==="ADMIN"?"app-bottom-nav app-navigation-refresh":"glass-dock"} label={role.toLowerCase().replaceAll("_"," ")+" app navigation"} count={items.length+(role==="ADMIN"?0:1)}>{close=><>{items.map((item,index)=><Link key={item.href} href={item.href} aria-current={index===active?"page":undefined} onClick={()=>{const [target,fragment=""]=item.href.split("#");setSelected({path:target,hash:fragment?"#"+fragment:""});close();}}><span aria-hidden="true" className="app-nav-icon">{<AppIcon name={item.icon}/>}</span><span className="app-nav-label"><UiText text={item.label}/></span></Link>)}{role!=="ADMIN"&&<Link href="/account/workspaces" onClick={close}><span className="app-nav-icon"><AppIcon name="people"/></span><span className="app-nav-label"><UiText text="Switch role"/></span></Link>}</>}</WorkspaceDock>;
+ return <WorkspaceDock className={role==="ADMIN"?"app-bottom-nav app-navigation-refresh":"glass-dock"} label={role.toLowerCase().replaceAll("_"," ")+" app navigation"} count={items.length+(role==="ADMIN"?0:1)} soundControls={role!=="ADMIN"} videoControl={(role==="MOTHER"&&path==="/mother/dashboard"||role==="DELIVERY_AGENT"&&path==="/delivery/dashboard")?"partner-video-control":undefined}>{close=><>{items.map((item,index)=><Link key={item.href} href={item.href} aria-current={index===active?"page":undefined} onClick={()=>{const [target,fragment=""]=item.href.split("#");setSelected({path:target,hash:fragment?"#"+fragment:""});close();}}><span aria-hidden="true" className="app-nav-icon">{<AppIcon name={item.icon}/>}</span><span className="app-nav-label"><UiText text={item.label}/></span></Link>)}{role!=="ADMIN"&&<Link href="/account/workspaces" onClick={close}><span className="app-nav-icon"><AppIcon name="people"/></span><span className="app-nav-label"><UiText text="Switch role"/></span></Link>}</>}</WorkspaceDock>;
 }

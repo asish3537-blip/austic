@@ -5,6 +5,8 @@ import {OrderChoice} from "@/components/order-choice";
 import "@/components/order-choice.css";
 import {mealSuggestions} from "../lib/meal-suggestions";
 import {MealRequests} from "./meal-requests";
+import {ActionRequestQueue,type ActionRequest} from "./action-request-queue";
+import {useIncomingRefresh} from "./delivery-chime";
 import {PartnerWorkHighlights} from "./partner-work-highlights";
 import {HomeCarousel} from "./home-carousel";
 import {usePartnerOrdersAnchor} from "@/components/customer-orders-shortcut";
@@ -149,6 +151,8 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
     const timer = window.setTimeout(() => { void refresh(); }, 0);
     return () => window.clearTimeout(timer);
   }, [refresh]);
+
+  useIncomingRefresh(refresh,!busyId);
 
   function suggestMealPrice(form:HTMLFormElement|null) {
     if(editing||!form)return;
@@ -345,9 +349,15 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
   const todayListed=todayMeals.filter(m=>m.isPublished&&m.isAvailable).length;
   const demand=workspace.tomorrowDemand;
   const tomorrowCount=workspace.menus.filter(m=>m.serviceDate===tomorrow).length;
+  const operations:ActionRequest[]=workspace.orders.filter(o=>(o.cod||o.paymentStatus==="CAPTURED")&&indiaDate(new Date(o.scheduledFor))===localToday&&["ORDER_PLACED","CONFIRMED","PREPARING"].includes(o.status)).map(o=>({
+   id:"kitchen:"+o.id+":"+o.status,title:o.status==="ORDER_PLACED"?"Accept order":o.status==="CONFIRMED"?"Start cooking":"Ready for courier",
+   detail:o.items.join(", "),meta:o.orderNumber+" · "+new Intl.DateTimeFormat(locale,{timeStyle:"short",timeZone:"Asia/Kolkata"}).format(new Date(o.scheduledFor))+" IST",
+   actions:[{label:o.status==="ORDER_PLACED"?"Accept order":o.status==="CONFIRMED"?"Start cooking":"Ready for courier",primary:true,run:()=>void updateOrder(o,o.status==="ORDER_PLACED"?"CONFIRMED":o.status==="CONFIRMED"?"PREPARING":"READY_FOR_PICKUP")},...(o.status==="ORDER_PLACED"?[{label:"Decline",close:true,run:()=>{setCancelOrder(o);location.hash="order-"+o.id;}}]:[])]
+  }));
   return <div className="mother-workspace">
     <PartnerWorkHighlights role="MOTHER" name={name} kitchenName={workspace.kitchen.name} locationValue={workspace.kitchen.hasLocation?"Kitchen pin saved":"Add your kitchen pickup pin"} todayCount={todayMeals.filter(m=>m.isPublished&&m.isAvailable).length} prepCount={toPrepare} pending={workspace.orders.filter(o=>o.status==="ORDER_PLACED"&&(o.cod||o.paymentStatus==="CAPTURED")).length} kitchenAlert={!workspace.kitchen.approved?"Waiting for Paustik approval":!workspace.kitchen.hasLocation?"Add your kitchen pickup pin":""} highlights={kitchenWorkHighlights(workspace.orders.filter(o=>o.cod||o.paymentStatus==="CAPTURED"))}/>
     <MealRequests kitchen/>
+    <ActionRequestQueue items={operations} title="Active kitchen orders" busy={!!busyId} error={message}/>
     {demand&&<section className="dashboard-card pk-demand-card" aria-labelledby="tomorrow-demand">
       <h2 id="tomorrow-demand"><UiText text="Tomorrow’s meal demand"/> <small><UiDate value={tomorrow+"T00:00:00+05:30"} dateOnly/></small></h2>
       <div className="pk-demand-grid">

@@ -1,5 +1,7 @@
 "use client";
 import {useState,useRef,useEffect,useCallback} from "react";
+import {ActionRequestQueue} from "./action-request-queue";
+import {useIncomingRefresh} from "./delivery-chime";
 import {useBookingMode} from "./meal-booking-mode";
 import {useCustomerCart} from "./customer-cart-provider";
 import {useUiLanguage} from "./ui-language";
@@ -39,6 +41,7 @@ function RequestPanel({kitchen}:{kitchen:boolean}){
   document.addEventListener("visibilitychange",update);
   return ()=>{generation.current++;window.removeEventListener("focus",update);window.removeEventListener("paustik-notifications-changed",update);document.removeEventListener("visibilitychange",update);};
  },[refresh]);
+ useIncomingRefresh(refresh);
  const eligible=(cart?.lines??[]).filter(l=>l.kind==="meal"||!l.requestId);
  const plans=(cart?.planDrafts??[]).filter(d=>d.dates.length>=3&&d.menuIds.length===d.dates.length);
  const choices:{key:string;name:string;lines:BookingLine[];min?:number;max?:number}[]=[...eligible.map(l=>({key:lineKey(l),name:l.quantity+" × "+l.name+(l.kind==="product"?" · Pantry":""),min:l.min,max:l.max,lines:[{id:l.id,quantity:l.quantity,plan:false,...(l.kind==="product"?{kind:"product" as const,scheduledFor:l.scheduledFor}:{})}]})),
@@ -82,15 +85,23 @@ function RequestPanel({kitchen}:{kitchen:boolean}){
  const next=<button className="button mb-review-button" type="button" disabled={busy||!selected.length} onClick={()=>void act(quote?"request":"quote")}>{busy?"…":quote?w("Request reservation","आरक्षण का अनुरोध","ବୁକିଂ ଅନୁରୋଧ"):w("Review order","ऑर्डर देखें","ଅର୍ଡର ଦେଖନ୍ତୁ")} →</button>;
  const open=rows.some(r=>r.status!=="DECLINED");
  if(!rows.length&&(kitchen||!choices.length)&&!message&&!error)return null;
+ const actionable=rows.filter(r=>kitchen?r.status==="REQUESTED"&&!r.accepted:r.status==="ACCEPTED");
+ const requests=actionable.map(r=>({
+   id:"booking:"+r.id+":"+r.status,title:kitchen?"Meal request":r.summary.mode==="delivery"?"Confirm order":"Payment requested",
+   detail:r.summary.trips.flatMap(trip=>trip.meals).join(", "),
+   meta:kitchen?date(r.summary.trips[0]?.slot??r.createdAt)+" IST":money(r.summary.due),
+   actions:kitchen?[{label:"Accept order",primary:true,run:()=>void act("accept",r)},{label:"Decline",run:()=>void act("decline",r)}]:[{label:r.summary.mode==="delivery"?"Confirm order":r.summary.due?"Continue to payment":"Confirm order",primary:true,run:()=>void act("place",r)}]
+ }));
  return <section className="mb-panel" id="meal-review">
+  <ActionRequestQueue items={requests} title={kitchen?"Cooking requests":"Action required"} busy={busy} error={error} popupOnly={!kitchen}/>
   <header><h2>{w("Order requests","ऑर्डर अनुरोध","ଅର୍ଡର ଅନୁରୋଧ")}</h2><button type="button" onClick={()=>void refresh()} disabled={busy}>{t("Refresh")}</button></header>
   {error&&<p role="alert">{t(error)}</p>}{message&&<p role="status">{message}</p>}
   {rows.map(r=><article key={r.id}><strong>#{r.id.slice(0,8).toUpperCase()} · {t(r.status==="DECLINED"?"Declined":r.status==="ACCEPTED"||r.accepted?"Accepted":"Pending")}</strong>
    <small>{w("Requested","अनुरोध","ଅନୁରୋଧ")} · {date(r.createdAt)} IST</small>
-   {bill(r.summary)}
+   {kitchen?<details className="pk-request-detail"><summary>{r.summary.trips.flatMap(trip=>trip.meals).join(", ")} · {date(r.summary.trips[0]?.slot??r.createdAt)} IST</summary>{bill(r.summary)}</details>:bill(r.summary)}
    {r.status!=="DECLINED"&&<small>{w("Expires","समाप्ति","ମିଆଦ")} · {date(r.expiresAt)} IST</small>}
    <div className="mb-actions">
-   {kitchen&&!r.accepted&&<><button type="button" className="button" disabled={busy} onClick={()=>void act("accept",r)}>{t("Accept order")}</button>
+   {kitchen&&r.status==="REQUESTED"&&!r.accepted&&<><button type="button" className="button" disabled={busy} onClick={()=>void act("accept",r)}>{t("Accept order")}</button>
     <button type="button" disabled={busy} onClick={()=>void act("decline",r)}>{t("Decline")}</button></>}
    {!kitchen&&r.status==="ACCEPTED"&&<button className="button" type="button" disabled={busy} onClick={()=>void act("place",r)}>{r.summary.mode==="delivery"?t("Pay on delivery (UPI)"):r.summary.due?w("Continue to payment","भुगतान करें","ଦେୟ ଦିଅନ୍ତୁ"):t("Confirm order")} · {money(r.summary.due)}</button>}
    {!kitchen&&r.status!=="DECLINED"&&<button type="button" disabled={busy} onClick={()=>void act("withdraw",r)}>{w("Withdraw request","अनुरोध वापस लें","ଅନୁରୋଧ ଫେରାନ୍ତୁ")}</button>}

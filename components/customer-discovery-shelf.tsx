@@ -22,7 +22,7 @@ export function nearbyKitchenRecommendations(rows:KitchenRow[],hasPin:boolean,pr
  return preferFavorites?result.sort((a,b)=>Number(Boolean(b.kitchen.isFavorite))-Number(Boolean(a.kitchen.isFavorite))):result;
 }
 
-export function CustomerDiscoveryShelf({rows,kitchens,hasPin,offer,updates}:{rows:KitchenRow[];kitchens?:CustomerKitchen[];hasPin:boolean;offer:DiscoveryOffer|null;updates?:ReactNode}){
+export function CustomerDiscoveryShelf({rows,kitchens,hasPin,offer,updates,showOfferDetails=true}:{rows:KitchenRow[];kitchens?:CustomerKitchen[];hasPin:boolean;offer:DiscoveryOffer|null;updates?:ReactNode;showOfferDetails?:boolean}){
  const {t,locale}=useUiLanguage();
  if(!rows.length)return null;
  const heading=hasPin?"Recommended near you":"Recommended near your postcode";
@@ -30,7 +30,7 @@ export function CustomerDiscoveryShelf({rows,kitchens,hasPin,offer,updates}:{row
  const headline=offer?(offer.id===""?t("Free first delivery"):percent?t("{count}% off delivery",{count:percent[1]}):offer.headline):"";
  return <section className="pk-nearby-kitchens" id="recommended-kitchens" aria-labelledby="home-recommended-title">
   <h2 id="home-recommended-title" className="menu-explore-title">{t(heading)}</h2>
-  {updates??(offer&&<details className="pk-recommend-offer">
+  {updates??(showOfferDetails&&offer&&<details className="pk-recommend-offer">
    <summary><AppIcon name="orders"/><span><strong>{headline}</strong><small>{t("On eligible deliveries")}</small></span><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2"><path d="m5 7 5 5 5-5"/></svg></summary>
    <p>{offer.id===""?t("First eligible delivery only. Later plan days may cost extra."):offer.text}</p>
   </details>)}

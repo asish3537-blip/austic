@@ -10,14 +10,14 @@ test("footer menu starts closed with a distinct accessible expander and keeps it
  assert.match(html,/data-expanded="false"/);
  assert.match(html,/class="workspace-dock-grid"[^>]*hidden=""/);
  assert.match(html,/aria-expanded="false"/);
- assert.match(html,/aria-label="Show footer menu"/);
+ assert.match(html,/aria-label="More options"/);
  assert.match(html,/href="\/one"/);
  assert.match(html,/href="\/two"/);
  const id=html.match(/class="workspace-dock-grid" id="([^"]+)"/)?.[1];
  assert.ok(id&&html.includes('aria-controls="'+id+'"'));
  for(const language of ["or","hi"] as const){
-  assert.notEqual(translated("Show footer menu",language),"Show footer menu");
-  assert.notEqual(translated("Hide footer menu",language),"Hide footer menu");
+  assert.notEqual(translated("More options",language),"More options");
+  assert.notEqual(translated("Hide more options",language),"Hide more options");
  }
 });
 test("all roles use the measured dock with existing route and active state logic",()=>{

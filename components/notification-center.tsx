@@ -207,6 +207,8 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
   }
   function destination(item:Item){
     if(item.kind==="PAYMENT"&&item.title==="Payment deadline approaching"&&ordersHref.startsWith("/customer/"))return "/customer/cart";
+    if(item.kind==="ORDER"&&["Kitchen accepted","Kitchen declined"].includes(item.title)&&ordersHref.startsWith("/customer/"))return "/customer/cart#meal-review";
+    if(item.kind==="ORDER"&&item.title==="Meal request"&&ordersHref.startsWith("/mother/"))return "/mother/dashboard#meal-review";
     if(item.href)return item.href;
     if(/scoofoo|school pickup|SF-/i.test(item.title+" "+item.body))return ordersHref.startsWith("/delivery/")?"/delivery/dashboard#school-deliveries":"/school-tiffins";
     if(/ASAP/i.test(item.title))return ordersHref.startsWith("/delivery/")?"/delivery/dashboard#asap-deliveries":"/asap";
@@ -291,6 +293,5 @@ function NoticeText({item,customer}:{item:Item;customer:boolean}){
  if(kitchenStatus && item.body.startsWith("Your kitchen updated order ")) {
    return <strong>{greet(kitchenStatus[1].toUpperCase().replaceAll(" ","_"))}</strong>;
  }
- const personal=item.kind==="ORDER" || item.kind==="DELIVERY";
- return <><strong>{personal && greet()}<UiText text={item.title}/></strong><p><UiText text={item.body}/></p></>;
+ return <><strong><UiText text={item.title}/></strong>{item.body&&item.body!==item.title&&<p><UiText text={item.body}/></p>}</>;
 }

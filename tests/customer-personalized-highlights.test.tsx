@@ -31,7 +31,7 @@ test("priority uses active orders, address settings, eligible offer and unread a
  const html=renderToStaticMarkup(<OfferHero kitchenCount={4} greeting={{text:"Good afternoon, {name}",name:"Asish"}} order={order} offer={offer} kitchen={recommended} newKitchen={newKitchen} notice={notice} hasPin available mode="once"/>);
  assert.equal(html.match(/aria-roledescription="slide"/g)?.length,10);
  assert.match(html,/1 \/ 10: Welcome/);
- assert.match(html,/2 \/ 10: Delivery vouchers/);
+ assert.match(html,/2 \/ 10: Offer/);assert.match(html,/3 \/ 10: Delivery vouchers/);
  assert.ok(html.indexOf("Up to 50% off delivery")>html.indexOf("Good afternoon, Asish"));
  assert.match(html,/Plan meals for your week/);
  assert.match(html,/Order a meal for today/);

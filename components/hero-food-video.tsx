@@ -12,7 +12,7 @@ export function HeroFoodVideo({service="food",clips:customClips,showControl=true
  const video=useRef<HTMLVideoElement>(null),failedClips=useRef(new Set<number>());
  const [motion,setMotion]=useState(false),[playing,setPlaying]=useState(false),[failed,setFailed]=useState(false);
  const [controlTarget,setControlTarget]=useState<HTMLElement|null>(null);
- useEffect(()=>{if(!controlTargetId)return;const frame=requestAnimationFrame(()=>setControlTarget(document.getElementById(controlTargetId)));return()=>cancelAnimationFrame(frame);},[controlTargetId]);
+ useEffect(()=>{if(!controlTargetId)return;let observer:MutationObserver|undefined;const find=()=>{const target=document.getElementById(controlTargetId);if(target){setControlTarget(target);observer?.disconnect();return true;}return false;};const frame=requestAnimationFrame(()=>{if(!find()){observer=new MutationObserver(find);observer.observe(document.body,{childList:true,subtree:true});}});return()=>{cancelAnimationFrame(frame);observer?.disconnect();};},[controlTargetId]);
  const [index,setIndex]=useState(0),[userPaused,setUserPaused]=useState(false);
  useEffect(()=>{
   const preference=window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -47,7 +47,7 @@ export function HeroFoodVideo({service="food",clips:customClips,showControl=true
    <Image src={poster} alt="" fill priority sizes="100vw"/>
    {motion&&!failed&&<video key={clips[index]} ref={video} src={clips[index]} className={playing||userPaused?"is-playing":""} autoPlay={!userPaused} muted playsInline loop={clips.length===1} preload="auto" poster={poster} onPlaying={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>advance()} onError={()=>advance(true)}/>}
   </div>
-  {controlTargetId&&controlTarget&&motion&&!failed&&createPortal(<button className="pk-background-control" type="button" onClick={toggle}><UiText text={playing?"Pause background":"Play background"}/></button>,controlTarget)}
+  {controlTargetId&&controlTarget&&motion&&!failed&&createPortal(<button className="pk-background-control" type="button" title={t(playing?"Pause background":"Play background")} aria-label={t(playing?"Pause background":"Play background")} aria-pressed={playing} onClick={toggle}><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">{playing?<><rect x="7" y="5" width="4" height="14" rx="1"/><rect x="13" y="5" width="4" height="14" rx="1"/></>:<path d="M8 5.5v13l11-6.5z"/>}</svg><span className="visually-hidden"><UiText text={playing?"Pause background":"Play background"}/></span></button>,controlTarget)}
   {showControl&&!controlTargetId&&motion&&!failed&&<button className="hero-video-toggle" type="button" onClick={toggle} aria-pressed={playing} title={t(playing?"Pause background":"Play background")}><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">{playing?<><rect x="7" y="5" width="4" height="14" rx="1"/><rect x="13" y="5" width="4" height="14" rx="1"/></>:<path d="M8 5.5v13l11-6.5z"/>}</svg><span className="visually-hidden"><UiText text={playing?"Pause background":"Play background"}/></span></button>}
  </>;
 }

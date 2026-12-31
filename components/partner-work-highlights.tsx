@@ -63,7 +63,7 @@ export function PartnerWorkHighlights({role,highlights,available=0,upcoming=0,to
     <div className="pk-partner-hero-services">
       {mother?<><a href="#weekly-menu" onClick={()=>openLocalSection("#weekly-menu")}><AppIcon name="calendar"/>{t("Manage menu")}</a><a href="#incoming-orders" onClick={()=>openLocalSection("#incoming-orders")}><AppIcon name="orders"/>{copy("View orders","ऑर्डर देखें","ଅର୍ଡର ଦେଖନ୍ତୁ")}</a></>:<><a href="#available-jobs"><AppIcon name="jobs"/>{t("Available deliveries")}</a><a href="#delivery-route"><AppIcon name="route"/>{t("Assigned deliveries")}</a></>}
     </div>
-    <div id="partner-video-control" className="pk-partner-background-preference"/>
+
   </section>
   </>;
 }

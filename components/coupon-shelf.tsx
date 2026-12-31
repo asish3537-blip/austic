@@ -1,6 +1,8 @@
 "use client";
 import {useEffect,useState} from "react";
 import {useUiLanguage} from "./ui-language";
+import {HomeCarousel} from "./home-carousel";
+import "@/lib/workspace-refinement-copy";
 export type CouponCard={code:string;kind:string;value:number;cap:number;minimum:number;endsAt:string};
 export function useOfferWords(){
  const {language}=useUiLanguage();
@@ -21,6 +23,17 @@ export function AutomaticDeliveryVouchers(){
   <article><div><strong>{w("50% off delivery","डिलीवरी पर 50% छूट","ଡେଲିଭରିରେ 50% ଛାଡ଼")}</strong><small>{w("Food value above ₹500","भोजन मूल्य ₹500 से अधिक","ଭୋଜନ ମୂଲ୍ୟ ₹500 ରୁ ଅଧିକ")}</small></div><small>{w("Automatic","स्वचालित","ସ୍ୱୟଂଚାଳିତ")}</small></article>
   <p>{w("Highest tier applies once. Plans use the total booked food value; no code required.","सबसे बड़ी छूट एक बार। प्लान के कुल भोजन मूल्य पर लागू; कोड आवश्यक नहीं।","ସର୍ବାଧିକ ଛାଡ଼ ଥରେ। ପ୍ଲାନ୍‌ର ମୋଟ ଭୋଜନ ମୂଲ୍ୟ ଅନୁସାରେ; କୋଡ୍ ଦରକାର ନାହିଁ।")}</p>
  </div>;
+}
+export function HomeCouponCodes({items}:{items:CouponCard[]|null}){
+ const {t,locale}=useUiLanguage(),w=useOfferWords(),title=useCouponTitle();
+ const [note,setNote]=useState("");
+ if(!items?.length)return null;
+ return <section className="pk-home-coupon-codes" aria-labelledby="home-coupon-codes-rail-title">
+  <HomeCarousel id="home-coupon-codes-rail" title="Available coupon codes" count={items.length}>
+    {items.map(o=><article className="pk-home-coupon" key={o.code}><div className="pk-home-coupon-copy"><strong>{o.code}</strong><span>{title(o)}</span><small>{o.minimum>0&&<>{w("Min. food","न्यूनतम भोजन","ସର୍ବନିମ୍ନ ଖାଦ୍ୟ")} ₹{o.minimum} · </>}{w("Up to","अधिकतम","ସର୍ବାଧିକ")} ₹{o.cap} · {w("Ends","समाप्ति","ଶେଷ")} {new Date(o.endsAt).toLocaleDateString(locale,{day:"numeric",month:"short",timeZone:"Asia/Kolkata"})}</small></div><button type="button" aria-label={w("Copy coupon code","कूपन कोड कॉपी करें","କୁପନ କୋଡ୍ କପି କରନ୍ତୁ")+" "+o.code} onClick={async()=>{try{await navigator.clipboard.writeText(o.code);setNote(o.code+" · "+w("Copied","कॉपी हुआ","କପି ହେଲା"));}catch{setNote(w("Select and copy the code","कोड चुनकर कॉपी करें","କୋଡ୍ ବାଛି କପି କରନ୍ତୁ")+" "+o.code);}}}><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button></article>)}
+  </HomeCarousel>
+  <small>{t("Check final eligibility at checkout.")}</small>{note&&<small role="status">{note}</small>}
+ </section>;
 }
 export function CouponShelf({items}:{items:CouponCard[]|null}){
  const {locale}=useUiLanguage(),w=useOfferWords(),title=useCouponTitle();

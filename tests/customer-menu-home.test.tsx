@@ -14,16 +14,21 @@ const local:CustomerKitchen={id:"local",name:"Local Kitchen",motherName:"Cook",l
 const distant:CustomerKitchen={...local,id:"distant",name:"Distant Kitchen",city:"Cuttack",canDeliver:false,meals:[{...meal,menuId:"remote-menu",name:"Paneer lunch"}]};
 const defaults={kitchens:[local,distant],available:true,hasPin:true,deliveryArea:"Kesura",areaOperational:true,initialMode:"all",initialQuery:"",initialDiet:"all"};
 test("menu home presents the greeting hero first, filters, real meals, Pantry and lower location",()=>{
- const html=renderToStaticMarkup(<CustomerMenuHome {...defaults} today="2026-12-27" shortcuts={<div>LOWER SHORTCUTS</div>}><div>TEST HERO</div></CustomerMenuHome>);
+ const weekly=[28,29,30].map(day=>({...meal,menuId:"weekly-"+day,oneTimeOnly:false,serviceDate:"2026-12-"+day}));
+ const remoteWeekly=weekly.map(m=>({...m,menuId:"remote-"+m.menuId,name:"Paneer lunch"}));
+ const html=renderToStaticMarkup(<CustomerMenuHome {...defaults} kitchens={[{...local,meals:weekly},{...distant,meals:remoteWeekly}]} today="2026-12-27" shortcuts={<div>LOWER SHORTCUTS</div>}><div>TEST HERO</div></CustomerMenuHome>);
  assert.ok(html.indexOf("TEST HERO")<html.indexOf("Kitchens near you"));
  assert.ok(html.indexOf("LOWER SHORTCUTS")<html.indexOf("Kitchens near you"));
  assert.match(html,/role="tablist"/);assert.match(html,/role="tab" aria-selected="true"/);assert.doesNotMatch(html,/pk-image-menu/);
- assert.match(html,/id="customer-video-control"/);
+ assert.match(html,/id="customer-hero-video-control"/);
  assert.match(html,/account\/settings#delivery-address/);
  assert.equal((html.match(/class="menu-chip-rail menu-diet-rail"/g)||[]).length,1);assert.match(html,/menu-diet-mark is-veg/);assert.match(html,/menu-diet-mark is-nonveg/);
  assert.match(html,/type="search"[^>]*aria-label="Search meals and kitchens"/);
- assert.ok(html.indexOf('id="customer-discover-filters"')<html.indexOf('id="recommended-kitchens"'));
- assert.ok(html.indexOf('id="recommended-kitchens"')<html.indexOf('id="customer-meal-results"'));
+ assert.ok(html.indexOf('id="explore-tab-subscription"')<html.indexOf('id="explore-tab-nearby"'));
+ assert.ok(html.indexOf('id="explore-tab-nearby"')<html.indexOf('id="explore-tab-once"'));
+ assert.ok(html.indexOf('id="explore-tab-once"')<html.indexOf('id="customer-discover-filters"'));
+ assert.ok(html.indexOf('id="customer-discover-filters"')<html.indexOf('id="customer-meal-results"'));
+ assert.doesNotMatch(html,/id="recommended-kitchens"/);
  assert.ok(html.indexOf('id="home-pantry-title"')<html.indexOf('id="earn-with-paustik"'));
  assert.match(html,/href="\/account\/workspaces\?apply=MOTHER"/);assert.match(html,/href="\/account\/workspaces\?apply=DELIVERY_AGENT"/);
  assert.match(html,/More filters/);assert.match(html,/Any delivery/);
@@ -33,14 +38,14 @@ test("menu home presents the greeting hero first, filters, real meals, Pantry an
  assert.ok(html.indexOf('id="home-pantry-title"')<html.indexOf("LOWER SHORTCUTS"));
  assert.match(html,/Previous items/);assert.match(html,/Next items/);
  assert.match(html,/pk-meal-carousel/);assert.doesNotMatch(html,/class="meal-view"/);
- assert.match(html,/1 kitchen available/);assert.match(html,/One-day meals/);assert.match(html,/Weekly meals/);
+ assert.match(html,/1 kitchen available/);assert.match(html,/One-time meals/);assert.match(html,/Weekly meals/);
  assert.match(html,/meal-period-badge/);assert.match(html,/paustik-menu-outside/);
 });
 test("out-of-range and no-pin menus remain visible without an add or reserve control",()=>{
- const remote=renderToStaticMarkup(<CustomerMenuHome {...defaults} kitchens={[distant]} areaOperational={false}/>);
+ const remote=renderToStaticMarkup(<CustomerMenuHome {...defaults} initialMode="once" kitchens={[distant]} areaOperational={false}/>);
  assert.match(remote,/Outside delivery range/);assert.match(remote,/Paneer lunch/);
  assert.match(remote,/Delivery unavailable/);assert.doesNotMatch(remote,/Add to cart|Choose plan/);
- const unpinned=renderToStaticMarkup(<CustomerMenuHome {...defaults} hasPin={false}/>);
+ const unpinned=renderToStaticMarkup(<CustomerMenuHome {...defaults} initialMode="once" hasPin={false}/>);
  assert.match(unpinned,/Dal rice/);assert.doesNotMatch(unpinned,/Add to cart|Choose plan/);
  assert.equal(canBrowseOrder(local,false),false);assert.equal(canBrowseOrder({...local,canDeliver:undefined},true),false);
 });
@@ -59,12 +64,12 @@ test("tabbed home separates one-day and weekly availability without duplicate it
  const future:KitchenMeal={...meal,menuId:"future",name:"Future meal",serviceDate:"2026-12-29"};
  const weekly=[28,29,30].map(day=>({...meal,menuId:"plan-"+day,name:"Weekly lunch",serviceDate:"2026-12-"+day,oneTimeOnly:false}));
  const kitchens=[{...local,meals:[meal,future,...weekly]}];
- const daily=renderToStaticMarkup(<CustomerMenuHome {...defaults} kitchens={kitchens}/>);
+ const daily=renderToStaticMarkup(<CustomerMenuHome {...defaults} initialMode="once" kitchens={kitchens}/>);
  assert.match(daily,/id="explore-tab-once"[^>]*aria-selected="true"/);
  assert.match(daily,/Dal rice/);assert.match(daily,/Future meal/);assert.doesNotMatch(daily,/<h3>Weekly lunch/);
  assert.equal((daily.match(/<h3>Dal rice<\/h3>/g)||[]).length,1);
  assert.doesNotMatch(daily,/home-today-rail|home-weekly-rail/);
- const plan=renderToStaticMarkup(<CustomerMenuHome {...defaults} initialMode="subscription" kitchens={kitchens}/>);
+ const plan=renderToStaticMarkup(<CustomerMenuHome {...defaults} kitchens={kitchens}/>);
  assert.match(plan,/id="explore-tab-subscription"[^>]*aria-selected="true"/);
  assert.match(plan,/Weekly lunch/);assert.match(plan,/Choose plan/);
  assert.doesNotMatch(plan,/<h3>Dal rice|<h3>Future meal/);
@@ -74,7 +79,7 @@ test("tabbed home separates one-day and weekly availability without duplicate it
 
 test("751018 coverage estimate shows nearby meals and a checkout confirmation rather than unavailable",()=>{
  const estimate={...local,canDeliver:false,postcodeEligible:true};
- const html=renderToStaticMarkup(<CustomerMenuHome {...defaults} hasPin={false} deliveryArea="Badagada" kitchens={[estimate]}/>);
+ const html=renderToStaticMarkup(<CustomerMenuHome {...defaults} initialMode="once" hasPin={false} deliveryArea="Badagada" kitchens={[estimate]}/>);
  assert.equal(canBrowseOrder(estimate,false),true);
  assert.match(html,/Kitchens near your postcode/);assert.match(html,/Confirm your map pin at checkout/);
  assert.match(html,/Add to cart/);assert.doesNotMatch(html,/paustik-menu-outside/);
@@ -102,20 +107,20 @@ test("recommendations use actual orderable filtered kitchens, with no invented o
  const offer={id:"",headline:"Free first delivery",text:"First eligible delivery only"};
  const unrated={...local,id:"unrated",name:"Unrated kitchen",rating:0,meals:[{...meal,menuId:"unrated-meal",name:"Upma"}]};
  const out={...distant,id:"remote",name:"Remote kitchen"};
- const html=renderToStaticMarkup(<CustomerMenuHome {...defaults} kitchens={[local,unrated,out]} offer={offer}/>);
- const section=html.slice(html.indexOf('id="recommended-kitchens"'),html.indexOf('id="customer-meal-results"'));
- assert.match(section,/Free first delivery/);assert.match(section,/On eligible deliveries/);assert.match(section,/pk-update-offer/);
+ const html=renderToStaticMarkup(<CustomerMenuHome {...defaults} initialMode="nearby" kitchens={[local,unrated,out]} offer={offer}/>);
+ const section=html.slice(html.indexOf('id="recommended-kitchens"'),html.indexOf('id="home-pantry-title"'));
+ assert.match(section,/Delivery offer · if eligible/);assert.doesNotMatch(section,/pk-update-offer/);
  // Offer details are shown on opening the update dialog, not in initial SSR markup.
  assert.match(readFileSync("components/customer-update-strip.tsx","utf8"),/First eligible delivery only\. Later plan days may cost extra/);
  assert.match(section,/Local Kitchen/);assert.match(section,/4\.6/);assert.match(section,/Not rated yet/);assert.match(section,/Illustrative photo/);
  assert.match(section,/₹69/);assert.match(section,/Next meal/);assert.doesNotMatch(section,/Remote kitchen|mins/);
  assert.equal((section.match(/class="pk-nearby-kitchen-card"/g)||[]).length,2);
- const without=renderToStaticMarkup(<CustomerMenuHome {...defaults} offer={null}/>);
+ const without=renderToStaticMarkup(<CustomerMenuHome {...defaults} initialMode="nearby" offer={null}/>);
  assert.doesNotMatch(without,/pk-recommend-offer|pk-kitchen-offer-tag/);
- const unavailable=renderToStaticMarkup(<CustomerMenuHome {...defaults} available={false} offer={offer}/>);
+ const unavailable=renderToStaticMarkup(<CustomerMenuHome {...defaults} initialMode="nearby" available={false} offer={offer}/>);
  assert.doesNotMatch(unavailable,/id="recommended-kitchens"/);
- const filtered=renderToStaticMarkup(<CustomerMenuHome {...defaults} initialDiet="non-vegetarian" offer={offer}/>);
+ const filtered=renderToStaticMarkup(<CustomerMenuHome {...defaults} initialMode="nearby" initialDiet="non-vegetarian" offer={offer}/>);
  assert.doesNotMatch(filtered,/id="recommended-kitchens"/);
- const postcode=renderToStaticMarkup(<CustomerMenuHome {...defaults} hasPin={false} kitchens={[{...local,canDeliver:false,postcodeEligible:true,distanceKm:2}]}/>);
+ const postcode=renderToStaticMarkup(<CustomerMenuHome {...defaults} initialMode="nearby" hasPin={false} kitchens={[{...local,canDeliver:false,postcodeEligible:true,distanceKm:2}]}/>);
  assert.match(postcode,/Recommended near your postcode/);assert.doesNotMatch(postcode,/~2 km/);
 });
