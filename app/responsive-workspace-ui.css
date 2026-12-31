@@ -195,3 +195,49 @@ html body .pk-bill summary{min-height:44px;cursor:pointer;padding-top:10px;box-s
 html body .pk-bill summary strong{float:right}
 html body #meal-review :is(.pk-pay-action,.mb-review-button){width:100%;min-height:50px;white-space:normal;border-radius:15px;background:#075841;color:white}
 html body #meal-review .mb-trip{margin-block:12px;padding:12px 0;border:0;border-bottom:1px solid #adc6bc70;box-shadow:none}
+
+/* Floating navigation. Keep the existing tap targets, badges and safe area. */
+:root {
+ --pk-halo:#fffef9;--pk-glow:#0d8e663d;--pk-tint:#ffffffba;--pk-shadow:#153f3215;
+ --pk-edge:#ffffffda;--pk-active-ink:#006843;--pk-card-copy:#163e33;
+}
+@media(prefers-color-scheme:dark){
+ html:not([data-theme=light]){--pk-halo:#09241f;--pk-glow:#65ffcc66;--pk-tint:#123b32ed;--pk-shadow:#0003;--pk-edge:#c2ffea40;--pk-active-ink:#a2ffe1;--pk-card-copy:#effff7}
+}
+html[data-theme=dark]{--pk-halo:#09241f;--pk-glow:#65ffcc66;--pk-tint:#123b32ed;--pk-shadow:#0003;--pk-edge:#c2ffea40;--pk-active-ink:#a2ffe1;--pk-card-copy:#effff7}
+html body .workspace-utility-row[data-role][role=group],
+html body .workspace-utility-row[data-role][role=group]::before,
+html body .workspace-utility-row[data-role][role=group]::after{
+ background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html body .workspace-utility-row[data-role][role=group]::before,html body .workspace-utility-row[data-role][role=group]::after{content:none!important;display:none!important}
+html body .workspace-utility-row[data-role][role=group] :is(.utility-role-link,.customer-orders-shortcut,.paustik-header-cart,.pausstik-assistant-launcher,.workspace-dock-toggle,.app-notification-link){
+ background:none!important;box-shadow:none!important;color:var(--footer-ink)!important;
+ text-shadow:0 0 2px var(--pk-halo),0 0 3px var(--pk-halo),0 0 5px var(--pk-halo),0 0 9px var(--pk-glow)!important;
+}
+html body .workspace-utility-row[data-role][role=group] :is(.utility-role-link,.customer-orders-shortcut,.paustik-header-cart,.pausstik-assistant-launcher,.workspace-dock-toggle,.app-notification-link) :is(svg,.paustik-help-portrait){
+ filter:drop-shadow(0 0 1px var(--pk-halo)) drop-shadow(0 0 2px var(--pk-halo)) drop-shadow(0 1px 4px var(--pk-glow))!important;
+}
+html body .workspace-utility-row[data-role][role=group] :is(a[aria-current=page],button[aria-expanded=true],.utility-role-link:focus-visible){
+ --pk-glow:#0dc98d94;color:var(--pk-active-ink)!important;background:none!important;font-weight:750;
+}
+html body .workspace-utility-row[data-role] :is(.app-notification-badge,.paustik-cart-count){text-shadow:none!important}
+html body .role-app-shell :is(.paustik-menu-card.compact-dish,.pk-menu-start,.mother-simple-menu-form,.mb-summary,.mb-coupon),
+html body #recommended-kitchens .pk-kitchen-directory .pk-nearby-kitchen-card {
+ background:linear-gradient(140deg,#ffffff17,transparent 75%),var(--pk-tint)!important;
+ color:var(--pk-card-copy);border-radius:20px!important;
+ box-shadow:inset 0 1px 0 var(--pk-edge),0 5px 18px var(--pk-shadow),0 1px 4px #17896712!important;
+}
+html body #recommended-kitchens .pk-nearby-body{color:var(--pk-card-copy)!important}
+html body #recommended-kitchens .pk-nearby-action{color:var(--pk-active-ink)!important}
+html body .role-app-shell :is(.pk-menu-start,.mb-summary,.mb-coupon){backdrop-filter:blur(12px) saturate(115%);-webkit-backdrop-filter:blur(12px) saturate(115%)}
+html body .role-app-shell :is(.pk-menu-start nav,.pk-fast-date) :is(button,a) svg,
+html body #home-meal-tabs #explore-tab-nearby svg{filter:drop-shadow(0 1px 4px var(--pk-glow))}
+html body #home-meal-tabs .menu-explore-tabs button[aria-selected=true],
+html body .role-app-shell :is(.menu-chip-rail,.kitchen-date-tabs) button[aria-pressed=true]{
+ text-shadow:0 0 7px var(--pk-glow);box-shadow:0 2px 9px var(--pk-glow)!important;
+}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){
+ html body .workspace-utility-row[data-role][role=group]{background:Canvas!important}
+ html body .role-app-shell :is(.pk-menu-start,.mb-summary,.mb-coupon,.paustik-menu-card.compact-dish,.mother-simple-menu-form){background:Canvas!important;color:CanvasText!important;backdrop-filter:none!important}
+}
