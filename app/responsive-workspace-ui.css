@@ -241,3 +241,17 @@ html body .role-app-shell :is(.menu-chip-rail,.kitchen-date-tabs) button[aria-pr
  html body .workspace-utility-row[data-role][role=group]{background:Canvas!important}
  html body .role-app-shell :is(.pk-menu-start,.mb-summary,.mb-coupon,.paustik-menu-card.compact-dish,.mother-simple-menu-form){background:Canvas!important;color:CanvasText!important;backdrop-filter:none!important}
 }
+
+/* Keep labels distinct when food photos scroll under the transparent controls. */
+html body .workspace-utility-row[data-role][role=group] :is(.footer-nav-label,.customer-orders-shortcut>span,.paustik-header-cart>span.visually-hidden,.workspace-dock-label,.workspace-dock-handle,.pausstik-assistant-launcher) {
+ paint-order:stroke fill;-webkit-text-stroke:2.5px var(--pk-halo);
+ text-shadow:0 0 2px var(--pk-halo),0 0 3px var(--pk-halo),0 0 5px var(--pk-halo),0 1px 8px var(--pk-glow)!important;
+ font-weight:700!important
+}
+html body .workspace-utility-row[data-role][role=group] :is(.workspace-dock-slot,.workspace-dock-toggle,.workspace-dock-handle,.utility-role-link,.customer-orders-shortcut,.paustik-header-cart,.app-notification-link,.pausstik-assistant-launcher){
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;background:transparent!important
+}
+html body .workspace-utility-row[data-role][role=group] :is(.utility-role-link,.customer-orders-shortcut,.paustik-header-cart,.pausstik-assistant-launcher,.workspace-dock-toggle,.app-notification-link) svg{
+ filter:drop-shadow(0 0 1px var(--pk-halo)) drop-shadow(0 0 1px var(--pk-halo)) drop-shadow(0 0 2px var(--pk-halo)) drop-shadow(0 0 4px var(--pk-glow))!important
+}
+html body .workspace-utility-row[data-role][role=group] :is(.app-notification-badge,.paustik-cart-count){-webkit-text-stroke:0!important}
