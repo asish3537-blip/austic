@@ -1,3 +1,4 @@
+import {bookingRefundState} from "@/lib/booking-refund-state";
 import { allocateCapturedMeals } from "./captured-meal-stock";
 import {combinedMeal} from "./full-plan-payment";
 import {requiresFullPlanPayment} from "./full-plan-payment";
@@ -164,10 +165,10 @@ export async function recordWeeklyReceipt(providerOrderId:string,paymentId:strin
   if(remote.status!=="captured"||remote.captured!==true)return {paid:false};
   const settlement = await database.$transaction(async tx=>{
     await lockWallet(tx,matched.subscription.customerId);
-    const group=await tx.weeklyPayment.findUniqueOrThrow({where:{id:matched.id},include:{payments:{include:{order:{include:{items:true,mother:{select:{userId:true}}}}}}}});
+    const group=await tx.weeklyPayment.findUniqueOrThrow({where:{id:matched.id},include:{payments:{include:{sourceRefund:{select:{status:true}},order:{include:{items:true,mother:{select:{userId:true}}}}}}}});
     if(group.capturedAt){
       if(group.providerPaymentId!==paymentId)throw new Error("A different receipt already settled this plan.");
-      return {receipt:{paid:true},affectedOrderIds:[],fulfilmentOrderIds:mode==="live"&&!group.supersededAt
+      return {receipt:bookingRefundState(group.payments,!!group.supersededAt)??{paid:true},affectedOrderIds:[],fulfilmentOrderIds:mode==="live"&&!group.supersededAt
         ? group.payments.filter(row=>row.status==="CAPTURED"&&row.order.paymentStatus==="CAPTURED"&&!closed(row.order.status)).map(row=>row.orderId):[]};
     }
     if(group.payments.length<(group.manualCapture?1:2)||paise(group.payments)!==group.amountPaise||group.payments.some(row=>

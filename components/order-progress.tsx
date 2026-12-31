@@ -11,6 +11,6 @@ export function OrderProgressPanel({initiallyOpen=false,...props}:ProgressProps&
  </>;
 }
 export function OrderProgress({status,events,paymentStatus}:ProgressProps){
- const payment=paymentStatus==="CAPTURED"?"Payment confirmed":paymentStatus==="PENDING"?"Payment pending":paymentStatus==="FAILED"?"Payment failed":paymentStatus==="REFUNDED"?"Refunded":paymentStatus==="PARTIALLY_REFUNDED"?"Partially refunded":paymentStatus?.replaceAll("_"," ");
+ const payment=["CANCELLED","FAILED"].includes(status)&&["CAPTURED","PENDING"].includes(paymentStatus??"")?null:paymentStatus==="CAPTURED"?"Payment confirmed":paymentStatus==="PENDING"?"Payment pending":paymentStatus==="FAILED"?"Payment failed":paymentStatus==="REFUNDED"?"Refunded":paymentStatus==="PARTIALLY_REFUNDED"?"Partially refunded":paymentStatus?.replaceAll("_"," ");
  return <section className="order-progress"><OrderMilestoneList status={status} events={events}/>{payment&&<small><UiText text={payment}/></small>}</section>;
 }

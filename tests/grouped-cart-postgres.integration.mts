@@ -419,7 +419,13 @@ const issue=async(u:any)=>{
  };
  assert.equal((await week({action:"checkout",subscriptionId:raceId})).status,200);
  await db.menu.update({where:{id:inventory.id},data:{stockCount:0}});
- for(let replay=0;replay<2;replay++)await recordWeeklyReceipt("order_race"+suffix,"pay_race"+suffix,db);
+ for(let replay=0;replay<2;replay++){
+  const receipt=await recordWeeklyReceipt("order_race"+suffix,"pay_race"+suffix,db);
+  assert.equal(receipt&&"refundPending" in receipt&&receipt.refundPending,true);
+ }
+ const reload=await week({action:"reconcile",subscriptionId:raceId});
+ assert.equal(reload.status,200);
+ assert.equal((await reload.json()).refundPending,true);
  assert.equal(await mealStock(),0);
  assert.equal(await db.order.count({where:{subscriptionId:raceId,status:"CANCELLED"}}),1);
  assert.equal(await db.orderSourceRefund.count({where:{providerPaymentId:"pay_race"+suffix}}),1);
