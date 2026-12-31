@@ -13,11 +13,12 @@ test("scroll shortcut targets the farther end and is disabled for short pages",(
  assert.notEqual(translated("Go to the bottom","or"),"Go to the bottom");
  assert.notEqual(translated("Go to the bottom","hi"),"Go to the bottom");
 });
-test("shared utility row keeps one orders trigger and central scroll, with existing role access",()=>{
+test("shared utility row starts with Home and ASAP, retains orders and separate right scroll with existing role access",()=>{
  const shared=readFileSync("components/account-navigation.tsx","utf8");
- assert.match(shared,/utility-orders[\s\S]*?<CustomerOrdersShortcut\/>[\s\S]*?utility-scroll[\s\S]*?<GoToTop revealOnScroll\/>[\s\S]*?utility-help[\s\S]*?href="\/account\/workspaces"/);
- assert.match(shared,/role!=="ADMIN"&&<Link className="utility-role-link utility-switch"/);
- assert.match(shared,/utility-switch[^>]*aria-label=\{t\("Switch role"\)\}[^>]*><AppIcon name="people"\/><\/Link>/);
+ assert.match(shared,/utility-home[\s\S]*?utility-asap[\s\S]*?utility-orders[\s\S]*?<CustomerOrdersShortcut\/>/);
+ assert.match(shared,/utility-scroll[\s\S]*?<GoToTop revealOnScroll\/>/);
+ const dock=readFileSync("components/app-bottom-navigation.tsx","utf8");
+ assert.match(dock,/href="\/account\/workspaces"/);
  assert.match(shared,/<WorkspaceDockTriggerSlot\/>/);
  const layout=readFileSync("app/layout.tsx","utf8");
  assert.match(layout,/\{user \? <SearchVoice\/> :/);

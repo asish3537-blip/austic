@@ -17,11 +17,15 @@ export function ContactId({code}:{code?:string|null}){
   try{await navigator.share({text:"Paustik · "+label+" "+code});}
   catch(e){if(!(e instanceof Error&&e.name==="AbortError"))await copy();}
  };
- const button={minHeight:44,minWidth:44,padding:"0 8px",color:"inherit",font:"inherit",fontWeight:600,background:"transparent",border:0,cursor:"pointer"} as const;
- return <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",columnGap:6,fontSize:"0.875rem",lineHeight:1.4}}>
-  <span>{label} <b dir="ltr" style={{userSelect:"all",fontVariantNumeric:"tabular-nums",letterSpacing:".04em"}}>{code}</b></span>
-  <button type="button" style={button} onClick={copy}>{word("Copy","कॉपी","କପି")}</button>
-  <button type="button" style={button} onClick={share}>{word("Share","साझा करें","ସେୟାର")}</button>
+ const rider=code.startsWith("S");
+ const guidance=word("Share your rider ID with Mother Kitchens so they can add you as a favourite for priority delivery requests.","अपनी राइडर आईडी मदर किचन को दें ताकि वे आपको प्राथमिक डिलीवरी अनुरोधों के लिए पसंदीदा राइडर बना सकें।","ପ୍ରାଥମିକତା ଡେଲିଭରି ଅନୁରୋଧ ପାଇଁ ମଦର କିଚେନ୍ ସହ ଆପଣଙ୍କ ରାଇଡର ଆଇଡି ସେୟାର କରନ୍ତୁ।");
+ return <div className="pk-contact-id">
+  <div className="pk-contact-id-row">
+   <span>{label} <b dir="ltr">{code}</b></span>
+   <button type="button" onClick={copy} aria-label={word("Copy contact ID","संपर्क आईडी कॉपी करें","ଯୋଗାଯୋଗ ଆଇଡି କପି କରନ୍ତୁ")} title={word("Copy","कॉपी","କପି")}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
+   <button type="button" onClick={share} aria-label={word("Share contact ID","संपर्क आईडी साझा करें","ଯୋଗାଯୋଗ ଆଇଡି ସେୟାର କରନ୍ତୁ")} title={word("Share","साझा करें","ସେୟାର")}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg></button>
+  </div>
+  {rider&&<small className="pk-contact-guidance">{guidance}</small>}
   {notice&&<small role="status">{notice}</small>}
  </div>;
 }

@@ -1,13 +1,14 @@
 "use client";
 import {hasOwnRider} from "@/lib/kitchen-preflight";
 import {useState} from "react";
-import {UiText} from "@/components/ui-language";
+import {UiText,useUiLanguage} from "@/components/ui-language";
 import {AppIcon} from "@/components/app-icon";
 
 type Rider={id:string;name:string;available:boolean;own:boolean;approved:boolean};
 type Order={ownFleet?:boolean;id:string;orderNumber:string;status:string;deliveryOfferUntil?:string|null;canRequestDelivery?:boolean;quantity?:number;deliveryArea?:string;scheduledFor?:string};
 type Settings={feePaise:number|null;perKmPaise:number|null;ownFleet:boolean;riders:Rider[]};
 export function KitchenDeliveryManagement({orders,ownFleet,onChanged}:{orders:Order[];ownFleet:boolean;onChanged:()=>void|Promise<void>}){
+ const {language}=useUiLanguage();
  const [data,setData]=useState<Settings|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
  const [mode,setMode]=useState<"ASAP"|"FLAT"|"DISTANCE"|"FREE">("ASAP"),[fee,setFee]=useState("0"),[code,setCode]=useState(""),[orderIds,setOrderIds]=useState<string[]>([]),[riderId,setRiderId]=useState(""),[rate,setRate]=useState("3"),[email,setEmail]=useState(""),[invite,setInvite]=useState("");
  async function load(reset=false){
@@ -66,8 +67,8 @@ export function KitchenDeliveryManagement({orders,ownFleet,onChanged}:{orders:Or
     {invite&&<><small><UiText text="Share this single-use code privately. The rider enters it during ASAP registration within 48 hours."/></small><input readOnly value={invite} aria-label="Invitation code" onFocus={e=>e.target.select()}/></>}
    </form>
    {!data.ownFleet&&<form className="kitchen-delivery-settings" onSubmit={e=>{e.preventDefault();void submit({action:"save",agentId:code.trim()});}}>
-    <h3><UiText text="Favourite riders"/></h3><small><UiText text="Ask an approved ASAP rider for their rider code. Save your own team or a preferred partner."/></small>
-    <label><UiText text="Rider code"/><input value={code} onChange={e=>setCode(e.target.value)} required autoComplete="off" autoCapitalize="characters" maxLength={36} placeholder="S123456A"/></label>
+    <h3><UiText text="Favourite riders"/></h3><small>{language==="hi"?"स्वीकृत ASAP राइडर से संपर्क आईडी लें और पसंदीदा राइडर जोड़ें। उपलब्ध होने पर उन्हें प्राथमिकता से डिलीवरी अनुरोध भेजें।":language==="or"?"ଅନୁମୋଦିତ ASAP ରାଇଡରଙ୍କ ଆଇଡି ନେଇ ପ୍ରିୟ ରାଇଡର ଯୋଡନ୍ତୁ। ଉପଲବ୍ଧ ହେଲେ ପ୍ରାଥମିକତା ଡେଲିଭରି ଅନୁରୋଧ ପଠାନ୍ତୁ।":"Ask an approved ASAP rider for their Contact ID. Add them as a favourite to send priority delivery requests when eligible."}</small>
+    <label>{language==="hi"?"राइडर संपर्क आईडी":language==="or"?"ରାଇଡର ଆଇଡି":"Rider Contact ID"}<input value={code} onChange={e=>setCode(e.target.value)} required autoComplete="off" autoCapitalize="characters" maxLength={36} placeholder="S123456A"/></label>
     <button className="button button-quiet" disabled={busy||!code.trim()}><UiText text="Add rider"/></button>
    </form>}
    {visibleRiders.length>0?<ul className="kitchen-favourite-rider-list">{visibleRiders.map(r=><li key={r.id}><span><strong>{r.name}</strong><small><UiText text={r.available?"Online":r.approved?"Unavailable":"Pending approval"}/></small></span>{!r.own&&<button type="button" className="button button-quiet" disabled={busy} onClick={()=>void submit({action:"remove",agentId:r.id})}><UiText text="Remove"/></button>}</li>)}</ul>:<p><UiText text="No saved riders yet."/></p>}

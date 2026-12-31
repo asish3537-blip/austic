@@ -77,6 +77,7 @@ import "./account-entry.css";
 import "./menu-first-home.css";
 import "./premium-workspace-refresh.css";
 import "./compact-footer.css";
+import "./responsive-workspace-ui.css";
 import {HeaderAccountLink} from "@/components/header-account-link";
 
 export const metadata: Metadata = {

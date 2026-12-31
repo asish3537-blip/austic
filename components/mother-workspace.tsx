@@ -348,11 +348,11 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
   return <div className="mother-workspace">
     <PartnerWorkHighlights role="MOTHER" name={name} kitchenName={workspace.kitchen.name} locationValue={workspace.kitchen.hasLocation?"Kitchen pin saved":"Add your kitchen pickup pin"} todayCount={todayMeals.filter(m=>m.isPublished&&m.isAvailable).length} prepCount={toPrepare} pending={workspace.orders.filter(o=>o.status==="ORDER_PLACED"&&(o.cod||o.paymentStatus==="CAPTURED")).length} kitchenAlert={!workspace.kitchen.approved?"Waiting for Paustik approval":!workspace.kitchen.hasLocation?"Add your kitchen pickup pin":""} highlights={kitchenWorkHighlights(workspace.orders.filter(o=>o.cod||o.paymentStatus==="CAPTURED"))}/>
     <MealRequests kitchen/>
-    {demand&&<section className="dashboard-card" aria-labelledby="tomorrow-demand">
-      <h2 id="tomorrow-demand"><UiText text="Tomorrow’s meal demand"/> · <UiDate value={tomorrow+"T00:00:00+05:30"} dateOnly/></h2>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:12}}>
-        <div><strong><UiText text="Paid portions"/> · {demand.paid}</strong><br/><small><UiText text="Deliveries"/> · {demand.paidDeliveries}</small></div>
-        <div><strong><UiText text="Unpaid portions"/> · {demand.pending}</strong><br/><small><UiText text="Requested deliveries"/> · {demand.pendingDeliveries}</small></div>
+    {demand&&<section className="dashboard-card pk-demand-card" aria-labelledby="tomorrow-demand">
+      <h2 id="tomorrow-demand"><UiText text="Tomorrow’s meal demand"/> <small><UiDate value={tomorrow+"T00:00:00+05:30"} dateOnly/></small></h2>
+      <div className="pk-demand-grid">
+        <div><span><UiText text="Paid portions"/></span><strong>{demand.paid}</strong><small><UiText text="Deliveries"/> <b>{demand.paidDeliveries}</b></small></div>
+        <div><span><UiText text="Unpaid portions"/></span><strong>{demand.pending}</strong><small><UiText text="Requested deliveries"/> <b>{demand.pendingDeliveries}</b></small></div>
       </div>
       {!!demand.confirmedTrips&&<div className="mb-confirmed"><strong><UiText text="Pay on delivery (UPI)"/> · {demand.confirmedPortions}</strong> · <UiText text="Deliveries"/> {demand.confirmedTrips}
      {demand.onDelivery.map(d=><div key={d.slot+d.name}>{d.slot} IST · {d.name} × {d.portions}</div>)}</div>}

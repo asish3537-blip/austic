@@ -43,6 +43,9 @@ export function AccountNavigation({ name, role }: Account) {
 function WorkspaceUtilityRow({role}:{role:AppRole}){
   const {t}=useUiLanguage();
   const row=useRef<HTMLDivElement>(null);
+  const path=usePathname();
+  const home={CUSTOMER:"/customer/dashboard",MOTHER:"/mother/dashboard",DELIVERY_AGENT:"/delivery/dashboard",ADMIN:"/admin/paustik-admin"}[role];
+  const asap=role==="DELIVERY_AGENT"?"/delivery/dashboard#asap-deliveries":role==="MOTHER"?"/mother/dashboard#kitchen-delivery-management":"/asap";
   function openPartnerShortcut(id:string){
     const target=document.getElementById(id);
     for(let group=target?.closest<HTMLDetailsElement>("details");group;group=group.parentElement?.closest<HTMLDetailsElement>("details")??null)group.open=true;
@@ -56,9 +59,13 @@ function WorkspaceUtilityRow({role}:{role:AppRole}){
     return ()=>{observer.disconnect();document.documentElement.style.removeProperty("--paustik-home-utility-height");};
   },[]);
   return <div ref={row} className="workspace-utility-row" data-role={role} role="group" aria-label={t("Quick actions")}>
-    <div className="utility-orders">{role==="CUSTOMER"?<CustomerOrdersShortcut/>:role==="ADMIN"?<Link className="utility-role-link" href="/admin/orders" aria-label={t("Orders")} title={t("Orders")}><AppIcon name="orders"/></Link>:<WorkspaceOrdersShortcut role={role}/>}{role==="MOTHER"&&<Link className="utility-role-link utility-partner-shortcut" href="/mother/dashboard#weekly-menu" onClick={()=>openPartnerShortcut("weekly-menu")} aria-label={t("Weekly menu")} title={t("Weekly menu")}><AppIcon name="calendar"/></Link>}{role==="DELIVERY_AGENT"&&<Link className="utility-role-link utility-partner-shortcut" href="/delivery/dashboard#delivery-route" aria-label={t("Assigned deliveries")} title={t("Assigned deliveries")}><AppIcon name="route"/></Link>}<WorkspaceDockTriggerSlot/></div>
+    <Link className="utility-role-link utility-home" href={home} aria-current={path===home?"page":undefined} aria-label={t("Home")}><AppIcon name="home"/><span className="footer-nav-label">{t("Home")}</span></Link>
+    {role!=="ADMIN"&&<Link className="utility-role-link utility-asap" href={asap} onClick={()=>role==="MOTHER"&&openPartnerShortcut("kitchen-delivery-management")} aria-current={path==="/asap"?"page":undefined} aria-label={t("ASAP Delivery")}><AppIcon name="jobs"/><span className="footer-nav-label">ASAP</span></Link>}
+    <div className="utility-orders">{role==="CUSTOMER"?<CustomerOrdersShortcut/>:role==="ADMIN"?<Link className="utility-role-link" href="/admin/orders" aria-current={path==="/admin/orders"?"page":undefined} aria-label={t("Orders")}><AppIcon name="orders"/><span className="footer-nav-label">{t("Orders")}</span></Link>:<WorkspaceOrdersShortcut role={role}/>}
+    {role==="MOTHER"&&<Link className="utility-role-link utility-partner-shortcut" href="/mother/dashboard#weekly-menu" onClick={()=>openPartnerShortcut("weekly-menu")} aria-label={t("Weekly menu")}><AppIcon name="calendar"/><span className="footer-nav-label">{t("Weekly")}</span></Link>}
+    {role==="DELIVERY_AGENT"&&<Link className="utility-role-link utility-partner-shortcut" href="/delivery/dashboard#delivery-route" aria-label={t("Assigned deliveries")}><AppIcon name="route"/><span className="footer-nav-label">{t("Route")}</span></Link>}<WorkspaceDockTriggerSlot/></div>
+    <div className="utility-help">{role!=="ADMIN"&&<AppNotificationLink placement="dock"/>}<PaustikHelp footer/></div>
     <div className="utility-scroll"><GoToTop revealOnScroll/></div>
-    <div className="utility-help">{role!=="ADMIN"&&<AppNotificationLink placement="dock"/>}{role!=="ADMIN"&&<Link className="utility-role-link utility-switch" href="/account/workspaces" aria-label={t("Switch role")} title={t("Switch role")}><AppIcon name="people"/></Link>}<PaustikHelp/></div>
   </div>;
 }
 

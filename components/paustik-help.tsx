@@ -16,7 +16,7 @@ const starter:Message={role:"assistant",content:"Ask me how to download Paustik,
 const subscribe=()=>()=>{};
 const voiceSupported=()=>Boolean(recognitionConstructor(window))&&window.isSecureContext;
 const reviewTranscript = "I heard you. Review the words below, then press Send.";
-export function PaustikHelp(){
+export function PaustikHelp({footer=false}:{footer?:boolean}={}){
  const {language,t}=useUiLanguage();
  const router=useRouter();
  const [navigationMode,setNavigationMode]=useState(false);
@@ -144,6 +144,6 @@ export function PaustikHelp(){
     <button type="button" className="plain-button" disabled={busy} onClick={clearChat}><UiText text="Clear chat"/></button>
    </details>
   </section>}
-  <button className="pausstik-assistant-launcher" type="button" aria-label={t(open?"Close help":"Paustik help")} aria-controls="paustik-help-panel" aria-expanded={open} onClick={()=>open?close():setOpen(true)}><Image className="paustik-help-portrait" src="/assets/paustik-help-headset.jpg" width={44} height={44} alt=""/><span className="visually-hidden">{open?t("Close help"):t("Paustik help")}</span></button>
+  <button className="pausstik-assistant-launcher" type="button" aria-label={t(open?"Close help":"Paustik help")} aria-controls="paustik-help-panel" aria-expanded={open} onClick={()=>open?close():setOpen(true)}><Image className="paustik-help-portrait" src="/assets/paustik-help-headset.jpg" width={44} height={44} alt=""/><span className={footer?"footer-nav-label":"visually-hidden"}>{footer?t("Help"):open?t("Close help"):t("Paustik help")}</span></button>
  </div>;
 }
