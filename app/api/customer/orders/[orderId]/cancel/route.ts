@@ -34,8 +34,10 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
   if (!reason.success) return NextResponse.json({error:"Choose a cancellation reason."},{status:400});
   const requestedPreference = params.get("refund") ?? "source";
   if (requestedPreference !== "source" && requestedPreference !== "wallet") return NextResponse.json({error:"Choose a valid refund method."},{status:400});
-  // Older clients may still send wallet. New policy always returns money to its original source.
-  const preference = "source" as const;
+  const optedIn=request.headers.get("x-paustik-pay-credit")==="purchase-only-v1";
+  const creditEnabled=process.env.PAUSTIK_PAY_REFUND_CREDIT==="true";
+  if(optedIn&&(!creditEnabled||requestedPreference!=="wallet"||(!preview&&!expected)))return NextResponse.json({error:"Review the refund destination again."},{status:409});
+  const preference=optedIn?"wallet":"source";
   const payload = pause ? z.array(z.string().uuid()).min(1).max(7).safeParse(
     await readBoundedBody(request, 512).then(JSON.parse).catch(() => null)
   ) : null;
@@ -75,6 +77,10 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
           const config = razorpayConfig();
           if (!providerOrderRef || !providerPaymentId || !/^pay_[A-Za-z0-9]+$/.test(providerPaymentId) || !config
             || !readRazorpayOrderReference(providerOrderRef, razorpayMode(config.id))) throw new Error("REFUND_REVIEW");
+          if(preference==="wallet"&&(
+            await tx.orderSourceRefund.findUnique({where:{paymentId:payment.id}})||
+            await tx.paymentLedgerEntry.findFirst({where:{orderId:order.id,category:"REFUND"}})
+          ))throw Error("REFUND_REVIEW");
           if (!preview && gatewayPaise > 0) await tx.orderSourceRefund.create({ data: {
             paymentId: payment.id, providerOrderRef, providerPaymentId,
             capturedPaise: group?.amountPaise ?? paidPaise, amountPaise: gatewayPaise,
@@ -98,7 +104,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
           userId: customerId, subscriptionId: order.subscriptionId, orderId: order.id, status: "APPROVED",
           reason: reason.data, refundAmount: totalRefundPaise / 100, decidedAt: now,
           ruleSnapshot: { ...(pause ? { requestedAction: "PAUSE" } : {}), cutoffHours: CANCELLATION_CUTOFF_HOURS, operationFeeINR: feePaise / 100,
-            refundPreference: preference, eligiblePaidValue: paidTotalPaise / 100, walletCreditINR: credit, razorpayRefundINR: gatewayPaise / 100 },
+            refundPreference: preference, creditConsent:optedIn?"purchase-only-v1":null, eligiblePaidValue: paidTotalPaise / 100, walletCreditINR: credit, razorpayRefundINR: gatewayPaise / 100 },
         } });
         if (credit > 0) await tx.paymentLedgerEntry.create({ data: {
           orderId: order.id, category: "REFUND", amount: credit, currency: order.currency,
@@ -144,7 +150,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
       const days: Awaited<ReturnType<typeof cancelDay>>[] = [];
       for (const id of orderIds) days.push(await cancelDay(id, anchor?.subscriptionId ?? undefined));
 
-      const quote = days.map(({split},i)=>[orderIds[i],split.walletPaise,split.gatewayPaise,split.feePaise].join(",")).join("|");
+      const quote = (optedIn?"purchase-only-v1:":"")+days.map(({split},i)=>[orderIds[i],split.walletPaise,split.gatewayPaise,split.feePaise].join(",")).join("|");
       // A changed payment or fee rolls back every day, before any external call.
       if (!preview && expected !== null && expected !== quote) throw new Error("QUOTE_CHANGED");
       if (preview) return {days,quote,balance:null};
@@ -156,7 +162,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
       }
       return { days, balance: await walletBalance(tx, customerId) };
     });
-    if (preview) return NextResponse.json({quote:result.quote, refunds:result.days.map(day=>day.split)});
+    if (preview) return NextResponse.json({quote:result.quote, creditEnabled, refunds:result.days.map(day=>day.split)});
     scheduleEntityPush(orderIds);
     const paymentIds = [...new Set(result.days.flatMap(day => day.paymentId ? [day.paymentId] : []))];
     for (const paymentId of paymentIds) {

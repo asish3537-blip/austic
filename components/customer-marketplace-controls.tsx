@@ -145,22 +145,24 @@ export function CancelOrderButton({ orderId, scheduledFor, orderStatus, weekly =
     return () => clearTimeout(timer);
   }, [cutoff]);
   const eligible = ["ORDER_PLACED", "CONFIRMED"].includes(orderStatus);
-  const [refundQuote,setRefundQuote]=useState({quote:"",summary:""});
+  const [refundQuote,setRefundQuote]=useState({quote:"",summary:"",wallet:false,canChoose:false});
+  const {language:refundLanguage}=useUiLanguage();
+  const rw=(en:string,hi:string,or:string)=>refundLanguage==="hi"?hi:refundLanguage==="or"?or:en;
   if (!eligible) return null;
   const cutoffAt = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(cutoff));
-  async function cancelDay(reason?:string) {
+  async function cancelDay(reason?:string,wallet=reason?refundQuote.wallet:false) {
     setBusy(true); setMessage("");
     try {
-      const response = await fetch("/api/customer/orders/" + encodeURIComponent(orderId) + "/cancel?refund=source" + (reason ? "" : "&preview=1") + (pause ? "&pause=1" : ""), {
+      const response = await fetch("/api/customer/orders/" + encodeURIComponent(orderId) + "/cancel?refund="+(wallet?"wallet":"source") + (reason ? "" : "&preview=1") + (pause ? "&pause=1" : ""), {
         method: "POST",
-        headers: {"Content-Type":"application/json", ...(reason ? {"x-refund-quote":refundQuote.quote,"x-cancellation-reason":reason} : {})},
+        headers: {"Content-Type":"application/json", ...(wallet?{"x-paustik-pay-credit":"purchase-only-v1"}:{}),...(reason ? {"x-refund-quote":refundQuote.quote,"x-cancellation-reason":reason} : {})},
         body: pause ? JSON.stringify(pauseOrderIds) : undefined,
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not cancel this meal day.");
       if (!reason) {
         const sum=(key:string)=>"₹"+(data.refunds.reduce((n:number,row:Record<string,number>)=>n+row[key],0)/100).toFixed(2);
-        setRefundQuote({quote:data.quote,summary:"Refund "+sum("totalPaise")+" · Paustik Pay "+sum("walletPaise")+" · Original online payment "+sum("gatewayPaise")+" · Fee "+sum("feePaise")});
+        setRefundQuote({quote:data.quote,wallet,canChoose:data.creditEnabled&&(wallet||data.refunds.some((r:{gatewayPaise:number})=>r.gatewayPaise>0)),summary:"Refund "+sum("totalPaise")+" · Paustik Pay "+sum("walletPaise")+" · Original online payment "+sum("gatewayPaise")+" · Fee "+sum("feePaise")});
         setConfirming(true);
         return;
       }
@@ -176,8 +178,9 @@ export function CancelOrderButton({ orderId, scheduledFor, orderStatus, weekly =
     <button className="button button-small button-quiet" type="button" onClick={()=>void cancelDay()} disabled={busy||!openCutoff}>
       <UiText text={busy ? "Updating…" : action}/>
     </button>
-    {confirming && <CancellationForm busy={busy} title={action} customerRefund
-      description={refundQuote.summary+". "+(pause ? "Release the dates still inside the cancellation window. Other deliveries will go ahead. Eligible refunds return to the original payment method, less up to ₹5 per meal."
+    {confirming&&refundQuote.canChoose&&<label><input type="checkbox" disabled={busy} checked={refundQuote.wallet} onChange={e=>void cancelDay(undefined,e.target.checked)}/>{rw("Credit my eligible refund to Paustik Pay for future purchases only. No cash withdrawal.","मेरा पात्र रिफंड केवल अगली खरीद के लिए Paustik Pay में दें। नकद निकासी नहीं।","ମୋ ଯୋଗ୍ୟ ଫେରସ୍ତ ଟଙ୍କା କେବଳ ଆଗାମୀ କିଣାକିଣି ପାଇଁ Paustik Pay ରେ ଦିଅନ୍ତୁ। ନଗଦ ଉଠାଣ ନାହିଁ।")}</label>}
+    {confirming && <CancellationForm busy={busy} title={action} customerRefund walletRefund={refundQuote.wallet}
+      description={refundQuote.summary+". "+(refundQuote.wallet?rw("Confirm wallet credit for these cancellations?","वॉलेट में रिफंड की पुष्टि करें?","ୱାଲେଟ୍ ରେ ଫେରସ୍ତ ନିଶ୍ଚିତ କରିବେ କି?"):pause ? "Release the dates still inside the cancellation window. Other deliveries will go ahead. Eligible refunds return to the original payment method, less up to ₹5 per meal."
         : "Release this delivery? The eligible refund returns to the original payment method, less up to ₹5.")}
       onClose={()=>setConfirming(false)} onConfirm={reason=>void cancelDay(reason)}/>}
     {message && <small role="status"><UiText text={message}/></small>}

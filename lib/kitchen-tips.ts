@@ -1,3 +1,5 @@
+import {creditTip} from "./tip-credit";
+import {lockWallet} from "./marketplace-rules";
 import {randomUUID} from "node:crypto";
 import type {KitchenTip,Prisma} from "@/app/generated/prisma/client";
 import {prisma} from "@/lib/prisma";
@@ -58,7 +60,7 @@ export function createKitchenTipService(gateway:TipGateway=providerGateway){
   if(!["captured","refunded"].includes(String(r.status))||r.captured!==true){if(t.paymentStatus!=="PENDING")throw Error("Recorded payment needs review");return t;}
   const n=r.amount_refunded;
   if(typeof n!=="number"||!Number.isSafeInteger(n)||n<0||n>t.grossPaise)throw Error("Invalid refunded amount");
-  const refundedPaise=Math.max(n,t.refundedPaise),paymentStatus=refundedPaise===t.grossPaise?"REFUNDED":refundedPaise>0||t.disputedAt?"REVIEW":t.paymentStatus==="PENDING"?"CAPTURED":t.paymentStatus;
+  const refundedPaise=Math.max(n,t.refundedPaise),paymentStatus=t.paymentStatus==="WALLET_CREDITED"&&refundedPaise>0?"REVIEW":refundedPaise===t.grossPaise?"REFUNDED":refundedPaise>0||t.disputedAt?"REVIEW":t.paymentStatus==="PENDING"?"CAPTURED":t.paymentStatus;
   return tx.kitchenTip.update({where:{id:t.id},data:{providerPaymentId:paymentId,capturedAt:t.capturedAt??new Date(),paymentStatus,refundedPaise,...(paymentStatus==="REFUNDED"?{refundedAt:t.refundedAt??new Date()}:{})}});
  }
  async function capture(tx:Tx,t:KitchenTip,paymentId:string){config();if(!paymentRef.test(paymentId))throw new TipError("Invalid payment reference.",400);return applyCapture(tx,t,obj(await gateway.request("payments/"+paymentId)),paymentId);}
@@ -73,6 +75,7 @@ export function createKitchenTipService(gateway:TipGateway=providerGateway){
  async function verifyRefund(tx:Tx,t:KitchenTip,r:Obj,own:boolean){
   if(typeof r.id!=="string"||!refundRef.test(r.id)||r.payment_id!==t.providerPaymentId||r.currency!=="INR"||typeof r.amount!=="number"||!Number.isSafeInteger(r.amount)||r.amount<=0||r.amount>t.grossPaise||!["pending","processed","failed"].includes(String(r.status)))throw Error("Invalid refund receipt");
   if(own&&(r.receipt!==receipt(t.id)||r.amount!==t.grossPaise||(t.providerRefundId&&t.providerRefundId!==r.id)))throw Error("Refund reference mismatch");
+  if(await tx.walletLedgerEntry.findUnique({where:{reference:"tip-credit:"+t.providerMode+":"+t.providerPaymentId}}))return tx.kitchenTip.update({where:{id:t.id},data:{paymentStatus:"REVIEW",disputedAt:new Date()}});
   if(r.status==="processed"&&r.amount===t.grossPaise)return tx.kitchenTip.update({where:{id:t.id},data:{providerRefundId:r.id,paymentStatus:"REFUNDED",refundedPaise:t.grossPaise,refundedAt:t.refundedAt??new Date()}});
   if(t.paymentStatus==="REFUNDED")return t;
   if(own&&r.status==="pending"&&t.paymentStatus==="REFUND_PENDING"&&!t.disputedAt&&t.refundedPaise===0)return tx.kitchenTip.update({where:{id:t.id},data:{providerRefundId:r.id,paymentStatus:"REFUND_PENDING"}});
@@ -138,11 +141,12 @@ export function createKitchenTipService(gateway:TipGateway=providerGateway){
   async reconcile(a:TipActor,orderId:string){
    actorRole(a,"CUSTOMER");return prisma.$transaction(async tx=>{await lock(tx,orderId);return publicTip(await inspectPaid(tx,await byCustomer(tx,a,orderId)));},opts);
   },
-  async requestRefund(a:TipActor,orderId:string,reason:string){
+  async requestRefund(a:TipActor,orderId:string,reason:string,wallet=false){
+   if(wallet&&process.env.PAUSTIK_PAY_REFUND_CREDIT!=="true")throw new TipError("Wallet refunds unavailable.");
    actorRole(a,"CUSTOMER");if(reason.trim().length<3||reason.length>240)throw new TipError("Enter a short refund reason.",400);
    return prisma.$transaction(async tx=>{await lock(tx,orderId);const t=await byCustomer(tx,a,orderId);if(t.refundRequestedAt)return publicTip(t);
     if(!tipCanRefund(t))throw new TipError("Refund needs support review after payout claim or a dispute.");
-    return publicTip(await tx.kitchenTip.update({where:{id:t.id},data:{refundRequestedAt:new Date(),refundReason:reason.trim()}}));
+    return publicTip(await tx.kitchenTip.update({where:{id:t.id},data:{refundRequestedAt:new Date(),refundReason:reason.trim(),...(wallet?{paymentStatus:"CREDIT_REQUESTED"}:{})}}));
    },opts);
   },
   async requestPayout(a:TipActor,id:string,raw:string){
@@ -193,7 +197,7 @@ export function createKitchenTipService(gateway:TipGateway=providerGateway){
     return partnerTip(row,await tx.kitchenTipBankReceipt.findMany({where:{tipId:id},select:bankSelect}));
    });
   },
-  async adminAction(a:TipActor,id:string,action:"reject_payout"|"approve_refund"|"reject_refund"|"retry_refund"|"check_payment"){
+  async adminAction(a:TipActor,id:string,action:"approve_credit"|"reject_payout"|"approve_refund"|"reject_refund"|"retry_refund"|"check_payment"){
    actorRole(a,"ADMIN");
    if(action==="retry_refund")return partnerTip(await runRefund(id,true));
    const updated=await withTip(id,async(tx,t)=>{
@@ -203,9 +207,19 @@ export function createKitchenTipService(gateway:TipGateway=providerGateway){
      if(t.payoutStatus!=="REQUESTED")throw new TipError("Only unclaimed payouts can be declined.");
      await audit(tx,a,t,"KITCHEN_TIP_PAYOUT_REJECTED",{mode:t.providerMode});return tx.kitchenTip.update({where:{id},data:{payoutStatus:"REJECTED"}});
     }
+    if(action==="approve_credit"){
+     if(t.paymentStatus==="WALLET_CREDITED")return t;
+     if(!t.refundRequestedAt||t.paymentStatus!=="CREDIT_REQUESTED"||!t.providerPaymentId||t.providerRefundId||!tipCanRefund({...t,paymentStatus:"CAPTURED"}))throw new TipError("Credit needs review.");
+     const order=await tx.order.findUniqueOrThrow({where:{id:t.orderId},select:{customerId:true}});
+     await lockWallet(tx,order.customerId);
+     const paid=await capture(tx,t,t.providerPaymentId);
+     if(paid.paymentStatus!=="CREDIT_REQUESTED"||paid.refundedPaise||items(await gateway.request("payments/"+t.providerPaymentId+"/refunds?count=100")).length)throw new TipError("Refund needs reconciliation.");
+     await creditTip(tx,{kind:"kitchen",id:t.id,payer:order.customerId,partner:t.beneficiaryId,gross:t.grossPaise,net:t.kitchenPaise,share:t.platformPaise,paymentId:t.providerPaymentId,mode:t.providerMode,admin:a.id});
+     return tx.kitchenTip.update({where:{id},data:{paymentStatus:"WALLET_CREDITED",refundedAt:new Date(),...(t.payoutStatus==="REQUESTED"?{payoutStatus:"REJECTED"}:{})}});
+    }
     if(action==="reject_refund"){
-     if(!t.refundRequestedAt)return t;if(t.paymentStatus!=="CAPTURED")throw new TipError("Refund is already in provider review.");
-     await audit(tx,a,t,"KITCHEN_TIP_REFUND_REJECTED",{reason:t.refundReason??""});return tx.kitchenTip.update({where:{id},data:{refundRequestedAt:null,refundReason:null}});
+     if(!t.refundRequestedAt)return t;if(!["CAPTURED","CREDIT_REQUESTED"].includes(t.paymentStatus))throw new TipError("Refund is already in provider review.");
+     await audit(tx,a,t,"KITCHEN_TIP_REFUND_REJECTED",{reason:t.refundReason??""});return tx.kitchenTip.update({where:{id},data:{refundRequestedAt:null,refundReason:null,paymentStatus:"CAPTURED"}});
     }
     if(action==="approve_refund"){
      if(["REFUND_PENDING","REFUNDED"].includes(t.paymentStatus))return t;

@@ -11,20 +11,20 @@ const reasons = [
   ["OTHER","Other reason"],
 ] as const;
 
-export function CancellationForm({orderNumber, kitchen=false, busy, onClose, onConfirm, description, title = "Cancel order", customerRefund=false}:{
+export function CancellationForm({orderNumber, kitchen=false, busy, onClose, onConfirm, description, title = "Cancel order", customerRefund=false,walletRefund=false}:{
   orderNumber?:string; kitchen?:boolean; busy:boolean; onClose:()=>void;
-  onConfirm:(reason:string,note:string,refund:"source"|"wallet")=>void; description:string; title?:string; customerRefund?:boolean;
+  onConfirm:(reason:string,note:string,refund:"source"|"wallet")=>void; description:string; title?:string; customerRefund?:boolean;walletRefund?:boolean;
 }) {
   const form=useRef<HTMLFormElement>(null);
   const [reason,setReason]=useState("");
   const [note,setNote]=useState("");
   return <form ref={form} className="order-cancellation-form" onSubmit={event=>{
     event.preventDefault();
-    if(!busy)onConfirm(reason,note.trim(),"source");
+    if(!busy)onConfirm(reason,note.trim(),walletRefund?"wallet":"source");
   }}>
     <h3><UiText text={title}/>{orderNumber&&" · "+orderNumber}</h3>
     <p><UiText text={description}/></p>
-    {customerRefund&&<div><strong><UiText text="Original payment method"/></strong><p><UiText text="Wallet payments return to your wallet. UPI, bank and card payments return to the original payment method."/></p><small><UiText text="Provider refunds may take several working days."/></small></div>}
+    {customerRefund&&!walletRefund&&<div><strong><UiText text="Original payment method"/></strong><p><UiText text="Wallet payments return to your wallet. UPI, bank and card payments return to the original payment method."/></p><small><UiText text="Provider refunds may take several working days."/></small></div>}
     {customerRefund&&<label><UiText text="Cancellation reason"/>
       <select required value={reason} disabled={busy} onChange={event=>setReason(event.target.value)}>
         <option value=""><UiText text="Select reason"/></option>

@@ -59,5 +59,22 @@ try{
  const capture=await checkout(req({orderId:partial.o.id,action:"confirm",paymentId:"pay_"+token,signature}));assert.equal(capture.status,200);assert.equal((await capture.json()).paid,true);
  assert.equal(providerWrites,1);sign(rider);assert.equal((await handover()).status,200);
  assert.equal((await db.order.findUniqueOrThrow({where:{id:partial.o.id}})).status,"DELIVERED");
+ const qr=await order("WQR",5);
+ await db.walletLedgerEntry.create({data:{userId:customer.id,direction:"CREDIT",amount:5,reference:"wallet-qr:"+token,description:"Isolated credit"}});
+ process.env.PAUSTIK_PAY_QR_ENABLED="true";process.env.PAUSTIK_PAY_QR_KEY="ab".repeat(32);
+ const auth={orderId:qr.o.id,amountPaise:500,issueQr:true};
+ sign(customer);assert.equal((await wallet(req(auth))).status,409);
+ await db.delivery.update({where:{id:qr.d.id},data:{pickupAt:new Date()}});
+ const issued=await wallet(req(auth));assert.equal(issued.status,200);
+ const redeem={orderId:qr.o.id,amountPaise:500,token:(await issued.json()).token};
+ assert.ok(redeem.token);
+ sign(await mk("DELIVERY_AGENT"));assert.notEqual((await wallet(req(redeem))).status,200);
+ sign(rider);assert.notEqual((await wallet(req({...redeem,amountPaise:501}))).status,200);
+ const scans=await Promise.all([wallet(req(redeem)),wallet(req(redeem))]);
+ assert.deepEqual(scans.map(r=>r.status).sort(),[200,409]);
+ assert.equal(await db.walletLedgerEntry.count({where:{reference:"cod-wallet:"+qr.o.id}}),1);
+ assert.equal((await db.order.findUniqueOrThrow({where:{id:qr.o.id}})).paymentStatus,"CAPTURED");
+ assert.equal(providerWrites,1);
+ console.log("PASS wallet QR: pre-pickup denied, wrong rider, wrong amount, two scans one debit");
  console.log("PASS isolated COD wallet: wrong customer denied, exact full/partial wallet, concurrent replay single debit, pending handover blocked, exact remaining gateway capture, verified OTP handover");
 }finally{await db.$disconnect();hooks.deregister();}

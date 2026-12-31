@@ -32,7 +32,7 @@ export async function recordTipCapture(orderId:string,paymentId:string){
  return prisma.$transaction(async tx=>{
   await lockWallet(tx,row.payerId);
   const current=await tx.riderTipPayment.findUniqueOrThrow({where:{id:row.id}});
-  if(current.providerPaymentId===paymentId&&["CAPTURED_HELD","REFUND_REVIEW","REFUND_PENDING","REFUNDED","REFUND_FAILED","SETTLED_TEST","WITHDRAWAL_RESERVED_TEST","WITHDRAWN_TEST"].includes(current.status))return {paid:true};
+  if(current.providerPaymentId===paymentId&&["CAPTURED_HELD","WALLET_CREDITED","CREDIT_REQUESTED","REFUND_REVIEW","REFUND_PENDING","REFUNDED","REFUND_FAILED","SETTLED_TEST","WITHDRAWAL_RESERVED_TEST","WITHDRAWN_TEST"].includes(current.status))return {paid:true};
   if(current.status!=="PENDING"||current.providerPaymentId||remote.status!=="captured")throw new Error("CHANGED");
   if(current.payerId!==row.payerId||(current.deliveryKind!=="MEAL"&&current.deliveryKind!=="ASAP"))throw Error("CHANGED");
   const participants=await tipParticipants(tx,current.deliveryKind,current.deliveryId);

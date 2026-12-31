@@ -20,6 +20,7 @@ export function tipEnvironment(env:Record<string,string|undefined>,provider:{id:
 }
 
 export function tipPaymentLabel(t:{paymentStatus:string;refundRequested:boolean;disputed:boolean}){
+ if(t.paymentStatus==="WALLET_CREDITED")return "Tip credited to Paustik Pay";
  if(t.paymentStatus==="REFUNDED")return "Tip refunded";
  if(t.paymentStatus==="REVIEW"||t.disputed)return "Tip under review";
  if(t.refundRequested||t.paymentStatus==="REFUND_PENDING")return "Tip refund under review";
