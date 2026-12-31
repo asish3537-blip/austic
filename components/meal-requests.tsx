@@ -85,7 +85,7 @@ function RequestPanel({kitchen}:{kitchen:boolean}){
  </>}
 
  const {visible,action,waiting}=cartReviewAction(kitchen,choices.length,rows,!!quote);
- const next=action&&<button className="button mb-review-button" type="button" disabled={busy||!selected.length} onClick={()=>void act(action)}>{busy?"…":quote?w("Request reservation","आरक्षण का अनुरोध","ବୁକିଂ ଅନୁରୋଧ"):w("Review order","ऑर्डर देखें","ଅର୍ଡର ଦେଖନ୍ତୁ")} →</button>;
+ const next=action&&<button className="button mb-review-button" type="button" disabled={busy||!selected.length} onClick={()=>void act(action)}>{busy?"…":quote?w("Send to kitchen","रसोई को भेजें","ରୋଷେଇଘରକୁ ପଠାନ୍ତୁ"):w("Review order","ऑर्डर देखें","ଅର୍ଡର ଦେଖନ୍ତୁ")} →</button>;
  if(!rows.length&&(kitchen||!choices.length)&&!message&&!error)return null;
  const actionable=rows.filter(r=>kitchen?r.status==="REQUESTED"&&!r.accepted:r.status==="ACCEPTED");
  const requests=actionable.map(r=>({
@@ -118,8 +118,8 @@ function RequestPanel({kitchen}:{kitchen:boolean}){
    {choices.map(c=><div className="mb-line" key={c.key}><label className="mb-choice"><input type="checkbox" checked={!skip.includes(c.key)} onChange={()=>setSkip(skip.includes(c.key)?skip.filter(k=>k!==c.key):[...skip,c.key])}/><span>{c.name}</span></label>
     {c.min!==undefined&&<div className="mb-actions mb-quantity"><button type="button" aria-label={t("Decrease quantity")} disabled={c.lines[0].quantity<=c.min} onClick={()=>cart?.quantity(c.key,c.lines[0].quantity-1)}>−</button><button type="button" aria-label={t("Increase quantity")} disabled={c.lines[0].quantity>=(c.key.startsWith("meal:")?Math.min(5,c.max??5):c.max??100)} onClick={()=>cart?.quantity(c.key,c.lines[0].quantity+1)}>+</button><button type="button" onClick={()=>cart?.remove(c.key)}>{t("Remove")}</button></div>}</div>)}
    <SavedDeliveryAddressPicker value={address} onChange={setAddress} showAddressSummary/>
-   <div className="mb-actions mb-payment-modes">{["prepaid","delivery"].map(m=><button type="button" key={m} aria-pressed={paymentMode===m} disabled={hasPantry&&m==="delivery"} onClick={()=>{setMode(m);if(m==="delivery")setWallet(false);}}>
-    {m==="prepaid"?w("Pay once","एक बार भुगतान","ଥରେ ଦେୟ"):t("Pay on delivery (UPI)")+" · "+w("₹5 per trip","₹5 प्रति डिलीवरी","ପ୍ରତି ଡେଲିଭରି ₹5")}</button>)}</div>
+   {process.env.NODE_ENV==="production" ? <p>{w("Pay once after kitchen approval. Portions are reserved when payment is verified.","रसोई की मंज़ूरी के बाद एक बार भुगतान करें। भुगतान की पुष्टि होने पर भोजन आरक्षित होगा।","ରୋଷେଇଘରର ଅନୁମୋଦନ ପରେ ଥରେ ଦେୟ ଦିଅନ୍ତୁ। ଦେୟ ନିଶ୍ଚିତ ହେଲେ ଭୋଜନ ସଂରକ୍ଷିତ ହେବ।")}</p> : <div className="mb-actions mb-payment-modes">{["prepaid","delivery"].map(m=><button type="button" key={m} aria-pressed={paymentMode===m} disabled={hasPantry&&m==="delivery"} onClick={()=>{setMode(m);if(m==="delivery")setWallet(false);}}>
+    {m==="prepaid"?w("Pay once","एक बार भुगतान","ଥରେ ଦେୟ"):t("Pay on delivery (UPI)")+" · "+w("₹5 per trip","₹5 प्रति डिलीवरी","ପ୍ରତି ଡେଲିଭରି ₹5")}</button>)}</div>}
    {hasPantry&&<small>{w("Pantry items share one prepaid payment. Existing Pantry requests stay separate.","पैंट्री सामान एक प्रीपेड भुगतान में शामिल हैं। पुराने अनुरोध अलग हैं।","ପ୍ୟାଣ୍ଟ୍ରି ସାମଗ୍ରୀ ଗୋଟିଏ ପ୍ରିପେଡ୍ ଦେୟରେ ରହିବ। ପୁରୁଣା ଅନୁରୋଧ ଅଲଗା ରହିବ।")}</small>}
    {paymentMode==="prepaid"&&<label className="mb-wallet"><input type="checkbox" checked={wallet} onChange={e=>setWallet(e.target.checked)}/>Paustik Pay</label>}
    <details className="mb-coupon" open={!!coupon}><summary>{t("Coupon or voucher")}</summary><div className="mb-actions"><input aria-label={t("Coupon or voucher")} maxLength={40} value={coupon} onChange={e=>setCoupon(e.target.value)}/><button type="button" disabled={!coupon.trim()} onClick={()=>void act("quote")}>{t("Apply")}</button>{coupon&&<button type="button" onClick={()=>{setCoupon("");setReview(null);setError("")}}>{t("Remove")}</button>}</div>

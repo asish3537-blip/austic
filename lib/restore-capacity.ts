@@ -8,6 +8,7 @@ export async function restoreUnpreparedCapacity(
   for (const item of items) {
     const raw = item.dietarySnapshot;
     const snapshot = raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
+    if (snapshot.pendingMealStock === true) continue;
     if (typeof snapshot.menuId === "string") {
       const single = snapshot.bookingStock==="stock"?false:snapshot.bookingStock==="released"?true:releaseWeekly || snapshot.releasedWeeklyServing === true;
       await tx.menu.updateMany({
