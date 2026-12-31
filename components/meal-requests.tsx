@@ -1,5 +1,6 @@
 "use client";
 import {useState,useRef,useEffect,useCallback} from "react";
+import {cartReviewAction} from "@/lib/cart-review-action";
 import {ActionRequestQueue} from "./action-request-queue";
 import {useIncomingRefresh} from "./delivery-chime";
 import {useBookingMode} from "./meal-booking-mode";
@@ -82,8 +83,9 @@ function RequestPanel({kitchen}:{kitchen:boolean}){
   </div>)}
   {!kitchen&&<dl>{[[t("Food subtotal"),b.food],[t("Delivery"),b.delivery],[t("Platform fee"),b.platform],[t("Pay on delivery (UPI)"),b.extra],[t("Coupon"),-b.discount],[t("Total"),b.total??b.due+b.wallet],["Paustik Pay",-b.wallet],[w("Amount due","देय राशि","ଦେୟ ରାଶି"),b.due]].map(([label,n],i)=>n||i===5||i===7?<div key={i}><dt>{label}</dt><dd>{money(Number(n))}</dd></div>:null)}</dl>}
  </>}
- const next=<button className="button mb-review-button" type="button" disabled={busy||!selected.length} onClick={()=>void act(quote?"request":"quote")}>{busy?"…":quote?w("Request reservation","आरक्षण का अनुरोध","ବୁକିଂ ଅନୁରୋଧ"):w("Review order","ऑर्डर देखें","ଅର୍ଡର ଦେଖନ୍ତୁ")} →</button>;
- const open=rows.some(r=>r.status!=="DECLINED");
+
+ const {visible,action,waiting}=cartReviewAction(kitchen,choices.length,rows,!!quote);
+ const next=action&&<button className="button mb-review-button" type="button" disabled={busy||!selected.length} onClick={()=>void act(action)}>{busy?"…":quote?w("Request reservation","आरक्षण का अनुरोध","ବୁକିଂ ଅନୁରୋଧ"):w("Review order","ऑर्डर देखें","ଅର୍ଡର ଦେଖନ୍ତୁ")} →</button>;
  if(!rows.length&&(kitchen||!choices.length)&&!message&&!error)return null;
  const actionable=rows.filter(r=>kitchen?r.status==="REQUESTED"&&!r.accepted:r.status==="ACCEPTED");
  const requests=actionable.map(r=>({
@@ -106,7 +108,12 @@ function RequestPanel({kitchen}:{kitchen:boolean}){
    {!kitchen&&r.status==="ACCEPTED"&&<button className="button" type="button" disabled={busy} onClick={()=>void act("place",r)}>{r.summary.mode==="delivery"?t("Pay on delivery (UPI)"):r.summary.due?w("Continue to payment","भुगतान करें","ଦେୟ ଦିଅନ୍ତୁ"):t("Confirm order")} · {money(r.summary.due)}</button>}
    {!kitchen&&r.status!=="DECLINED"&&<button type="button" disabled={busy} onClick={()=>void act("withdraw",r)}>{w("Withdraw request","अनुरोध वापस लें","ଅନୁରୋଧ ଫେରାନ୍ତୁ")}</button>}
    </div></article>)}
-  {!kitchen&&!open&&!!choices.length&&<fieldset disabled={busy}>
+  {visible&&<fieldset disabled={busy}>
+   {waiting&&<p role="status">{w(
+    "You can edit and review your cart. Changes won’t affect the request above. Finish that request before sending another.",
+    "आप कार्ट बदल और देख सकते हैं। ऊपर का अनुरोध नहीं बदलेगा। नया अनुरोध भेजने से पहले पिछला पूरा करें।",
+    "ଆପଣ କାର୍ଟ ବଦଳାଇ ଦେଖିପାରିବେ। ଉପର ଅନୁରୋଧ ବଦଳିବ ନାହିଁ। ନୂଆ ଅନୁରୋଧ ପୂର୍ବରୁ ପୂର୍ବଟି ସାରନ୍ତୁ।"
+   )}</p>}
    {next}
    {choices.map(c=><div className="mb-line" key={c.key}><label className="mb-choice"><input type="checkbox" checked={!skip.includes(c.key)} onChange={()=>setSkip(skip.includes(c.key)?skip.filter(k=>k!==c.key):[...skip,c.key])}/><span>{c.name}</span></label>
     {c.min!==undefined&&<div className="mb-actions mb-quantity"><button type="button" aria-label={t("Decrease quantity")} disabled={c.lines[0].quantity<=c.min} onClick={()=>cart?.quantity(c.key,c.lines[0].quantity-1)}>−</button><button type="button" aria-label={t("Increase quantity")} disabled={c.lines[0].quantity>=(c.key.startsWith("meal:")?Math.min(5,c.max??5):c.max??100)} onClick={()=>cart?.quantity(c.key,c.lines[0].quantity+1)}>+</button><button type="button" onClick={()=>cart?.remove(c.key)}>{t("Remove")}</button></div>}</div>)}
