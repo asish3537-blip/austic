@@ -1,4 +1,5 @@
 "use client";
+import {KitchenSetupHints} from "./kitchen-setup-hints";
 
 import { LunchSchedule } from "./lunch-schedule";
 import { UiText } from "@/components/ui-language";
@@ -261,6 +262,7 @@ export function SignUpForm({ initialRole = "CUSTOMER", channels = [], asap = fal
       </WizardStep>
       {role === "MOTHER" && <>
         <WizardStep index={1} current={step} title="Kitchen and cuisine">
+          <KitchenSetupHints/>
           <div className="form-grid">
             <div className="field full"><label htmlFor="signup-kitchen"><UiText text="Kitchen name"/></label><input id="signup-kitchen" name="kitchenName" required minLength={2} maxLength={120}/></div>
             <div className="field full"><label htmlFor="signup-cuisine"><UiText text="Cooking specialties"/></label><input id="signup-cuisine" name="cuisine" placeholder="e.g. Odia home cooking, vegetarian thalis" required minLength={2} maxLength={80}/></div>

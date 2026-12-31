@@ -1,4 +1,5 @@
 "use client";
+import {MealQuantity} from "./meal-quantity";
 
 import {CatalogDetail} from "@/components/catalog-detail";
 import {CatalogMealFacts} from "@/components/catalog-meal";
@@ -40,7 +41,7 @@ export function KitchenMenu({ meals, sample, canOrder,canRequestBulk=canOrder,ki
   function addButton(meal:KitchenMeal,close?:()=>void){
     if(sample||!meal.menuId||!canOrder)return null;
     const same=isAdded(meal);
-    if(same)return <Link href="/customer/cart" className="button paustik-order-action paustik-in-cart-action"><UiText text="✓ In cart"/></Link>;
+    if(same)return <MealQuantity id={meal.menuId!} stock={meal.servings}/>;
     return <button type="button" className="button meal-add paustik-order-action" disabled={!cart?.ready||meal.servings<1||cart.lines.length>=50} onClick={()=>{
       cart?.add({kind:"meal",id:meal.menuId!,name:meal.name,kitchen:kitchenName,kitchenId,tier:meal.tier,mealPeriod:meal.mealPeriod,serviceDate:meal.serviceDate,deliveryTime:meal.deliveryTime,price:meal.price,deliveryEstimate:meal.deliveryEstimate,deliveryContribution:meal.deliveryContribution,quantity:1,min:1,max:Math.min(5,meal.servings)});
       close?.();

@@ -1,4 +1,5 @@
 "use client";
+import {KitchenSetupHints} from "./kitchen-setup-hints";
 import {useEffect,useState,type FormEvent} from "react";
 import {LunchSchedule} from "./lunch-schedule";
 import {selectedDays,normalizeWindow} from "../lib/lunch-schedule";
@@ -110,7 +111,7 @@ function WorkspaceApplication({role,info,busy,onBack,onSubmit}:{role:WorkspaceRo
  return <section className="paustik-role-application auth-guided-flow"><h2>{t(labels[role])}</h2>{info.email&&<label>{t("Email address")}<input type="email" readOnly value={info.email}/></label>}<WizardProgress steps={steps} current={step}/><form key={step} onSubmit={next} className="auth-wizard-form" aria-busy={busy}>
   <h3 className="auth-step-heading">{t(steps[step])}</h3>
   <div className="paustik-role-fields">
-   {steps[step]==="Kitchen"&&<>{field("kitchenName","Kitchen name",{minLength:2,maxLength:120})}{field("cuisine","Cooking specialties",{minLength:2,maxLength:80})}{field("capacityPerDay","Meals you can prepare per day",{type:"number",min:1,max:300})}</>}
+   {steps[step]==="Kitchen"&&<><KitchenSetupHints select={cuisine=>{setCompleted(c=>c.filter(n=>n!=="Kitchen"));setValues(v=>({...v,cuisine}));}}/>{field("kitchenName","Kitchen name",{minLength:2,maxLength:120})}{field("cuisine","Cooking specialties",{minLength:2,maxLength:80})}{field("capacityPerDay","Meals you can prepare per day",{type:"number",min:1,max:300})}</>}
    {steps[step]==="Schedule"&&<LunchSchedule initial={values} onEdit={fields=>{
      setCompleted(c=>c.filter(n=>n!=="Schedule"));
      setValues(v=>({...v,...fields}));
