@@ -52,10 +52,14 @@ function WorkspaceUtilityRow({role}:{role:AppRole}){
   useEffect(()=>{
     if(!row.current)return;
     const element=row.current;
-    const measure=()=>document.documentElement.style.setProperty("--paustik-home-utility-height",element.getBoundingClientRect().height+"px");
+    const measure=()=>{
+      const root=document.documentElement;
+      root.style.setProperty("--paustik-home-utility-height",element.getBoundingClientRect().height+"px");
+      root.style.setProperty("--pk-screen",root.clientWidth+"px");
+    };
     const observer=new ResizeObserver(measure);
-    measure();observer.observe(element);
-    return ()=>{observer.disconnect();document.documentElement.style.removeProperty("--paustik-home-utility-height");};
+    measure();observer.observe(element);observer.observe(document.documentElement);
+    return ()=>{observer.disconnect();document.documentElement.style.removeProperty("--pk-screen");document.documentElement.style.removeProperty("--paustik-home-utility-height");};
   },[]);
   return <div ref={row} className="workspace-utility-row" data-role={role} role="group" aria-label={t("Quick actions")}>
     {role!=="ADMIN"&&<Link className="utility-role-link utility-home" href={home} aria-current={path===home?"page":undefined} aria-label={t("Home")}><AppIcon name="home"/><span className="footer-nav-label">{t("Home")}</span></Link>}
