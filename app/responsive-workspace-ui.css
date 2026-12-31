@@ -289,3 +289,30 @@ html body .role-app-shell #meal-review .pk-bill[open] summary::after{transform:r
 html body .role-app-shell #meal-review .pk-bill summary strong{margin-left:auto}
 html body .role-app-shell #meal-review .pk-bill summary strong,html body #meal-review .pk-bill dd{font-variant-numeric:tabular-nums}
 html body .role-app-shell .pk-nearby-meta .pk-nearby-badges{background:#fffdf5;border-radius:10px;padding:3px 5px;align-items:center}
+
+
+/* Keep labels clear over scrolling photos and fade only the upper edge. */
+html body .workspace-utility-row[data-role][role=group]:not([hidden])::after{
+ content:""!important;display:block!important;position:absolute;pointer-events:none;z-index:-1;
+ inset:-14px 0 calc(-1 * (env(safe-area-inset-bottom) + 16px));width:100%;
+ background:linear-gradient(to top,var(--pk-halo),color-mix(in srgb,var(--pk-halo) 96%,var(--pk-active-ink)) 38%,color-mix(in srgb,var(--pk-halo) 91%,transparent) 78%,transparent)!important;
+ backdrop-filter:blur(16px) saturate(110%)!important;-webkit-backdrop-filter:blur(16px) saturate(110%)!important;
+ mask-image:linear-gradient(to top,#000 80%,transparent);-webkit-mask-image:linear-gradient(to top,#000 80%,transparent)
+}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){
+ html body .workspace-utility-row[data-role][role=group]:not([hidden])::after{background:Canvas!important;mask-image:none;-webkit-mask-image:none}
+}
+.pk-app-review{color:var(--pk-card-copy);margin-block:12px;min-width:0;overflow-wrap:anywhere}
+.pk-app-review summary{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:15px;background:linear-gradient(115deg,#095740,#147156);color:white;font-weight:650;cursor:pointer;list-style:none;padding:6px 12px}
+.pk-app-review summary::-webkit-details-marker{display:none}
+.pk-app-review summary span{font-size:1.35rem}
+.pk-app-review form{display:grid;gap:12px;min-width:0;padding:16px 0 0}
+.pk-app-review fieldset{border:0;padding:0;margin:0;min-width:0}
+.pk-app-review legend,.pk-app-review form>label{font-weight:600;color:inherit}
+.pk-app-review textarea{display:block;box-sizing:border-box;width:100%;margin-top:8px;resize:vertical;padding:12px;font:inherit;font-weight:400;font-size:16px;border:1px solid #76988b;border-radius:12px;color:inherit;background:var(--pk-halo)}
+.pk-review-stars{display:flex;flex-wrap:wrap;margin-top:5px}
+.pk-review-stars label{display:grid;place-items:center;position:relative;width:44px;height:46px;cursor:pointer}
+.pk-review-stars input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
+.pk-review-stars span{font-size:29px;color:var(--pk-active-ink);line-height:1}
+.pk-review-stars label:focus-within,.pk-app-review summary:focus-visible{outline:3px solid var(--pk-active-ink);outline-offset:3px;border-radius:10px}
+.pk-app-review button{min-height:46px}
