@@ -1,3 +1,4 @@
+import {bookingRefundState} from "@/lib/booking-refund-state";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
@@ -29,13 +30,17 @@ export async function POST(request:Request) {
       if(!weeklyCheckoutAvailable(user.email))return NextResponse.json({error:"Weekly checkout is unavailable."},{status:503,headers});
       return NextResponse.json(await createWeeklyCheckout(subscriptionId,user.id),{headers});
     }
-    const local=await prisma.weeklyPayment.findFirst({where:{subscriptionId,subscription:{customerId:user.id},...(input.data.action==="confirm"&&input.data.providerOrderId?{providerOrderRef:razorpayOrderReference(mode,input.data.providerOrderId)}:{supersededAt:null})},select:{providerOrderRef:true}});
+    const local=await prisma.weeklyPayment.findFirst({where:{subscriptionId,subscription:{customerId:user.id},...(input.data.action==="confirm"&&input.data.providerOrderId?{providerOrderRef:razorpayOrderReference(mode,input.data.providerOrderId)}:{supersededAt:null})},select:{providerOrderRef:true,capturedAt:true,payments:{select:{order:{select:{status:true,paymentStatus:true}},sourceRefund:{select:{status:true}}}}}});
     const reference=readRazorpayOrderReference(local?.providerOrderRef,mode);
     if(!reference)return NextResponse.json({paid:false},{headers});
     if(input.data.action==="confirm"){
       const {paymentId,signature}=input.data;
       if(!validRazorpaySignature(reference+"|"+paymentId,signature,razorpayConfig()!.secret))return NextResponse.json({error:"Payment verification failed."},{status:400,headers});
       return NextResponse.json(await recordWeeklyReceipt(reference,paymentId)??{paid:false},{headers});
+    }
+    if(local?.capturedAt){
+      const refund=bookingRefundState(local.payments);
+      if(refund)return NextResponse.json(refund,{headers});
     }
     const result=await razorpayRequest("orders/"+encodeURIComponent(reference)+"/payments");
     const payment=result.items?.find((row:{status:string})=>row.status==="captured")

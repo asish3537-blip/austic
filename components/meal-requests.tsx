@@ -77,6 +77,7 @@ function RequestPanel({kitchen}:{kitchen:boolean}){
  }
  const date=(slot:string)=>new Date(slot).toLocaleString(locale,{timeZone:"Asia/Kolkata",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
  function bill(b:Bill){return <>
+  {!kitchen&&b.delivery>0&&<small>{w("Menu prices may include part of delivery. Here, item prices exclude delivery. Each trip is charged once.","मेन्यू में डिलीवरी का कुछ हिस्सा शामिल हो सकता है। यहाँ सामान और डिलीवरी अलग हैं। हर ट्रिप का शुल्क एक बार लगता है।","ମେନୁ ଦରରେ ଡେଲିଭରି ଶୁଳ୍କର କିଛି ଅଂଶ ଥାଇପାରେ। ଏଠାରେ ସାମଗ୍ରୀ ଓ ଡେଲିଭରି ଦର ଅଲଗା। ପ୍ରତି ଟ୍ରିପ୍ ପାଇଁ ଥରେ ଶୁଳ୍କ ଲାଗେ।")}</small>}
   {b.trips.map((trip,i)=><div className="mb-trip" key={i}>
    <strong>{date(trip.slot)} IST · {trip.kitchen}</strong>{!kitchen&&trip.items?.length?trip.items.map((item,j)=><div className="mb-line" key={j}><span>{item.quantity} × {item.name} · {money(item.unitPaise)}</span><strong>{money(item.linePaise)}</strong></div>):<span>{trip.meals.join(" · ")}</span>}
    <small>{t("Food subtotal")} {money(trip.food)}{!kitchen&&<> · {t("Delivery")} {money(trip.delivery)}{trip.fee!==undefined&&<> · {t("Platform fee")} {money(trip.fee)}</>}{!!trip.discount&&<> · {t("Coupon")} −{money(trip.discount)}</>}{b.mode==="delivery"&&<> · QR {money(trip.due)}</>}</>}</small>
