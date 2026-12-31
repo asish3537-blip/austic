@@ -1,3 +1,4 @@
+import { allocateCapturedMeals } from "./captured-meal-stock";
 import {combinedMeal} from "./full-plan-payment";
 import {requiresFullPlanPayment} from "./full-plan-payment";
 import {ensurePilotWallet} from "./pilot-wallet";
@@ -163,7 +164,7 @@ export async function recordWeeklyReceipt(providerOrderId:string,paymentId:strin
   if(remote.status!=="captured"||remote.captured!==true)return {paid:false};
   const settlement = await database.$transaction(async tx=>{
     await lockWallet(tx,matched.subscription.customerId);
-    const group=await tx.weeklyPayment.findUniqueOrThrow({where:{id:matched.id},include:{payments:{include:{order:{include:{mother:{select:{userId:true}}}}}}}});
+    const group=await tx.weeklyPayment.findUniqueOrThrow({where:{id:matched.id},include:{payments:{include:{order:{include:{items:true,mother:{select:{userId:true}}}}}}}});
     if(group.capturedAt){
       if(group.providerPaymentId!==paymentId)throw new Error("A different receipt already settled this plan.");
       return {receipt:{paid:true},affectedOrderIds:[],fulfilmentOrderIds:mode==="live"&&!group.supersededAt
@@ -173,7 +174,11 @@ export async function recordWeeklyReceipt(providerOrderId:string,paymentId:strin
       (!group.supersededAt && (row.status!=="PENDING"||row.order.paymentStatus!=="PENDING"))||row.order.customerId!==matched.subscription.customerId
       ||row.order.subscriptionId!==group.subscriptionId||row.currency!=="INR"||isCashOrder(row.order.policySnapshot)))throw new Error("Subscription allocations need payment review.");
     const capturedAt=new Date();
-    const fullPlanInvalid=group.payments.some(row=>requiresFullPlanPayment(row.order.policySnapshot))&&group.payments.some(row=>closed(row.order.status)||reservationExpired(row.order,capturedAt));
+    let fullPlanInvalid=group.payments.some(row=>requiresFullPlanPayment(row.order.policySnapshot))&&group.payments.some(row=>closed(row.order.status)||reservationExpired(row.order,capturedAt));
+    if(!group.supersededAt&&!fullPlanInvalid&&group.payments.some(p=>combinedMeal(p.order.policySnapshot))){
+      // Lost capacity closes the entire booking through the existing original-source refund path.
+      fullPlanInvalid=!(await allocateCapturedMeals(tx,group.payments.flatMap(p=>p.order.items)));
+    }
     await tx.weeklyPayment.update({where:{id:group.id},data:{capturedAt,providerPaymentId:paymentId}});
     let refundPending=false;
     const fulfilmentOrderIds:string[]=[];

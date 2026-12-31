@@ -194,16 +194,20 @@ async function materialize(tx:Tx,user:SessionUser,id:string,x:Selection,r:Resolv
    }
    const m=r.byId.get(l.key)!;
    const fromStock=!!l.planId||m.meal.oneTimeOnly;
+   const deferred=!pod&&!walletOnly;
+   if(!deferred){
    const held=await tx.menu.updateMany({where:{id:m.id,kitchenId:k.id,serviceDate:m.serviceDate,deliveryTime:m.deliveryTime,
     isAvailable:true,cycle:{status:"PUBLISHED"},meal:{id:m.mealId,isAvailable:true,price:m.meal.price,kitchenNet:m.meal.kitchenNet,oneTimeOnly:m.meal.oneTimeOnly},
     ...(fromStock?{stockCount:{gte:l.quantity}}:{releasedSingleServings:{gte:l.quantity}})},
     data:fromStock?{stockCount:{decrement:l.quantity}}:{releasedSingleServings:{decrement:l.quantity}}});
    requireThat(held.count===1,"Stock changed. No payment was taken.");
+   }
    const gross=l.quantity*l.unitFoodPaise;
    if(m.meal.kitchenNet==null)legacy+=gross;
    else{const n=Math.round(Number(m.meal.kitchenNet)*100)*l.quantity;net+=n;commission+=Math.max(0,gross-n);}
    items.push({mealId:m.mealId,mealName:m.meal.name,quantity:l.quantity,unitPrice:l.unitFoodPaise/100,lineTotal:gross/100,
     dietarySnapshot:{menuId:m.id,category:m.meal.category,components:m.meal.components,allergens:m.meal.allergens,mealPeriod:m.mealPeriod,
+      ...(deferred?{pendingMealStock:true,stockDate:m.serviceDate.toISOString(),stockTime:m.deliveryTime}:{}),
       bookingStock:fromStock?"stock":"released",releasedWeeklyServing:!fromStock}});
   }
   if(legacy){const split=splitFood(legacy/100);net+=split.kitchenNetPaise;commission+=split.kitchenCommissionPaise;}
@@ -251,6 +255,7 @@ export async function changeBooking(tx:Tx,user:SessionUser,a:z.infer<typeof book
    const prior=await tx.mealBooking.findUnique({where:{id:a.id}});
    if(prior){requireThat(prior.customerId===user.id&&prior.revision===a.revision,"Refresh your request.");return {id:prior.id,status:prior.status};}
   }
+  requireThat(a.selection.mode!=="delivery"||process.env.VERCEL_ENV!=="production","Choose Pay once for new meal requests.");
   const r=await resolve(tx,user,a.selection);
   if(a.action==="quote")return {revision:r.revision,addressId:r.address.id,address:r.address.label+" · "+r.address.locality+" "+r.address.pinCode,summary:publicSummary(r.summary),selection:{...a.selection,addressId:r.address.id,lines:r.normalizedLines}};
   requireThat(a.revision===r.revision,"The bill changed. Review it again.");

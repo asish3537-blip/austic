@@ -338,6 +338,8 @@ const issue=async(u:any)=>{
  assert.equal(await db.order.count({where:{subscriptionId:lateId}}),0);
  await db.menu.update({where:{id:inventory.id},data:{stockCount:inventory.stockCount}});
  await act(weeklyCustomer,{action:"place",id:lateId});
+ const mealStock=async()=> (await db.menu.findUniqueOrThrow({where:{id:inventory.id}})).stockCount;
+ assert.equal(await mealStock(),inventory.stockCount);
  const lateAmount=one.summary.due;
  let failed=true;
  globalThis.fetch=async(input,init)=>{
@@ -376,6 +378,7 @@ const issue=async(u:any)=>{
  const activity=await loadCustomerActivity(weeklyCustomer.id,1,false),purchases=await loadCustomerActivity(weeklyCustomer.id,1,true);
  assert.equal(activity[3].filter(o=>o.subscriptionId===pantryId).length,2);
  assert.equal(purchases[3].filter(o=>o.subscriptionId===pantryId).length,0);
+ assert.equal(await mealStock(),inventory.stockCount);
  const pantryDue=pantryQuote.summary.due;let pantryCreates=0;
  globalThis.fetch=async(input,init)=>{
   const url=new URL(String(input));assert.equal(url.origin,"https://api.razorpay.com");
@@ -384,6 +387,8 @@ const issue=async(u:any)=>{
  };
  assert.equal((await week({action:"checkout",subscriptionId:pantryId})).status,200);assert.equal((await week({action:"checkout",subscriptionId:pantryId})).status,200);assert.equal(pantryCreates,1);
  for(let i=0;i<2;i++)assert.equal((await recordWeeklyReceipt("order_pantry"+suffix,"pay_pantry"+suffix,db))?.paid,true);
+ assert.equal(await mealStock(),inventory.stockCount-1);
+ console.log("PASS no pending portion hold and exactly one allocation after replay");
  assert.equal(await db.order.count({where:{subscriptionId:pantryId,status:"CONFIRMED",paymentStatus:"CAPTURED"}}),2);
  assert.equal((await db.productRequest.findUniqueOrThrow({where:{id:pantryOrders[1].productRequest!.id}})).status,"CONFIRMED");
  const pantryLedger=await db.paymentLedgerEntry.findMany({where:{order:{subscriptionId:pantryId},category:"CUSTOMER_CHARGE"}});
@@ -401,4 +406,22 @@ const issue=async(u:any)=>{
  assert.equal((await db.productRequest.findUniqueOrThrow({where:{id:marker!.id}})).status,"CANCELLED");
  console.log("PASS unpaid mixed reservation stock restoration once and Pantry marker cancellation");
 
+ const raceQuote=await act(weeklyCustomer,{action:"quote",selection:single}),raceId=randomUUID();
+ await act(weeklyCustomer,{action:"request",id:raceId,selection:raceQuote.selection,revision:raceQuote.revision});
+ await act(mother,{action:"accept",id:raceId});
+ await act(weeklyCustomer,{action:"place",id:raceId});
+ const raceAmount=raceQuote.summary.due;
+ globalThis.fetch=async input=>{
+  const url=new URL(String(input));assert.equal(url.origin,"https://api.razorpay.com");
+  if(url.pathname==="/v1/orders")return Response.json({id:"order_race"+suffix,amount:raceAmount,currency:"INR"});
+  assert.equal(url.pathname,"/v1/payments/pay_race"+suffix);
+  return Response.json({id:"pay_race"+suffix,order_id:"order_race"+suffix,status:"captured",captured:true,amount:raceAmount,currency:"INR"});
+ };
+ assert.equal((await week({action:"checkout",subscriptionId:raceId})).status,200);
+ await db.menu.update({where:{id:inventory.id},data:{stockCount:0}});
+ for(let replay=0;replay<2;replay++)await recordWeeklyReceipt("order_race"+suffix,"pay_race"+suffix,db);
+ assert.equal(await mealStock(),0);
+ assert.equal(await db.order.count({where:{subscriptionId:raceId,status:"CANCELLED"}}),1);
+ assert.equal(await db.orderSourceRefund.count({where:{providerPaymentId:"pay_race"+suffix}}),1);
+ console.log("PASS lost capacity cancels without inventing stock and queues one refund on replay");
 }finally{await db.$disconnect();hooks.deregister()}
