@@ -1,7 +1,7 @@
 "use client";
 import {PaustikPayQr} from "./paustik-pay-qr";
 import {SlideAction} from "./slide-action";
-import { UiText } from "@/components/ui-language";
+import { UiText, useUiLanguage } from "@/components/ui-language";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 type Result = { razorpay_payment_id: string; razorpay_signature: string };
@@ -23,6 +23,21 @@ type PaymentTarget=({orderId:string;walletDuePaise?:number}|{subscriptionId:stri
 export function RazorpayPayment({onPaid,walletDuePaise,...target}:PaymentTarget) {
   const weekly = "subscriptionId" in target;
   const [busy, setBusy] = useState(false);
+  const {language}=useUiLanguage();
+  const [closed,setClosed]=useState(false);
+  function showRefund(r:{refundPending?:boolean;refundProcessed?:boolean;refundReviewRequired?:boolean}){
+    if(!r.refundPending&&!r.refundProcessed&&!r.refundReviewRequired)return false;
+    const words=r.refundReviewRequired?
+      ["Refund needs review. Contact support before paying again.","रिफंड की समीक्षा ज़रूरी है। दोबारा भुगतान से पहले सहायता लें।","ଫେରସ୍ତ ଯାଞ୍ଚ ଆବଶ୍ୟକ। ପୁଣି ଦେୟ ଦେବା ପୂର୍ବରୁ ସହାୟତା ନିଅନ୍ତୁ।"]:
+      r.refundProcessed?
+      ["Refund processed to the original payment method.","मूल भुगतान माध्यम पर रिफंड भेज दिया गया है।","ମୂଳ ଦେୟ ମାଧ୍ୟମକୁ ଟଙ୍କା ଫେରସ୍ତ ପଠାଯାଇଛି।"]:
+      ["Cancelled items will be refunded to the original payment method.","रद्द आइटम का रिफंड मूल भुगतान माध्यम पर मिलेगा।","ବାତିଲ ଆଇଟମର ଟଙ୍କା ମୂଳ ଦେୟ ମାଧ୍ୟମକୁ ଫେରିବ।"];
+    setClosed(true);
+    setMessage(words[language==="hi"?1:language==="or"?2:0]);
+    notifyRefresh();
+    router.refresh();
+    return true;
+  }
   const [paid,setPaid]=useState(false);
   const [message, setMessage] = useState("");
   const [walletQuote,setWalletQuote]=useState<number|null>(null);const [walletApplied,setWalletApplied]=useState(false);
@@ -61,7 +76,8 @@ export function RazorpayPayment({onPaid,walletDuePaise,...target}:PaymentTarget)
         handler: async (result: Result) => {
           try {
             const confirmation = await request({ action: "confirm", ...target, ...(weekly ? { providerOrderId:d.providerOrderId } : {}), paymentId: result.razorpay_payment_id, signature: result.razorpay_signature });
-            setMessage(confirmation.paid ? confirmation.refundPending ? "Payment received. Affected meals have a refund queued to the original payment method." : confirmation.refundReviewRequired ? "Payment received after order closure. Contact support for refund review." : "Payment confirmed." : confirmation.checkoutChanged ? "Your meal plan changed. Open a new weekly checkout for the remaining days." : "Payment is awaiting capture. Check your orders again shortly.");
+            if(showRefund(confirmation))return;
+            setMessage(confirmation.paid ? "Payment confirmed." : confirmation.checkoutChanged ? "Your meal plan changed. Open a new weekly checkout for the remaining days." : "Payment is awaiting capture. Check your orders again shortly.");
             if(confirmation.paid){setPaid(!weekly);if(!confirmation.refundPending&&!confirmation.refundReviewRequired&&!confirmation.checkoutChanged)onPaid?.();notifyRefresh();}
             router.refresh();
           } catch (e) { setMessage(e instanceof Error ? e.message + " Keep your payment reference if money was debited." : "Confirmation pending. Contact support."); }
@@ -75,10 +91,11 @@ export function RazorpayPayment({onPaid,walletDuePaise,...target}:PaymentTarget)
   }
   async function reconcile() {
     setBusy(true); setMessage("");
-    try { const d = await request({ action: "reconcile", ...target }); if(d.paid){setPaid(!weekly);if(!d.refundPending&&!d.refundReviewRequired&&!d.checkoutChanged)onPaid?.();notifyRefresh();}setMessage(d.paid ? d.refundPending ? "Payment received. Affected meals have a refund queued to the original payment method." : "Payment confirmed. Refreshing your order." : "No captured payment found yet. Check your bank before retrying."); router.refresh(); }
+    try { const d = await request({ action: "reconcile", ...target }); if(showRefund(d))return; if(d.paid){setPaid(!weekly);if(!d.refundPending&&!d.refundReviewRequired&&!d.checkoutChanged)onPaid?.();notifyRefresh();}setMessage(d.paid ? "Payment confirmed. Refreshing your order." : "No captured payment found yet. Check your bank before retrying."); router.refresh(); }
     catch (e) { setMessage(e instanceof Error ? e.message : "Could not check payment."); }
     finally { setBusy(false); }
   }
+  if(closed)return <div className="upi-payment"><p role="status">{message}</p><button type="button" className="plain-button" disabled={busy} onClick={reconcile}><UiText text="Already paid? Check status"/></button></div>;
   return <div className="upi-payment">{paid?<p role="status"><UiText text="Payment confirmed."/></p>:<SlideAction label={busy ? "Processing…" : weekly ? (target.test ? "Pay weekly balance · Test" : target.fullPlan?"Pay subscription total":"Pay weekly balance") : "Pay securely"} onConfirm={()=>void pay()} disabled={busy}/>}{!!walletDuePaise&&!paid&&!walletApplied&&<div className="sf-actions">
     {walletQuote===null?<button type="button" className="button button-quiet" disabled={busy} onClick={()=>void reviewWallet()}><UiText text="Use Paustik Pay wallet"/></button>:<><p><UiText text="Apply wallet credit"/> · ₹{(walletQuote/100).toFixed(2)}</p>{"orderId" in target&&walletQuote===walletDuePaise&&<PaustikPayQr orderId={target.orderId} amount={walletQuote}/>}<button type="button" className="button button-small" disabled={busy} onClick={()=>void applyWallet()}><UiText text="Confirm wallet payment"/></button><button type="button" className="plain-button" disabled={busy} onClick={()=>setWalletQuote(null)}><UiText text="Cancel"/></button></>}
   </div>}<button type="button" className="plain-button" disabled={busy||paid} onClick={reconcile}><UiText text="Already paid? Check status"/></button>{message && <p role="status"><UiText text={message}/></p>}</div>;
