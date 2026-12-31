@@ -7,7 +7,7 @@ export async function sendAppFeedback(_:string,form:FormData){
   const user=await getCurrentUser();
   if(!user||user.status!=="ACTIVE"||user.role==="ADMIN")return "Please sign in to your active account.";
   const input=z.object({
-    topic:z.enum(["Navigation","Meals & menus","ASAP Delivery","Checkout","Sign-in","Other"]),
+    topic:z.enum(["App review","Navigation","Meals & menus","ASAP Delivery","Checkout","Sign-in","Other"]),
     rating:z.enum(["1","2","3","4","5"]),
     note:z.string().trim().min(3).max(600)
   }).safeParse({topic:form.get("topic"),rating:form.get("rating"),note:form.get("note")});

@@ -1,3 +1,4 @@
+import {CustomerAppRating} from "./customer-app-rating";
 import Link from "next/link";
 import {UiText,UiDate} from "@/components/ui-language";
 import {prisma} from "@/lib/prisma";
@@ -27,6 +28,7 @@ export async function CustomerFeedbackSection(){
  return <section className="pk-customer-feedback" aria-labelledby="pk-customer-feedback-title">
    <div className="pk-feedback-heading"><div><h2 id="pk-customer-feedback-title"><UiText text="Customer feedback"/></h2><p><UiText text="Ratings from completed orders"/></p></div><Link className="button button-quiet" href="/feedback"><UiText text="Share feedback"/> →</Link></div>
    {(ratings.food||ratings.delivery)?<div className="pk-feedback-ratings">{([["Food rating",ratings.food],["Delivery rating",ratings.delivery]] as const).map(([label,value])=>value&&<div key={label}><small><UiText text={label}/></small><strong aria-label={value.average.toFixed(1)+" out of 5"}>★ {value.average.toFixed(1)} / 5</strong><span><UiText text="{count} ratings" values={{count:value.count}}/></span></div>)}</div>:<p><UiText text="Ratings will appear as more customers rate their completed orders."/></p>}
+   <CustomerAppRating/>
    <ApprovedTestimonials compact/>
  </section>;
 }
