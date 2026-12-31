@@ -1,3 +1,4 @@
+import {verifyHeldTip} from "./rider-tip-capture";
 import {prisma} from "@/lib/prisma";
 import {razorpayConfig,razorpayRequest} from "@/lib/razorpay";
 import {lockWallet} from "@/lib/marketplace-rules";
@@ -33,6 +34,9 @@ export async function recordTipCapture(orderId:string,paymentId:string){
   const current=await tx.riderTipPayment.findUniqueOrThrow({where:{id:row.id}});
   if(current.providerPaymentId===paymentId&&["CAPTURED_HELD","REFUND_REVIEW","REFUND_PENDING","REFUNDED","REFUND_FAILED","SETTLED_TEST","WITHDRAWAL_RESERVED_TEST","WITHDRAWN_TEST"].includes(current.status))return {paid:true};
   if(current.status!=="PENDING"||current.providerPaymentId||remote.status!=="captured")throw new Error("CHANGED");
+  if(current.payerId!==row.payerId||(current.deliveryKind!=="MEAL"&&current.deliveryKind!=="ASAP"))throw Error("CHANGED");
+  const participants=await tipParticipants(tx,current.deliveryKind,current.deliveryId);
+  verifyHeldTip(current,participants,{orderId,amount:remote.amount,refunded:remote.amount_refunded});
   // Capture is real in sandbox, but cannot be withdrawn or represented as settled bank funds.
   await tx.riderTipPayment.update({where:{id:row.id},data:{providerPaymentId:paymentId,capturedAt:new Date(),status:"CAPTURED_HELD"}});
   return {paid:true};
