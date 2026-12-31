@@ -24,12 +24,12 @@ export function PartnerIncomePanel({ role,compact=false }: { role:"MOTHER"|"DELI
   const [cost,setCost]=useState("");
   const {language}=useUiLanguage();const scenario=data?estimateShares(mealPrice,30,km,data.policy):null;
  const word=(en:string,hi:string,or:string)=>language==="hi"?hi:language==="or"?or:en;
-  const partnerWallet=data&&<details className="partner-payout">
+  const partnerWallet=data&&!error&&data.days===days&&<details className="partner-payout">
    <summary>Paustik Pay · {word("Earnings wallet","कमाई वॉलेट","ଆୟ ୱାଲେଟ୍")}</summary>
    <dl>
     <div><dt>{role==="MOTHER"?word("Net meal sales","शुद्ध भोजन बिक्री","ନିଟ୍ ଭୋଜନ ବିକ୍ରି"):word("Net delivery earnings","शुद्ध डिलीवरी आय","ନିଟ୍ ଡେଲିଭରି ଆୟ")} · {data.days} {word("days","दिन","ଦିନ")}</dt><dd>{incomeMoney(data.totals.recorded)}</dd></div>
     <div><dt>{word("Pending earnings","लंबित आय","ବାକି ଆୟ")}</dt><dd>{incomeMoney(data.totals.pending)}</dd></div>
-    <div><dt>{word("Net tips awaiting settlement","निपटान के लिए लंबित टिप","ସେଟଲମେଣ୍ଟ ଅପେକ୍ଷାରେ ଟିପ୍")}</dt><dd>{incomeMoney((data.heldTipPaise??0)/100)}</dd></div>
+    <div><dt>{word("Net tips awaiting settlement","निपटान के लिए लंबित टिप","ସେଟଲମେଣ୍ଟ ଅପେକ୍ଷାରେ ଟିପ୍")}</dt><dd>{data.heldTipPaise==null?word("Unavailable","उपलब्ध नहीं","ଉପଲବ୍ଧ ନାହିଁ"):incomeMoney(data.heldTipPaise/100)}</dd></div>
     <div><dt><UiText text="Available for payout"/></dt><dd>{incomeMoney(data.requestable)}</dd></div>
     <div><dt>{word("Paid in period","अवधि में भुगतान","ଅବଧିରେ ପ୍ରଦତ୍ତ")}</dt><dd>{incomeMoney(data.totals.payoutPaid)}</dd></div>
    </dl>

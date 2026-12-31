@@ -3,6 +3,7 @@ import { weeklyPayoutCutoff } from "./weekly-payout-policy";
 import { activePayoutStatuses,blockingPayout,rolePayoutWhere } from "@/lib/payout-request";
 import {kitchenShare} from "./menu-price";
 import { prisma } from "@/lib/prisma";
+import { heldTips } from "./partner-held-tips";
 import { distanceMeters } from "@/lib/marketplace-rules";
 import { DEFAULT_ESTIMATE_POLICY, routePay, estimateShares, type EstimatePolicy } from "@/lib/earnings-estimates";
 export async function loadEstimatePolicy(): Promise<EstimatePolicy> {
@@ -21,9 +22,7 @@ export async function loadPartnerIncome(userId: string, role: "MOTHER" | "DELIVE
     prisma.payout.findMany({ where: { userId, currency: "INR", ...rolePayoutWhere(role), OR:[{requestedAt:{gte:since}},{processedAt:{gte:since}},{status:{in:[...activePayoutStatuses]}}] }, orderBy: { requestedAt: "desc" } }),
     prisma.payout.findMany({where:{userId,currency:"INR",status:{in:[...activePayoutStatuses]}},select:{idempotencyKey:true,status:true}}),
     prisma.earning.aggregate({where:weeklyEarningsWhere(userId,role),_sum:{netAmount:true,grossAmount:true,commissionAmount:true}}),
-    role==="MOTHER"
-     ?prisma.kitchenTip.aggregate({where:{beneficiaryId:userId,providerMode:"live",paymentStatus:"CAPTURED",disputedAt:null,refundRequestedAt:null,refundedPaise:0,payoutStatus:{in:["NONE","REQUESTED","CLAIMED"]}},_sum:{kitchenPaise:true}}).then(r=>r._sum.kitchenPaise??0)
-     :prisma.riderTipPayment.aggregate({where:{riderId:userId,providerMode:"live",status:"CAPTURED_HELD",refundRequestedAt:null},_sum:{riderNetPaise:true}}).then(r=>r._sum.riderNetPaise??0),
+    heldTips(prisma,userId,role).catch(() => null),
   ]);
   const rows = orders.map(o => { const shares = estimateShares(Number(o.subtotal), Number(o.deliveryFee), orderDistance(o.kitchen, o.address), policy, o.delivery?.estimatedPayout == null ? null : Number(o.delivery.estimatedPayout)); return { id: o.id, orderNumber: o.orderNumber, kitchen: o.kitchen.name, status: o.status, scheduledFor: o.scheduledFor.toISOString(), estimate: role === "MOTHER" ? kitchenShare(o.policySnapshot,shares.mother) : o.delivery?.estimatedPayout!=null || ["DELIVERED","FAILED","CANCELLED"].includes(o.status)?shares.courier:routePay(shares.courier,false) }; });
   const entries = new Map(ledger.map(entry=>[entry.orderId,entry]));
