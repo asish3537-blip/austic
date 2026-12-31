@@ -1,0 +1,186 @@
+/* Mobile fit, readable feedback and a single frosted navigation surface.
+   Explicit theme tokens keep the light workspace readable even when Android's
+   system colour preference differs from Paustik's own selected theme. */
+html body .workspace-utility-row[data-role][role=group] {
+  --dock-glass:linear-gradient(118deg,rgba(255,253,249,.96),rgba(226,244,235,.91) 58%,rgba(249,244,237,.94));
+  --dock-ink:#21443a;--dock-active:#085a44;--dock-red:#b52c2e;--dock-edge:#fff9;
+  --rail-glass:var(--dock-glass);--footer-ink:var(--dock-ink);
+  background:transparent!important;
+  border:0!important;
+  border-radius:22px!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  padding:3px 4px!important;
+}
+html[data-theme=dark] body .workspace-utility-row[data-role][role=group] {
+  --dock-glass:linear-gradient(118deg,rgba(34,47,44,.97),rgba(25,38,38,.94),rgba(39,45,45,.96));
+  --dock-ink:#edf6f2;--dock-active:#9ef4d0;--dock-red:#ff9b9e;--dock-edge:#ffffff35;
+}
+/* The blur is on a pseudo-element so notification/chat panels remain fixed to the viewport. */
+html body .workspace-utility-row[data-role][role=group]::before{
+  content:none!important;display:none!important;
+}
+html body .workspace-utility-row[data-role][role=group]:not([hidden])::after{
+  content:""!important;display:block!important;position:absolute;inset:0!important;
+  width:auto!important;height:auto;pointer-events:none;z-index:-1;
+  background:var(--dock-glass)!important;border:1px solid var(--dock-edge)!important;
+  border-radius:22px!important;box-shadow:0 4px 20px rgba(24,62,47,.16)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(135%)!important;
+  backdrop-filter:blur(22px) saturate(135%)!important;
+  -webkit-mask-image:none!important;mask-image:none!important;
+}
+html body .workspace-utility-row[data-role][role=group] :is(.utility-role-link,.customer-orders-shortcut,.paustik-header-cart,.app-notification-link,.workspace-dock-toggle,.pausstik-assistant-launcher) {
+  color:var(--dock-ink)!important;background:transparent!important;box-shadow:none!important;text-shadow:none!important;
+}
+html body .workspace-utility-row[data-role][role=group] :is(.utility-role-link,.customer-orders-shortcut,.paustik-header-cart,.app-notification-link,.workspace-dock-toggle,.pausstik-assistant-launcher) :is(svg,.paustik-help-portrait) {
+  filter:none!important;
+}
+html body .workspace-utility-row[data-role][role=group] :is(.footer-nav-label,.customer-orders-shortcut>span,.paustik-header-cart>span.visually-hidden,.workspace-dock-label,.workspace-dock-handle,.pausstik-assistant-launcher) {
+  -webkit-text-stroke:0!important;text-shadow:none!important;color:inherit!important;
+}
+html body .workspace-utility-row[data-role][role=group] :is(.utility-role-link[aria-current=page],.customer-orders-shortcut[aria-current=page],.app-notification-link[aria-expanded=true],.pausstik-assistant-launcher[aria-expanded=true]) {
+  color:var(--dock-active)!important;background:transparent!important;
+}
+/* More is a plain red icon and label, including the expanded state. */
+html body .workspace-utility-row[data-role][role=group] :is(.workspace-dock-slot,.workspace-dock-toggle,.workspace-dock-handle),
+html body .workspace-utility-row[data-role][role=group] .workspace-dock-toggle[aria-expanded=true] {
+  background:transparent!important;border:0!important;box-shadow:none!important;color:var(--dock-red)!important;
+}
+html body .workspace-utility-row[data-role][role=group] :is(.workspace-dock-toggle,.workspace-dock-handle)::before,
+html body .workspace-utility-row[data-role][role=group] :is(.workspace-dock-toggle,.workspace-dock-handle)::after {
+  content:none!important;
+}
+html body .workspace-utility-row[data-role][role=group] .workspace-dock-toggle:focus-visible {
+  outline:2px solid var(--dock-red)!important;outline-offset:-2px!important;
+}
+html body .workspace-utility-row[data-role][role=group] .utility-scroll .go-to-top {
+  background:var(--dock-glass)!important;color:var(--dock-ink)!important;
+}
+
+/* A bounded document and grid: no fixed mobile canvas width, giant images or
+   long kitchen names expanding the page. Pinch zoom stays available. */
+html body .role-app-shell .customer-ordering-home,
+html body .role-app-shell .customer-ordering-home :is(.menu-first-home,.menu-first-results,.pk-nearby-kitchens,.pk-kitchen-directory,.pk-customer-feedback) {
+  box-sizing:border-box;min-inline-size:0!important;max-inline-size:100%!important;
+}
+html body .role-app-shell .customer-ordering-home .pk-kitchen-directory {
+  width:100%;grid-template-columns:repeat(auto-fit,minmax(min(100%,325px),1fr));align-items:stretch;
+}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-kitchen-card,
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-kitchen-link {
+  width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box;
+}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-kitchen-link {
+  display:grid!important;grid-template-columns:minmax(0,35%) minmax(0,1fr)!important;gap:10px!important;align-items:stretch!important;
+}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-photo {
+  min-width:0!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:124px;position:relative;overflow:hidden;
+}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-photo img {
+  position:absolute;inset:0;width:100%!important;height:100%!important;max-width:100%!important;object-fit:cover!important;
+}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-body {
+  min-width:0!important;max-width:100%;overflow-wrap:anywhere;
+}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-body :is(h3,small,span,strong) {
+  min-width:0;max-width:100%;white-space:normal!important;overflow-wrap:anywhere;line-height:1.35;
+}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-meta {
+  display:flex;flex-wrap:wrap;gap:4px;align-items:center;
+}
+@media(max-width:760px){
+  html {-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  html body .role-app-shell :is(.pk-home-hero-canvas,.pk-partner-discovery-hero) {
+    box-sizing:border-box;width:100%!important;max-width:100%!important;margin-inline:0!important;
+  }
+  html body .workspace-utility-row[data-role][role=group] {
+    left:max(4px,env(safe-area-inset-left))!important;right:max(4px,env(safe-area-inset-right))!important;
+    width:auto!important;max-width:min(540px,calc(100% - 8px))!important;
+  }
+}
+/* Review, support and invite actions share a deliberately paired reading surface. */
+html body .role-app-shell :is(.pk-customer-feedback,.feedback-page) {
+  --feedback-bg:linear-gradient(145deg,#fffdf6f5,#f0f9f2f0);
+  --feedback-ink:#183e34;--feedback-muted:#426258;--feedback-input:#fff;
+  --feedback-edge:#c5dcd0;--feedback-action:#105a46;--feedback-star:#976000;--feedback-focus:#1a775c;
+  color:var(--feedback-ink)!important;background:var(--feedback-bg)!important;
+  border:1px solid var(--feedback-edge)!important;border-radius:20px!important;
+  box-shadow:0 4px 16px #17433212!important;
+  padding:clamp(12px,3vw,20px)!important;box-sizing:border-box;
+  min-width:0!important;width:100%;max-width:100%!important;
+  overflow-wrap:anywhere;scroll-margin-top:90px;
+}
+html[data-theme=dark] body .role-app-shell :is(.pk-customer-feedback,.feedback-page) {
+  --feedback-bg:linear-gradient(145deg,#233a32,#1b2d28);--feedback-ink:#f2faf5;--feedback-muted:#c5d9ce;
+  --feedback-input:#132822;--feedback-edge:#507567;--feedback-action:#216c53;--feedback-star:#ffd17a;--feedback-focus:#9aebce;
+}
+html body .role-app-shell :is(.pk-customer-feedback,.feedback-page) :is(h1,h2,h3,legend,label) {
+  color:var(--feedback-ink)!important;
+}
+html body .role-app-shell :is(.pk-customer-feedback,.feedback-page) :is(p,small) {
+  color:var(--feedback-muted)!important;line-height:1.5;
+}
+html body .role-app-shell .pk-customer-feedback .pk-feedback-heading {gap:9px;align-items:center}
+html body .role-app-shell .pk-customer-feedback .pk-feedback-heading>div {flex:1 1 160px;min-width:0}
+html body .role-app-shell .pk-customer-feedback .pk-feedback-heading>a {
+  flex:0 1 auto;max-width:100%;min-height:44px;padding:9px 14px!important;
+  background:var(--feedback-action)!important;color:white!important;text-decoration:none!important;
+  white-space:normal!important;text-align:center;border:0!important;border-radius:14px!important;
+}
+html body .role-app-shell .pk-customer-feedback .pk-app-review {
+  background:transparent!important;color:var(--feedback-ink)!important;min-width:0;max-width:100%;
+}
+html body .role-app-shell .pk-customer-feedback .pk-app-review summary {
+  background:var(--feedback-action)!important;color:white!important;min-height:46px;white-space:normal!important;line-height:1.3;
+  text-align:center;border:0!important;box-shadow:none!important;
+}
+html body .role-app-shell :is(.pk-customer-feedback,.feedback-page) :is(form,fieldset,label) {
+  min-inline-size:0;max-inline-size:100%;
+}
+html body .role-app-shell :is(.pk-customer-feedback,.feedback-page) form {
+  color:var(--feedback-ink)!important;background:transparent!important;
+}
+html body .role-app-shell :is(.pk-customer-feedback,.feedback-page) :is(textarea,select) {
+  display:block;box-sizing:border-box;width:100%!important;max-width:100%!important;min-width:0!important;
+  background:var(--feedback-input)!important;color:var(--feedback-ink)!important;border:1px solid var(--feedback-edge)!important;
+  border-radius:12px!important;font-size:16px!important;line-height:1.5;resize:vertical;
+}
+html body .role-app-shell .pk-customer-feedback .pk-review-stars {
+  display:flex;flex-wrap:wrap;gap:3px;max-width:100%;
+}
+html body .role-app-shell .pk-customer-feedback .pk-review-stars label {
+  flex:0 0 44px;width:44px!important;height:44px!important;min-width:44px!important;
+}
+html body .role-app-shell .pk-customer-feedback .pk-review-stars label span {
+  color:var(--feedback-star)!important;text-shadow:none!important;font-size:28px;
+}
+html body .role-app-shell .pk-customer-feedback .pk-review-stars label:focus-within {
+  outline:2px solid var(--feedback-focus)!important;outline-offset:0!important;
+}
+html body .role-app-shell :is(.pk-customer-feedback,.feedback-page) form .button:not(:disabled) {
+  background:var(--feedback-action)!important;color:#fff!important;min-height:44px;
+}
+html body .role-app-shell :is(.pk-customer-feedback,.feedback-page) form .button:disabled {
+  background:#d8e1dc!important;color:#375347!important;opacity:1!important;min-height:44px;
+}
+html body .role-app-shell .pk-customer-feedback :is(.pk-feedback-ratings>div,.approved-testimonial-card,.pk-invite) {
+  background:var(--feedback-input)!important;color:var(--feedback-ink)!important;border:1px solid var(--feedback-edge)!important;
+}
+html body .role-app-shell .pk-customer-feedback .pk-feedback-ratings strong {color:var(--feedback-ink)!important}
+html body .role-app-shell .pk-customer-feedback .pk-invite {margin-top:12px;max-width:100%;box-sizing:border-box}
+html body .role-app-shell .pk-customer-feedback .pk-invite button {
+  color:#fff!important;background:var(--feedback-action)!important;max-width:100%;min-height:44px;white-space:normal;
+}
+html body .role-app-shell :is(.pk-customer-feedback,.feedback-page) :is(a,button,summary,textarea,select):focus-visible {
+  outline:2px solid var(--feedback-focus)!important;outline-offset:2px;
+}
+@media(max-width:360px){
+  html body .role-app-shell .pk-customer-feedback .pk-feedback-heading>a {width:100%;flex-basis:100%}
+  html body .workspace-utility-row[data-role][role=group]{padding-inline:0!important}
+}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){
+  html body .workspace-utility-row[data-role][role=group]:not([hidden])::after {background:Canvas!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}
+  html body .workspace-utility-row[data-role][role=group] {color:CanvasText!important}
+  html body .workspace-utility-row[data-role][role=group] :is(a,button){color:CanvasText!important}
+}
