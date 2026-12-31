@@ -59,13 +59,16 @@ try{
  const capture=await checkout(req({orderId:partial.o.id,action:"confirm",paymentId:"pay_"+token,signature}));assert.equal(capture.status,200);assert.equal((await capture.json()).paid,true);
  assert.equal(providerWrites,1);sign(rider);assert.equal((await handover()).status,200);
  assert.equal((await db.order.findUniqueOrThrow({where:{id:partial.o.id}})).status,"DELIVERED");
+ // A customer with a prior test-mode gateway capture is correctly held for wallet review.
+ const qrCustomer=await mk("CUSTOMER");
  const qr=await order("WQR",5);
- await db.walletLedgerEntry.create({data:{userId:customer.id,direction:"CREDIT",amount:5,reference:"wallet-qr:"+token,description:"Isolated credit"}});
+ await db.order.update({where:{id:qr.o.id},data:{customerId:qrCustomer.id,addressId:(await db.address.create({data:{...loc,userId:qrCustomer.id,recipientName:"QR Customer",phone:"9000090000"}})).id}});
+ await db.walletLedgerEntry.create({data:{userId:qrCustomer.id,direction:"CREDIT",amount:5,reference:"wallet-qr:"+token,description:"Isolated credit"}});
  process.env.PAUSTIK_PAY_QR_ENABLED="true";process.env.PAUSTIK_PAY_QR_KEY="ab".repeat(32);
  const auth={orderId:qr.o.id,amountPaise:500,issueQr:true};
- sign(customer);assert.equal((await wallet(req(auth))).status,409);
+ sign(qrCustomer);assert.equal((await wallet(req(auth))).status,409);
  await db.delivery.update({where:{id:qr.d.id},data:{pickupAt:new Date()}});
- const issued=await wallet(req(auth));assert.equal(issued.status,200);
+ const issued=await wallet(req(auth));assert.equal(issued.status,200,await issued.clone().text());
  const redeem={orderId:qr.o.id,amountPaise:500,token:(await issued.json()).token};
  assert.ok(redeem.token);
  sign(await mk("DELIVERY_AGENT"));assert.notEqual((await wallet(req(redeem))).status,200);
@@ -75,6 +78,22 @@ try{
  assert.equal(await db.walletLedgerEntry.count({where:{reference:"cod-wallet:"+qr.o.id}}),1);
  assert.equal((await db.order.findUniqueOrThrow({where:{id:qr.o.id}})).paymentStatus,"CAPTURED");
  assert.equal(providerWrites,1);
+ const {POST:cancel}=await import("../app/api/customer/orders/[orderId]/cancel/route");
+ const food=await db.order.create({data:{orderNumber:"PS-"+token+"C",customerId:customer.id,motherId:profile.id,kitchenId:kitchen.id,addressId:address.id,scheduledFor:new Date(Date.now()+86400000),status:"CONFIRMED",paymentStatus:"CAPTURED",subtotal:100,totalAmount:100,payments:{create:{provider:"razorpay",status:"CAPTURED",amount:80,currency:"INR",idempotencyKey:"razorpay:test:order_"+token+"credit",providerPaymentId:"pay_"+token+"credit",capturedAt:new Date()}}}});
+ await db.walletLedgerEntry.create({data:{userId:customer.id,orderId:food.id,direction:"DEBIT",amount:20,reference:"fixture-use:"+token,description:"Fixture debit"}});
+ const cancelCall=(consent:boolean,quote?:string)=>cancel(new Request("http://localhost/api/test?refund=wallet"+(quote?"":"&preview=1"),{method:"POST",headers:{Origin:"http://localhost",...(consent?{"x-paustik-pay-credit":"purchase-only-v1"}:{}),...(quote?{"x-refund-quote":quote,"x-cancellation-reason":"PLANS_CHANGED"}:{})}}),{params:Promise.resolve({orderId:food.id})});
+ sign(customer);assert.equal((await cancelCall(true)).status,409);
+ process.env.PAUSTIK_PAY_REFUND_CREDIT="true";
+ const legacy=await (await cancelCall(false)).json();assert.ok(legacy.refunds[0].gatewayPaise>0);
+ const preview=await (await cancelCall(true)).json();assert.equal(preview.refunds[0].gatewayPaise,0);
+ assert.equal(preview.refunds[0].walletPaise,10000-preview.refunds[0].feePaise);
+ assert.equal((await cancelCall(true,legacy.quote)).status,409);
+ assert.equal(await db.walletLedgerEntry.count({where:{reference:"cancel:"+food.id}}),0);
+ const outcomes=await Promise.all([cancelCall(true,preview.quote),cancelCall(true,preview.quote)]);
+ assert.equal(outcomes.filter(r=>r.ok).length,1);
+ assert.equal(await db.walletLedgerEntry.count({where:{reference:"cancel:"+food.id}}),1);
+ assert.equal(await db.orderSourceRefund.count({where:{payment:{orderId:food.id}}}),0);
+ console.log("PASS wallet cancellation: split tender, opt-in, stale quote rollback, concurrent request, zero provider refunds");
  console.log("PASS wallet QR: pre-pickup denied, wrong rider, wrong amount, two scans one debit");
  console.log("PASS isolated COD wallet: wrong customer denied, exact full/partial wallet, concurrent replay single debit, pending handover blocked, exact remaining gateway capture, verified OTP handover");
 }finally{await db.$disconnect();hooks.deregister();}
