@@ -29,7 +29,7 @@ export function PayoutDestinations({selected,onSelect}:{selected:string;onSelect
    form.reset();setVpa("");setEditing(false);setMessage(d.message);onSelect(d.destination.id);await load();
   }catch(e){setMessage(e instanceof Error?e.message:"Could not register destination.");}finally{setBusy(false);}
  }
- return <section aria-label="Payout destination" style={{display:"grid",gap:12}}>
+ return <section className="pk-payout-form" aria-label="Payout destination" style={{display:"grid",gap:12}}>
   <h3><UiText text="Payout destination"/></h3>
   {data?<><p><UiText text="Select your saved payout destination."/></p>
   {data.destinations.map(d=><label key={d.id} style={{display:"flex",alignItems:"center",gap:8,minHeight:44,overflowWrap:"anywhere"}}><input type="radio" name="payoutDestination" checked={selected===d.id} onChange={()=>onSelect(d.id)}/>{d.label}</label>)}

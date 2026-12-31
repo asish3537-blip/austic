@@ -109,3 +109,60 @@ html body .order-update-card .order-update-details {margin-block:4px}
 html body .notification-center > .notification-panel.updates-panel .notification-open-item {padding:8px 6px;gap:5px 8px}
 html body .notification-center > .notification-panel.updates-panel .notification-entry-copy strong {font-size:14px;line-height:1.35}
 
+
+/* Kitchen publishing and small-screen partner forms */
+html body .market-profile>div{min-width:0;flex:1}
+html body .market-profile .pk-contact-id{color:white;margin:6px 0;overflow-wrap:anywhere}
+html body .market-profile .pk-contact-id-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+html body .market-profile .pk-contact-id-row>span{flex:1 1 105px;color:white;line-height:1.45}
+html body .market-profile .pk-contact-id-row b{display:block;background:none;color:#ffecb9;font-size:1rem;line-height:1.5;padding:0;min-width:0;border-radius:0;text-align:start}
+html body .market-profile .pk-contact-id-row>button{background:#ffffff1a!important;color:white!important}
+html body :is(.partner-payout,.pk-payout-form,.pk-payout-form *){min-width:0;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+html body .pk-payout-form,html body .pk-payout-form form{grid-template-columns:minmax(0,1fr);width:100%}
+html body .pk-payout-form form label{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+html body .pk-payout-form form :is(input:not([type=radio]),button){width:100%;min-height:44px;white-space:normal}
+html body .pk-payout-form input[type=file]{font-size:14px;padding:6px 0}
+.pk-menu-start{padding:14px;background:#ffffffcf;border-radius:22px;color:#103e35}
+.pk-menu-start>div,.pk-dish-guide>div{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+html body .pk-menu-start h2{font-size:1.2rem;margin:0}
+html body .pk-menu-start :is(button,a),html body .pk-dish-guide button{color:#135244;background:transparent;border:0;font:inherit;font-size:.91rem;font-weight:650;min-height:44px;padding:5px;cursor:pointer;text-decoration:none}
+.pk-menu-start nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+html body .pk-menu-start nav :is(a,button){display:flex;flex-direction:column;align-items:center;gap:7px;line-height:1.3;overflow-wrap:anywhere;text-align:center;font-size:.86rem}
+html body .pk-menu-start nav svg{flex:none;box-sizing:border-box;width:46px;height:46px;padding:11px;color:#0b5946;background:#e1f4ea;border-radius:16px}
+html body .pk-menu-start nav a:nth-child(2) svg{color:#93581a;background:#fff0d6}
+html body .pk-menu-start nav a:last-child svg{color:#394e8c;background:#e7eeff}
+html body .mother-simple-menu-form>h3{display:flex;align-items:center;gap:9px;margin:8px 0 2px;font-size:1.07rem}
+.mother-simple-menu-form h3>span{padding:5px 10px;border-radius:12px;background:#dff4ed;color:#12513e;font-size:.9rem}
+html body .mother-simple-menu-form :is(input:not([type=checkbox]),select,textarea){min-width:0;box-sizing:border-box;width:100%;font-size:16px}
+html body .mother-simple-menu-form .workspace-form-actions button[type=submit]{width:100%;min-height:50px;border-radius:15px;background:#095748;color:white}
+.pk-reuse-switch button,.pk-dish-guide summary{min-height:44px;cursor:pointer}
+html body .pk-dish-guide,html body #pk-live-meal{background:#eaf6f0;color:#143f35;padding:0 14px;border-radius:15px;scroll-margin-top:104px;min-width:0;overflow-wrap:anywhere}
+html body .pk-dish-guide summary{font-weight:650;padding:11px 0;box-sizing:border-box}
+html body .pk-dish-guide p{font-size:.95rem;line-height:1.5;margin:4px 0 12px;color:inherit}
+html body .pk-dish-guide button{padding-inline:15px;border-radius:14px;background:white;margin-block:7px}
+html body .pk-dish-guide button:last-child{margin-left:auto;background:#095748;color:white}
+html body #pk-live-meal{display:grid;gap:12px;padding:20px}
+#pk-live-meal a{min-height:44px;padding-block:10px}
+#pk-create[hidden],#pk-reuse[hidden]{display:none!important}
+
+html body .pk-dish-picks{display:flex;gap:14px;max-width:100%;min-width:0;overflow-x:auto;scroll-snap-type:x proximity;padding:6px 4px 12px;align-items:start}
+html body .pk-dish-picks button{flex:0 0 82px;display:grid;justify-items:center;gap:6px;scroll-snap-align:start;padding:0;border:0;background:transparent;color:#164b3f;font-size:.82rem;font-weight:650;line-height:1.3;box-shadow:none;white-space:normal}
+html body .pk-dish-picks button .catalog-meal-photo,html body .pk-dish-picks button img{height:68px;width:68px;border-radius:50%;object-fit:cover;overflow:hidden}
+html body .pk-dish-picks button span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+html body :is(.pk-dish-result,.pk-trip-total){display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px;border-radius:16px;background:#e4f6ed;color:#164839;padding:10px 14px;overflow-wrap:anywhere}
+html body .pk-dish-result button{min-height:44px;border-radius:12px;background:white;color:#164839}
+html body .mb-quantity strong{align-self:center;padding-inline:4px;font-variant-numeric:tabular-nums}
+html body .mb-coupon>summary{cursor:pointer;min-height:44px;color:#125842;font-weight:700;padding-block:10px}
+html body .mb-coupon>strong{display:block;background:#e4f6ed;color:#14573c;padding:10px;border-radius:12px}
+html body .pk-dish-guide img{display:block;width:100%;max-width:350px;height:auto;margin:auto;border-radius:12px}
+
+html body .pk-kitchen-help{background:#ecf7f1;color:#174736;border-radius:16px;padding:14px;grid-column:1/-1;min-width:0;font-size:.93rem;line-height:1.45}
+html body .pk-kitchen-help p{margin:0 0 8px;color:inherit}
+html body .pk-kitchen-help>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+html body .pk-kitchen-help button{min-height:44px;width:auto;padding:7px 12px;background:white;border:1px solid #c1ded1;color:#11513e;border-radius:14px;white-space:normal;box-shadow:none}
+
+html body .pk-kitchen-help>a{display:flex;align-items:center;min-height:44px;color:#105342;text-decoration:underline}
+html body .pk-meal-count{display:grid;grid-template-columns:44px minmax(28px,1fr) 44px;align-items:center;min-width:116px;max-width:154px;grid-column:1/-1;border-radius:14px;background:#e2f6eb;color:#0a503a}
+html body .pk-meal-count :is(button,a){display:grid;place-items:center;min-height:44px;min-width:0;width:100%;padding:0!important;font-weight:700;background:none!important;color:inherit!important;font-size:1rem;border:none;box-shadow:none}
+html body .pk-meal-count button{font-size:1.3rem}
+html body .pk-meal-count button:disabled{opacity:.4}

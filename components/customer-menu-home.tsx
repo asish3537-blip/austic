@@ -1,9 +1,10 @@
 "use client";
+import {MealQuantity} from "./meal-quantity";
 import Link from "next/link";
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {CustomerMealCard} from "./customer-meal-card";
 import {CatalogDetail} from "./catalog-detail";
-import {CatalogMealFacts} from "./catalog-meal";
+import {MealCatalogPhoto,CatalogMealFacts} from "./catalog-meal";
 import {HomeCarousel} from "./home-carousel";
 import {useCustomerCart} from "./customer-cart-provider";
 import {useUiLanguage} from "./ui-language";
@@ -43,12 +44,20 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
  const dailyRows=rows.filter(({meal})=>meal.oneTimeOnly);
  const weeklyRows=rows.filter(({meal})=>!meal.oneTimeOnly);
  const exploreRows=activeTab==="subscription"?weeklyRows:dailyRows;
+ const dishPicks=new Map<string,(typeof rows)[number]["meal"]>();
+ if(available&&!query&&mode!=="pantry"){
+  for(const {meal,kitchen} of activeTab==="nearby"?recommendedRows:exploreRows){
+   const name=meal.name.trim().toLowerCase();
+   if(name&&meal.servings>0&&meal.menuId&&canBrowseOrder(kitchen,hasPin)&&!dishPicks.has(name))dishPicks.set(name,meal);
+   if(dishPicks.size===8)break;
+  }
+ }
  const emptyMeals=<p role="status">{t(!available?"Kitchen availability is temporarily unavailable":kitchens.length?"No meals match these filters":"No published meals yet")} <button type="button" className="plain-button" onClick={clear}>{t("Clear filters")}</button></p>;
  const mealCard=({kitchen,meal}:(typeof rows)[number])=>{
      const orderable=canBrowseOrder(kitchen,hasPin),daily=Boolean(meal.oneTimeOnly),planDays=availablePlanDays(kitchen.id,meal.mealPeriod),planReady=planDays>=MIN_SUBSCRIPTION_DAYS;
      const line=cart?.lines.find(l=>l.kind==="meal"&&l.id===meal.menuId);
      const href="/customer/kitchens/"+encodeURIComponent(kitchen.id)+"?"+new URLSearchParams(daily?{mode:"once",day:meal.serviceDate}:{mode:"subscription"}).toString()+(daily?"#kitchen-menu":"#kitchen-subscription");
-     const action=()=>!orderable||(!daily&&!planReady)?<Link className="menu-browse-link" href={href}>{t("View menu →")}</Link>:!daily?<Link className="button paustik-order-action" href={href}>{t("Choose plan")}</Link>:line?<Link className="button paustik-order-action paustik-in-cart-action" href="/customer/cart">{t("✓ In cart")}</Link>:<button type="button" className="button paustik-order-action" disabled={!cart?.ready||cart.lines.length>=50} onClick={()=>cart?.add({kind:"meal",id:meal.menuId!,name:meal.name,kitchen:kitchen.name,kitchenId:kitchen.id,tier:meal.tier,mealPeriod:meal.mealPeriod,serviceDate:meal.serviceDate,deliveryTime:meal.deliveryTime,price:meal.price,deliveryEstimate:meal.deliveryEstimate,deliveryContribution:meal.deliveryContribution,quantity:1,min:1,max:Math.min(5,meal.servings)})}>{t("Add to cart")}</button>;
+     const action=()=>!orderable||(!daily&&!planReady)?<Link className="menu-browse-link" href={href}>{t("View menu →")}</Link>:!daily?<Link className="button paustik-order-action" href={href}>{t("Choose plan")}</Link>:line?<MealQuantity id={line.id} stock={meal.servings}/>:<button type="button" className="button paustik-order-action" disabled={!cart?.ready||!meal.menuId||meal.servings<1||cart.lines.length>=50} onClick={()=>cart?.add({kind:"meal",id:meal.menuId!,name:meal.name,kitchen:kitchen.name,kitchenId:kitchen.id,tier:meal.tier,mealPeriod:meal.mealPeriod,serviceDate:meal.serviceDate,deliveryTime:meal.deliveryTime,price:meal.price,deliveryEstimate:meal.deliveryEstimate,deliveryContribution:meal.deliveryContribution,quantity:1,min:1,max:Math.min(5,meal.servings)})}>{t("Add to cart")}</button>;
      return <CustomerMealCard key={kitchen.id+":"+meal.menuId+":"+daily} meal={meal} locale={locale} compactHome unavailable={!orderable} inCart={Boolean(line)}>
       <span className="menu-first-kitchen">{kitchen.name} · {kitchen.locality||kitchen.city}</span>
       {!daily&&planReady&&<span className="menu-first-kind">{[3,5,7].filter(n=>n<=planDays).join(" / ")} {t("days")}</span>}
@@ -85,7 +94,7 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
    <div className="pk-home-meal-tabs" id="home-meal-tabs">{mode!=="pantry"&&<div className="menu-explore-tabs" role="tablist" aria-label={t("Order type")}>
      {tabs.map((value,i)=><button key={value} id={"explore-tab-"+value} type="button" role="tab" aria-selected={activeTab===value} aria-controls="home-explore-panel" tabIndex={activeTab===value?0:-1} onClick={()=>chooseTab(value)} onKeyDown={e=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();const next=tabs[e.key==="Home"?0:e.key==="End"?tabs.length-1:(i+(e.key==="ArrowLeft"?tabs.length-1:1))%tabs.length];chooseTab(next);document.getElementById("explore-tab-"+next)?.focus();}}>{value==="once"&&language==="en"?"One-time meals":t(value==="subscription"?"Weekly meals":value==="nearby"?"Near you":"One-time meals")}</button>)}
     </div>}</div>
-   {query&&<div className="menu-search-context"><span>{t("Search")}: {query}</span><button type="button" onClick={()=>{setQuery("");}}>{t("Clear")}</button></div>}
+   {query&&mode==="pantry"&&<div className="menu-search-context"><span>{t("Search")}: {query}</span><button type="button" onClick={()=>{setQuery("");}}>{t("Clear")}</button></div>}
    <details className="menu-first-more" id="menu-more-filters" ref={moreFilters} onToggle={e=>setMoreOpen(e.currentTarget.open)}><summary className="visually-hidden">{t("More filters")}</summary><div>
     {mode!=="pantry"&&<div className="menu-extra-filter-groups">
     <div className="menu-chip-rail" role="group" aria-label={t("Meal period")}>{["ALL","BREAKFAST","LUNCH","DINNER"].map((v,i)=>chip(v,["All meals","Breakfast","Lunch","Dinner"][i],period,setPeriod,"period"))}</div>
@@ -100,6 +109,12 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
   {mode!=="pantry"&&<section id="customer-meal-results" className="kitchen-discovery menu-first-results" aria-labelledby="home-explore-title">
     <h2 id="home-explore-title" className="menu-explore-title">{t("Recommended menu")}</h2>
     {activeTab!=="nearby"&&!hasPin&&nearby.length>0&&<p className="menu-location-description"><span>{t("Meals near your postcode. Confirm your map pin at checkout.")}</span></p>}
+    {dishPicks.size>1&&<div className="pk-dish-picks" role="group" aria-label={t("Search meals")}>
+     {[...dishPicks].map(([key,meal])=><button key={key} type="button" onClick={()=>{setQuery(meal.name.trim().slice(0,100));requestAnimationFrame(()=>document.querySelector<HTMLInputElement>(".pk-dish-result button")?.focus({preventScroll:true}));}}>
+      <MealCatalogPhoto name={meal.name} category={meal.category} tier={meal.tier}/><span>{t(meal.name)}</span>
+     </button>)}
+    </div>}
+    {query&&<div className="pk-dish-result"><span>{query}</span><button type="button" onClick={()=>setQuery("")}>{t("Clear")} ×</button></div>}
     <div id="home-explore-panel" role="tabpanel" aria-labelledby={"explore-tab-"+activeTab} tabIndex={0}>
      {activeTab==="nearby"?(available&&recommendedRows.length>0?<CustomerDiscoveryShelf rows={recommendedRows} kitchens={kitchens} hasPin={hasPin} offer={offer} showOfferDetails={false}/>:<p role="status">{t(available?"No nearby menus match these filters.":"Kitchen availability is temporarily unavailable")}</p>):<HomeCarousel key={activeTab} id="home-explore-rail" title={activeTab==="subscription"?"Weekly meals":"One-time meals"} count={exploreRows.length} meal hideHeading empty={<>{emptyMeals}{activeTab==="subscription"&&dailyRows.length>0&&<button type="button" className="button button-quiet" onClick={()=>chooseTab("once")}>{t("One-time meals")} →</button>}</>}>{exploreRows.map(mealCard)}</HomeCarousel>}
     </div>

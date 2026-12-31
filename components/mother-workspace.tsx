@@ -1,7 +1,7 @@
 "use client";
 import {scheduled} from "@/lib/kitchen-preflight";
 import {KitchenDeliveryManagement} from "@/components/kitchen-delivery-management";
-import {OrderChoice} from "@/components/order-choice";
+import {KitchenGuide} from "./kitchen-guide";
 import "@/components/order-choice.css";
 import {mealSuggestions} from "../lib/meal-suggestions";
 import {MealRequests} from "./meal-requests";
@@ -56,7 +56,10 @@ function money(value: number, currency: string) {
 function MealNameField({initial,onTier}:{initial?:string;onTier:(form:HTMLFormElement)=>void}) {
   const [query,setQuery]=useState("");
   const [period,setPeriod]=useState("");
-  const options=mealSuggestions(query,period);
+  const {language}=useUiLanguage();
+  const [showIdeas,setShowIdeas]=useState(false);
+  const options=showIdeas&&!query.trim()? (period==="BREAKFAST"?["bread","veg","paneer"]:["dal","roti","paneer"]).flatMap(q=>mealSuggestions(q,period).slice(0,1)):mealSuggestions(query,period);
+  const ideaLabel=language==="hi"?"सुझाव चुनें और सामग्री व कीमत जाँचें":language==="or"?"ପରାମର୍ଶ ବାଛି ସାମଗ୍ରୀ ଓ ଦାମ ଯାଞ୍ଚ କରନ୍ତୁ":"Choose a suggestion, then check ingredients and price";
   function choose(input: HTMLInputElement, option:typeof options[number]) {
     const form=input.form;
     if(!form)return;
@@ -73,20 +76,20 @@ function MealNameField({initial,onTier}:{initial?:string;onTier:(form:HTMLFormEl
       category.dataset.suggested=tier;
       onTier(form);
     }
-    setQuery("");
+    setShowIdeas(false);setQuery("");
   }
   return <div style={{display:"grid",gap:8}}>
     <label><UiText text="Meal name"/><input name="name" required minLength={3} maxLength={90}
-      defaultValue={initial??""} autoComplete="off" placeholder="Dalma, bhindi, sandwich…"
+      onFocus={e=>{setShowIdeas(!e.currentTarget.value.trim());setPeriod(String(e.currentTarget.form?.querySelector<HTMLSelectElement>('[name="mealPeriod"]')?.value??""))}} defaultValue={initial??""} autoComplete="off" placeholder="Dalma, bhindi, sandwich…"
       onChange={e=>{
         const value=e.currentTarget.value;
         const period=String(e.currentTarget.form?.querySelector<HTMLSelectElement>('[name="mealPeriod"]')?.value??"");
         setPeriod(period);
         const exact=mealSuggestions(value,period).find(([name])=>name.toLowerCase()===value.trim().toLowerCase());
         if(exact)choose(e.currentTarget,exact);
-        else setQuery(value);
+        else {setShowIdeas(true);setQuery(value);}
       }}/></label>
-    {options.length>0&&<div style={{display:"flex",gap:8,flexWrap:"wrap"}} aria-label="Meal suggestions" role="group">
+    {options.length>0&&<div style={{display:"flex",gap:8,flexWrap:"wrap"}} aria-label={ideaLabel} role="group"><small style={{width:"100%"}}>{ideaLabel}</small>
       {options.map(option=><button type="button" key={option[0]} style={{minHeight:44,height:"auto",whiteSpace:"normal",overflowWrap:"anywhere",maxWidth:"100%"}} className="button button-quiet"
         onClick={e=>{
           const field=e.currentTarget.form?.elements.namedItem("name");
@@ -164,10 +167,15 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
     setPriceDraft(Number(price.value));
   }
 
+  const menuWord=(en:string,hi:string,or:string)=>menuLang==="hi"?hi:menuLang==="or"?or:en;
+  const publishLock=useRef(false);
+  const [published,setPublished]=useState<{name:string;date:string;time:string;quantity:number}|null>(null);
   const [mealSave,setMealSave]=useState<{text:string;error?:boolean}|null>(null);
 
   async function saveMenu(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if(publishLock.current||published)return;
+    publishLock.current=true;
     setMealSave(null);
     setBusyId("menu");
     setMessage("");
@@ -195,7 +203,10 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not save this menu item.");
-      setMealSave({text:data.message || (data.published ? "Menu item updated and visible to customers." : "Menu item saved.")});
+      if(!editing&&data.published===true){
+        setPublished({name:payload.name,date:payload.serviceDate,time:deliveryTime,quantity:payload.servings});
+        window.setTimeout(()=>document.getElementById("pk-live-meal")?.focus(),0);
+      }else setMealSave({text:data.message || (data.published ? "Menu item updated and visible to customers." : "Menu item saved.")});
       setMenuDate(payload.serviceDate);
       setPriceDraft(null);setEditing(null);
       formElement.reset();
@@ -203,6 +214,7 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
       await refresh();
     } catch (error) {
       setMealSave({text:error instanceof Error ? error.message : "Could not save this menu item.",error:true});
+      publishLock.current=false;
     } finally {
       setBusyId("");
     }
@@ -314,7 +326,7 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
       if(anchor==="repeat-dish")setReuse(true);
       else if(anchor==="weekly-menu")setReuse(false);
       if(anchor==="kitchen-income")setIncomeOpen(true);
-      if(["today-menu","weekly-menu","repeat-dish","repeat-week","scheduled-menu","mother-orders","pk-create","pk-reuse","kitchen-delivery-management","kitchen-location","kitchen-income","today-orders","upcoming-orders"].includes(anchor)){
+      if(["pk-menu-guide","today-menu","weekly-menu","repeat-dish","repeat-week","scheduled-menu","mother-orders","pk-create","pk-reuse","kitchen-delivery-management","kitchen-location","kitchen-income","today-orders","upcoming-orders"].includes(anchor)){
         revealKitchenSection(anchor);
         document.getElementById(anchor)?.scrollIntoView({block:"start"});
       }
@@ -326,8 +338,8 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
   const [newDate,setNewDate]=useState("");
   const localToday = indiaDate(new Date());
   const visibleMenus=workspace?.menus.filter(item=>allDates||item.serviceDate===menuDate)??[];
-  function editMeal(item:MenuItem){setReuse(false);setMealSave(null);setPriceDraft(null);setEditing(item);window.setTimeout(()=>{revealKitchenSection("weekly-menu");document.getElementById("weekly-menu")?.scrollIntoView({block:"start"});document.querySelector<HTMLInputElement>(".mother-menu-editor input[name=name]")?.focus({preventScroll:true});},0);}
-  function addMeal(special:boolean,date=localToday){setReuse(false);setMealSave(null);setNewDate(date);setPriceDraft(null);setEditing(null);setNewSpecial(special);setNewMealVersion(v=>v+1);window.setTimeout(()=>{revealKitchenSection("weekly-menu");document.getElementById("weekly-menu")?.scrollIntoView({block:"start"});document.querySelector<HTMLInputElement>(".mother-menu-editor input[name=name]")?.focus({preventScroll:true});},0);}
+  function editMeal(item:MenuItem){setReuse(false);setPublished(null);setMealSave(null);setPriceDraft(null);setEditing(item);window.setTimeout(()=>{revealKitchenSection("weekly-menu");document.getElementById("weekly-menu")?.scrollIntoView({block:"start"});document.querySelector<HTMLInputElement>(".mother-menu-editor input[name=name]")?.focus({preventScroll:true});},0);}
+  function addMeal(special:boolean,date=localToday){setReuse(false);setPublished(null);setMealSave(null);setNewDate(date);setPriceDraft(null);setEditing(null);setNewSpecial(special);setNewMealVersion(v=>v+1);window.setTimeout(()=>{revealKitchenSection("weekly-menu");document.getElementById("weekly-menu")?.scrollIntoView({block:"start"});document.querySelector<HTMLInputElement>(".mother-menu-editor input[name=name]")?.focus({preventScroll:true});},0);}
   if (loading) return <WorkspaceState kind="loading" title="Loading your kitchen workspace…"/>;
   if (!workspace) return <WorkspaceState kind="error" title="Your kitchen workspace could not load." description={problem} onRetry={refresh}/>;
 
@@ -358,6 +370,26 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
     <PartnerWorkHighlights role="MOTHER" name={name} kitchenName={workspace.kitchen.name} locationValue={workspace.kitchen.hasLocation?"Kitchen pin saved":"Add your kitchen pickup pin"} todayCount={todayMeals.filter(m=>m.isPublished&&m.isAvailable).length} prepCount={toPrepare} pending={workspace.orders.filter(o=>o.status==="ORDER_PLACED"&&(o.cod||o.paymentStatus==="CAPTURED")).length} kitchenAlert={!workspace.kitchen.approved?"Waiting for Paustik approval":!workspace.kitchen.hasLocation?"Add your kitchen pickup pin":""} highlights={kitchenWorkHighlights(workspace.orders.filter(o=>o.cod||o.paymentStatus==="CAPTURED"))}/>
     <MealRequests kitchen/>
     <ActionRequestQueue items={operations} title="Active kitchen orders" busy={!!busyId} error={message}/>
+    {(!workspace.kitchen.hasLocation||!workspace.kitchen.approved||!workspace.kitchen.acceptingOrders)&&<aside className="pk-kitchen-help">
+     <strong>{menuWord("Before you publish","प्रकाशित करने से पहले","ପ୍ରକାଶ କରିବା ପୂର୍ବରୁ")}</strong>
+     <p>{menuWord("You can save dishes as drafts while you finish setup.","सेटअप पूरा होने तक व्यंजन ड्राफ़्ट में रख सकते हैं।","ସେଟଅପ୍ ସରିବା ପର୍ଯ୍ୟନ୍ତ ଖାଦ୍ୟ ଡ୍ରାଫ୍ଟରେ ରଖିପାରିବେ।")}</p>
+     {!workspace.kitchen.hasLocation?<a href="#kitchen-location" onClick={()=>revealKitchenSection("kitchen-location")}><UiText text="Add your kitchen pickup pin"/> →</a>:!workspace.kitchen.approved?<Link href="/mother/quality"><UiText text="Check FSSAI & inspection status"/> →</Link>:<a href="#kitchen-summary" onClick={()=>revealKitchenSection("kitchen-summary")}><UiText text="Kitchen settings, approval & other tools"/> →</a>}
+    </aside>}
+    <section className="pk-menu-start">
+      <div><h2>{menuWord("Your menu","आपका मेन्यू","ଆପଣଙ୍କ ମେନୁ")}</h2><button type="button" onClick={()=>{revealKitchenSection("pk-menu-guide");document.getElementById("pk-menu-guide")?.scrollIntoView({block:"start"})}}>{menuWord("How to publish","कैसे प्रकाशित करें","ପ୍ରକାଶ କିପରି କରିବେ")}</button></div>
+      <nav aria-label={menuWord("Menu shortcuts","मेन्यू विकल्प","ମେନୁ ବିକଳ୍ପ")}>
+        <button type="button" onClick={()=>addMeal(false)}><AppIcon name="menu"/><UiText text="Add a meal"/></button>
+        <a href="#repeat-dish" onClick={()=>{setReuse(true);revealKitchenSection("repeat-dish")}}><AppIcon name="calendar"/>{menuWord("Reuse dish","पुराना व्यंजन","ପୁରୁଣା ବ୍ୟଞ୍ଜନ")}</a>
+        <a href="#scheduled-menu" onClick={()=>revealKitchenSection("scheduled-menu")}><AppIcon name="orders"/><UiText text="Scheduled meals"/></a>
+      </nav>
+    </section>
+    <div className="kitchen-daily-actions" aria-label="Daily meal planning">
+      <a href="#today-menu" className="kitchen-daily-action" onClick={()=>revealKitchenSection("today-menu")}><AppIcon name="menu"/><span><strong><UiText text="Today’s menu"/></strong><small><UiText text="{count} live meals" values={{count:todayListed}}/></small></span><span aria-hidden="true">›</span></a>
+      <button type="button" className="kitchen-daily-action" aria-expanded={planning} aria-controls="tomorrow-planner" onClick={()=>setPlanning(v=>!v)}><AppIcon name="calendar"/><span><strong><UiText text="Plan tomorrow’s menu"/></strong><small><UiText text="{count} scheduled meals" values={{count:tomorrowCount}}/></small></span><span aria-hidden="true">{planning?"−":"›"}</span></button>
+    </div>
+    <div id="tomorrow-planner" hidden={!planning} className="kitchen-today kitchen-tomorrow-planner">
+      <Tomorrow key={localToday} tomorrow={tomorrow} todayMeals={todayMeals} menus={workspace.menus} refresh={refresh} add={()=>addMeal(false,tomorrow)}/>
+    </div>
     {demand&&<section className="dashboard-card pk-demand-card" aria-labelledby="tomorrow-demand">
       <h2 id="tomorrow-demand"><UiText text="Tomorrow’s meal demand"/> <small><UiDate value={tomorrow+"T00:00:00+05:30"} dateOnly/></small></h2>
       <div className="pk-demand-grid">
@@ -373,15 +405,8 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
           <tbody>{demand.meals.map(dish=><tr key={dish.slot+dish.name}><th scope="row" style={{textAlign:"start"}}>{dish.slot} · {dish.name}</th><td style={{textAlign:"center"}}>{dish.paid}</td><td style={{textAlign:"center"}}>{dish.pending}</td></tr>)}</tbody>
         </table></details>}
     </section>}
-    <div className="kitchen-daily-actions" aria-label="Daily meal planning">
-      <a href="#today-menu" className="kitchen-daily-action" onClick={()=>revealKitchenSection("today-menu")}><AppIcon name="menu"/><span><strong><UiText text="Today’s menu"/></strong><small><UiText text="{count} live meals" values={{count:todayListed}}/></small></span><span aria-hidden="true">›</span></a>
-      <button type="button" className="kitchen-daily-action" aria-expanded={planning} aria-controls="tomorrow-planner" onClick={()=>setPlanning(v=>!v)}><AppIcon name="calendar"/><span><strong><UiText text="Plan tomorrow’s menu"/></strong><small><UiText text="{count} scheduled meals" values={{count:tomorrowCount}}/></small></span><span aria-hidden="true">{planning?"−":"›"}</span></button>
-    </div>
-    <div id="tomorrow-planner" hidden={!planning} className="kitchen-today kitchen-tomorrow-planner">
-      <Tomorrow key={localToday} tomorrow={tomorrow} todayMeals={todayMeals} menus={workspace.menus} refresh={refresh} add={()=>addMeal(false,tomorrow)}/>
-    </div>
-    <nav className="pk-partner-shortcuts pk-partner-shortcuts-rail" aria-label="Kitchen tools"><HomeCarousel id="kitchen-shortcuts-rail" title="Kitchen tools" count={6} hideHeading>
-      <a href="#weekly-menu" onClick={()=>{setReuse(false);revealKitchenSection("weekly-menu")}}><AppIcon name="menu"/><UiText text="Manage menu"/></a><a href="#repeat-week" onClick={()=>revealKitchenSection("repeat-week")}><AppIcon name="calendar"/><UiText text="Repeat weekly menu"/></a><a href="#today-orders" onClick={()=>revealKitchenSection("today-orders")}><AppIcon name="orders"/><UiText text="Today’s orders"/></a><a href="#upcoming-orders" onClick={()=>revealKitchenSection("upcoming-orders")}><AppIcon name="calendar"/><UiText text="Upcoming orders"/></a><a href="#kitchen-income" onClick={()=>{setIncomeOpen(true);revealKitchenSection("kitchen-income")}}><AppIcon name="pay"/><UiText text="Earnings"/></a><a href="#partner-feedback"><AppIcon name="people"/><UiText text="Feedback"/></a>
+    <nav className="pk-partner-shortcuts pk-partner-shortcuts-rail" aria-label="Kitchen tools"><HomeCarousel id="kitchen-shortcuts-rail" title="Kitchen tools" count={5} hideHeading>
+      <a href="#repeat-week" onClick={()=>revealKitchenSection("repeat-week")}><AppIcon name="calendar"/><UiText text="Repeat weekly menu"/></a><a href="#today-orders" onClick={()=>revealKitchenSection("today-orders")}><AppIcon name="orders"/><UiText text="Today’s orders"/></a><a href="#upcoming-orders" onClick={()=>revealKitchenSection("upcoming-orders")}><AppIcon name="calendar"/><UiText text="Upcoming orders"/></a><a href="#kitchen-income" onClick={()=>{setIncomeOpen(true);revealKitchenSection("kitchen-income")}}><AppIcon name="pay"/><UiText text="Earnings"/></a><a href="#partner-feedback"><AppIcon name="people"/><UiText text="Feedback"/></a>
     </HomeCarousel></nav>
     <details id="today-menu" className="kitchen-today kitchen-dashboard-disclosure">
       <summary className="kitchen-dashboard-summary"><AppIcon name="menu"/><span><strong><UiText text="Today’s menu"/></strong><small><UiText text="{count} live meals" values={{count:todayListed}}/> · <UiText text="{count} scheduled meals" values={{count:todayMeals.length}}/></small></span><span className="kitchen-disclosure-arrow" aria-hidden="true">›</span></summary>
@@ -389,16 +414,16 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
       <header className="kitchen-overview-heading"><ManualRefreshButton refresh={async()=>{await refresh();router.refresh();}}/></header>
       <div className="kitchen-overview-grid">
       <div className="kitchen-menu-column">
-      <div className="kitchen-label"><button type="button" onClick={()=>addMeal(false)}>+ <UiText text="Add a meal"/></button><a href="#scheduled-menu" onClick={()=>revealKitchenSection("scheduled-menu")}><UiText text="Edit menu"/></a></div>
+        <div className="kitchen-label"><a href="#scheduled-menu" onClick={()=>revealKitchenSection("scheduled-menu")}><UiText text="Edit menu"/></a></div>
       {todayMeals.length ? <div className="glass-dishes">{todayMeals.map(item=><button key={item.id} type="button" onClick={()=>editMeal(item)}>
         <MealCatalogPhoto tier={item.tier} name={item.name} mealPeriod={item.mealPeriod}/><span><strong>{item.name}</strong><small>₹{item.price} · {item.deliveryTime} · {item.isPublished&&item.isAvailable?<>{item.servings} <UiText text="left"/></>:<UiText text="Not live"/>}</small></span><span>›</span>
       </button>)}</div>:<p><UiText text="No meals scheduled for today. Add a meal or reuse a saved dish."/></p>}
       </div>
       </div>
       <div className="kitchen-links service-shortcuts">
-        <button className="service-meal pk-buy" type="button" onClick={()=>addMeal(true)}><OrderChoice publish/></button>
-        <button className="service-weekly pk-plan-choice" type="button" onClick={()=>addMeal(false)}><OrderChoice plan publish/></button>
-        <a className="service-weekly pk-plan-choice" href="#repeat-dish" onClick={()=>{setReuse(true);revealKitchenSection("repeat-dish")}}><UiText text="Reuse a saved dish"/></a>
+
+
+
 
 
 
@@ -458,25 +483,32 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
       <article className="dashboard-card mother-menu-editor">
         <div className="workspace-section-heading">
           <div><h2 id="weekly-menu"><UiText text={reuse?"Schedule saved dish":editing ? "Update meal" : "Add a meal"}/></h2></div>
-          {workspace.menus.some(item=>!item.isPublished)&&<button className="button button-small button-quiet" type="button" onClick={publishDrafts}
-            disabled={busyId==="publish" || !workspace.kitchen.approved || !workspace.kitchen.hasLocation || !workspace.kitchen.acceptingOrders}>
-            <UiText text={busyId==="publish" ? "Publishing…" : "Publish saved drafts"}/>
-          </button>}
+
+
+
+
         </div>
-        <p className="mother-menu-publish-note"><UiText text={!workspace.kitchen.approved ? "Drafts only · Kitchen approval pending"
+        {(!workspace.kitchen.approved||!workspace.kitchen.hasLocation||!workspace.kitchen.acceptingOrders)&&<p className="mother-menu-publish-note"><UiText text={!workspace.kitchen.approved ? "Drafts only · Kitchen approval pending"
           : !workspace.kitchen.hasLocation ? "Drafts only · Add your kitchen pickup pin"
           : !workspace.kitchen.acceptingOrders ? "Drafts only · Kitchen is not accepting orders"
-          : "Ready to publish · Customers can order after you save"}/></p>
-        <div id="repeat-dish" className="pk-editor-choice" role="group" aria-labelledby="weekly-menu">
-          <button type="button" aria-pressed={!reuse} aria-controls="pk-create" onClick={()=>{setReuse(false);if(location.hash==="#repeat-dish")history.replaceState(history.state,"","#weekly-menu");}}><UiText text={editing?"Update meal":"Add a meal"}/></button>
-          <button type="button" aria-pressed={reuse} aria-controls="pk-reuse" onClick={()=>{setReuse(true);history.replaceState(history.state,"","#repeat-dish");}}><UiText text="Reuse a saved dish"/></button>
+          : ""}/></p>}
+        <KitchenGuide/>
+        <div id="repeat-dish" className="pk-reuse-switch">
+          {reuse&&<button type="button" className="plain-button" onClick={()=>{setReuse(false);history.replaceState(history.state,"","#weekly-menu")}}>← <UiText text={editing?"Update meal":"Add a meal"}/></button>}
+          {!reuse&&!editing&&!published&&<button type="button" className="plain-button" onClick={()=>setReuse(true)}><UiText text="Reuse a saved dish"/> →</button>}
         </div>
-        <WeeklyMenuRepeat onSaved={refresh}/>
+
         <div id="pk-reuse" hidden={!reuse}><SavedMealScheduler onSaved={refresh} revision={workspace.menus.length}/></div>
         <div id="pk-create" hidden={reuse}>
+        {published?<section role="status" tabIndex={-1} id="pk-live-meal">
+          <strong>✓ {menuWord("Meal published","भोजन प्रकाशित हुआ","ଖାଦ୍ୟ ପ୍ରକାଶିତ ହେଲା")}</strong>
+          <h3>{published.name}</h3><p>{published.date} · {published.time} IST · {published.quantity} <UiText text="Servings available"/></p>
+          <a href="#scheduled-menu" onClick={()=>revealKitchenSection("scheduled-menu")}><UiText text="See scheduled meals"/> →</a>
+          <button type="button" className="button" onClick={()=>addMeal(false,published.date)}>{menuWord("Add another meal","एक और भोजन जोड़ें","ଆଉ ଏକ ଖାଦ୍ୟ ଯୋଡ଼ନ୍ତୁ")}</button>
+        </section>:<>
         {editing&&<p className="mother-gate-note"><strong>{editing.serviceDate} · </strong><UiText text="Dish details apply to its scheduled dates. Servings and time apply to this date."/></p>}
         <form className="workspace-form mother-simple-menu-form" key={editing?.id || "new-meal-"+newMealVersion} onSubmit={saveMenu}>
-          <h3><UiText text="1. Meal and price"/></h3>
+          <h3><span>1</span>{menuWord("Dish and price","व्यंजन और कीमत","ଖାଦ୍ୟ ଓ ଦର")}</h3>
           <label><UiText text="Meal type"/><select name="mealPeriod" defaultValue={editing?.mealPeriod??"LUNCH"} onChange={e=>{
             const time=e.currentTarget.form?.elements.namedItem("deliveryTime");
             const period=e.currentTarget.value;
@@ -488,9 +520,9 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
           <div className="workspace-form-row"><label><UiText text="Dish category"/><select name="tier" defaultValue={editing?.tier??"BASE"} onChange={e=>{e.currentTarget.dataset.manual="true";suggestMealPrice(e.currentTarget.form);}}>{Object.entries(MEAL_PRICE_TIERS).map(([value,rule])=><option value={value} key={value}><UiText text={rule.label}/></option>)}</select></label>
           <label>{editing&&!editing.deliveryIncluded?<UiText text="Price (₹)"/>:menuLang==="hi"?"डिलीवरी से पहले राशि (₹)":menuLang==="or"?"ଡେଲିଭରି ପୂର୍ବରୁ ରାଶି (₹)":"Kitchen amount before delivery (₹)"}<input onChange={e=>{e.target.dataset.edited="true";setPriceDraft(Number(e.target.value));}} name="price" type="number" min={1} step="1" required defaultValue={editing?.price??69}/></label></div>
           <label className="special-meal-choice"><input name="oneTimeOnly" type="checkbox" defaultChecked={editing?.oneTimeOnly??newSpecial}/><UiText text="One-day special · reserve servings for single orders"/></label>
-          <h3><UiText text="2. Date and servings"/></h3><p className="mother-menu-publish-note"><UiText text="Publish at least three different dates in the same meal period to show a subscription."/> <a href="#repeat-dish"><UiText text="Schedule saved dish"/> →</a></p>
+          <h3><span>2</span>{menuWord("When and how many","कब और कितनी थालियाँ","କେବେ ଓ କେତେ ଥାଳି")}</h3>
           <div className="workspace-form-row"><label><UiText text="Servings available"/><input name="servings" type="number" min={1} max={200} required defaultValue={editing?.servings??10}/></label><label><UiText text="Serving date"/><input name="serviceDate" type="date" min={localToday} required defaultValue={editing?.serviceDate??(newDate||localToday)} disabled={Boolean(editing)}/></label><label><UiText text="Delivery time (India)"/><input name="deliveryTime" type="time" min="06:00" max="21:00" required defaultValue={editing?.deliveryTime??"12:30"}/></label></div>
-          <div className="workspace-form-actions"><button className="button button-warm" type="submit" disabled={busyId==="menu"}><UiText text={busyId==="menu"?"Saving…":editing?"Save changes":workspace.kitchen.approved&&workspace.kitchen.hasLocation&&workspace.kitchen.acceptingOrders?"Save and publish meal":"Save draft"}/></button>{editing&&<button className="button button-quiet" type="button" onClick={()=>{setPriceDraft(null);setEditing(null)}}><UiText text="Cancel edit"/></button>}</div>
+          <div className="workspace-form-actions"><button className="button button-warm" type="submit" disabled={busyId==="menu"}><UiText text={busyId==="menu"?"Saving…":editing?"Save changes":workspace.kitchen.approved&&workspace.kitchen.hasLocation&&workspace.kitchen.acceptingOrders?menuWord("Publish meal","भोजन प्रकाशित करें","ଖାଦ୍ୟ ପ୍ରକାଶ କରନ୍ତୁ"):"Save draft"}/></button>{editing&&<button className="button button-quiet" type="button" onClick={()=>{setPriceDraft(null);setEditing(null)}}><UiText text="Cancel edit"/></button>}</div>
           {mealSave&&<p className="mother-menu-result" role={mealSave.error?"alert":"status"}><UiText text={mealSave.text}/>{!mealSave.error&&<> <a href="#scheduled-menu" onClick={()=>revealKitchenSection("scheduled-menu")}><UiText text="See scheduled meals"/> →</a></>}</p>}
           <details className="pk-price-guide">
             <summary><UiText text="Pricing & delivery fees"/></summary>
@@ -503,8 +535,8 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
             </>}
             <small><UiText text="Breakfast starts at ₹50. Veg lunch and dinner start at ₹49 (₹69 suggested). Non-veg starts at ₹89."/></small>
           </details>
-          <p className="mother-menu-support"><UiText text="Timing or delivery problem?"/> <Link href="/help"><UiText text="Help & support"/> →</Link></p>
-        </form>
+          <p className="mother-menu-support"><UiText text="Publish at least three different dates in the same meal period to show a subscription."/></p>
+        </form></>}
         </div>
       </article>
 
@@ -516,6 +548,11 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
       <summary className="kitchen-dashboard-summary"><AppIcon name="calendar"/><span><strong><UiText text="Scheduled meals"/></strong><small><UiText text="{count} scheduled meals" values={{count:workspace.menus.length}}/></small></span><span className="kitchen-disclosure-arrow" aria-hidden="true">›</span></summary>
       <section className="mother-menu-list">
       <div className="workspace-section-heading"><div><span className="eyebrow"><UiText text="Your kitchen"/></span><h2 id="scheduled-menu"><UiText text="Scheduled meals"/></h2></div><span className="customer-count">{visibleMenus.length}</span></div>
+          {workspace.menus.some(item=>!item.isPublished)&&<button className="button button-small button-quiet" type="button" onClick={publishDrafts}
+            disabled={busyId==="publish" || !workspace.kitchen.approved || !workspace.kitchen.hasLocation || !workspace.kitchen.acceptingOrders}>
+            <UiText text={busyId==="publish" ? "Publishing…" : "Publish saved drafts"}/>
+          </button>}
+      <WeeklyMenuRepeat onSaved={refresh}/>
       <div className="pk-subscription-readiness"><strong><UiText text="Subscription availability"/></strong><div>{["BREAKFAST","LUNCH","DINNER"].map((period,i)=>{const now=new Date();const days=subscriptionDayCount(workspace.menus.filter(m=>{const delivery=mealDeliveryInstant(new Date(m.serviceDate+"T00:00:00Z"),m.deliveryTime);return workspace.kitchen.approved&&workspace.kitchen.acceptingOrders&&workspace.kitchen.hasLocation&&m.isPublished&&m.isAvailable&&delivery.getTime()>=now.getTime()+30*60000&&delivery.getTime()<=now.getTime()+7*86400000&&!weeklyPaymentExpired(weeklyMealSchedule(delivery,workspace.kitchen.weeklyCookingLeadMinutes).paymentDueAt,now);}),period);return <span key={period}><UiText text={["Breakfast","Lunch","Dinner"][i]}/> <b>{Math.min(days,7)}/7</b><small><UiText text={days>=3?"Available plans":"Not listed yet"}/>{days>=3&&<> · {SUBSCRIPTION_PRESETS.filter(n=>n<=days).join(" / ")} <UiText text="days"/></>}</small></span>})}</div></div><div className="mother-menu-date-controls"><label><UiText text="Serving date"/><input type="date" value={menuDate} onChange={e=>{setMenuDate(e.target.value);setAllDates(false);}}/></label><button type="button" aria-pressed={allDates} onClick={()=>setAllDates(v=>!v)}><UiText text={allDates?"Show selected day":"Show all scheduled dates"}/></button></div>
       {visibleMenus.length ? <div className="workspace-menu-list scheduled-meal-list">{visibleMenus.map((item) => <article className={item.oneTimeOnly?"pk-once-row":"pk-plan-row"} key={item.id}>
         <details className="scheduled-meal-row">

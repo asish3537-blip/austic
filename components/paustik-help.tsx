@@ -1,5 +1,6 @@
 "use client";
 import Image from "next/image";
+import {KitchenGuide} from "./kitchen-guide";
 import {UiText,useUiLanguage} from "@/components/ui-language";
 import {useEffect,useRef,useState,useSyncExternalStore,type FormEvent} from "react";
 import {recognitionConstructor,startVoiceCapture} from "@/lib/browser-voice";
@@ -125,7 +126,7 @@ export function PaustikHelp({footer=false}:{footer?:boolean}={}){
     <p className="paustik-help-reply"><UiText text={m.content.replace(/\*\*([^*\n]+)\*\*/g,"$1")}/></p>
     {m.actions&&m.actions.length>0&&<nav className="paustik-help-actions paustik-reply-actions" aria-label={t("Open in Paustik")}>{m.actions.map(link=><Link key={link.href} href={link.href} onClick={close}><UiText text={link.label}/> →</Link>)}</nav>}
     {m.availabilityAlert&&i===messages.length-1&&<div className="paustik-help-actions paustik-reply-actions"><button type="button" disabled={availabilityState==="saving"||availabilityState==="cancelling"} onClick={()=>void changeAvailabilityAlert()}><UiText text={availabilityState==="saved"?"Cancel email alert":"Email me when sattu is available"}/></button>{availabilityNote&&<p role="status">{availabilityNote}</p>}</div>}
-   </div>)}<div ref={latest}/>{busy&&<p className="pausstik-chat-message assistant assistant-pending"><UiText text="Finding guidance…"/></p>}{error&&<p className="pausstik-chat-error" role="alert">{error}</p>}</div>
+   </div>)}{links.some(l=>l.href.startsWith("/mother/dashboard"))&&<KitchenGuide inHelp/>}<div ref={latest}/>{busy&&<p className="pausstik-chat-message assistant assistant-pending"><UiText text="Finding guidance…"/></p>}{error&&<p className="pausstik-chat-error" role="alert">{error}</p>}</div>
    {voiceNote&&<small className="paustik-voice-note" role="status"><UiText text={voiceNote}/></small>}
    <form className="help-composer" onSubmit={event=>void send(event)}>
     <label className="visually-hidden" htmlFor="pausstik-question">Ask Paustik</label>
