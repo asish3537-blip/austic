@@ -22,6 +22,8 @@ const token=randomUUID().replaceAll("-","");
 let providerWrites=0, refundWrites=0, refundRecord:Record<string,unknown>|null=null, mockTipId="", failRefundResponse=false;
 globalThis.fetch=async(input,init)=>{
  const path=new URL(String(input)).pathname;
+ if(path==="/v1/payments/pay_credit"+token)return Response.json({id:"pay_credit"+token,order_id:"order_credit"+token,amount:1000,currency:"INR",status:"captured",captured:true,amount_refunded:0});
+ if(path==="/v1/payments/pay_credit"+token+"/refunds")return Response.json({items:[]});
  if(path==="/v1/orders"){providerWrites++;assert.equal(JSON.parse(String(init?.body)).amount,1000);return Response.json({id:"order_tip"+token+(providerWrites===2?"mother":""),amount:1000,currency:"INR"});}
  if(path==="/v1/payments/pay_tip"+token+"mother")return Response.json({id:"pay_tip"+token+"mother",order_id:"order_tip"+token+"mother",amount:1000,currency:"INR",status:"captured",captured:true,amount_refunded:0,fee:23,tax:4});
  if(path==="/v1/payments/pay_tip"+token)return Response.json({id:"pay_tip"+token,order_id:"order_tip"+token,amount:1000,currency:"INR",status:refundRecord?.status==="processed"?"refunded":"captured",captured:true,amount_refunded:refundRecord?1000:0});
@@ -167,6 +169,19 @@ const issue=async(u:any)=>{
  sign(rider);assert.equal((await act("request",{destinationId:dest.id})).status,200);
  sign(admin);assert.equal((await act("reject")).status,200);
  assert.equal((await db.riderTipPayment.findUniqueOrThrow({where:{id:second.id}})).status,"SETTLED_TEST");
+ process.env.PAUSTIK_PAY_REFUND_CREDIT="true";
+ const creditOrder=await db.order.create({data:{orderNumber:"PS-CREDIT-"+token,customerId:customer.id,motherId:profile.id,kitchenId:kitchen.id,addressId:address.id,scheduledFor:delivered,status:"DELIVERED",paymentStatus:"CAPTURED",subtotal:100,totalAmount:100}});
+ const creditTrip=await db.delivery.create({data:{orderId:creditOrder.id,agentId:agent.id,status:"DELIVERED",deliveredAt:delivered}});
+ const creditTip=await db.riderTipPayment.create({data:{deliveryKind:"MEAL",deliveryId:creditTrip.id,payerId:customer.id,riderId:rider.id,amountPaise:1000,riderNetPaise:900,platformSharePaise:100,status:"CAPTURED_HELD",providerOrderId:"order_credit"+token,providerPaymentId:"pay_credit"+token,providerMode:"test",capturedAt:new Date()}});
+ const requestCredit=()=>tip(req({action:"credit_request",deliveryKind:"MEAL",deliveryId:creditTrip.id,confirmed:true}));
+ const approveCredit=()=>tipRefund(req({action:"approve_credit",id:creditTip.id,confirmed:true}));
+ sign(rider);assert.equal((await requestCredit()).status,403);
+ sign(customer);assert.equal((await requestCredit()).status,200);assert.equal((await approveCredit()).status,403);
+ sign(admin);assert.equal((await tipRefund(req({id:creditTip.id,action:"request",confirmed:true}))).status,409);
+ assert.deepEqual((await Promise.all([approveCredit(),approveCredit()])).map(r=>r.status),[200,200]);
+ const credits=await db.walletLedgerEntry.findMany({where:{reference:"tip-credit:test:pay_credit"+token}});
+ assert.equal(credits.length,1);assert.equal(credits[0].userId,customer.id);assert.equal(Number(credits[0].amount),10);
+ console.log("PASS rider tip credit, authorization, concurrent approval, no source refund");
  assert.equal(refundWrites,1);assert.equal(providerWrites,2);
  assert.equal((await db.earning.findUniqueOrThrow({where:{id:earning.id}})).status,"AVAILABLE");
  console.log("PASS isolated database / simulated provider: independent mother tip, provider capture and fee check, sandbox-only settlement, withdrawal reservation replay, wrong role/destination denial, single admin claim, one simulated receipt, reversal/reject restore, no ordinary earnings mutation or bank transfer");
