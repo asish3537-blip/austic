@@ -145,3 +145,49 @@ html body .live-delivery-map-canvas{height:clamp(220px,43dvh,360px)!important;ma
 html body .live-delivery-map-surface{width:100%!important;height:100%!important}
 html body .notification-entry-copy p{font-size:12px;line-height:1.35;margin:3px 0;overflow-wrap:anywhere}
 html body .delivery-offer-dialog{max-width:min(420px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;border-radius:22px;padding:16px}
+
+/* Compact app navigation and hero: consistent light header, glass overlays. */
+html body .role-app-shell :is(.account-navigation-shell,.customer-home-navigation,.customer-app-header),
+html[data-theme=dark] body .role-app-shell :is(.account-navigation-shell,.customer-home-navigation,.customer-app-header) {
+ background:linear-gradient(180deg,#fff 0%,#fff 83%,#f4faf6 100%)!important;
+ color:#164539!important;box-shadow:none!important;
+ --paustik-control-ink:#164539;--paustik-control-surface:#fff;--paustik-control-accent:#195242;--paustik-control-border:#d6e5db;
+}
+@media(prefers-color-scheme:dark){
+ html:not([data-theme=light]) body .role-app-shell :is(.account-navigation-shell,.customer-home-navigation,.customer-app-header){background:linear-gradient(180deg,#fff 0%,#fff 83%,#f4faf6 100%)!important;color:#164539!important}
+}
+html body .role-app-shell .customer-app-header :is(.workspace-menu-trigger,.quick-search-trigger,.workspace-controls select,.workspace-control) {color:#164539!important}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero .meal-promos .pk-video-hero .pk-carousel-controls.pk-carousel-controls-with-playback {grid-template-columns:44px minmax(0,1fr) 44px 44px;gap:0}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero .meal-promos .pk-video-hero .pk-carousel-controls.pk-carousel-controls-with-playback:has(.pk-hero-video-control:empty){grid-template-columns:44px minmax(0,1fr) 44px}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero .pk-carousel-controls .pk-dots{flex-wrap:nowrap!important;max-width:100%!important;overflow:hidden!important;gap:0!important}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero .pk-carousel-controls .pk-dots button{flex:0 1 36px!important;width:36px!important;min-width:24px!important;min-height:44px!important}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero .pk-carousel-controls .pk-dots button::after{width:7px!important;height:7px!important;border-radius:999px!important}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero .pk-carousel-controls .pk-dots button[aria-pressed=true]::after{width:23px!important;height:8px!important}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero .pk-carousel-controls .pk-hero-video-control{width:44px;min-width:44px;align-self:center}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero .pk-hero-inline{display:flex!important;align-items:flex-end;justify-content:space-between;flex-wrap:nowrap;gap:8px;min-width:0}
+.pk-hero-inline>:not(a){flex:1 1 auto;min-width:0;overflow-wrap:anywhere;margin:0}
+.pk-hero-inline>a{flex:0 0 auto;max-width:46%;white-space:normal!important;text-align:end;margin-inline-start:auto}
+html body .role-customer .customer-ordering-home .pk-home-meal-tabs .menu-explore-tabs{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:6px 0!important;gap:4px!important}
+html body .role-customer .customer-ordering-home .pk-home-meal-tabs .menu-explore-tabs button{min-height:44px!important;background:transparent!important;box-shadow:none!important;border:0!important;color:var(--paustik-control-ink)!important;padding:4px!important;white-space:normal!important}
+html body .role-customer .customer-ordering-home .pk-home-meal-tabs .menu-explore-tabs button[aria-selected=true]{background:var(--paustik-control-selected,var(--paustik-control-surface))!important;color:var(--paustik-control-accent)!important}
+html body .role-customer .customer-ordering-home .menu-first-controls>.menu-diet-rail{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none;overscroll-behavior-inline:contain;max-width:100%;width:100%;padding:2px 0!important}
+html body .role-customer .customer-ordering-home .menu-first-controls>.menu-diet-rail::-webkit-scrollbar{display:none}
+html body .role-customer .customer-ordering-home .menu-first-controls>.menu-diet-rail>button{flex:0 0 auto!important;width:auto!important;max-width:none!important;min-height:44px!important;min-width:0!important;white-space:nowrap!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+html body .role-customer .customer-ordering-home .menu-first-controls>.menu-diet-rail>button .menu-chip-content{display:flex!important;flex-wrap:nowrap!important;gap:5px;min-height:32px!important;padding:5px 11px!important;white-space:nowrap!important;border:0!important;border-radius:999px;background:var(--paustik-control-surface)!important;color:var(--paustik-control-ink)!important;font-size:13px!important}
+html body .role-customer .customer-ordering-home .menu-first-controls>.menu-diet-rail>button[aria-pressed=true] .menu-chip-content{background:var(--paustik-control-selected,var(--paustik-control-surface))!important;color:var(--paustik-control-accent)!important;font-weight:750}
+html body .role-customer .customer-ordering-home .menu-first-controls>.menu-diet-rail .menu-chip-content svg{width:14px!important;height:14px!important;flex:none}
+html body .role-customer .customer-ordering-home .menu-first-controls>.menu-diet-rail>button:focus-visible{outline:2px solid currentColor!important;outline-offset:-2px}
+html body .role-customer .pk-home-discovery-hero .pk-home-update-strip{width:100%;max-width:100%;min-width:0;margin:2px 0!important;padding:0 5px;box-sizing:border-box;color:#fff}
+.pk-update-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;min-width:0;margin:0 0 3px}
+html body .role-customer .pk-home-discovery-hero .pk-update-tabs>button{min-height:44px;display:flex;justify-content:center;align-items:center;gap:5px;min-width:0;border:0!important;background:#152a2480!important;color:#fff!important;border-radius:12px;padding:4px 6px;font-size:12px;font-weight:650;line-height:1.15}
+html body .role-customer .pk-home-discovery-hero .pk-update-tabs>button[aria-pressed=true]{background:#f8fff1e8!important;color:#154539!important}
+.pk-update-count{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding-inline:3px;border-radius:20px;background:#195242;color:#fff;font-size:10px;font-weight:750}
+html body .role-customer .pk-home-discovery-hero .pk-home-update-strip .pk-update-card{min-height:49px!important;grid-template-columns:30px minmax(0,1fr) 13px;gap:6px;padding:5px 8px!important;background:#193a30cb!important;color:white!important;border:0!important;border-radius:10px}
+html body .role-customer .pk-home-discovery-hero .pk-home-update-strip .pk-update-picture{width:30px;height:30px}
+html body .role-customer .pk-home-discovery-hero .pk-home-update-strip .pk-update-copy small{opacity:1}
+html body .role-customer .pk-home-discovery-hero .pk-home-update-strip .pk-update-arrow{color:#fff!important}
+html body .role-customer .pk-home-discovery-hero .pk-home-update-strip [hidden]{display:none!important}
+html body .workspace-dock-grid a .footer-asap-brand{display:flex;align-items:center;justify-content:center;max-width:40px}
+html body .workspace-dock-grid a .footer-asap-brand .asap-wordmark{max-width:100%;font-size:10px!important}
+html body .workspace-dock-grid a .footer-asap-brand img{width:40px!important;height:20px!important;max-width:100%;object-fit:contain}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero .pk-hero-service{border:0!important;box-shadow:none!important;background:#1b342870!important}

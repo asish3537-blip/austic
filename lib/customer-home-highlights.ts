@@ -19,3 +19,9 @@ export function highlightPriority({order,hasPin,offer,notice,newKitchen}:{order:
  const latest=notice?"notice":offer&&first!=="offer"?"offer":newKitchen?"kitchen":"store";
  return {first,latest};
 }
+
+const customerActiveStatusLabels:Record<string,string>={ORDER_PLACED:"Order placed",CONFIRMED:"Confirmed",ASSIGNED_TO_MOTHER:"Assigned to kitchen",PREPARING:"Preparing",READY_FOR_PICKUP:"Ready for pickup",DELIVERY_ASSIGNED:"Delivery assigned",PICKED_UP:"Picked up",OUT_FOR_DELIVERY:"Out for delivery"};
+export function customerActiveOrderStatus(status:string,paymentDue:boolean){return paymentDue?"Payment pending":customerActiveStatusLabels[status]??"Status";}
+
+export type HighlightBooking={id:string;status:string;summary:{mode:string;trips:{kitchen:string;meals:string[]}[]}};
+export function customerBookingStatus(booking:HighlightBooking){return booking.status==="ACCEPTED"?(booking.summary.mode==="delivery"?"Confirm order":"Payment pending"):"Awaiting kitchen approval";}

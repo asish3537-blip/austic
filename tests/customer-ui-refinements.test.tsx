@@ -23,7 +23,7 @@ test("weekly meal actions appear before eligible choices, while reserve still ne
 });
 
 test("hero shortcuts use the original service marks and translated compact descriptions",()=>{
-  const source=readFileSync("components/customer-menu-home.tsx","utf8");
+  const source=readFileSync("components/offer-hero.tsx","utf8");
   assert.match(source,/<AsapWordmark\/><small className="pk-hero-service-caption">/);
   assert.match(source,/<ScoofooWordmark compact\/><small className="pk-hero-service-caption">/);
   const words=readFileSync("lib/usability-translations.ts","utf8");

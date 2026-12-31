@@ -57,8 +57,8 @@ test("footer inbox keeps one accessible trigger, an upward panel and the shared 
 test("home hero has a single search and keeps address and both service destinations",()=>{
  const home=src("components/customer-menu-home.tsx");
  assert.match(home,/pk-discovery-address" href="\/account\/settings#delivery-address"/);
- assert.match(home,/pk-hero-asap" href="\/asap"/);
- assert.match(home,/pk-hero-school" href="\/scoofoo\/app"/);
+ assert.match(src("components/offer-hero.tsx"),/pk-hero-asap" href="\/asap"/);
+ assert.match(src("components/offer-hero.tsx"),/pk-hero-school" href="\/scoofoo\/app"/);
  assert.equal((home.match(/role="search"/g)||[]).length,1);
  assert.doesNotMatch(home,/⌄/);
 });

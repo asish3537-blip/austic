@@ -11,17 +11,13 @@ import {filterCustomerKitchens} from "@/lib/customer-discovery-filters";
 import {canBrowseOrder,homeMealRows} from "@/lib/customer-menu-home";
 import type {CustomerKitchen} from "@/lib/customer-kitchen-types";
 import {subscriptionDayCount,MIN_SUBSCRIPTION_DAYS} from "@/lib/subscription-availability";
-import {AsapWordmark} from "./asap-delivery-brand";
-import {ScoofooWordmark} from "./scoofoo-wordmark";
 import {HeroFoodVideo} from "./hero-food-video";
 import {HomePantry} from "./food-marketplace";
-import {CustomerUpdateStrip} from "./customer-update-strip";
 import {HomeCouponCodes,type CouponCard} from "./coupon-shelf";
 import "@/lib/workspace-refinement-copy";
-import type {HighlightOrder} from "@/lib/customer-home-highlights";
 import {CustomerDiscoveryShelf,EarnWithPaustik,nearbyKitchenRecommendations,type DiscoveryOffer} from "./customer-discovery-shelf";
 
-export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deliveryArea,initialMode,initialQuery,initialDiet,today,offer=null,coupons=null,orderUpdates=[],shortcuts,children}:{kitchens:CustomerKitchen[];hasPin:boolean;available:boolean;areaOperational?:boolean|null;deliveryArea:string;initialMode:string;initialQuery:string;initialDiet:string;today?:string;offer?:DiscoveryOffer|null;coupons?:CouponCard[]|null;orderUpdates?:readonly HighlightOrder[];shortcuts?:ReactNode;children?:ReactNode}){
+export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deliveryArea,initialMode,initialQuery,initialDiet,today,offer=null,coupons=null,shortcuts,children}:{kitchens:CustomerKitchen[];hasPin:boolean;available:boolean;areaOperational?:boolean|null;deliveryArea:string;initialMode:string;initialQuery:string;initialDiet:string;today?:string;offer?:DiscoveryOffer|null;coupons?:CouponCard[]|null;shortcuts?:ReactNode;children?:ReactNode}){
  const {t,locale,language}=useUiLanguage(),cart=useCustomerCart();
  const [mode,setMode]=useState(initialMode==="nearby"?"all":initialMode),[query,setQuery]=useState(initialQuery),[diet,setDiet]=useState(initialDiet),[period,setPeriod]=useState("ALL"),[sort,setSort]=useState("nearest"),[maxPrice,setMaxPrice]=useState(0),[delivery,setDelivery]=useState("all");
  const tabs=["subscription","nearby","once"] as const;
@@ -75,24 +71,23 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
     </form>
    </div>
    {children}
-   <div className="pk-hero-services">
-    <Link className="pk-hero-service pk-hero-asap" href="/asap"><AsapWordmark/><small className="pk-hero-service-caption">{t("Home-to-home tiffin delivery")}</small></Link>
-    <Link className="pk-hero-service pk-hero-school" href="/scoofoo/app"><ScoofooWordmark compact/><small className="pk-hero-service-caption">{t("Home-to-school tiffin delivery")}</small></Link>
-   </div>
-   <div className="pk-hero-bottom">{mode!=="pantry"&&<div className="menu-explore-tabs" role="tablist" aria-label={t("Order type")}>
+  </div>
+  </div>
+  <div className="pk-home-meal-tabs" id="home-meal-tabs">{mode!=="pantry"&&<div className="menu-explore-tabs" role="tablist" aria-label={t("Order type")}>
      {tabs.map((value,i)=><button key={value} id={"explore-tab-"+value} type="button" role="tab" aria-selected={activeTab===value} aria-controls="home-explore-panel" tabIndex={activeTab===value?0:-1} onClick={()=>chooseTab(value)} onKeyDown={e=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();const next=tabs[e.key==="Home"?0:e.key==="End"?tabs.length-1:(i+(e.key==="ArrowLeft"?tabs.length-1:1))%tabs.length];chooseTab(next);document.getElementById("explore-tab-"+next)?.focus();}}>{value==="once"&&language==="en"?"One-time meals":t(value==="subscription"?"Weekly meals":value==="nearby"?"Near you":"One-time meals")}</button>)}
-    </div>}<div id="customer-hero-video-control" className="pk-hero-video-control"/></div>
-  </div>
-  </div>
+    </div>}</div>
   <HomeCouponCodes items={coupons}/>
   <section id="customer-discover-filters" className="menu-first-controls" aria-label={t("Filters")}>
    <div className="menu-chip-rail menu-diet-rail" tabIndex={0} role="group" aria-label={t("Meal preference")}>
     <button type="button" className="menu-more-chip" aria-controls="menu-more-filters" aria-expanded={moreOpen} onClick={()=>{if(moreFilters.current){moreFilters.current.open=!moreFilters.current.open;if(moreFilters.current.open)moreFilters.current.scrollIntoView({block:"nearest"});}}}><span className="menu-chip-content"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/><circle cx="7" cy="5" r="2" fill="currentColor"/><circle cx="13" cy="10" r="2" fill="currentColor"/><circle cx="9" cy="15" r="2" fill="currentColor"/></svg>{t("Filters")} <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d={moreOpen?"m4 10 4-4 4 4":"m4 6 4 4 4-4"}/></svg></span></button>
     {["all","vegetarian","non-vegetarian"].map((v,i)=>chip(v,["Any diet","Veg","Non-veg"][i],diet,setDiet,"diet"))}
+    {mode!=="pantry"&&<button type="button" data-filter-group="delivery" data-filter-value="available" aria-pressed={delivery==="available"} onClick={()=>setDelivery(delivery==="available"?"all":"available")}><span className="menu-chip-content">{t("Nearby")}</span></button>}
+    {chip("all","Meals",mode==="pantry"?"pantry":"all",setMode)}
+    {chip("pantry","Paustik Pantry",mode,v=>{setMode(v);setPeriod("ALL");setDelivery("all");})}
+    <button type="button" data-filter-group="price" data-filter-value="99" aria-pressed={maxPrice===99} onClick={()=>setMaxPrice(maxPrice===99?0:99)}><span className="menu-chip-content">{t("Up to ₹99")}</span></button>
    </div>
    {query&&<div className="menu-search-context"><span>{t("Search")}: {query}</span><button type="button" onClick={()=>{setQuery("");}}>{t("Clear")}</button></div>}
    <details className="menu-first-more" id="menu-more-filters" ref={moreFilters} onToggle={e=>setMoreOpen(e.currentTarget.open)}><summary className="visually-hidden">{t("More filters")}</summary><div>
-    <div className="menu-chip-rail" role="group" aria-label={t("Order type")}>{chip("all","Meals",mode==="pantry"?"pantry":"all",setMode)}{chip("pantry","Paustik Pantry",mode,v=>{setMode(v);setPeriod("ALL");setDelivery("all");})}</div>
     {mode!=="pantry"&&<div className="menu-extra-filter-groups">
     <div className="menu-chip-rail" role="group" aria-label={t("Meal period")}>{["ALL","BREAKFAST","LUNCH","DINNER"].map((v,i)=>chip(v,["All meals","Breakfast","Lunch","Dinner"][i],period,setPeriod,"period"))}</div>
     <div className="menu-chip-rail" role="group" aria-label={t("Delivery")}>{["all","available","unavailable"].map((v,i)=>chip(v,["Any delivery","Delivery available","Delivery unavailable"][i],delivery,setDelivery,"delivery"))}</div>
@@ -109,7 +104,6 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
      {activeTab==="nearby"?(available&&recommendedRows.length>0?<CustomerDiscoveryShelf rows={recommendedRows} kitchens={kitchens} hasPin={hasPin} offer={offer} showOfferDetails={false}/>:<p role="status">{t(available?"No nearby menus match these filters.":"Kitchen availability is temporarily unavailable")}</p>):<HomeCarousel key={activeTab} id="home-explore-rail" title={activeTab==="subscription"?"Weekly meals":"One-time meals"} count={exploreRows.length} meal hideHeading empty={<>{emptyMeals}{activeTab==="subscription"&&dailyRows.length>0&&<button type="button" className="button button-quiet" onClick={()=>chooseTab("once")}>{t("One-time meals")} →</button>}</>}>{exploreRows.map(mealCard)}</HomeCarousel>}
     </div>
   </section>}
-  <CustomerUpdateStrip orders={orderUpdates} today={today}/>
   {pantryVisible&&<HomePantry query={query} diet={diet} maxPrice={maxPrice} sort={sort}/>}
   <EarnWithPaustik/>
   {shortcuts&&<div className="pk-lower-shortcuts">{shortcuts}</div>}

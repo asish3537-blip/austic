@@ -13,12 +13,12 @@ test("scroll shortcut targets the farther end and is disabled for short pages",(
  assert.notEqual(translated("Go to the bottom","or"),"Go to the bottom");
  assert.notEqual(translated("Go to the bottom","hi"),"Go to the bottom");
 });
-test("shared utility row starts with branded ASAP and avoids duplicate Home, retains orders and separate right scroll with existing role access",()=>{
+test("shared utility row starts with Home and moves branded ASAP to More, retains orders and separate right scroll with existing role access",()=>{
  const shared=readFileSync("components/account-navigation.tsx","utf8");
- assert.doesNotMatch(shared,/utility-home/);assert.match(shared,/utility-asap[\s\S]*?<AsapWordmark\/>[\s\S]*?utility-orders[\s\S]*?<CustomerOrdersShortcut\/>/);
+ assert.doesNotMatch(shared,/utility-asap/);assert.match(shared,/utility-home[\s\S]*?name="home"[\s\S]*?utility-orders[\s\S]*?<CustomerOrdersShortcut\/>/);
  assert.match(shared,/utility-scroll[\s\S]*?<GoToTop revealOnScroll\/>/);
  const dock=readFileSync("components/app-bottom-navigation.tsx","utf8");
- assert.match(dock,/href="\/account\/workspaces"/);
+ assert.match(dock,/href="\/account\/workspaces"/);assert.match(dock,/href="\/asap"[\s\S]*?<AsapWordmark\/>/);assert.match(dock,/destinations=\[2,1,3\]/);
  assert.match(shared,/<WorkspaceDockTriggerSlot\/>/);
  const layout=readFileSync("app/layout.tsx","utf8");
  assert.match(layout,/\{user \? <SearchVoice\/> :/);

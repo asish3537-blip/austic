@@ -4,7 +4,7 @@ import {useEffect,useRef,useState,type ReactNode} from "react";
 import {HeroFoodVideo} from "./hero-food-video";
 import {useOfferWords} from "./coupon-shelf";
 
-export function MarketSlides({children,slides,greeting,video=false,sharedBackdrop=false,service="food",controlTargetId}:{controlTargetId?:string;video?:boolean;sharedBackdrop?:boolean;service?:"food"|"school";children?:ReactNode;greeting?:ReactNode;slides?:{title:string;content:ReactNode}[]}){
+export function MarketSlides({children,slides,greeting,video=false,sharedBackdrop=false,service="food",controlTargetId,afterSlides,trailingControl}:{afterSlides?:ReactNode;trailingControl?:ReactNode;controlTargetId?:string;video?:boolean;sharedBackdrop?:boolean;service?:"food"|"school";children?:ReactNode;greeting?:ReactNode;slides?:{title:string;content:ReactNode}[]}){
  const w=useOfferWords(),track=useRef<HTMLDivElement>(null),[slide,setSlide]=useState(0);
  const titles=[w("Offers","ऑफ़र","ଅଫର୍"),w("Meal plans","भोजन योजना","ଭୋଜନ ଯୋଜନା"),w("Paustik Food Store","पौष्टिक फूड स्टोर","ପୌଷ୍ଟିକ ଫୁଡ୍ ଷ୍ଟୋର୍")];
  const cards=slides??[
@@ -13,19 +13,21 @@ export function MarketSlides({children,slides,greeting,video=false,sharedBackdro
   {title:titles[2],content:<section className="live-meal-offer pk-pantry"><h2>{titles[2]}</h2><p>{w("Sattu, pickles and sweets","सत्तू, अचार और मिठाइयाँ","ଛତୁଆ, ଆଚାର ଓ ମିଠା")}</p><Link href="/customer/marketplace">{w("Visit food shop","दुकान देखें","ଦୋକାନ ଦେଖନ୍ତୁ")} →</Link></section>},
  ];
  const current=Math.min(slide,cards.length-1);
+ const dotCount=Math.min(4,cards.length),dotStart=Math.max(0,Math.min(current-1,cards.length-dotCount));
  // On rotation or viewport changes, keep the current slide snapped to its exact position.
  useEffect(()=>{const el=track.current;if(!el)return;let previousWidth=el.clientWidth;const observer=new ResizeObserver(()=>{if(previousWidth===el.clientWidth)return;previousWidth=el.clientWidth;const first=el.children[0] as HTMLElement|undefined,target=el.children[current] as HTMLElement|undefined;if(first&&target)el.scrollTo({left:target.offsetLeft-first.offsetLeft,behavior:"instant"});});observer.observe(el);return()=>observer.disconnect();},[current]);
- function go(i:number){const el=track.current;if(!el)return;const index=Math.max(0,Math.min(i,cards.length-1));const first=el.children[0] as HTMLElement|undefined,target=el.children[index] as HTMLElement|undefined;if(!first||!target)return;el.scrollTo({left:target.offsetLeft-first.offsetLeft,behavior:"instant"});}
+ function go(i:number){const el=track.current;if(!el)return;const index=Math.max(0,Math.min(i,cards.length-1));const first=el.children[0] as HTMLElement|undefined,target=el.children[index] as HTMLElement|undefined;if(!first||!target)return;setSlide(index);el.scrollTo({left:target.offsetLeft-first.offsetLeft,behavior:"instant"});}
  return <div className={"pk-slider"+(slides?" pk-personalized":"")+(greeting?" pk-has-greeting":"")+(video?" pk-video-hero":"")} role="region" aria-label={w("Latest for you","आपके लिए नया","ଆପଣଙ୍କ ପାଇଁ ନୂଆ")} aria-roledescription="carousel">
  {video&&!sharedBackdrop&&<HeroFoodVideo service={service} controlTargetId={controlTargetId}/>}
  {greeting&&<header className="customer-home-greeting">{greeting}</header>}
  <div className="pk-track" ref={track} tabIndex={0} onKeyDown={e=>{if(e.target!==e.currentTarget)return;if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();go(current+(e.key==="ArrowLeft"?-1:1));}}} onScroll={e=>{
  const el=e.currentTarget;
- setSlide(Math.max(0,Math.min(cards.length-1,Math.round(el.scrollLeft/Math.max(1,el.clientWidth)))));
+ const first=el.children[0] as HTMLElement|undefined;if(!first)return;let best=0,distance=Infinity;Array.from(el.children).forEach((child,i)=>{const d=Math.abs((child as HTMLElement).offsetLeft-first.offsetLeft-el.scrollLeft);if(d<distance){best=i;distance=d;}});setSlide(best);
  }}>
  {cards.map((card,i)=><div className="pk-slide" key={i} role="group" aria-roledescription="slide" aria-label={(i+1)+" / "+cards.length+": "+card.title}>{card.content}</div>)}
  </div>
- <div className="pk-carousel-controls"><button type="button" className="pk-arrow" aria-label={w("Previous update","पिछला अपडेट","ପୂର୍ବ ଅପଡେଟ୍")} disabled={current===0} onClick={()=>go(current-1)}>‹</button><div className="pk-dots">{cards.map((card,i)=><button type="button" key={i} aria-label={card.title} aria-pressed={current===i} onClick={()=>go(i)}/>)}</div><button type="button" className="pk-arrow" aria-label={w("Next update","अगला अपडेट","ପରବର୍ତ୍ତୀ ଅପଡେଟ୍")} disabled={current===cards.length-1} onClick={()=>go(current+1)}>›</button></div>
+ {afterSlides}
+ <div className={"pk-carousel-controls"+(trailingControl?" pk-carousel-controls-with-playback":"")}><button type="button" className="pk-arrow" aria-label={w("Previous update","पिछला अपडेट","ପୂର୍ବ ଅପଡେଟ୍")} disabled={current===0} onClick={()=>go(current-1)}>‹</button><div className="pk-dots">{cards.slice(dotStart,dotStart+dotCount).map((card,i)=><button type="button" key={dotStart+i} aria-label={card.title} aria-pressed={current===dotStart+i} onClick={()=>go(dotStart+i)}/>)}</div><button type="button" className="pk-arrow" aria-label={w("Next update","अगला अपडेट","ପରବର୍ତ୍ତୀ ଅପଡେଟ୍")} disabled={current===cards.length-1} onClick={()=>go(current+1)}>›</button>{trailingControl}</div>
  </div>
 }
 export function ProductChoices({category,choose}:{category:string;choose:(s:string)=>void}){

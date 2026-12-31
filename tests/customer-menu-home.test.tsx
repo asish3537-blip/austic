@@ -20,7 +20,8 @@ test("menu home presents the greeting hero first, filters, real meals, Pantry an
  assert.ok(html.indexOf("TEST HERO")<html.indexOf("Kitchens near you"));
  assert.ok(html.indexOf("LOWER SHORTCUTS")<html.indexOf("Kitchens near you"));
  assert.match(html,/role="tablist"/);assert.match(html,/role="tab" aria-selected="true"/);assert.doesNotMatch(html,/pk-image-menu/);
- assert.match(html,/id="customer-hero-video-control"/);
+ assert.match(html,/id="home-meal-tabs"/);
+ assert.match(html,/data-filter-value="99"/);assert.match(html,/data-filter-value="available"/);
  assert.match(html,/account\/settings#delivery-address/);
  assert.equal((html.match(/class="menu-chip-rail menu-diet-rail"/g)||[]).length,1);assert.match(html,/menu-diet-mark is-veg/);assert.match(html,/menu-diet-mark is-nonveg/);
  assert.match(html,/type="search"[^>]*aria-label="Search meals and kitchens"/);

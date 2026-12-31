@@ -41,6 +41,9 @@ test("priority uses active orders, address settings, eligible offer and unread a
  assert.ok(html.indexOf("Welcome to Paustik.")<html.indexOf("Chicken biryani combo"));
  assert.doesNotMatch(html,/Paustik Pay|View coupons &amp; vouchers/);
  assert.match(html,/pk-video-hero/);
+ assert.match(html,/id="customer-hero-video-control"/);
+ assert.ok(html.indexOf("pk-hero-services")<html.indexOf("pk-home-update-strip"));
+ assert.ok(html.indexOf("pk-home-update-strip")<html.indexOf("pk-carousel-controls"));
  assert.match(html,/pk-home-welcome/);assert.doesNotMatch(html,/live-meal-offer pk-welcome/);
  assert.doesNotMatch(html,/P-1/);
  assert.match(html,/My saved kitchen/);

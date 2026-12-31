@@ -21,18 +21,17 @@ test("contextual stories only match the meal name, not invented dish histories",
  assert.equal(renderToStaticMarkup(<DishFoodStory name="Vegetable suji upma"/>),"");
 });
 const active:HighlightOrder={id:"active",status:"PREPARING",items:[{mealName:"Dalma",quantity:1}],kitchenName:"Local kitchen",scheduledFor:"2026-12-29T12:00:00Z",href:"/customer/orders#order-active",paymentDue:false};
-test("real payment due precedes active order, real offer and daily story",()=>{
+test("separate update tabs show actual offers and all active statuses, payment due first",()=>{
  const html=renderToStaticMarkup(<CustomerUpdateStrip today="2026-12-29" orders={[active,{...active,id:"pending",href:"/customer/purchases#order-pending",paymentDue:true}]} offer={{id:"",headline:"Free first delivery",text:"First delivery"}}/>);
- assert.ok(html.indexOf("Payment pending")<html.indexOf("Your active order"));
- assert.ok(html.indexOf("Your active order")<html.indexOf("Free first delivery"));
- assert.ok(html.indexOf("Free first delivery")<html.indexOf("Did you know?"));
+ assert.ok(html.indexOf("Payment pending")<html.indexOf("Preparing"));
+ assert.match(html,/Active orders/);assert.match(html,/Free first delivery/);assert.match(html,/Did you know\?/);
  assert.match(html,/href="\/customer\/purchases#order-pending"/);
- assert.match(html,/data-card-count="4"/);
+ assert.equal((html.match(/data-card-count="2"/g)??[]).length,2);
 });
 test("no fictitious offer or order without eligible data",()=>{
  const html=renderToStaticMarkup(<CustomerUpdateStrip today="2026-12-29"/>);
  assert.match(html,/data-card-count="1"/);assert.match(html,/Did you know\?/);
- assert.doesNotMatch(html,/Free first delivery|Payment pending|Your active order/);
+ assert.doesNotMatch(html,/Free first delivery|Payment pending|Your active order/);assert.match(html,/No active orders/);
 });
 test("home updates and dish stories render only triggers until the viewport modal is requested",()=>{
  const html=renderToStaticMarkup(<CustomerUpdateStrip today="2026-12-29" offer={{id:"",headline:"Free first delivery",text:"First delivery"}}/>);
@@ -43,4 +42,9 @@ test("home updates and dish stories render only triggers until the viewport moda
  const dish=renderToStaticMarkup(<DishFoodStory name="Chicken Biryani"/>);
  assert.match(dish,/aria-haspopup="dialog"/);
  assert.doesNotMatch(dish,/<dialog\b/);
+});
+test("consolidated booking requests appear separately from physical paid order tracking",()=>{
+ const bookings=[{id:"request",status:"REQUESTED",summary:{mode:"prepaid",trips:[{kitchen:"Kitchen",meals:["Rice","Paneer"]}]}},{id:"accepted",status:"ACCEPTED",summary:{mode:"prepaid",trips:[{kitchen:"Kitchen",meals:["Dalma"]}]}},{id:"already-placed",status:"PLACED",summary:{mode:"prepaid",trips:[{kitchen:"Kitchen",meals:["Do not duplicate"]}]}}];
+ const html=renderToStaticMarkup(<CustomerUpdateStrip bookings={bookings} orders={[{...active,status:"OUT_FOR_DELIVERY"}]}/>);
+ assert.match(html,/Awaiting kitchen approval/);assert.match(html,/Payment pending/);assert.match(html,/Out for delivery/);assert.match(html,/data-card-count="3"/);assert.doesNotMatch(html,/Do not duplicate/);assert.match(html,/href="\/customer\/cart#meal-review"/);
 });

@@ -5,6 +5,7 @@ Object.assign(uiTranslations,{
  "Action required":["कार्रवाई आवश्यक","କାର୍ଯ୍ୟ ଆବଶ୍ୟକ"],
  "Cooking requests":["खाना बनाने के अनुरोध","ରୋଷେଇ ଅନୁରୋଧ"],
  "Active kitchen orders":["सक्रिय रसोई ऑर्डर","ସକ୍ରିୟ ରୋଷେଇ ଅର୍ଡର"],
+ "Awaiting kitchen approval":["रसोई की मंज़ूरी बाकी","ରୋଷେଇଘରର ଅନୁମୋଦନ ବାକି"],
  "Payment requested":["भुगतान का अनुरोध","ଦେୟ ଅନୁରୋଧ"],
  "Review request":["अनुरोध देखें","ଅନୁରୋଧ ଦେଖନ୍ତୁ"],
  "Start pickup":["पिकअप शुरू करें","ପିକଅପ୍ ଆରମ୍ଭ କରନ୍ତୁ"],
