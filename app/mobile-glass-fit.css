@@ -184,3 +184,80 @@ html body .role-app-shell :is(.pk-customer-feedback,.feedback-page) :is(a,button
   html body .workspace-utility-row[data-role][role=group] {color:CanvasText!important}
   html body .workspace-utility-row[data-role][role=group] :is(a,button){color:CanvasText!important}
 }
+
+/* Full-bleed mobile hero and compact edge-to-edge navigation. Use the
+   same intrinsic gutter on the page and its hero; no 100vw or document-width
+   measurement that could reintroduce horizontal overflow in the app. */
+@media(max-width:760px) {
+  html body .role-customer .dashboard-shell.customer-ordering-home {
+    --home-gutter-start:max(14px,env(safe-area-inset-left,0px));
+    --home-gutter-end:max(14px,env(safe-area-inset-right,0px));
+    padding-inline:var(--home-gutter-start) var(--home-gutter-end)!important;
+  }
+  html body .role-customer .customer-ordering-home .menu-first-home {
+    grid-template-columns:minmax(0,1fr);
+  }
+  html body .role-customer .customer-ordering-home .menu-first-home>.pk-home-hero-canvas {
+    box-sizing:border-box;
+    width:calc(100% + var(--home-gutter-start) + var(--home-gutter-end))!important;
+    max-width:none!important;min-width:0!important;
+    margin-inline:calc(-1 * var(--home-gutter-start)) calc(-1 * var(--home-gutter-end))!important;
+    border:0!important;border-radius:0!important;
+  }
+  html body .role-customer .customer-ordering-home .pk-home-hero-canvas>.pk-home-discovery-hero {
+    padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)!important;
+    box-sizing:border-box;
+  }
+
+  /* Every visible role shortcut receives the same column and icon baseline.
+     The frosted pseudo-element stays separate from fixed help/alert panels. */
+  html body .workspace-utility-row[data-role][role=group] {
+    left:0!important;right:0!important;width:auto!important;max-width:100%!important;
+    margin-inline:0!important;border-radius:0!important;
+    display:grid!important;grid-template-columns:none!important;grid-template-rows:auto;
+    grid-auto-flow:column;grid-auto-columns:minmax(44px,1fr);
+    align-items:stretch;justify-items:stretch;gap:0!important;
+    min-height:0!important;height:auto!important;
+    padding:2px env(safe-area-inset-right,0px) 2px env(safe-area-inset-left,0px)!important;
+  }
+  html body .workspace-utility-row[data-role][role=group]:not([hidden])::after {
+    inset:0!important;border-radius:0!important;border:0!important;
+    border-top:1px solid var(--dock-edge)!important;
+    box-shadow:0 -2px 12px rgba(24,62,47,.12)!important;
+  }
+  /* Fill the standard bottom safe area, but never cover a checkout
+     or cart action bar when the utility row is lifted above it. */
+  html body:not(:has(.cart-dock,.checkout-sticky,.kitchen-plan-mobile-review)) .workspace-utility-row[data-role][role=group]:not([hidden])::after {
+    bottom:calc(-1 * var(--utility-bottom,var(--paustik-edge,8px)))!important;
+  }
+  html body .workspace-utility-row[data-role][role=group] :is(.notification-orders-shortcut,.notification-dock,.workspace-dock-slot,.pausstik-assistant) {
+    min-width:0!important;width:100%!important;max-width:100%!important;
+    min-height:0!important;height:auto!important;align-items:stretch!important;
+  }
+  html body .workspace-utility-row[data-role][role=group] :is(.utility-role-link,.customer-orders-shortcut,.paustik-header-cart,.app-notification-link,.workspace-dock-toggle,.pausstik-assistant-launcher) {
+    box-sizing:border-box;display:grid!important;grid-template-columns:minmax(0,1fr);
+    grid-template-rows:21px auto;align-content:start!important;justify-items:center!important;
+    align-items:center!important;justify-content:center!important;
+    width:100%!important;max-width:100%!important;min-width:44px!important;
+    min-height:48px!important;height:auto!important;gap:2px!important;
+    padding:5px 2px 3px!important;margin:0!important;
+  }
+  html body .workspace-utility-row[data-role][role=group] .workspace-dock-handle {
+    display:contents!important;
+  }
+  html body .workspace-utility-row[data-role][role=group] :is(.utility-role-link,.customer-orders-shortcut,.paustik-header-cart,.app-notification-link,.workspace-dock-handle,.pausstik-assistant-launcher)>:is(svg,.paustik-help-portrait) {
+    width:21px!important;height:21px!important;min-height:0!important;
+    flex:none;align-self:center;justify-self:center;object-fit:cover;
+  }
+  html body .workspace-utility-row[data-role][role=group] :is(.footer-nav-label,.customer-orders-shortcut>span,.paustik-header-cart>span.visually-hidden,.workspace-dock-label) {
+    min-height:0!important;line-height:1.15!important;max-width:100%!important;
+    padding:0!important;margin:0!important;text-align:center;font-size:clamp(10px,2.7vw,11px)!important;
+    white-space:normal!important;overflow-wrap:anywhere!important;
+  }
+  html body .workspace-utility-row[data-role][role=group] .paustik-header-cart>span[aria-live] {
+    position:absolute!important;inset:0!important;pointer-events:none;
+  }
+  html body .workspace-utility-row[data-role][role=group] :is(.app-notification-badge,.paustik-cart-count) {
+    top:1px!important;right:max(1px,calc(50% - 20px))!important;
+  }
+}
