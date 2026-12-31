@@ -15,6 +15,8 @@ Object.assign(uiTranslations,{
  "Preferences":["प्राथमिकताएँ","ପସନ୍ଦ"],
  "Sound on":["आवाज़ चालू","ଶବ୍ଦ ଚାଲୁ"],
  "Sound off":["आवाज़ बंद","ଶବ୍ଦ ବନ୍ଦ"],
+ "Explore Indian foods":["भारतीय व्यंजन जानें","ଭାରତୀୟ ଖାଦ୍ୟ ଜାଣନ୍ତୁ"],
+ "Today’s pick: {name}":["आज की पसंद: {name}","ଆଜିର ପସନ୍ଦ: {name}"],
  "Recommended menu":["सुझाया गया मेन्यू","ସୁପାରିଶ ମେନୁ"],
  "Near you":["आपके पास","ଆପଣଙ୍କ ପାଖରେ"],
  "Available coupon codes":["उपलब्ध कूपन कोड","ଉପଲବ୍ଧ କୁପନ କୋଡ୍"],

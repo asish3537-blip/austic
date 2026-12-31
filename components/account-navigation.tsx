@@ -61,8 +61,9 @@ function WorkspaceUtilityRow({role}:{role:AppRole}){
     {role!=="ADMIN"&&<Link className="utility-role-link utility-home" href={home} aria-current={path===home?"page":undefined} aria-label={t("Home")}><AppIcon name="home"/><span className="footer-nav-label">{t("Home")}</span></Link>}
     <div className="utility-orders">{role==="CUSTOMER"?<CustomerOrdersShortcut/>:role==="ADMIN"?<Link className="utility-role-link" href="/admin/orders" aria-current={path==="/admin/orders"?"page":undefined} aria-label={t("Orders")}><AppIcon name="orders"/><span className="footer-nav-label">{t("Orders")}</span></Link>:<WorkspaceOrdersShortcut role={role}/>}
     {role==="MOTHER"&&<Link className="utility-role-link utility-partner-shortcut" href="/mother/dashboard#weekly-menu" onClick={()=>openPartnerShortcut("weekly-menu")} aria-label={t("Weekly menu")}><AppIcon name="calendar"/><span className="footer-nav-label">{t("Weekly")}</span></Link>}
-    {role==="DELIVERY_AGENT"&&<Link className="utility-role-link utility-partner-shortcut" href="/delivery/dashboard#delivery-route" aria-label={t("Assigned deliveries")}><AppIcon name="route"/><span className="footer-nav-label">{t("Route")}</span></Link>}<WorkspaceDockTriggerSlot/></div>
+    {role==="DELIVERY_AGENT"&&<Link className="utility-role-link utility-partner-shortcut" href="/delivery/dashboard#delivery-route" aria-label={t("Assigned deliveries")}><AppIcon name="route"/><span className="footer-nav-label">{t("Route")}</span></Link>}</div>
     <div className="utility-help">{role!=="ADMIN"&&<AppNotificationLink placement="dock"/>}<PaustikHelp footer/></div>
+    <WorkspaceDockTriggerSlot/>
     <div className="utility-scroll"><GoToTop revealOnScroll/></div>
   </div>;
 }

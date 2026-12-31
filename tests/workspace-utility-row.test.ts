@@ -20,6 +20,8 @@ test("shared utility row starts with Home and moves branded ASAP to More, retain
  const dock=readFileSync("components/app-bottom-navigation.tsx","utf8");
  assert.match(dock,/href="\/account\/workspaces"/);assert.match(dock,/href="\/asap"[\s\S]*?<AsapWordmark\/>/);assert.match(dock,/destinations=\[2,1,3\]/);
  assert.match(shared,/<WorkspaceDockTriggerSlot\/>/);
+ assert.ok(shared.indexOf('className="utility-help"')<shared.indexOf("<WorkspaceDockTriggerSlot/>"));
+ assert.match(dock,/workspace-more-chevron/);
  const layout=readFileSync("app/layout.tsx","utf8");
  assert.match(layout,/\{user \? <SearchVoice\/> :/);
 });

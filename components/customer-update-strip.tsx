@@ -5,6 +5,7 @@ import {createPortal} from "react-dom";
 import {AppIcon} from "./app-icon";
 import {HomeCarousel} from "./home-carousel";
 import {useUiLanguage} from "./ui-language";
+import "@/lib/workspace-refinement-copy";
 import {dailyFoodStory,foodStoryForMeal,storyText,type FoodStory} from "@/lib/food-stories";
 import {namedMealIllustration} from "@/lib/meal-illustration";
 import {indiaDate} from "@/lib/service-windows";
@@ -46,26 +47,27 @@ function Copy({title,detail}:{title:string;detail:string}){return <span classNam
 function Arrow(){return <span className="pk-update-arrow" aria-hidden="true">›</span>;}
 export function CustomerUpdateStrip({today,offer=null,orders=[],bookings=[]}:{bookings?:readonly HighlightBooking[];today?:string;offer?:DiscoveryOffer|null;orders?:readonly HighlightOrder[]}){
  const {t,language}=useUiLanguage(),id=useId();
- const [tab,setTab]=useState<"info"|"orders">("info");
  const daily=dailyFoodStory(today??indiaDate());
  const sorted=[...orders].filter(order=>!["DELIVERED","CANCELLED","FAILED"].includes(order.status)).sort((a,b)=>Number(b.paymentDue)-Number(a.paymentDue));
  const pending=bookings.filter(booking=>["REQUESTED","ACCEPTED"].includes(booking.status)).sort((a,b)=>Number(b.status==="ACCEPTED")-Number(a.status==="ACCEPTED"));
  const count=sorted.length+pending.length;
+ // Prefer actionable orders, but open food discovery when there is nothing active.
+ const [tab,setTab]=useState<"info"|"orders">(count>0?"orders":"info");
  const percent=offer?.headline.match(/^(\d+(?:\.\d+)?)% off delivery$/);
  const headline=offer?(offer.id===""?t("Free first delivery"):percent?t("{count}% off delivery",{count:percent[1]}):offer.headline):"";
  return <div className="pk-home-update-strip">
   <div className="pk-update-tabs" role="group" aria-label={t("Your updates")}>
-   <button type="button" aria-pressed={tab==="info"} aria-controls={id+"-info"} onClick={()=>setTab("info")}>{t("Did you know?")}</button>
    <button type="button" aria-pressed={tab==="orders"} aria-controls={id+"-orders"} onClick={()=>setTab("orders")}>{t("Active orders")}{count>0&&<span className="pk-update-count">{sorted.length===8||pending.length===50?count+"+":count}</span>}</button>
+   <button type="button" aria-pressed={tab==="info"} aria-controls={id+"-info"} onClick={()=>setTab("info")}>{t("Did you know?")}</button>
   </div>
   <div id={id+"-info"} hidden={tab!=="info"}>
    <HomeCarousel id="home-updates-rail" title="Did you know?" hideHeading hideArrows count={(offer?1:0)+1}>
+    <UpdateDialog className="pk-update-card pk-update-story" title={storyText(daily.name,language)} trigger={<><StoryPicture story={daily}/><Copy title={t("Explore Indian foods")} detail={t("Today’s pick: {name}",{name:storyText(daily.name,language)})}/><Arrow/></>}>
+     <StoryContent story={daily}/>
+    </UpdateDialog>
     {offer&&<UpdateDialog className="pk-update-card pk-update-offer" title={headline} trigger={<><span className="pk-update-picture" aria-hidden="true"><AppIcon name="orders"/></span><Copy title={headline} detail={t("On eligible deliveries")}/><Arrow/></>}>
      <p>{offer.id===""?t("First eligible delivery only. Later plan days may cost extra."):offer.text}</p>
     </UpdateDialog>}
-    <UpdateDialog className="pk-update-card pk-update-story" title={storyText(daily.name,language)} trigger={<><StoryPicture story={daily}/><Copy title={storyText(daily.name,language)} detail={t("Did you know?")}/><Arrow/></>}>
-     <StoryContent story={daily}/>
-    </UpdateDialog>
    </HomeCarousel>
   </div>
   <div id={id+"-orders"} hidden={tab!=="orders"}>

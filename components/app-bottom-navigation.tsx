@@ -62,7 +62,7 @@ export function WorkspaceDock({className,label,count,children,videoControl,sound
    return ()=>document.removeEventListener("pointerdown",outside);
  },[expanded,dock]);
  const toggle=<button ref={trigger} className="workspace-dock-toggle" type="button" aria-expanded={expanded} aria-controls={menuId} aria-label={t(expanded?"Hide more options":"More options")} title={t(expanded?"Hide more options":"More options")} onClick={()=>setExpanded(value=>!value)}>
-    <span className="workspace-dock-handle"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg><span className="workspace-dock-label"><UiText text="More"/></span></span>
+    <span className="workspace-dock-handle"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path className="workspace-more-chevron" d={expanded?"m8 5 4 4 4-4":"m8 9 4-4 4 4"} stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"/><g fill="currentColor"><circle cx="5" cy="16" r="1.7"/><circle cx="12" cy="16" r="1.7"/><circle cx="19" cy="16" r="1.7"/></g></svg><span className="workspace-dock-label"><UiText text="More"/></span></span>
    </button>;
  return <nav ref={dock} data-workspace-dock="" data-inline-trigger={slot?"true":undefined} data-expanded={expanded} className={className+" workspace-collapsible-dock"} aria-label={label}
    onKeyDown={event=>{if(event.key==="Escape"&&expanded){event.preventDefault();close();trigger.current?.focus();}}}>

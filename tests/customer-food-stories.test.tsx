@@ -25,12 +25,16 @@ test("separate update tabs show actual offers and all active statuses, payment d
  const html=renderToStaticMarkup(<CustomerUpdateStrip today="2026-12-29" orders={[active,{...active,id:"pending",href:"/customer/purchases#order-pending",paymentDue:true}]} offer={{id:"",headline:"Free first delivery",text:"First delivery"}}/>);
  assert.ok(html.indexOf("Payment pending")<html.indexOf("Preparing"));
  assert.match(html,/Active orders/);assert.match(html,/Free first delivery/);assert.match(html,/Did you know\?/);
+ assert.ok(html.indexOf("Active orders")<html.indexOf("Did you know?"));
+ assert.match(html,/aria-pressed="true"[^>]*>Active orders/);
+ assert.match(html,/Explore Indian foods/);assert.match(html,/Today’s pick:/);
  assert.match(html,/href="\/customer\/purchases#order-pending"/);
  assert.equal((html.match(/data-card-count="2"/g)??[]).length,2);
 });
 test("no fictitious offer or order without eligible data",()=>{
  const html=renderToStaticMarkup(<CustomerUpdateStrip today="2026-12-29"/>);
  assert.match(html,/data-card-count="1"/);assert.match(html,/Did you know\?/);
+ assert.match(html,/aria-pressed="true"[^>]*>Did you know\?/);
  assert.doesNotMatch(html,/Free first delivery|Payment pending|Your active order/);assert.match(html,/No active orders/);
 });
 test("home updates and dish stories render only triggers until the viewport modal is requested",()=>{

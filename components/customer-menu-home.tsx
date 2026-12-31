@@ -73,11 +73,7 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
    {children}
   </div>
   </div>
-  <div className="pk-home-meal-tabs" id="home-meal-tabs">{mode!=="pantry"&&<div className="menu-explore-tabs" role="tablist" aria-label={t("Order type")}>
-     {tabs.map((value,i)=><button key={value} id={"explore-tab-"+value} type="button" role="tab" aria-selected={activeTab===value} aria-controls="home-explore-panel" tabIndex={activeTab===value?0:-1} onClick={()=>chooseTab(value)} onKeyDown={e=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();const next=tabs[e.key==="Home"?0:e.key==="End"?tabs.length-1:(i+(e.key==="ArrowLeft"?tabs.length-1:1))%tabs.length];chooseTab(next);document.getElementById("explore-tab-"+next)?.focus();}}>{value==="once"&&language==="en"?"One-time meals":t(value==="subscription"?"Weekly meals":value==="nearby"?"Near you":"One-time meals")}</button>)}
-    </div>}</div>
-  <HomeCouponCodes items={coupons}/>
-  <section id="customer-discover-filters" className="menu-first-controls" aria-label={t("Filters")}>
+  <section id="customer-discover-filters" className="menu-first-controls pk-discovery-glass" aria-label={t("Filters")}>
    <div className="menu-chip-rail menu-diet-rail" tabIndex={0} role="group" aria-label={t("Meal preference")}>
     <button type="button" className="menu-more-chip" aria-controls="menu-more-filters" aria-expanded={moreOpen} onClick={()=>{if(moreFilters.current){moreFilters.current.open=!moreFilters.current.open;if(moreFilters.current.open)moreFilters.current.scrollIntoView({block:"nearest"});}}}><span className="menu-chip-content"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/><circle cx="7" cy="5" r="2" fill="currentColor"/><circle cx="13" cy="10" r="2" fill="currentColor"/><circle cx="9" cy="15" r="2" fill="currentColor"/></svg>{t("Filters")} <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d={moreOpen?"m4 10 4-4 4 4":"m4 6 4 4 4-4"}/></svg></span></button>
     {["all","vegetarian","non-vegetarian"].map((v,i)=>chip(v,["Any diet","Veg","Non-veg"][i],diet,setDiet,"diet"))}
@@ -86,6 +82,9 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
     {chip("pantry","Paustik Pantry",mode,v=>{setMode(v);setPeriod("ALL");setDelivery("all");})}
     <button type="button" data-filter-group="price" data-filter-value="99" aria-pressed={maxPrice===99} onClick={()=>setMaxPrice(maxPrice===99?0:99)}><span className="menu-chip-content">{t("Up to ₹99")}</span></button>
    </div>
+   <div className="pk-home-meal-tabs" id="home-meal-tabs">{mode!=="pantry"&&<div className="menu-explore-tabs" role="tablist" aria-label={t("Order type")}>
+     {tabs.map((value,i)=><button key={value} id={"explore-tab-"+value} type="button" role="tab" aria-selected={activeTab===value} aria-controls="home-explore-panel" tabIndex={activeTab===value?0:-1} onClick={()=>chooseTab(value)} onKeyDown={e=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();const next=tabs[e.key==="Home"?0:e.key==="End"?tabs.length-1:(i+(e.key==="ArrowLeft"?tabs.length-1:1))%tabs.length];chooseTab(next);document.getElementById("explore-tab-"+next)?.focus();}}>{value==="once"&&language==="en"?"One-time meals":t(value==="subscription"?"Weekly meals":value==="nearby"?"Near you":"One-time meals")}</button>)}
+    </div>}</div>
    {query&&<div className="menu-search-context"><span>{t("Search")}: {query}</span><button type="button" onClick={()=>{setQuery("");}}>{t("Clear")}</button></div>}
    <details className="menu-first-more" id="menu-more-filters" ref={moreFilters} onToggle={e=>setMoreOpen(e.currentTarget.open)}><summary className="visually-hidden">{t("More filters")}</summary><div>
     {mode!=="pantry"&&<div className="menu-extra-filter-groups">
@@ -97,6 +96,7 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
     </div><div className="menu-filter-actions"><button type="button" onClick={clear}>{t("Clear filters")}</button><button type="button" onClick={()=>{if(moreFilters.current)moreFilters.current.open=false;}}>{t("Close")}</button></div>
    </div></details>
   </section>
+  <HomeCouponCodes items={coupons}/>
   {mode!=="pantry"&&<section id="customer-meal-results" className="kitchen-discovery menu-first-results" aria-labelledby="home-explore-title">
     <h2 id="home-explore-title" className="menu-explore-title">{t("Recommended menu")}</h2>
     {activeTab!=="nearby"&&!hasPin&&nearby.length>0&&<p className="menu-location-description"><span>{t("Meals near your postcode. Confirm your map pin at checkout.")}</span></p>}

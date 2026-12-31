@@ -27,7 +27,9 @@ test("menu home presents the greeting hero first, filters, real meals, Pantry an
  assert.match(html,/type="search"[^>]*aria-label="Search meals and kitchens"/);
  assert.ok(html.indexOf('id="explore-tab-subscription"')<html.indexOf('id="explore-tab-nearby"'));
  assert.ok(html.indexOf('id="explore-tab-nearby"')<html.indexOf('id="explore-tab-once"'));
- assert.ok(html.indexOf('id="explore-tab-once"')<html.indexOf('id="customer-discover-filters"'));
+ assert.ok(html.indexOf('id="customer-discover-filters"')<html.indexOf('class="menu-chip-rail menu-diet-rail"'));
+ assert.ok(html.indexOf('class="menu-chip-rail menu-diet-rail"')<html.indexOf('id="explore-tab-subscription"'));
+ assert.match(html,/menu-first-controls pk-discovery-glass/);
  assert.ok(html.indexOf('id="customer-discover-filters"')<html.indexOf('id="customer-meal-results"'));
  assert.doesNotMatch(html,/id="recommended-kitchens"/);
  assert.ok(html.indexOf('id="home-pantry-title"')<html.indexOf('id="earn-with-paustik"'));

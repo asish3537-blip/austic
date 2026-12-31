@@ -191,3 +191,43 @@ html body .workspace-dock-grid a .footer-asap-brand{display:flex;align-items:cen
 html body .workspace-dock-grid a .footer-asap-brand .asap-wordmark{max-width:100%;font-size:10px!important}
 html body .workspace-dock-grid a .footer-asap-brand img{width:40px!important;height:20px!important;max-width:100%;object-fit:contain}
 html body .role-customer .customer-ordering-home .pk-home-discovery-hero .pk-hero-service{border:0!important;box-shadow:none!important;background:#1b342870!important}
+
+/* One light glass discovery panel: swipe filters first, then clear selection tabs. */
+html body .role-customer .customer-ordering-home .menu-first-controls.pk-discovery-glass {
+ margin:8px 0 6px!important;padding:4px 7px 5px!important;box-sizing:border-box;
+ background:linear-gradient(115deg,color-mix(in srgb,var(--paustik-control-surface) 70%,transparent),color-mix(in srgb,var(--paustik-control-selected) 52%,transparent))!important;
+ border:0!important;border-radius:16px!important;box-shadow:none!important;
+ backdrop-filter:blur(12px) saturate(120%);
+}
+html body .role-customer .customer-ordering-home .pk-discovery-glass>.menu-diet-rail {padding:0!important;gap:4px!important}
+html body .role-customer .customer-ordering-home .pk-discovery-glass>.menu-diet-rail>button .menu-chip-content {
+ background:transparent!important;padding:5px 9px!important;
+}
+html body .role-customer .customer-ordering-home .pk-discovery-glass>.menu-diet-rail>button[aria-pressed=true] .menu-chip-content {
+ background:color-mix(in srgb,var(--paustik-control-selected) 84%,transparent)!important;
+ color:var(--paustik-control-accent)!important;
+}
+html body .role-customer .customer-ordering-home .pk-discovery-glass .pk-home-meal-tabs .menu-explore-tabs {
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important;padding:2px!important;margin:0!important;
+ background:color-mix(in srgb,var(--paustik-control-surface) 36%,transparent)!important;border-radius:13px!important;
+}
+html body .role-customer .customer-ordering-home .pk-discovery-glass .pk-home-meal-tabs .menu-explore-tabs button {
+ min-height:44px!important;border-radius:11px!important;font-size:clamp(12px,2.9vw,14px)!important;font-weight:600;line-height:1.2;
+ background:transparent!important;color:var(--paustik-control-ink)!important;
+}
+html body .role-customer .customer-ordering-home .pk-discovery-glass .pk-home-meal-tabs .menu-explore-tabs button[aria-selected=true] {
+ background:linear-gradient(120deg,color-mix(in srgb,var(--paustik-control-selected) 94%,transparent),color-mix(in srgb,var(--paustik-control-surface) 70%,transparent))!important;
+ color:var(--paustik-control-accent)!important;font-weight:750!important;
+}
+html body .role-customer .customer-ordering-home .pk-discovery-glass .pk-home-meal-tabs button:focus-visible {outline:2px solid currentColor!important;outline-offset:-2px}
+html body .role-customer .pk-home-discovery-hero .pk-update-tabs>button {background:color-mix(in srgb,#142f27 65%,transparent)!important}
+html body .role-customer .pk-home-discovery-hero .pk-update-tabs>button[aria-pressed=true] {
+ background:linear-gradient(120deg,rgba(232,249,231,.94),rgba(247,255,242,.82))!important;color:#164539!important;font-weight:750!important;
+}
+html body .role-customer .pk-home-discovery-hero .pk-update-tabs>button:focus-visible {outline:2px solid #fff!important;outline-offset:-2px}
+@media(prefers-reduced-transparency:reduce){
+ html body .role-customer .customer-ordering-home .menu-first-controls.pk-discovery-glass {background:var(--paustik-control-surface)!important;backdrop-filter:none}
+ html body .role-customer .customer-ordering-home .pk-discovery-glass .pk-home-meal-tabs .menu-explore-tabs button[aria-selected=true]{background:var(--paustik-control-selected)!important}
+ html body .role-customer .pk-home-discovery-hero .pk-update-tabs>button{background:#183a30!important}
+ html body .role-customer .pk-home-discovery-hero .pk-update-tabs>button[aria-pressed=true]{background:#e8f9e7!important}
+}
