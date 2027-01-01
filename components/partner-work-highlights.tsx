@@ -6,10 +6,12 @@ import {newYearHeroActive} from "@/lib/new-year-hero";
 import {AppIcon} from "./app-icon";
 import {MarketSlides} from "./market-highlights";
 import {UiDate,UiText,useUiLanguage} from "./ui-language";
+import {demandTotal} from "@/lib/tomorrow-demand";
+import {DemandStats,type Demand} from "./mother-demand";
 import type {PartnerHighlight} from "@/lib/partner-work-highlights";
 
-export function PartnerWorkHighlights({role,highlights,available=0,upcoming=0,todayCount=0,prepCount=0,reopenCount=0,name="",pending=0,active=0,kitchenName="",kitchenAlert="",locationValue="",locationStatus=""}:{
-  role:"MOTHER"|"DELIVERY_AGENT"; name?:string; pending?:number; active?:number; kitchenName?:string; kitchenAlert?:string; locationValue?:string; locationStatus?:string; highlights:PartnerHighlight[]; todayCount?:number;prepCount?:number;reopenCount?:number;available?:number; upcoming?:number;
+export function PartnerWorkHighlights({role,highlights,available=0,upcoming=0,todayCount=0,prepCount=0,reopenCount=0,name="",pending=0,active=0,kitchenName="",kitchenAlert="",locationValue="",locationStatus="",tomorrowDemand}:{
+  role:"MOTHER"|"DELIVERY_AGENT"; tomorrowDemand?:Demand; name?:string; pending?:number; active?:number; kitchenName?:string; kitchenAlert?:string; locationValue?:string; locationStatus?:string; highlights:PartnerHighlight[]; todayCount?:number;prepCount?:number;reopenCount?:number;available?:number; upcoming?:number;
 }) {
   const {language,t}=useUiLanguage();
   const copy=(en:string,hi:string,or:string)=>language==="hi"?hi:language==="or"?or:en;
@@ -29,11 +31,11 @@ export function PartnerWorkHighlights({role,highlights,available=0,upcoming=0,to
   const first={title:mother?copy("Kitchen overview","रसोई का विवरण","ରୋଷେଇ ସୂଚନା"):"ASAP Delivery",content:<section className="partner-highlight-card partner-hero-overview">
     <h1>{name?copy("Welcome, ","स्वागत है, ","ସ୍ୱାଗତ, ")+name:mother?kitchenName||copy("Mother Kitchen","मदर किचन","ମଦର କିଚେନ"):"ASAP Delivery"}</h1>
     <p>{mother?kitchenName:"ASAP Delivery"}</p>
-    <div className="pk-hero-stats">
+    {mother&&tomorrowDemand?<div className="pk-hero-demand"><div className="pk-hero-demand-total"><span>{copy("Tomorrow’s meal demand","कल की भोजन मांग","ଆସନ୍ତାକାଲିର ଭୋଜନ ଚାହିଦା")}</span><strong>{demandTotal(tomorrowDemand)}</strong></div><DemandStats demand={tomorrowDemand}/><small>{prepCount} {copy("to prepare today","आज तैयार करने हैं","ଆଜି ପ୍ରସ୍ତୁତ କରିବାକୁ")}</small></div>:<div className="pk-hero-stats">
       {mother?<><div><strong>{prepCount}</strong><span>{copy("To prepare","तैयार करना है","ପ୍ରସ୍ତୁତ କରିବାକୁ")}</span></div><div><strong>{pending}</strong><span>{copy("Awaiting acceptance","स्वीकृति बाकी","ଗ୍ରହଣ ବାକି")}</span></div><div><strong>{todayCount}</strong><span>{copy("Listed today","आज सूचीबद्ध","ଆଜି ତାଲିକାଭୁକ୍ତ")}</span></div></>:<><div><strong>{available}</strong><span>{copy("Available offers","उपलब्ध ऑफ़र","ଉପଲବ୍ଧ ଅଫର")}</span></div><div><strong>{active}</strong><span>{copy("Assigned","असाइन किए गए","ଦିଆଯାଇଛି")}</span></div><div><strong>{upcoming}</strong><span>{copy("Upcoming","आगामी","ଆଗାମୀ")}</span></div></>}
-    </div>
+    </div>}
     {kitchenAlert&&<p><UiText text={kitchenAlert}/></p>}
-    <a href={mother?"#incoming-orders":active?"#delivery-route":available?"#available-jobs":"#scheduled-deliveries"}>{mother?copy("View orders","ऑर्डर देखें","ଅର୍ଡର ଦେଖନ୍ତୁ"):active?copy("View active delivery","चालू डिलीवरी देखें","ସକ୍ରିୟ ଡେଲିଭରି ଦେଖନ୍ତୁ"):copy("Review offers","ऑफ़र देखें","ଅଫର ଦେଖନ୍ତୁ")} →</a>
+    <a href={mother?(tomorrowDemand?"#tomorrow-demand":"#incoming-orders"):active?"#delivery-route":available?"#available-jobs":"#scheduled-deliveries"}>{mother?copy("Review meal demand","भोजन मांग देखें","ଭୋଜନ ଚାହିଦା ଦେଖନ୍ତୁ"):active?copy("View active delivery","चालू डिलीवरी देखें","ସକ୍ରିୟ ଡେଲିଭରି ଦେଖନ୍ତୁ"):copy("Review offers","ऑफ़र देखें","ଅଫର ଦେଖନ୍ତୁ")} →</a>
   </section>};
   const locationLabel=mother?t("Kitchen location"):t("Pickup area");
   const locationHref=mother?"#kitchen-location":"/account/settings#delivery-preferences";

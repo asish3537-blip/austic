@@ -1,8 +1,9 @@
 import {kitchenOrderLimit} from "@/lib/mother-work-queue";
-import {requestedTrips,tomorrowWindow,tomorrowDemand} from "@/lib/tomorrow-demand";
+import {requestedTrips,tomorrowWindow,upcomingDemand,PLANNING_DAYS} from "@/lib/tomorrow-demand";
 import {checkMealName,lockMenu,DuplicateName} from "@/lib/unique-menu-names";
 import { MAX_COOKING_LEAD_MINUTES } from "@/lib/weekly-meal-schedule";
 import {menuPrice} from "@/lib/menu-price";
+import {reservationExpired} from "@/lib/meal-dispatch-day";
 import {isFulfillableCod} from "@/lib/cod";
 import {indiaDate,slotAllowed} from "@/lib/service-windows";
 import { NextResponse } from "next/server";
@@ -68,26 +69,27 @@ export async function GET(request:Request) {
       prisma.earning.aggregate({ where: { motherId: mother.id, beneficiaryRole: "MOTHER" }, _sum: { netAmount: true } }),
       prisma.kitchenEvidence.findFirst({where:{kitchenId:mother.kitchen.id,kind:"FSSAI"},orderBy:{createdAt:"desc"},select:{reviewStatus:true}}),
       prisma.order.findMany({
-        where:{motherId:mother.id,kitchenId:mother.kitchen.id,scheduledFor:tomorrowWindow(today),
+        where:{motherId:mother.id,kitchenId:mother.kitchen.id,scheduledFor:tomorrowWindow(today,PLANNING_DAYS),
           productRequest:null,bulkDeliveryRequest:null,
           status:{in:["ORDER_PLACED","CONFIRMED","ASSIGNED_TO_MOTHER","DELIVERY_ASSIGNED","PREPARING","READY_FOR_PICKUP"]},
           paymentStatus:{in:["PENDING","AUTHORIZED","CAPTURED"]}},
-        select:{scheduledFor:true,paymentStatus:true,policySnapshot:true,items:{select:{mealName:true,quantity:true}}}
+        select:{orderedAt:true,orderNumber:true,subscriptionId:true,weeklyPaymentDueAt:true,scheduledFor:true,paymentStatus:true,policySnapshot:true,items:{select:{mealName:true,quantity:true}}}
       }),
       prisma.mealBooking.findMany({where:{owners:{has:user.id},status:{in:["REQUESTED","ACCEPTED"]},expiresAt:{gt:today}},select:{summary:true}}),
     ]);
+    const demand=upcomingDemand([...planningRows.filter(row=>row.paymentStatus==="CAPTURED"||isFulfillableCod(row)||!reservationExpired(row,today)),...requestedTrips(requests,user.id,today,PLANNING_DAYS)],today);
     return NextResponse.json({
       hasMoreOrders:orders.length>orderLimit,
-      tomorrowDemand:tomorrowDemand([...planningRows,...requestedTrips(requests,user.id,today)]),
+      tomorrowDemand:demand[0], upcomingDemand:demand,
       kitchen: { ownFleet:mother.kitchen.ownFleet, deliveryFeePaise:mother.kitchen.deliveryFeePaise,deliveryPerKmPaise:mother.kitchen.deliveryPerKmPaise,id:mother.kitchen.id, name: mother.kitchen.name, approved: mother.kitchen.verificationStatus === "APPROVED", acceptingOrders: mother.kitchen.isAcceptingOrders, hasLocation: mother.kitchen.latitude !== null && mother.kitchen.longitude !== null, marketplaceRadiusKm: 25, weeklyCookingLeadMinutes: mother.kitchen.weeklyCookingLeadMinutes, hasFssai:Boolean(mother.fssaiNumber), fssaiReview:fssaiEvidence?.reviewStatus??null },
       menus: menus.map((menu) => ({
         id: menu.id, mealId: menu.mealId, name: menu.meal.name, description: menu.meal.description,
         ingredients:menu.meal.ingredients,allergens:menu.meal.allergens,category: menu.meal.category, deliveryIncluded:menu.meal.kitchenNet!=null, price: Number(menu.meal.kitchenNet??menu.meal.price), serviceDate: menu.serviceDate.toISOString().slice(0, 10),
         oneTimeOnly:menu.meal.oneTimeOnly, mealPeriod:menu.mealPeriod, tier: menu.meal.tier, components: menu.meal.components, deliveryTime: menu.deliveryTime,
-        servings: menu.stockCount, isAvailable: menu.isAvailable, isPublished: menu.cycle.status === "PUBLISHED",
+        servings: menu.stockCount, releasedSingleServings:menu.releasedSingleServings, isAvailable: menu.isAvailable, isPublished: menu.cycle.status === "PUBLISHED",
       })),
       orders: orders.slice(0,orderLimit).map((order) => ({
-        cod:order.paymentStatus==="PENDING"&&isFulfillableCod(order), paymentStatus:order.paymentStatus, weeklyPaymentDueAt:order.weeklyPaymentDueAt?.toISOString() ?? null,id: order.id, orderNumber: order.orderNumber, status: order.status, customer: order.customer.name,
+        cod:order.paymentStatus==="PENDING"&&isFulfillableCod(order), reservationExpired:order.paymentStatus!=="CAPTURED"&&!isFulfillableCod(order)&&reservationExpired(order,today), paymentStatus:order.paymentStatus, weeklyPaymentDueAt:order.weeklyPaymentDueAt?.toISOString() ?? null,id: order.id, orderNumber: order.orderNumber, status: order.status, customer: order.customer.name,
         quantity: order.items.reduce((sum,item)=>sum+item.quantity,0), items: order.items.map((item) => item.quantity + " × " + item.mealName), total: Number(order.totalAmount),
         deliveryArea:order.address.locality+", "+order.address.city,scheduledFor: order.scheduledFor.toISOString(), deliveryStatus: order.delivery?.status ?? null,
         ownFleet:order.ownFleet,deliveryOfferUntil:order.delivery?.kitchenOfferAgentId&&order.delivery.kitchenOfferExpiresAt&&order.delivery.kitchenOfferExpiresAt>today?order.delivery.kitchenOfferExpiresAt.toISOString():null,

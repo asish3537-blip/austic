@@ -9,6 +9,7 @@ import Link from "next/link";
 import {recentNotificationOrders} from "@/lib/notification-feed";
 import "@/lib/notification-sound-copy";
 import {useNotificationSound} from "@/components/nearby-delivery-bell";
+import "@/lib/mother-demand-copy";
 import {AppIcon} from "@/components/app-icon";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 const subscribeSupport = () => () => {};
@@ -268,7 +269,7 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
       window.dispatchEvent(new CustomEvent("paustik-open-delivery-offer",{detail:item.entityId}));
     }
     if(!full)setOpen(false);
-  }}><span className="notification-entry-copy"><NoticeText item={item} customer={ordersHref.startsWith("/customer/")}/><time dateTime={item.createdAt}><UiDate value={item.createdAt}/> <UiText text="IST"/></time></span><span className="notification-details"><UiText text="See details"/> <span aria-hidden="true">›</span></span></Link></li>)}</ul>}
+  }}><span className="pk-notice-kind" aria-hidden="true"><AppIcon name={item.kind==="PAYMENT"||item.kind==="PAYOUT"?"pay":item.kind==="DELIVERY"?"route":item.kind==="ORDER"?"orders":"bell"}/></span><span className="notification-entry-copy"><NoticeText item={item} customer={ordersHref.startsWith("/customer/")}/><time dateTime={item.createdAt}><UiDate value={item.createdAt}/> <UiText text="IST"/></time></span><span className="notification-details"><UiText text={item.kind==="DELIVERY"&&ordersHref.startsWith("/customer/")&&activeWork?.some(order=>order.id===item.entityId&&["PICKED_UP","OUT_FOR_DELIVERY"].includes(order.status))?"Track delivery":item.kind==="PAYMENT"?"View payment":item.kind==="ORDER"?"View order":"See details"}/> <span aria-hidden="true">›</span></span></Link></li>)}</ul>}
       {feedFailed&&<div className="notification-empty" role="status"><UiText text={ordersOnly?"Orders could not load.":"Updates could not load."}/> <button className="plain-button" type="button" onClick={()=>window.dispatchEvent(new Event("paustik-notifications-changed"))}><UiText text="Retry"/></button></div>}
       {view!=="active"&&!shown.length&&!feedFailed&&<p className="notification-empty"><UiText text={loading?"Loading your updates…":view==="new"?"You’re all caught up.":"No updates yet."}/></p>}
       {ordersOnly?<footer className="notification-feed-footer"><WorkspaceOrdersLink href={fallbackOrdersHref}/></footer>:full ? view!=="active"&&nextCursor&&<footer className="notification-feed-footer">

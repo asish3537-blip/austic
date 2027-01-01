@@ -3,9 +3,10 @@ import {useEffect,useRef,useState} from "react";
 import {UiText,useUiLanguage} from "./ui-language";
 import Link from "next/link";
 import {AppIcon} from "./app-icon";
+import type {AppIcon as IconName} from "@/lib/app-navigation";
 
 export type RequestAction={label:string;run?:()=>void;href?:string;primary?:boolean;disabled?:boolean;close?:boolean};
-export type ActionRequest={id:string;title:string;detail:string;meta?:string;actions:RequestAction[]};
+export type ActionRequest={id:string;title:string;detail:string;meta?:string;icon?:IconName;actions:RequestAction[]};
 const seen=new Set<string>();
 /** The server remains responsible for eligibility, authorization and every transition. */
 export function ActionRequestQueue({items,title="Action required",busy=false,error="",popupOnly=false}:{items:ActionRequest[];title?:string;busy?:boolean;error?:string;popupOnly?:boolean}){
@@ -26,11 +27,15 @@ export function ActionRequestQueue({items,title="Action required",busy=false,err
  // IDs encode the actionable state, not a mutable amount or description.
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[signature]);
+ const currentId=current?.id;
  useEffect(()=>{
   const node=dialog.current;
-  if(current&&node&&!node.open){if(!document.querySelector("dialog[open]")){node.showModal();seen.add(current.id);}else setSelected(null);}
-  if(!current&&node?.open)node.close();
- },[current?.id]);
+  if(currentId&&node&&!node.open){
+   if(!document.querySelector("dialog[open]")){node.showModal();seen.add(currentId);}
+   else{const timer=window.setTimeout(()=>setSelected(null),0);return()=>window.clearTimeout(timer);}
+  }
+  if(!currentId&&node?.open)node.close();
+ },[currentId]);
  const dismiss=()=>setSelected(null);
  function actions(item:ActionRequest){
   return <div className="pk-action-buttons">{item.actions.map(a=>a.href?<Link key={a.label} className={a.primary?"button":"button button-quiet"} href={a.href} onClick={dismiss}>{t(a.label)}</Link>:<button key={a.label} type="button" className={a.primary?"button":"button button-quiet"} disabled={busy||a.disabled} onClick={()=>{if(a.close)dismiss();a.run?.();}}>{t(a.label)}</button>)}</div>;
@@ -41,8 +46,8 @@ export function ActionRequestQueue({items,title="Action required",busy=false,err
   <ol>{items.map((item,i)=><li key={item.id}><button className="pk-action-row" type="button" onClick={()=>{setSelected(item.id)}}><span className="pk-action-number">{i+1}</span><span><strong>{t(item.title)}</strong><small>{item.detail}</small></span><span className="pk-action-open" aria-hidden="true">›</span></button></li>)}</ol>
  </section>}
  <dialog ref={dialog} className="pk-action-dialog" aria-label={t(current?.title??title)} onCancel={e=>{e.preventDefault();if(!busy)dismiss();}} onClose={dismiss}>
- {current&&<><div className="pk-action-dialog-head"><AppIcon name="bell"/><h2>{t(current.title)}</h2><button aria-label={t("Close")} type="button" disabled={busy} onClick={dismiss}>×</button></div>
- <p>{current.detail}</p>{current.meta&&<small>{current.meta}</small>}{error&&<p role="alert">{t(error)}</p>}{actions(current)}
+ {current&&<><div className="pk-action-dialog-head"><span className="pk-action-icon"><AppIcon name={current.icon??"bell"}/></span><h2>{t(current.title)}</h2><button aria-label={t("Close")} type="button" disabled={busy} onClick={dismiss}>×</button></div>
+ <p className="pk-action-detail">{current.detail}</p>{current.meta&&<small>{current.meta}</small>}{error&&<p role="alert">{t(error)}</p>}{actions(current)}
  </>}
  </dialog></>;
 }

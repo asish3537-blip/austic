@@ -1,10 +1,10 @@
 import {isCashOrder} from "./cod";
 
-export function tomorrowWindow(now:Date){
+export function tomorrowWindow(now:Date,days=1){
  const india=new Date(now.getTime()+19800000);
  india.setUTCHours(0,0,0,0);
  const gte=new Date(india.getTime()+86400000-19800000);
- return {gte,lt:new Date(gte.getTime()+86400000)};
+ return {gte,lt:new Date(gte.getTime()+days*86400000)};
 }
 
 type Row={paymentStatus:string;policySnapshot:unknown;scheduledFor:Date;
@@ -12,8 +12,8 @@ type Row={paymentStatus:string;policySnapshot:unknown;scheduledFor:Date;
 
 // Each existing order is one fulfilment record. Do not collapse separate
 // households into a single trip just because their delivery times match.
-export function requestedTrips(requests:{summary:unknown}[],owner:string,now:Date){
- const {gte,lt}=tomorrowWindow(now);
+export function requestedTrips(requests:{summary:unknown}[],owner:string,now:Date,days=1){
+ const {gte,lt}=tomorrowWindow(now,days);
  const result:Row[]=[];
  for(const {summary} of requests){
   if(!summary||typeof summary!=="object"||!("trips" in summary)||!Array.isArray(summary.trips))continue;
@@ -59,4 +59,24 @@ export function tomorrowDemand(rows:Row[]){
   }
  }
  return {confirmedTrips,confirmedPortions,onDelivery:[...onDelivery.values()].sort((a,b)=>a.slot.localeCompare(b.slot)),paid,pending,paidDeliveries,pendingDeliveries,meals:[...meals.values()].sort((a,b)=>a.slot.localeCompare(b.slot)||a.name.localeCompare(b.name))};
+}
+
+// Aggregate portions across all active records, independently of the paginated work queue.
+export const PLANNING_DAYS=7;
+export function upcomingDemand(rows:Row[],now:Date){
+ const {gte,lt}=tomorrowWindow(now,PLANNING_DAYS);
+ const groups=new Map<string,Row[]>();
+ for(const row of rows){
+  if(!(row.scheduledFor>=gte&&row.scheduledFor<lt))continue;
+  const date=new Date(row.scheduledFor.getTime()+19800000).toISOString().slice(0,10);
+  const group=groups.get(date)??[];
+  group.push(row);groups.set(date,group);
+ }
+ return Array.from({length:PLANNING_DAYS},(_,i)=>{
+  const date=new Date(gte.getTime()+19800000+i*86400000).toISOString().slice(0,10);
+  return {date,...tomorrowDemand(groups.get(date)??[])};
+ });
+}
+export function demandTotal(d:Pick<ReturnType<typeof tomorrowDemand>,"paid"|"pending"|"confirmedPortions">){
+ return d.paid+d.pending+d.confirmedPortions;
 }

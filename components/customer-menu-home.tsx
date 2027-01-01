@@ -45,6 +45,10 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
  const pantryVisible=(mode==="all"||mode==="pantry")&&period==="ALL"&&delivery==="all";
  const chooseTab=(value:ExploreTab)=>{setExploreTab(value);if(value==="nearby")setMode("all");else if(mode!=="all")setMode(value);};
  const activeTab=mode==="once"||mode==="subscription"?mode:exploreTab;
+ // Sold-out published dishes remain discoverable, but never count as available
+ // meals or plan days and never expose a purchase action.
+ const soldOutKitchens=filterCustomerKitchens((delivery==="available"?nearby:delivery==="unavailable"?kitchens.filter(k=>!canBrowseOrder(k,hasPin)):kitchens).map(k=>({...k,meals:k.meals.filter(m=>m.servings===0&&(activeTab==="nearby"||(activeTab==="once"?m.oneTimeOnly:!m.oneTimeOnly)))})),{query,diet,period,cuisine:"",savedOnly:false,maxPrice:maxPrice||Infinity,sort,mode:"all",showPartialPlans:true});
+
  const clear=()=>{setMode("all");setExploreTab("subscription");setQuery("");setDiet("all");setPeriod("ALL");setSort("nearest");setMaxPrice(0);setDelivery("all");};
  const status=!available?"Delivery availability unavailable":!hasPin&&nearby.length?"Kitchens near your postcode":!hasPin&&areaOperational===true?"No nearby meal menus available right now":!hasPin&&areaOperational===false?"Outside delivery range":!hasPin?"Check postcode & location":nearby.length?(nearby.length===1?"1 kitchen available":"{count} kitchens available"):areaOperational===false?"Outside delivery range":"No nearby meal menus available right now";
  const chip=(value:string,label:string,current:string,change:(v:string)=>void,group="order")=><button data-filter-group={group} data-filter-value={value} type="button" key={value} aria-pressed={current===value} onClick={()=>{change(value);}}><span className="menu-chip-content">{group==="diet"&&value!=="all"&&<span className={"menu-diet-mark "+(value==="vegetarian"?"is-veg":"is-nonveg")} aria-hidden="true"/>}{t(label)}</span></button>;
@@ -134,6 +138,7 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
     <div id="home-explore-panel" role="tabpanel" aria-labelledby={"explore-tab-"+activeTab} tabIndex={0}>
      {activeTab==="nearby"?(available&&recommendedRows.length>0?<CustomerDiscoveryShelf rows={recommendedRows} kitchens={kitchens} hasPin={hasPin} offer={offer} showOfferDetails={false}/>:<p role="status">{t(available?"No nearby menus match these filters.":"Kitchen availability is temporarily unavailable")}</p>):<><MealLayoutToggle view={mealView} onChange={setMealView}/>{exploreRows.length?<div id="home-explore-rail" className="paustik-menu-card-grid pk-meal-layout" data-view={mealView}>{exploreRows.map(mealCard)}</div>:<>{emptyMeals}{activeTab==="subscription"&&dailyRows.length>0&&<button type="button" className="button button-quiet" onClick={()=>chooseTab("once")}>{t("One-time meals")} →</button>}</>}</>}
     </div>
+    {available&&soldOutKitchens.length>0&&<details className="pk-soldout-menu" open={!rows.length}><summary>{t("Sold out")} · {soldOutKitchens.reduce((n,k)=>n+k.meals.length,0)}</summary>{soldOutKitchens.map(k=><div key={k.id}><strong>{k.name}</strong>{k.meals.map(m=><Link key={m.menuId??m.id} href={"/customer/kitchens/"+encodeURIComponent(k.id)+"?"+new URLSearchParams({mode:m.oneTimeOnly?"once":"subscription",day:m.serviceDate,...(m.menuId?{meal:m.menuId}:{}),...(!m.oneTimeOnly?{draftPeriod:m.mealPeriod??"LUNCH"}:{})}).toString()}><span>{t(m.name)} · {m.serviceDate}</span><b>{t("Sold out")}</b></Link>)}</div>)}</details>}
   </section>}
   {pantryVisible&&(mode==="pantry"||activeTab!=="nearby")&&<HomePantry query={query} diet={diet} maxPrice={maxPrice} sort={sort}/>}
   {shortcuts&&<div className="pk-lower-shortcuts">{shortcuts}</div>}
