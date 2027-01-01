@@ -1,5 +1,6 @@
 "use client";
 import {scheduled} from "@/lib/kitchen-preflight";
+import {kitchenOrderStage,kitchenWorkCounts,kitchenStages,kitchenStageLabels,sortKitchenOrders,KITCHEN_ORDER_PAGE_SIZE,KITCHEN_ORDER_MAX,type KitchenWorkStage} from "@/lib/mother-work-queue";
 import {KitchenDeliveryManagement} from "@/components/kitchen-delivery-management";
 import {KitchenGuide} from "./kitchen-guide";
 import "@/components/order-choice.css";
@@ -8,7 +9,6 @@ import {MealRequests} from "./meal-requests";
 import {ActionRequestQueue,type ActionRequest} from "./action-request-queue";
 import {useIncomingRefresh} from "./delivery-chime";
 import {PartnerWorkHighlights} from "./partner-work-highlights";
-import {HomeCarousel} from "./home-carousel";
 import {usePartnerOrdersAnchor} from "@/components/customer-orders-shortcut";
 import {kitchenWorkHighlights} from "@/lib/partner-work-highlights";
 import {SlideAction} from "./slide-action";
@@ -43,7 +43,7 @@ import type { FormEvent } from "react";
 type MenuItem = {deliveryIncluded?:boolean; ingredients?:string[]; allergens?:string[]; oneTimeOnly?:boolean; mealPeriod?:string; id: string; mealId: string; name: string; description: string | null; category: string; tier: string; components: string[]; deliveryTime: string; price: number; serviceDate: string; servings: number; isAvailable: boolean; isPublished: boolean };
 type KitchenInfo = { ownFleet?:boolean; deliveryFeePaise?:number|null; deliveryPerKmPaise?:number|null; weeklyCookingLeadMinutes:number; id:string; name: string; approved: boolean; acceptingOrders: boolean; hasLocation: boolean; marketplaceRadiusKm: number; hasFssai:boolean; fssaiReview:string|null };
 type MotherOrder = { deliveryArea?:string; ownFleet?:boolean; canRequestDelivery?:boolean; deliveryOfferUntil?:string|null; paymentStatus:string; weeklyPaymentDueAt:string|null; cod?:boolean; quantity:number; id: string; orderNumber: string; status: string; customer: string; items: string[]; total: number; scheduledFor: string; deliveryStatus: string | null };
-type Workspace = { tomorrowDemand?:ReturnType<typeof import("@/lib/tomorrow-demand").tomorrowDemand>; kitchen: KitchenInfo; menus: MenuItem[]; orders: MotherOrder[]; earningsRecorded: number; currency: string };
+type Workspace = { hasMoreOrders?:boolean; tomorrowDemand?:ReturnType<typeof import("@/lib/tomorrow-demand").tomorrowDemand>; kitchen: KitchenInfo; menus: MenuItem[]; orders: MotherOrder[]; earningsRecorded: number; currency: string };
 
 function dateLabel(value: string) {
   return new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value + "T00:00:00.000Z"));
@@ -109,12 +109,19 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
   const [message, setMessage] = useState("");
   const {language:menuLang,locale}=useUiLanguage();
   const openedOrderAnchor = useRef("");
+  const [workStage,setWorkStage]=useState<KitchenWorkStage|"all">("all");
+  const [orderLimit,setOrderLimit]=useState(KITCHEN_ORDER_PAGE_SIZE);
+  const [openOrder,setOpenOrder]=useState<string|null>(null);
+  const [loadingMore,setLoadingMore]=useState(false);
+  const orderLock=useRef(false);
+  const refreshSequence=useRef(0);
   const orderCount = workspace?.orders.length ?? 0;
   useEffect(()=>{
     function openLinkedOrder() {
       const id = window.location.hash.slice(1);
       if (!id.startsWith("order-")) { openedOrderAnchor.current=""; return; }
       if (openedOrderAnchor.current===id) return;
+      setWorkStage("all");
       const row = document.getElementById(id);
       const group = row?.closest<HTMLDetailsElement>("details.kitchen-order-day");
       if (!group || !row) return;
@@ -125,7 +132,7 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
     openLinkedOrder();
     window.addEventListener("hashchange",openLinkedOrder);
     return ()=>window.removeEventListener("hashchange",openLinkedOrder);
-  },[orderCount]);
+  },[orderCount,workStage]);
   const [priceDraft,setPriceDraft]=useState<number|null>(null);
   const [editing, setEditing] = useState<MenuItem | null>(null);
   const [newSpecial,setNewSpecial]=useState(false);
@@ -136,19 +143,21 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
   const [marketplaceRadiusKm, setMarketplaceRadiusKm] = useState(25);
 
   const refresh = useCallback(async () => {
+    const sequence=++refreshSequence.current;
     try {
-      const response = await fetch("/api/mother/menu", { cache: "no-store" });
+      const response = await fetch("/api/mother/menu?orderLimit="+orderLimit, { cache: "no-store" });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not load your kitchen workspace.");
+      if(sequence!==refreshSequence.current)return;
       setWorkspace(data);
       setMarketplaceRadiusKm(25);
       setProblem("");
     } catch (error) {
-      setProblem(error instanceof Error ? error.message : "Could not load your kitchen workspace.");
+      if(sequence===refreshSequence.current)setProblem(error instanceof Error ? error.message : "Could not load your kitchen workspace.");
     } finally {
-      setLoading(false);
+      if(sequence===refreshSequence.current){setLoading(false);setLoadingMore(false);}
     }
-  }, []);
+  }, [orderLimit]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void refresh(); }, 0);
@@ -174,7 +183,7 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
 
   async function saveMenu(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if(publishLock.current||published)return;
+    if(publishLock.current||published||busyId)return;
     publishLock.current=true;
     setMealSave(null);
     setBusyId("menu");
@@ -214,9 +223,8 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
       await refresh();
     } catch (error) {
       setMealSave({text:error instanceof Error ? error.message : "Could not save this menu item.",error:true});
-      publishLock.current=false;
     } finally {
-      setBusyId("");
+      publishLock.current=false;setBusyId("");
     }
   }
 
@@ -268,6 +276,8 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
   const [cancelOrder,setCancelOrder]=useState<MotherOrder|null>(null);
   async function updateOrder(order: MotherOrder, status: string, reason?:string,note?:string) {
     if(status==="CANCELLED"&&!reason){setMessage("Choose a cancellation reason.");return;}
+    if(orderLock.current||busyId)return;
+    orderLock.current=true;
     setBusyId(order.id);
     setMessage("");
     try {
@@ -283,7 +293,7 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not update this order.");
     } finally {
-      setBusyId("");
+      orderLock.current=false;setBusyId("");
     }
   }
 
@@ -311,7 +321,8 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
     for(let parent:HTMLElement|null=target;parent;parent=parent.parentElement){
       if(parent instanceof HTMLDetailsElement)parent.open=true;
     }
-    if(anchor==="today-orders"||anchor==="upcoming-orders"){
+    if(anchor==="today-orders"||anchor==="upcoming-orders"||anchor==="overdue-orders"){
+      setWorkStage("all");
       const first=target.querySelector<HTMLDetailsElement>("details.kitchen-order-day");
       if(first)first.open=true;
     }
@@ -347,8 +358,9 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
   const tomorrow=new Date(Date.parse(localToday)+86400000).toISOString().slice(0,10);
   const toPrepare=workspace.orders.filter(o=>["CONFIRMED","PREPARING","DELIVERY_ASSIGNED"].includes(o.status)&&(o.cod||o.paymentStatus==="CAPTURED")&&indiaDate(new Date(o.scheduledFor))===localToday).reduce((n,o)=>n+o.quantity,0);
   const byDate = new Map<string,MotherOrder[]>();
-  const priority:Record<string,number> = {ORDER_PLACED:0,CONFIRMED:1,PREPARING:2,DELIVERY_ASSIGNED:3,READY_FOR_PICKUP:4};
-  for (const order of [...workspace.orders].sort((a,b)=>(priority[a.status]??5)-(priority[b.status]??5)||a.scheduledFor.localeCompare(b.scheduledFor))) {
+  const workCounts=kitchenWorkCounts(workspace.orders,localToday);
+  for (const order of sortKitchenOrders(workspace.orders)) {
+    if(workStage!=="all"&&kitchenOrderStage(order)!==workStage)continue;
     const date = indiaDate(new Date(order.scheduledFor));
     const day = byDate.get(date);
     if (day) day.push(order);
@@ -358,6 +370,7 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
   const todaysOrders=deliveryDays.filter(([date])=>date===localToday);
   const overdueOrders=deliveryDays.filter(([date])=>date<localToday);
   const upcomingOrders=deliveryDays.filter(([date])=>date>localToday);
+  const firstOpenDate=overdueOrders[0]?.[0]??todaysOrders[0]?.[0]??upcomingOrders[0]?.[0];
   const todayListed=todayMeals.filter(m=>m.isPublished&&m.isAvailable).length;
   const demand=workspace.tomorrowDemand;
   const tomorrowCount=workspace.menus.filter(m=>m.serviceDate===tomorrow).length;
@@ -368,35 +381,50 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
   }));
   return <div className="mother-workspace">
     <PartnerWorkHighlights role="MOTHER" name={name} kitchenName={workspace.kitchen.name} locationValue={workspace.kitchen.hasLocation?"Kitchen pin saved":"Add your kitchen pickup pin"} todayCount={todayMeals.filter(m=>m.isPublished&&m.isAvailable).length} prepCount={toPrepare} pending={workspace.orders.filter(o=>o.status==="ORDER_PLACED"&&(o.cod||o.paymentStatus==="CAPTURED")).length} kitchenAlert={!workspace.kitchen.approved?"Waiting for Paustik approval":!workspace.kitchen.hasLocation?"Add your kitchen pickup pin":""} highlights={kitchenWorkHighlights(workspace.orders.filter(o=>o.cod||o.paymentStatus==="CAPTURED"))}/>
-    <MealRequests kitchen/>
-    <ActionRequestQueue items={operations} title="Active kitchen orders" busy={!!busyId} error={message}/>
+    <ActionRequestQueue popupOnly items={operations} title="Active kitchen orders" busy={!!busyId} error={message}/>
     {message && <p className="workspace-message" role="status"><UiText text={message}/></p>}
     {problem && <p className="workspace-message is-error" role="alert"><UiText text={problem}/></p>}
       <article className="dashboard-card mother-orders-panel">
-        <div className="workspace-section-heading"><h2 id="incoming-orders" tabIndex={-1}><UiText text={orderCount===1?"You have 1 incoming order":orderCount?"You have {count} incoming orders":"Incoming orders"} values={{count:orderCount}}/></h2></div>
-        {([{id:"today-orders",label:"Today’s orders",days:todaysOrders},{id:"upcoming-orders",label:"Upcoming orders",days:upcomingOrders},...(overdueOrders.length?[{id:"overdue-orders",label:"Overdue orders",days:overdueOrders}]:[])]).map(group=><section className="kitchen-order-period" id={group.id} key={group.id}>
+        <div className="workspace-section-heading"><h2 id="incoming-orders" tabIndex={-1}><UiText text="Kitchen orders"/></h2><ManualRefreshButton refresh={refresh}/></div>
+        <small className="kitchen-queue-note"><UiText text="Today & overdue"/></small>
+        <div className="kitchen-work-counts" aria-label={menuWord("Today and overdue order totals","आज और बकाया ऑर्डर की संख्या","ଆଜି ଓ ବାକି ଅର୍ଡର ସଂଖ୍ୟା")}>
+          {(["accept","prepare","pickup"] as const).map(stage=><div key={stage}><strong>{workCounts[stage]}</strong><UiText text={kitchenStageLabels[stage]}/></div>)}
+        </div>
+        <nav className="kitchen-work-filters" aria-label={menuWord("Filter orders","ऑर्डर छाँटें","ଅର୍ଡର ଛାଣନ୍ତୁ")}>
+          {(["all",...kitchenStages] as const).filter(stage=>stage!=="other"||workspace.orders.some(o=>kitchenOrderStage(o)==="other")).map(stage=><button type="button" aria-pressed={workStage===stage} key={stage} onClick={()=>{setWorkStage(stage);setOpenOrder(null);openedOrderAnchor.current=window.location.hash.slice(1);}}><UiText text={stage==="all"?"All orders":kitchenStageLabels[stage]}/></button>)}
+        </nav>
+        {workspace.hasMoreOrders&&<p className="kitchen-queue-note"><UiText text="Showing {count} open orders. More orders are available." values={{count:orderCount}}/></p>}
+        {([{id:"overdue-orders",label:"Overdue orders",days:overdueOrders},{id:"today-orders",label:"Today’s orders",days:todaysOrders},{id:"upcoming-orders",label:"Upcoming orders",days:upcomingOrders}]).map(group=><section className="kitchen-order-period" id={group.id} key={group.id} >
         <h3><UiText text={group.label}/></h3>
-        {group.days.length ? <div className="kitchen-order-days">{group.days.map(([date,orders]) => <details className="kitchen-order-day" name="kitchen-order-day" key={date}>
+        {group.days.length ? <div className="kitchen-order-days">{group.days.map(([date,orders]) => <details className="kitchen-order-day" name="kitchen-order-day" key={date} open={date===firstOpenDate} onToggle={event=>{if(!event.currentTarget.open&&orders.some(order=>order.id===openOrder))setOpenOrder(null);}}>
           <summary><span className="kitchen-order-day-title"><UiDate value={orders[0].scheduledFor} dateOnly/></span><span className="customer-count"><UiText text={orders.length===1?"1 order":"{count} orders"} values={{count:orders.length}}/></span><span className="kitchen-order-chevron" aria-hidden="true">›</span></summary>
-          <div className="workspace-record-list">{orders.map(order => <article key={order.id} id={"order-"+order.id}>
-          <div className="workspace-record-head"><strong>{order.orderNumber}{order.cod&&<> · <UiText text="Pay on delivery (UPI)"/></>}</strong><span className={"customer-status customer-status-" + order.status.toLowerCase()}><UiText text={order.status.toLowerCase().replaceAll("_", " ")}/></span></div>
-          <p>{order.customer} · {order.items.join(", ")}</p><small>{new Intl.DateTimeFormat(locale, { timeStyle:"short", timeZone:"Asia/Kolkata" }).format(new Date(order.scheduledFor))} IST · {money(order.total,"INR")}</small>
-          {order.status === "DELIVERY_ASSIGNED" && <><KitchenPickupCode orderId={order.id}/><PickupLiveRoute orderId={order.id}/></>}
-          <OrderCalls role="MOTHER" key={"calls-"+order.id+order.status} orderId={order.id} status={order.status}/>
-          <OrderMilestonesPanel status={order.status}/>{["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED","PICKED_UP","OUT_FOR_DELIVERY"].includes(order.status)&&<OrderPhotos key={order.id+order.status} orderId={order.id} writable initiallyOpen={["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED"].includes(order.status)}/>}
-          <div className="workspace-record-actions">
-            {order.status==="ORDER_PLACED"&&!order.cod&&order.paymentStatus!=="CAPTURED"&&<span><UiText text="Payment pending"/></span>}
-            {order.status === "ORDER_PLACED" && (order.cod||order.paymentStatus==="CAPTURED") && <><SlideAction label="Accept order" onConfirm={()=>void updateOrder(order,"CONFIRMED")} disabled={busyId===order.id}/><SlideAction label="Decline" reverse onConfirm={()=>setCancelOrder(order)} disabled={busyId===order.id}/></>}
-            {order.status === "CONFIRMED" && <>{!order.cod && order.paymentStatus!=="CAPTURED" ? <span><UiText text="Awaiting payment before cooking"/></span> : <SlideAction label="Start cooking" onConfirm={() => void updateOrder(order, "PREPARING")} disabled={busyId === order.id}/>}<SlideAction label="Cancel" reverse onConfirm={()=>setCancelOrder(order)} disabled={busyId === order.id}/></>}
-            {["READY_FOR_PICKUP","DELIVERY_ASSIGNED"].includes(order.status)&&<SlideAction label="Cancel order" reverse disabled={busyId===order.id} onConfirm={()=>setCancelOrder(order)}/>}{order.status === "PREPARING" && <><SlideAction label="Ready for courier" onConfirm={()=>void updateOrder(order,"READY_FOR_PICKUP")} disabled={busyId===order.id}/><SlideAction label="Cancel" reverse onConfirm={()=>setCancelOrder(order)} disabled={busyId===order.id}/></>}
-            {order.status === "READY_FOR_PICKUP" && <span><UiText text={order.ownFleet?"Assign delivery":"Waiting for an approved courier to claim."}/>{order.ownFleet&&<> · <a href="#kitchen-delivery-management" onClick={()=>revealKitchenSection("kitchen-delivery-management")}><UiText text="Delivery management"/> →</a></>}</span>}
-            {order.status === "DELIVERY_ASSIGNED" && <span><UiText text="Courier accepted this delivery."/></span>}
+          <div className="workspace-record-list">{orders.map(order => <article key={order.id} id={"order-"+order.id} className="kitchen-queue-order">
+          <div className="workspace-record-head"><strong>{order.orderNumber}</strong><span className={"customer-status customer-status-" + order.status.toLowerCase()}><UiText text={order.status.toLowerCase().replaceAll("_"," ")}/></span></div>
+          <ul className="kitchen-queue-items">{order.items.map((item,index)=><li key={index}>{item}</li>)}</ul>
+          <div className="kitchen-queue-meta"><span>{order.customer}</span><span>{new Intl.DateTimeFormat(locale, { timeStyle:"short", timeZone:"Asia/Kolkata" }).format(new Date(order.scheduledFor))} IST · {money(order.total,"INR")}</span></div>
+          {order.cod&&<small><UiText text="Pay on delivery (UPI)"/></small>}
+          <div className="workspace-record-actions kitchen-queue-actions">
+            {kitchenOrderStage(order)==="payment"&&<span><UiText text={order.status==="CONFIRMED"?"Awaiting payment before cooking":"Payment pending"}/></span>}
+            {order.status === "ORDER_PLACED" && (order.cod||order.paymentStatus==="CAPTURED") && <SlideAction label="Accept order" onConfirm={()=>void updateOrder(order,"CONFIRMED")} disabled={!!busyId}/>}
+            {order.status === "CONFIRMED" && (order.cod||order.paymentStatus==="CAPTURED") && <SlideAction label="Start cooking" onConfirm={()=>void updateOrder(order,"PREPARING")} disabled={!!busyId}/>}
+            {order.status === "PREPARING" && <SlideAction label="Ready for courier" onConfirm={()=>void updateOrder(order,"READY_FOR_PICKUP")} disabled={!!busyId}/>}
+            {order.status === "READY_FOR_PICKUP" && <span><UiText text={order.ownFleet?"Assign delivery":"Waiting for an approved courier to claim."}/>{order.canRequestDelivery&&<> · <a href="#kitchen-delivery-management" onClick={()=>revealKitchenSection("kitchen-delivery-management")}><UiText text="Assign delivery"/> →</a></>}</span>}
+            {order.status === "DELIVERY_ASSIGNED" && <button type="button" className="button" aria-expanded={openOrder===order.id} onClick={()=>setOpenOrder(openOrder===order.id?null:order.id)}><UiText text={openOrder===order.id?"Close pickup details":"Pickup & tracking"}/></button>}
             {order.status === "PICKED_UP" && <span><UiText text="Courier picked up this order."/></span>}
             {order.status === "OUT_FOR_DELIVERY" && <span><UiText text="Courier is on the way to the customer."/></span>}
           </div>
+          {order.status === "DELIVERY_ASSIGNED"&&openOrder===order.id&&<div className="kitchen-pickup-panel"><KitchenPickupCode orderId={order.id}/><PickupLiveRoute orderId={order.id}/></div>}
+          <details className="kitchen-queue-secondary"><summary><UiText text="Order details & actions"/></summary>
+            {order.deliveryArea&&<p>{order.deliveryArea}</p>}
+            <OrderCalls role="MOTHER" key={"calls-"+order.id+order.status} orderId={order.id} status={order.status}/>
+            <OrderMilestonesPanel status={order.status}/>{["PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED","PICKED_UP","OUT_FOR_DELIVERY"].includes(order.status)&&<OrderPhotos key={order.id+order.status} orderId={order.id} writable/>}
+            {["ORDER_PLACED","CONFIRMED","PREPARING","READY_FOR_PICKUP","DELIVERY_ASSIGNED"].includes(order.status)&& (order.status!=="ORDER_PLACED"||order.cod||order.paymentStatus==="CAPTURED")&&<button type="button" className="button button-quiet kitchen-order-cancel" disabled={!!busyId} onClick={()=>setCancelOrder(order)}><UiText text={order.status==="ORDER_PLACED"?"Decline":"Cancel order"}/></button>}
+          </details>
           {cancelOrder?.id===order.id&&<CancellationForm orderNumber={order.orderNumber} kitchen busy={busyId===order.id} description="Choose a reason for cancelling this meal. Eligible paid value will return to the customer." onClose={()=>setCancelOrder(null)} onConfirm={(reason,note)=>void updateOrder(order,"CANCELLED",reason,note)}/>}
         </article>)}</div></details>)}</div> : <div className="customer-empty-state"><strong><UiText text="No open orders yet"/></strong></div>}
         </section>)}
+        {workspace.hasMoreOrders&&orderLimit<KITCHEN_ORDER_MAX&&<button type="button" className="button button-quiet" disabled={loadingMore||!!busyId} onClick={()=>{setLoadingMore(true);setOrderLimit(n=>Math.min(KITCHEN_ORDER_MAX,n+KITCHEN_ORDER_PAGE_SIZE));}}><UiText text={loadingMore?"Loading…":"Load more orders"}/></button>}
+        {workspace.hasMoreOrders&&orderLimit>=KITCHEN_ORDER_MAX&&<p role="status"><UiText text="More open orders exist. Complete the earliest orders and refresh."/></p>}
       </article>
     {(!workspace.kitchen.hasLocation||!workspace.kitchen.approved||!workspace.kitchen.acceptingOrders)&&<aside className="pk-kitchen-help">
      <strong>{menuWord("Before you publish","प्रकाशित करने से पहले","ପ୍ରକାଶ କରିବା ପୂର୍ବରୁ")}</strong>
@@ -418,8 +446,8 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
     <div id="tomorrow-planner" hidden={!planning} className="kitchen-today kitchen-tomorrow-planner">
       <Tomorrow key={localToday} tomorrow={tomorrow} todayMeals={todayMeals} menus={workspace.menus} refresh={refresh} add={()=>addMeal(false,tomorrow)}/>
     </div>
-    {demand&&<section className="dashboard-card pk-demand-card" aria-labelledby="tomorrow-demand">
-      <h2 id="tomorrow-demand"><UiText text="Tomorrow’s meal demand"/> <small><UiDate value={tomorrow+"T00:00:00+05:30"} dateOnly/></small></h2>
+    {demand&&<details className="dashboard-card pk-demand-card" aria-labelledby="tomorrow-demand">
+      <summary id="tomorrow-demand" className="kitchen-dashboard-summary"><AppIcon name="calendar"/><span><strong><UiText text="Tomorrow’s meal demand"/></strong><small><UiText text="Paid portions"/> {demand.paid} · <UiText text="Unpaid portions"/> {demand.pending}</small></span><span className="kitchen-disclosure-arrow" aria-hidden="true">›</span></summary>
       <div className="pk-demand-grid">
         <div><span><UiText text="Paid portions"/></span><strong>{demand.paid}</strong><small><UiText text="Deliveries"/> <b>{demand.paidDeliveries}</b></small></div>
         <div><span><UiText text="Unpaid portions"/></span><strong>{demand.pending}</strong><small><UiText text="Requested deliveries"/> <b>{demand.pendingDeliveries}</b></small></div>
@@ -432,10 +460,10 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
           <thead><tr><th style={{width:"50%"}} scope="col"><UiText text="Meal"/> · IST</th><th scope="col"><UiText text="Paid portions"/></th><th scope="col"><UiText text="Unpaid portions"/></th></tr></thead>
           <tbody>{demand.meals.map(dish=><tr key={dish.slot+dish.name}><th scope="row" style={{textAlign:"start"}}>{dish.slot} · {dish.name}</th><td style={{textAlign:"center"}}>{dish.paid}</td><td style={{textAlign:"center"}}>{dish.pending}</td></tr>)}</tbody>
         </table></details>}
-    </section>}
-    <nav className="pk-partner-shortcuts pk-partner-shortcuts-rail" aria-label="Kitchen tools"><HomeCarousel id="kitchen-shortcuts-rail" title="Kitchen tools" count={5} hideHeading>
+    </details>}
+    <nav className="pk-partner-shortcuts pk-partner-shortcuts-rail" aria-label="Kitchen tools">
       <a href="#repeat-week" onClick={()=>revealKitchenSection("repeat-week")}><AppIcon name="calendar"/><UiText text="Repeat weekly menu"/></a><a href="#today-orders" onClick={()=>revealKitchenSection("today-orders")}><AppIcon name="orders"/><UiText text="Today’s orders"/></a><a href="#upcoming-orders" onClick={()=>revealKitchenSection("upcoming-orders")}><AppIcon name="calendar"/><UiText text="Upcoming orders"/></a><a href="#kitchen-income" onClick={()=>{setIncomeOpen(true);revealKitchenSection("kitchen-income")}}><AppIcon name="pay"/><UiText text="Earnings & payouts"/></a><a href="#partner-feedback"><AppIcon name="people"/><UiText text="Feedback"/></a>
-    </HomeCarousel></nav>
+    </nav>
     <details id="today-menu" className="kitchen-today kitchen-dashboard-disclosure">
       <summary className="kitchen-dashboard-summary"><AppIcon name="menu"/><span><strong><UiText text="Today’s menu"/></strong><small><UiText text="{count} live meals" values={{count:todayListed}}/> · <UiText text="{count} scheduled meals" values={{count:todayMeals.length}}/></small></span><span className="kitchen-disclosure-arrow" aria-hidden="true">›</span></summary>
       <div className="kitchen-dashboard-content">
@@ -461,6 +489,7 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
       </div>
     </details>
     {workspace.kitchen.approved&&<KitchenDeliveryManagement orders={workspace.orders} ownFleet={workspace.kitchen.ownFleet??false} onChanged={refresh}/>}
+    <MealRequests kitchen/>
     {!workspace.kitchen.approved&&<aside className="mother-approval-banner"><strong><UiText text="Waiting for Paustik approval"/></strong><span><UiText text="You can add meals and products as drafts while we review your kitchen."/></span><Link href="/mother/quality"><UiText text="View application status"/> →</Link></aside>}
     {(!workspace.kitchen.hasLocation || workspace.menus.length===0 || !workspace.kitchen.hasFssai) && <section className="dashboard-card">
       <h2><UiText text="Set up your kitchen"/></h2>

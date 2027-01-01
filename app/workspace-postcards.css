@@ -502,3 +502,32 @@ html body .pk-carousel-rotation{position:absolute;top:4px;right:5px;z-index:4;wi
 html body .pk-slider .pk-carousel-rotation{top:2px;right:6px;}
 html body .pk-carousel-rotation:focus-visible{outline:2px solid #ffdf8a;outline-offset:2px;}
 @media(prefers-reduced-motion:reduce){html body .pk-carousel-rotation{display:none!important;}}
+
+/* Continuous auto-sliding, with unobtrusive focus-only playback controls. */
+html body .role-app-shell :is(.pk-carousel-rotation,.pk-hero-video-control .pk-background-control,.pk-video-hero>.hero-video-toggle):not(:focus-visible){
+  position:absolute!important;width:1px!important;height:1px!important;min-width:0!important;min-height:0!important;
+  padding:0!important;margin:0!important;clip-path:inset(50%)!important;overflow:hidden!important;border:0!important;
+}
+html body .role-app-shell .pk-hero-video-control{position:absolute!important;inset:auto 4px 4px auto!important;width:0!important;min-width:0!important;height:0!important;flex:0 0 0!important}
+html body .role-app-shell .pk-hero-video-control .pk-background-control:focus-visible{position:absolute!important;right:0;bottom:0;background:#12392df2!important;border:1px solid #fff!important;color:#fff!important;z-index:5}
+html body .role-app-shell .pk-partner-fold .pk-partner-discovery-hero .pk-carousel-controls,
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero .meal-promos .pk-video-hero .pk-carousel-controls.pk-carousel-controls-with-playback{grid-template-columns:44px minmax(0,1fr) 44px!important}
+html body .role-app-shell .pk-new-year-hero{padding-bottom:8px!important}
+html body .role-app-shell .pk-new-year-hero .pk-promo-rail{padding:2px 0 7px!important}
+html body .role-customer .customer-ordering-home .pk-home-fold .pk-promo-card,
+html body .role-app-shell .pk-partner-fold .pk-promo-card{
+  border-radius:10px!important;
+  box-shadow:0 5px 12px #10362928,0 1px 3px #113c2720,inset 0 1px 0 #ffffff5c!important;
+}
+html body .role-customer .customer-ordering-home .pk-home-fold .pk-promo-card .pk-promo-copy,
+html body .role-app-shell .pk-partner-fold .pk-promo-card .pk-promo-copy{width:66%!important;max-width:470px!important;min-width:0;padding:10px 10px 10px 14px!important}
+html body .role-customer .customer-ordering-home .pk-home-fold .pk-promo-visual,
+html body .role-app-shell .pk-partner-fold .pk-promo-visual{inset:0!important;width:100%!important;max-width:none!important}
+html body .role-app-shell .pk-promo-visual img{object-position:right 48%!important}
+html body .role-app-shell .pk-promo-visual::after{
+  background:linear-gradient(90deg,rgba(var(--pk-promo-scrim),.99) 0%,rgba(var(--pk-promo-scrim),.94) 19%,rgba(var(--pk-promo-scrim),.84) 37%,rgba(var(--pk-promo-scrim),.56) 58%,rgba(var(--pk-promo-scrim),.16) 80%,transparent 100%),linear-gradient(180deg,#ffffff13 0%,transparent 42%,#092b232f 100%)!important;
+}
+html body .role-app-shell .pk-promo-card::before{box-shadow:inset 0 1px 0 #ffffff6b,inset 0 -8px 16px -14px #061c17c0,inset 0 0 0 1px #ffffff12!important}
+@media(prefers-reduced-motion:reduce){html body .role-app-shell .pk-carousel-rotation{display:none!important}}
+/* Promo and meal-card rails are swiped; the main hero retains its left/right buttons. */
+html body .role-app-shell :is(.customer-ordering-home,.pk-partner-fold) .pk-home-carousel .pk-shelf-arrows{display:none!important}
