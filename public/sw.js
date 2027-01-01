@@ -67,6 +67,9 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
+const noticeIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+function noticePath(id) { return typeof id === "string" && noticeIdPattern.test(id) ? "/notifications/open/" + id : null; }
+
 self.addEventListener("push", event => {
   let payload = {}; try { payload = event.data ? event.data.json() : {}; } catch {}
   event.waitUntil((async () => {
@@ -91,18 +94,27 @@ self.addEventListener("push", event => {
         }
       } catch { /* Keep the generic notification when availability is uncertain. */ }
     }
-    return self.registration.showNotification(ready || planned ? "ASAP Delivery · Ready for pickup" : upcoming ? "ASAP Delivery · Upcoming delivery" : nearby ? "Paustik · Delivery nearby" : "Paustik update", {
-      body: planned ? "Open your planned deliveries" : ready ? "Open to accept or decline" : upcoming ? "Open to check the agreed delivery time" : nearby ? "Open Paustik to track your delivery." : "Open Paustik to see your latest account update.",
+    // Fetch a curated update only for the authenticated recipient; never trust payload text or arbitrary URLs.
+    let detail = null;
+    const path = noticePath(payload.notificationId);
+    if (path) try {
+      const response = await fetch("/api/notifications/device?id="+encodeURIComponent(payload.notificationId), {cache:"no-store", credentials:"same-origin", signal:AbortSignal.timeout(4000)});
+      if(response.ok){const value=await response.json();if(value.url===path&&typeof value.title==="string"&&typeof value.body==="string"&&value.title.length<=100&&value.body.length<=180)detail=value;}
+    } catch { /* an offline or signed-out device gets the generic alert */ }
+    return self.registration.showNotification(ready || planned ? "ASAP Delivery · Ready for pickup" : upcoming ? "ASAP Delivery · Upcoming delivery" : detail?.title || "Paustik update", {
+      body: planned ? "Open your planned deliveries" : ready ? "Open to accept or decline" : upcoming ? "Open to check the agreed delivery time" : detail?.body || "Open Paustik to see your latest account update.",
       icon: "/icons/pausstik-app-192.png?v=4", badge: "/icons/pausstik-app-192.png?v=4",
       tag: ready ? "asap-ready" : typeof payload.tag === "string" ? payload.tag.slice(0,120) : "paustik-update",
       ...(ready ? {renotify:true,requireInteraction:true,vibrate:[350,180,350]} : nearby ? {vibrate:[220]} : {}),
-      data: { url: ready || planned || upcoming ? "/delivery/dashboard" : "/notifications" }
+      data: { url: detail?.url || (ready || planned || upcoming ? "/delivery/dashboard" : "/notifications") }
     });
   })());
 });
 self.addEventListener("notificationclick", event => {
   event.notification.close();
-  const target = self.location.origin + (event.notification.data?.url === "/delivery/dashboard" ? "/delivery/dashboard" : "/notifications");
+  const url = event.notification.data?.url;
+  const safe = typeof url === "string" && url.startsWith("/notifications/open/") && noticePath(url.slice("/notifications/open/".length)) === url;
+  const target = self.location.origin + (url === "/delivery/dashboard" || safe ? url : "/notifications");
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const client of windows) if (new URL(client.url).origin === self.location.origin && "focus" in client) { await client.navigate(target); return client.focus(); }

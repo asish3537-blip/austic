@@ -17,18 +17,13 @@ export function NewYearHero({role}:{role:NewYearHeroRole}){
  const subtitle=poster.id==="greeting"?copy("Warm wishes from Asish Moharana","आशीष मोहराणा की शुभकामनाएं","ଆଶିଷ ମହାରଣାଙ୍କ ଶୁଭେଚ୍ଛା"):poster.id==="launch"?copy("Paustik · New Year, new beginnings","पौष्टिक · नया साल, नई शुरुआत","ପୌଷ୍ଟିକ · ନୂଆ ବର୍ଷ, ନୂଆ ଆରମ୍ଭ"):copy("Empowering Mother Kitchens","मदर किचन का सशक्तिकरण","ମଦର କିଚେନର ସଶକ୍ତିକରଣ");
  function move(delta:number){setIndex(current=>(current+delta+posters.length)%posters.length)}
  return <section className="pk-new-year-hero" aria-label={copy("New Year 2027 posters","नव वर्ष 2027 पोस्टर","ନବବର୍ଷ ୨୦୨୭ ପୋଷ୍ଟର")} aria-roledescription="carousel" onKeyDown={event=>{if(event.target instanceof HTMLButtonElement&&(event.key==="ArrowLeft"||event.key==="ArrowRight")&&!dialog.current?.open){event.preventDefault();move(event.key==="ArrowLeft"?-1:1)}}}>
+   <button type="button" className="pk-new-year-arrow" aria-label={previous} onClick={()=>move(-1)}>‹</button>
    <button type="button" className="pk-new-year-art" aria-label={open+": "+title} onClick={()=>dialog.current?.showModal()}>
-    <Image src={poster.src} alt={poster.alt} width={960} height={1200} unoptimized loading={index===0?"eager":"lazy"}/>
+    <Image src={poster.src} alt="" width={960} height={1200} unoptimized loading={index===0?"eager":"lazy"}/>
+    <span className="pk-new-year-message" aria-live="polite"><strong>{title}</strong><span>{subtitle}</span></span>
+    <span className="pk-new-year-expand" aria-hidden="true">↗</span>
    </button>
-   <div className="pk-new-year-message">
-    <div aria-live="polite"><strong>{title}</strong><p>{subtitle}</p></div>
-    <button type="button" className="pk-new-year-open" onClick={()=>dialog.current?.showModal()}>{open} ↗</button>
-    <div className="pk-new-year-controls" aria-label={copy("Choose a poster","पोस्टर चुनें","ପୋଷ୍ଟର ବାଛନ୍ତୁ")}>
-     <button type="button" aria-label={previous} onClick={()=>move(-1)}>‹</button>
-     <div>{posters.map((item,i)=><button key={item.id} type="button" aria-label={item.title} aria-pressed={index===i} onClick={()=>setIndex(i)}><span/></button>)}</div>
-     <button type="button" aria-label={next} onClick={()=>move(1)}>›</button>
-    </div>
-   </div>
+   <button type="button" className="pk-new-year-arrow" aria-label={next} onClick={()=>move(1)}>›</button>
    <dialog className="pk-new-year-dialog" ref={dialog} aria-label={title} onClick={event=>{if(event.target===event.currentTarget)dialog.current?.close()}}>
     <button type="button" autoFocus onClick={()=>dialog.current?.close()} aria-label={copy("Close poster","पोस्टर बंद करें","ପୋଷ୍ଟର ବନ୍ଦ କରନ୍ତୁ")}>×</button>
     <Image src={poster.src} alt={poster.alt} width={960} height={1200} unoptimized loading="lazy"/>
