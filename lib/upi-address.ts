@@ -13,3 +13,11 @@ export function amountQr(vpa:string,paise:number){
  if(!Number.isSafeInteger(paise)||paise<=0)throw new Error("INVALID_AMOUNT");
  return "upi://pay?"+new URLSearchParams({pa:parseUpi(vpa),am:(paise/100).toFixed(2),cu:"INR"});
 }
+
+/** Validate the manually entered address against a locally decoded QR, when provided.
+ * Do not trust the amount, name, reference, or other QR parameters. */
+export function confirmedUpiDestination(entered:string,decodedQr?:string){
+ const vpa=parseUpi(entered);
+ if(decodedQr!==undefined&&parseUpi(decodedQr)!==vpa)throw new Error("UPI_MISMATCH");
+ return vpa;
+}

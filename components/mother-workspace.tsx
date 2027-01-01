@@ -406,7 +406,7 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
         </table></details>}
     </section>}
     <nav className="pk-partner-shortcuts pk-partner-shortcuts-rail" aria-label="Kitchen tools"><HomeCarousel id="kitchen-shortcuts-rail" title="Kitchen tools" count={5} hideHeading>
-      <a href="#repeat-week" onClick={()=>revealKitchenSection("repeat-week")}><AppIcon name="calendar"/><UiText text="Repeat weekly menu"/></a><a href="#today-orders" onClick={()=>revealKitchenSection("today-orders")}><AppIcon name="orders"/><UiText text="Today’s orders"/></a><a href="#upcoming-orders" onClick={()=>revealKitchenSection("upcoming-orders")}><AppIcon name="calendar"/><UiText text="Upcoming orders"/></a><a href="#kitchen-income" onClick={()=>{setIncomeOpen(true);revealKitchenSection("kitchen-income")}}><AppIcon name="pay"/><UiText text="Earnings"/></a><a href="#partner-feedback"><AppIcon name="people"/><UiText text="Feedback"/></a>
+      <a href="#repeat-week" onClick={()=>revealKitchenSection("repeat-week")}><AppIcon name="calendar"/><UiText text="Repeat weekly menu"/></a><a href="#today-orders" onClick={()=>revealKitchenSection("today-orders")}><AppIcon name="orders"/><UiText text="Today’s orders"/></a><a href="#upcoming-orders" onClick={()=>revealKitchenSection("upcoming-orders")}><AppIcon name="calendar"/><UiText text="Upcoming orders"/></a><a href="#kitchen-income" onClick={()=>{setIncomeOpen(true);revealKitchenSection("kitchen-income")}}><AppIcon name="pay"/><UiText text="Earnings & payouts"/></a><a href="#partner-feedback"><AppIcon name="people"/><UiText text="Feedback"/></a>
     </HomeCarousel></nav>
     <details id="today-menu" className="kitchen-today kitchen-dashboard-disclosure">
       <summary className="kitchen-dashboard-summary"><AppIcon name="menu"/><span><strong><UiText text="Today’s menu"/></strong><small><UiText text="{count} live meals" values={{count:todayListed}}/> · <UiText text="{count} scheduled meals" values={{count:todayMeals.length}}/></small></span><span className="kitchen-disclosure-arrow" aria-hidden="true">›</span></summary>
@@ -474,7 +474,7 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
         </section>)}
       </article>
     <details id="kitchen-income" className="dashboard-card kitchen-dashboard-disclosure" open={incomeOpen} onToggle={e=>setIncomeOpen(e.currentTarget.open)}>
-      <summary className="kitchen-dashboard-summary"><AppIcon name="pay"/><span><strong><UiText text="Kitchen income"/></strong><small><UiText text="View earnings & planning"/></small></span><span className="kitchen-disclosure-arrow" aria-hidden="true">›</span></summary>
+      <summary className="kitchen-dashboard-summary"><AppIcon name="pay"/><span><strong><UiText text="Kitchen income"/></strong><small><UiText text="Earnings, payouts & planning"/></small></span><span className="kitchen-disclosure-arrow" aria-hidden="true">›</span></summary>
       {incomeOpen&&<PartnerIncomePanel role="MOTHER" compact/>}
     </details>
     <details className="dashboard-card kitchen-dashboard-disclosure kitchen-editor-disclosure" id="mother-orders">

@@ -17,7 +17,7 @@ export async function POST(request:Request) {
  const blocked=rejectCrossOrigin(request);if(blocked)return blocked;
  const user=await getCurrentUser();
  if(!user||user.status!=="ACTIVE"||(user.role!=="MOTHER"&&user.role!=="DELIVERY_AGENT"))return NextResponse.json({error:"Active partner access required."},{status:403});
- const payload=z.object({destinationId:z.string().uuid(),reviewOnly:z.literal(true).optional()}).strict().safeParse(await readBoundedBody(request,512).then(JSON.parse).catch(()=>null));
+ const payload=z.object({destinationId:z.string().uuid(),expectedNetPaise:z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(),reviewOnly:z.literal(true).optional()}).strict().safeParse(await readBoundedBody(request,512).then(JSON.parse).catch(()=>null));
  if(!payload.success)return NextResponse.json({error:"Choose your saved bank account or UPI."},{status:400});
  const cfg=manualConfig()??payoutConfig();if(!cfg)return NextResponse.json({error:"Payout setup is not yet enabled."},{status:503});
  const role=user.role,cutoff=weeklyPayoutCutoff();
@@ -36,6 +36,7 @@ export async function POST(request:Request) {
    if(rows.length>500)throw new Error("REVIEW");
    const total=summarizeEarnings(rows);
    if(total.net<100)throw new Error("NO_BALANCE");
+   if(payload.data.expectedNetPaise!==undefined&&payload.data.expectedNetPaise!==total.net)throw new Error("CHANGED");
    if(payload.data.reviewOnly){
     // A balance change must never turn a request for help into a payout.
     if(weeklyRequestAllowed(total.net,cfg.limit))throw new Error("CHANGED");

@@ -93,6 +93,7 @@ export async function POST(request:Request){
    await tx.manualUpiReview.create({data:{payoutId:payout.id,adminId:admin.id,beneficiaryName:data.beneficiaryName,settlementReference:canonicalUtr(data.settlementReference)}});
    await tx.payout.update({where:{id:payout.id},data:{status:"PROCESSING",providerStatus:"manual_claimed",lastCheckedAt:new Date()}});
    await audit("MANUAL_UPI_CLAIMED",{amountPaise:amount,earningIds:rows.map(r=>r.id)});
+   await notify("Payout approved","Finance approved your manual UPI payout. Payment and receipt verification are still pending.");
    return {message:"Claimed for manual reconciliation only. No transfer submitted.",...statement,claimed:true,vpa,qr:amountQr(vpa,amount)};
   }
   await audit("MANUAL_UPI_INSPECTED",{amountPaise:amount});
