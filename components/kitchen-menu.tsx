@@ -7,7 +7,7 @@ import {CatalogMealFacts} from "@/components/catalog-meal";
 import {CustomerMealCard} from "@/components/customer-meal-card";
 import { BulkMealRequest } from "@/components/bulk-bookings";
 import { UiText,useUiLanguage } from "@/components/ui-language";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { selectMenuMeals } from "@/lib/menu-selection";
 import Link from "next/link";
 import {useCustomerCart} from "@/components/customer-cart-provider";
@@ -24,8 +24,17 @@ export function KitchenMenu({ meals, sample, canOrder,canRequestBulk=canOrder,ki
   const [period,setPeriod]=useState("ALL");
   const [diet, setDiet] = useState("all");
   const [query, setQuery] = useState(initialQuery);
+  const [filtersOpen,setFiltersOpen]=useState(false),[searchOpen,setSearchOpen]=useState(Boolean(initialQuery));
+  const searchInput=useRef<HTMLInputElement>(null);
   const resetFilters = () => { setDiet("all"); setPeriod("ALL"); setQuery(""); };
   const activeDay = days.includes(selectedDay) ? selectedDay : days[0];
+  function changePeriod(p:string){
+    setPeriod(p);
+    if(p!=="ALL"&&!meals.some(m=>m.serviceDate===activeDay&&(m.mealPeriod??"LUNCH")===p)){
+      const first=days.find(date=>meals.some(m=>m.serviceDate===date&&(m.mealPeriod??"LUNCH")===p));
+      if(first)setSelectedDay(first);
+    }
+  }
   const dayMeals = selectMenuMeals(meals, { day: activeDay, query, period, diet });
 
   const cart=useCustomerCart();
@@ -52,24 +61,23 @@ export function KitchenMenu({ meals, sample, canOrder,canRequestBulk=canOrder,ki
   return <section className="kitchen-menu-section" aria-labelledby="kitchen-menu-heading">
     <div className="pk-daily-calendar"><h2 id="kitchen-menu-heading">{mealWeek(days,locale)?.title??t("Order food")}</h2>{mealWeek(days,locale)&&<small>{mealWeek(days,locale)?.range}</small>}
     <div className="kitchen-date-tabs" role="group" aria-label={t("Menu delivery date")}>{days.map((day) => <button key={day} type="button" aria-pressed={activeDay === day} onClick={() => setSelectedDay(day)}>{kitchenMenuDate(day,locale)}</button>)}</div></div>
-    <div className="pk-periods" role="group" aria-label={t("Meal period")}>
-      {["ALL","BREAKFAST","LUNCH","DINNER"].map((p,index)=><button key={p} type="button" aria-pressed={period===p} onClick={()=>{
-        setPeriod(p);
-        if(p!=="ALL"&&!meals.some(m=>m.serviceDate===activeDay&&(m.mealPeriod??"LUNCH")===p)){
-          const first=days.find(date=>meals.some(m=>m.serviceDate===date&&(m.mealPeriod??"LUNCH")===p));
-          if(first)setSelectedDay(first);
-        }
-      }}>{t(["All","Breakfast","Lunch","Dinner"][index])}</button>)}
+    <div className="pk-daily-filters">
+      <div className="pk-daily-filter-row" role="group" aria-label={t("Meal preference")}>
+        <button type="button" className="pk-daily-filter-trigger" aria-expanded={filtersOpen} aria-controls="pk-daily-filter-panel" onClick={()=>setFiltersOpen(v=>!v)}><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/><circle cx="7" cy="5" r="2" fill="currentColor"/><circle cx="13" cy="10" r="2" fill="currentColor"/><circle cx="9" cy="15" r="2" fill="currentColor"/></svg>{t("Filters")}<span aria-hidden="true">{filtersOpen?"⌃":"⌄"}</span></button>
+        {(["all","veg","nonveg"] as const).map((value,i)=><button type="button" key={value} aria-pressed={diet===value} onClick={()=>setDiet(value)}>{value!=="all"&&<span className={"pk-daily-diet-mark "+(value==="veg"?"is-veg":"is-nonveg")} aria-hidden="true"/>}{t(["Any diet","Veg","Non-veg"][i])}</button>)}
+        <button type="button" className="pk-daily-talk" aria-label={t("Search meals by voice or text")} aria-controls="pk-daily-search" aria-expanded={searchOpen} onClick={()=>{setSearchOpen(v=>!v);if(!searchOpen)requestAnimationFrame(()=>searchInput.current?.focus());}}><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-3 0h6"/></svg></button>
+      </div>
+      {filtersOpen&&<div id="pk-daily-filter-panel" className="pk-daily-filter-panel"><div className="pk-periods" role="group" aria-label={t("Meal period")}>
+        {["ALL","BREAKFAST","LUNCH","DINNER"].map((p,index)=><button key={p} type="button" aria-pressed={period===p} onClick={()=>changePeriod(p)}>{t(["All","Breakfast","Lunch","Dinner"][index])}</button>)}
+      </div><div className="pk-daily-filter-actions"><button type="button" onClick={resetFilters}>{t("Clear filters")}</button><button type="button" onClick={()=>setFiltersOpen(false)}>{t("Close")}</button></div></div>}
+      {searchOpen&&<div id="pk-daily-search" className="pk-daily-search"><div className="pk-daily-search-field"><input ref={searchInput} type="search" aria-label={t("Search meals")} value={query} onChange={event=>setQuery(event.target.value.slice(0,100))} placeholder={t("Search meals")} maxLength={100}/></div><button type="button" onClick={()=>{setSearchOpen(false);}}>{t("Close")}</button></div>}
+      {!searchOpen&&query&&<div className="pk-daily-search-context"><span>{query}</span><button type="button" onClick={()=>setQuery("")}>{t("Clear")} ×</button></div>}
     </div>
-    <div className="kitchen-section-heading"><div><strong><UiText text="Order food"/></strong></div><label className="kitchen-diet-select"><UiText text="Meal preference"/><select value={diet} onChange={(event) => setDiet(event.target.value)}><option value="all"><UiText text={"All meals"}/></option><option value="veg"><UiText text={"Vegetarian"}/></option><option value="nonveg"><UiText text={"Non-vegetarian"}/></option></select></label></div>
     {!sample&&!canOrder&&<p className="form-note"><UiText text="You can still explore menus and prices."/> <Link href="/account/settings#delivery-address"><UiText text="Delivery address"/> →</Link></p>}
     {!sample&&cart&&cart.lines.length>0&&<Link href="/customer/cart" className="paustik-cart-summary pk-menu-cart" aria-live="polite"><UiText text="View cart"/> <span className="paustik-cart-count">{cart.lines.reduce((n,l)=>n+l.quantity,0)}</span></Link>}
     {initialQuery&&<p className="repeat-review-note"><UiText text="Review current price, menu dates and availability before confirming. Your previous order will not be copied automatically."/></p>}
-    <label className="menu-search"><UiText text="Search meals"/><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={t("Search meals")}/></label>
-    {(query || diet !== "all" || period !== "ALL") && <button type="button" className="button button-small" onClick={resetFilters}><UiText text="Clear filters"/></button>}
-
-    <p className="kitchen-result-count" role="status">{dayMeals.length} <UiText text={dayMeals.length === 1 ? "meal" : "meals"}/>{" "}<UiText text={"for"}/>{" "}{activeDay ? kitchenMenuDate(activeDay,locale) : t("this week")}</p>
-    {dayMeals.length > 0 ? <><MealLayoutToggle view={mealView} onChange={setMealView}/><div className="paustik-menu-card-grid pk-meal-layout" data-view={mealView}>{dayMeals.map((meal) => <CustomerMealCard meal={meal} locale={locale} sample={sample} unavailable={!sample&&!canOrder} inCart={isAdded(meal)} compactHome key={meal.menuId ?? meal.id} detail={<CatalogDetail title={t(meal.name)} wholeCard>{()=><>
+    <div className="pk-daily-results-bar"><p className="kitchen-result-count" role="status">{dayMeals.length} <UiText text={dayMeals.length === 1 ? "meal" : "meals"}/>{period!=="ALL"&&<> · {t(period==="BREAKFAST"?"Breakfast":period==="LUNCH"?"Lunch":"Dinner")}</>}</p>{dayMeals.length>0&&<MealLayoutToggle view={mealView} onChange={setMealView}/>}</div>
+    {dayMeals.length > 0 ? <><div className="paustik-menu-card-grid pk-meal-layout" data-view={mealView}>{dayMeals.map((meal) => <CustomerMealCard meal={meal} locale={locale} sample={sample} unavailable={!sample&&!canOrder} inCart={isAdded(meal)} compactHome key={meal.menuId ?? meal.id} detail={<CatalogDetail title={t(meal.name)} wholeCard>{()=><>
         <CatalogMealFacts meal={meal} locale={locale} sample={sample}/>
         <div className="pk-meal-modal-actions">{addButton(meal)}</div>
         {!sample && meal.menuId && canRequestBulk && <BulkMealRequest menuId={meal.menuId} stock={meal.servings}/>}
