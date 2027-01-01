@@ -10,6 +10,7 @@ import {useUiLanguage} from "./ui-language";
 import {SavedDeliveryAddressPicker} from "./saved-delivery-address";
 import {planDraftKey} from "@/lib/customer-plan-draft";
 import {lineKey} from "@/lib/customer-cart";
+import {groupKitchenTrips} from "@/lib/kitchen-trip-display";
 import type {CheckoutOffer} from "@/lib/checkout-offers";
 import "./meal-requests.css";
 
@@ -81,10 +82,14 @@ function RequestPanel({kitchen}:{kitchen:boolean}){
  const date=(slot:string)=>new Date(slot).toLocaleString(locale,{timeZone:"Asia/Kolkata",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
  function bill(b:Bill){return <>
   {!kitchen&&b.delivery>0&&<small>{w("Menu prices may include part of delivery. Here, item prices exclude delivery. Each trip is charged once.","मेन्यू में डिलीवरी का कुछ हिस्सा शामिल हो सकता है। यहाँ सामान और डिलीवरी अलग हैं। हर ट्रिप का शुल्क एक बार लगता है।","ମେନୁ ଦରରେ ଡେଲିଭରି ଶୁଳ୍କର କିଛି ଅଂଶ ଥାଇପାରେ। ଏଠାରେ ସାମଗ୍ରୀ ଓ ଡେଲିଭରି ଦର ଅଲଗା। ପ୍ରତି ଟ୍ରିପ୍ ପାଇଁ ଥରେ ଶୁଳ୍କ ଲାଗେ।")}</small>}
-  {b.trips.map((trip,i)=><div className="mb-trip" key={i}>
-   <strong>{date(trip.slot)} IST · {trip.kitchen}</strong>{!kitchen&&trip.items?.length?trip.items.map((item,j)=><div className="mb-line" key={j}><span>{item.quantity} × {item.name} · {money(item.unitPaise)}</span><strong>{money(item.linePaise)}</strong></div>):<span>{trip.meals.join(" · ")}</span>}
+  {!kitchen&&b.trips.length>1&&<p className="mb-group-note">{w("Meals from the same kitchen, to the same address at the same time, share one delivery. A different kitchen or delivery time is priced as a separate trip; a shared rider is not guaranteed at checkout.","एक ही रसोई, पते और समय के भोजन एक डिलीवरी में आते हैं। अलग रसोई या समय की डिलीवरी अलग होती है; चेकआउट पर एक ही राइडर की गारंटी नहीं है।","ସମାନ ରୋଷେଇଘର, ଠିକଣା ଓ ସମୟର ଭୋଜନ ଗୋଟିଏ ଡେଲିଭରିରେ ଆସେ। ଭିନ୍ନ ରୋଷେଇଘର ବା ସମୟର ଡେଲିଭରି ଭିନ୍ନ। ଚେକଆଉଟ୍‌ରେ ସମାନ ରାଇଡରର ଗ୍ୟାରେଣ୍ଟି ନାହିଁ।")}</p>}
+  {groupKitchenTrips(b.trips,trip=>trip.kitchen,trip=>trip.kitchen).map(group=><section className="mb-kitchen-group" key={group.key}>
+   <header className="mb-kitchen-head"><strong>{group.name}</strong>{!kitchen&&<small>{group.trips.length} {w("delivery groups","डिलीवरी समूह","ଡେଲିଭରି ଗୋଷ୍ଠୀ")} · {t("Delivery")} {money(group.trips.reduce((sum,trip)=>sum+trip.delivery,0))}</small>}</header>
+   {group.trips.map((trip,i)=><div className="mb-trip" key={trip.slot+":"+i}>
+   <strong>{date(trip.slot)} IST</strong>{!kitchen&&trip.items?.length?trip.items.map((item,j)=><div className="mb-line" key={j}><span>{item.quantity} × {item.name} · {money(item.unitPaise)}</span><strong>{money(item.linePaise)}</strong></div>):<span>{trip.meals.join(" · ")}</span>}
    <small>{t("Food subtotal")} {money(trip.food)}{!kitchen&&<> · {t("Delivery")} {money(trip.delivery)}{trip.fee!==undefined&&<> · {t("Platform fee")} {money(trip.fee)}</>}{!!trip.discount&&<> · {t("Coupon")} −{money(trip.discount)}</>}{b.mode==="delivery"&&<> · QR {money(trip.due)}</>}</>}</small>
   </div>)}
+  </section>)}
   {!kitchen&&<details className="pk-bill"><summary>{w("Bill breakdown","बिल का विवरण","ବିଲ୍ ବିବରଣୀ")} <strong>{money(b.due)}</strong></summary><dl>{[[t("Food subtotal"),b.food],[t("Delivery"),b.delivery],[t("Platform fee"),b.platform],[t("Pay on delivery (UPI)"),b.extra],[t("Coupon"),-b.discount],[t("Total"),b.total??b.due+b.wallet],["Paustik Pay",-b.wallet],[w("Amount due","देय राशि","ଦେୟ ରାଶି"),b.due]].map(([label,n],i)=>n||i===5||i===7?<div key={i}><dt>{label}</dt><dd>{money(Number(n))}</dd></div>:null)}</dl></details>}
  </>}
 

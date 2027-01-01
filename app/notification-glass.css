@@ -1052,3 +1052,6 @@ html body .live-route-eta{padding:12px;border:1px solid currentColor;border-radi
 
 html body .live-google-road iframe{display:block;border:0;width:100%;height:clamp(240px,46dvh,400px);border-radius:10px}
 html body .live-delivery-map-canvas[hidden]{display:none!important}
+
+html body .order-update-kitchen-group{padding:8px 0;min-width:0}
+html body .order-update-kitchen-group h3{font-size:1rem;margin:2px 0 8px;overflow-wrap:anywhere}

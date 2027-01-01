@@ -34,3 +34,12 @@ test("combined booking queries real offer eligibility on quote; popup consumes o
  assert.match(queue,/node.showModal\(\);seen.add\(current.id\)/);
  assert.doesNotMatch(queue,/items.forEach\(item=>seen.add/);
 });
+
+import {groupKitchenTrips} from "../lib/kitchen-trip-display";
+test("presentation groups kitchen visits without changing authoritative per-trip fees or totals",()=>{
+ const trips=[{id:"a",kitchen:"First",fee:900},{id:"b",kitchen:"Second",fee:1900},{id:"c",kitchen:"First",fee:900}];
+ const grouped=groupKitchenTrips(trips,x=>x.kitchen,x=>x.kitchen);
+ assert.deepEqual(grouped.map(g=>[g.name,g.trips.map(t=>t.id)]),[["First",["a","c"]],["Second",["b"]]]);
+ assert.equal(grouped.flatMap(g=>g.trips).reduce((sum,t)=>sum+t.fee,0),3700);
+ assert.deepEqual(trips.map(t=>t.id),["a","b","c"]);
+});
