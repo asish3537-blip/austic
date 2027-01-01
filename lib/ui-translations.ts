@@ -8,6 +8,23 @@ import {orderExperienceCopy} from "@/lib/order-experience-copy";
 import {usabilityTranslations} from "@/lib/usability-translations";
 export type UiLanguage = "en" | "hi" | "or";
 export const uiTranslations: Record<string, [string, string]> = {
+"Ask Paustik":["Paustik से पूछें","Paustik କୁ ପଚାରନ୍ତୁ"],
+"Voice & text":["आवाज़ और टेक्स्ट","ସ୍ୱର ଓ ଲେଖା"],
+"Help topics":["सहायता विषय","ସହାୟତା ବିଷୟ"],
+"Track my order":["ऑर्डर ट्रैक करें","ଅର୍ଡର ଟ୍ରାକ୍ କରନ୍ତୁ"],
+"Check my refund":["रिफंड देखें","ରିଫଣ୍ଡ ଦେଖନ୍ତୁ"],
+"Use Paustik Pay":["Paustik Pay का उपयोग","Paustik Pay ବ୍ୟବହାର"],
+"Reserve a meal":["भोजन बुक करें","ଖାଦ୍ୟ ବୁକ୍ କରନ୍ତୁ"],
+"Change delivery address":["पता बदलें","ଠିକଣା ବଦଳାନ୍ତୁ"],
+"Pay to reserve meal":["भुगतान करके बुक करें","ଦେୟ ଦେଇ ବୁକ୍ କରନ୍ତୁ"],
+"Pay at delivery":["डिलीवरी पर भुगतान","ଡେଲିଭରି ବେଳେ ଦେୟ"],
+"Reserve meal":["भोजन बुक करें","ଖାଦ୍ୟ ବୁକ୍ କରନ୍ତୁ"],
+"Slide to pay":["भुगतान के लिए खिसकाएँ","ଦେୟ ପାଇଁ ସ୍ଲାଇଡ୍ କରନ୍ତୁ"],
+"Confirm payment":["भुगतान की पुष्टि करें","ଦେୟ ନିଶ୍ଚିତ କରନ୍ତୁ"],
+"Send to kitchen":["रसोई को भेजें","ରୋଷେଇ ଘରକୁ ପଠାନ୍ତୁ"],
+"Cancel subscription":["सदस्यता रद्द करें","ସଦସ୍ୟତା ବାତିଲ କରନ୍ତୁ"],
+"Reserve now. Pay by QR at handover.":["अभी बुक करें। डिलीवरी पर QR से भुगतान करें।","ଏବେ ବୁକ୍ କରନ୍ତୁ। ଡେଲିଭରି ବେଳେ QR ରେ ଦେୟ ଦିଅନ୍ତୁ।"],
+"Payment reserves your order. The kitchen confirms before cooking.":["भुगतान के बाद बुकिंग होगी। रसोई पकाने से पहले पुष्टि करेगी।","ଦେୟ ପରେ ବୁକିଂ ହେବ। ରୋଷେଇ ପୂର୍ବରୁ ରୋଷେଇ ଘର ନିଶ୍ଚିତ କରିବ।"],
 "Choose at least 3 days":["कम से कम 3 दिन चुनें","ଅତି କମରେ ୩ ଦିନ ବାଛନ୍ତୁ"],
 "Swipe to order":["ऑर्डर के लिए स्वाइप करें","ଅର୍ଡର କରିବାକୁ ସ୍ୱାଇପ୍ କରନ୍ତୁ"],
 "Swipe to send request":["अनुरोध भेजने के लिए स्वाइप करें","ଅନୁରୋଧ ପଠାଇବାକୁ ସ୍ୱାଇପ୍ କରନ୍ତୁ"],

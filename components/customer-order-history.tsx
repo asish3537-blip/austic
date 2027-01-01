@@ -108,7 +108,7 @@ export default async function CustomerOrderHistory({ searchParams,productsOnly=f
             <details className="order-tools"><summary><UiText text="Payment breakdown"/> · <UiText text="Help"/></summary><OrderCalls key={order.id+order.status} orderId={order.id} status={order.status}/> <div className="order-more"><OrderActions orderNumber={order.orderNumber} kitchenId={order.kitchen.id} mealName={order.items[0]?.mealName??""} productsOnly={productsOnly} showRepeat={order.status!=="DELIVERED"}/></div><div className="order-price-breakdown"><dl className="market-bill"><div><dt><UiText text="Food"/></dt><dd>{money(Number(order.subtotal), order.currency)}</dd></div><div><dt><UiText text="Delivery"/></dt><dd>{money(Number(order.deliveryFee), order.currency)}</dd></div>{snapshotFee(order.policySnapshot)>0&&<div><dt><UiText text="Platform fee"/></dt><dd>{money(snapshotFee(order.policySnapshot),order.currency)}</dd></div>}<div><dt><UiText text="Tax"/></dt><dd>{money(Number(order.taxAmount), order.currency)}</dd></div><div><dt><UiText text="− discount"/></dt><dd>{money(Number(order.discountAmount), order.currency)}</dd></div><div><dt><UiText text="Total"/></dt><dd>{money(Number(order.totalAmount), order.currency)}</dd></div></dl></div></details>{order.status !== "CANCELLED" && <CustomerDeliveryTracking orderId={order.id} orderNumber={order.orderNumber} initiallyOpen={false} hideReference />}{order.status === "CANCELLED" && <OrderPhotos orderId={order.id}/>}{order.status === "DELIVERED" && <div className="pk-reorder-action"><Link className="button button-small button-quiet" href={productsOnly?"/customer/marketplace":repeatMealLink(order.kitchen.id,order.items.length===1?order.items[0].mealName:"")}><span aria-hidden="true">↻</span> <UiText text={productsOnly?"Browse current products":"Order again"}/></Link><small><UiText text="Choose available meals, dates and today's prices."/></small></div>}{order.status === "DELIVERED" && <OrderFeedback orderId={order.id} initial={{ foodComment:order.ratings.find(r=>r.mealScore!==null)?.comment, deliveryComment:order.ratings.find(r=>r.deliveryScore!==null)?.comment, mealScore: order.ratings.find(r => r.mealScore !== null)?.mealScore ?? null, deliveryScore: order.ratings.find(r => r.deliveryScore !== null)?.deliveryScore ?? null }} />}</div>
             {eligibleIds.has(order.id) && <div className="plan-inline-actions">
               <CancelOrderButton orderId={order.id} orderStatus={order.status} scheduledFor={order.scheduledFor.toISOString()}
-                reservation={!order.subscriptionId&&order.paymentStatus==="PENDING"&&!isCashOrder(order.policySnapshot)} weekly={Boolean(order.subscriptionId)} cutoffOverride={order.weeklyPaymentDueAt?.toISOString()}/>
+                reservation={(!order.subscriptionId||isSingleBooking(order.policySnapshot))&&order.paymentStatus==="PENDING"&&!isCashOrder(order.policySnapshot)} weekly={Boolean(order.subscriptionId)&&!isSingleBooking(order.policySnapshot)} cutoffOverride={order.weeklyPaymentDueAt?.toISOString()}/>
             </div>}
             {!productsOnly&&order.status==="DELIVERED"&&kitchenTips.configMode()!==null&&<CustomerKitchenTip orderId={order.id}/>}
             <Link className="button button-quiet" href={orderUpdatePath(order.id)}><UiText text="View order details"/> →</Link><small className="customer-order-reference"><UiText text="Order reference"/> · {order.orderNumber}</small>
@@ -143,7 +143,7 @@ export default async function CustomerOrderHistory({ searchParams,productsOnly=f
         {!activityAvailable ? <WorkspaceState kind="error" title="We couldn’t load your meal plans right now."/> : subscriptions.length ? <ul className="customer-record-list customer-plan-list">
           {subscriptions.map(subscription => {
             const planned = eligiblePlans.get(subscription.id) ?? [];
-            const pauseDays = subscription.status === "ACTIVE" && subscription.manual ? planned : [];
+            const pauseDays = subscription.status === "ACTIVE" && subscription.manual && !isSingleBooking(subscription.policySnapshot) ? planned : [];
             const first = pauseDays[0];
             const renewUrl = subscription.kitchenId && ["EXPIRED", "CANCELLED"].includes(subscription.status)
               ? "/customer/kitchens/"+encodeURIComponent(subscription.kitchenId)+"?mode=subscription&renew="+encodeURIComponent(subscription.id)+"#kitchen-subscription"
@@ -189,3 +189,5 @@ async function CommunityScores(){
  {scores._avg.deliveryScore!=null && <p>Delivery · {scores._avg.deliveryScore.toFixed(1)}/5 ({scores._count.deliveryScore})</p>}
  </section>;
 }
+
+function isSingleBooking(snapshot:unknown){return !!snapshot&&typeof snapshot==="object"&&"includesMealPlan" in snapshot&&snapshot.includesMealPlan===false;}

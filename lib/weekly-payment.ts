@@ -1,3 +1,4 @@
+import {choseOrderCredit,claimOrderCredit} from "@/lib/order-wallet-refund";
 import {bookingRefundState} from "@/lib/booking-refund-state";
 import { allocateCapturedMeals } from "./captured-meal-stock";
 import {combinedMeal} from "./full-plan-payment";
@@ -176,19 +177,29 @@ export async function recordWeeklyReceipt(providerOrderId:string,paymentId:strin
       ||row.order.subscriptionId!==group.subscriptionId||row.currency!=="INR"||isCashOrder(row.order.policySnapshot)))throw new Error("Subscription allocations need payment review.");
     const capturedAt=new Date();
     let fullPlanInvalid=group.payments.some(row=>requiresFullPlanPayment(row.order.policySnapshot))&&group.payments.some(row=>closed(row.order.status)||reservationExpired(row.order,capturedAt));
+    let walletCredited=false;
     if(!group.supersededAt&&!fullPlanInvalid&&group.payments.some(p=>combinedMeal(p.order.policySnapshot))){
-      // Lost capacity closes the entire booking through the existing original-source refund path.
+      // A capacity race follows the consent bound to the accepted bill.
       fullPlanInvalid=!(await allocateCapturedMeals(tx,group.payments.flatMap(p=>p.order.items)));
+      walletCredited=fullPlanInvalid&&group.payments.every(p=>choseOrderCredit(p.order.policySnapshot));
     }
     await tx.weeklyPayment.update({where:{id:group.id},data:{capturedAt,providerPaymentId:paymentId}});
     let refundPending=false;
     const fulfilmentOrderIds:string[]=[];
     for(const row of group.payments){
+      if(walletCredited){
+        const credit=await claimOrderCredit(tx,row.orderId,row.id,group.id);
+        if(!await expireWeeklyMeal(tx,row.orderId,capturedAt,true,credit))throw Error("PAYMENT_REVIEW_REQUIRED");
+        await tx.payment.update({where:{id:row.id},data:{status:"REFUNDED",capturedAt}});
+        await tx.order.update({where:{id:row.orderId},data:{paymentStatus:"REFUNDED"}});
+        await tx.paymentLedgerEntry.create({data:{paymentId:row.id,orderId:row.orderId,category:"CUSTOMER_CHARGE",amount:row.amount,currency:"INR",reference:"razorpay-weekly:"+paymentId,metadata:{weeklyPaymentId:group.id,providerOrderId,paymentMode:mode,walletCredited:true}}});
+        continue;
+      }
       const expired = !group.supersededAt && (fullPlanInvalid||reservationExpired(row.order,capturedAt)) ? await expireWeeklyMeal(tx, row.orderId, capturedAt,fullPlanInvalid) : false;
       const orderClosed=Boolean(group.supersededAt)||fullPlanInvalid||expired||closed(row.order.status);
       refundPending ||= orderClosed;
       await tx.payment.update({where:{id:row.id},data:{capturedAt,status:"CAPTURED"}});
-      if(!group.supersededAt)await tx.order.update({where:{id:row.orderId},data:{paymentStatus:"CAPTURED",...(!orderClosed&&combinedMeal(row.order.policySnapshot)&&row.order.status==="ORDER_PLACED"?{status:"CONFIRMED" as const}:{})}});
+      if(!group.supersededAt)await tx.order.update({where:{id:row.orderId},data:{paymentStatus:"CAPTURED",...(!orderClosed&&combinedMeal(row.order.policySnapshot)&&!(row.order.policySnapshot&&typeof row.order.policySnapshot==="object"&&"directPrepay" in row.order.policySnapshot&&row.order.policySnapshot.directPrepay===true)&&row.order.status==="ORDER_PLACED"?{status:"CONFIRMED" as const}:{})}});
       if(!orderClosed&&combinedMeal(row.order.policySnapshot)&&row.order.policySnapshot&&typeof row.order.policySnapshot==="object"&&"kind" in row.order.policySnapshot&&row.order.policySnapshot.kind==="PRODUCT")await tx.productRequest.updateMany({where:{orderId:row.orderId,status:"BOOKING_PENDING"},data:{status:"CONFIRMED",version:{increment:1}}});
       await tx.paymentLedgerEntry.create({data:{paymentId:row.id,orderId:row.orderId,category:"CUSTOMER_CHARGE",amount:row.amount,currency:"INR",reference:"razorpay-weekly:"+paymentId,metadata:{weeklyPaymentId:group.id,providerOrderId,paymentMode:mode,refundPending:orderClosed}}});
       if(orderClosed)await queueFullWeeklyRefund(tx,{...row,weeklyPayment:{...group,providerPaymentId:paymentId}});
@@ -202,7 +213,7 @@ export async function recordWeeklyReceipt(providerOrderId:string,paymentId:strin
       await tx.orderEvent.create({data:{orderId:row.orderId,status:expired?"CANCELLED":row.order.status,detail:orderClosed?"Weekly payment arrived after closure. A refund to the original payment method was queued.":"Razorpay weekly payment allocated to this meal."}});
     }
     // Retain one confirmation. Render the live payment status when the customer opens it.
-    if(!group.supersededAt && !refundPending){
+    if(!group.supersededAt && !refundPending&&!walletCredited){
       const updated=await tx.notification.updateMany({
         where:{userId:matched.subscription.customerId,entityId:group.subscriptionId,kind:"MEAL_PLAN"},
         data:{title:"Your meal plan is subscribed",body:"Payment received. View your selected meals and delivery dates."}
@@ -212,8 +223,8 @@ export async function recordWeeklyReceipt(providerOrderId:string,paymentId:strin
         body:"Payment received. View your selected meals and delivery dates.",emailPending:false}});
     }
     // The capturedAt replay guard and wallet lock cover the receipt as well as the allocations.
-    if(mode==="live"&&!refundPending)await tx.notification.create({data:receiptNotice(matched.subscription.customerId,group.id,"PLAN_RECEIPT")});
-    return {receiptId:mode==="live"?group.id:undefined,receipt:{paid:true,refundPending},affectedOrderIds:mode==="live"?group.payments.map(row=>row.orderId):[],fulfilmentOrderIds};
+    if(mode==="live"&&!refundPending&&!walletCredited)await tx.notification.create({data:receiptNotice(matched.subscription.customerId,group.id,"PLAN_RECEIPT")});
+    return {receiptId:mode==="live"&&!walletCredited?group.id:undefined,receipt:{paid:true,refundPending,walletCredited},affectedOrderIds:mode==="live"?group.payments.map(row=>row.orderId):[],fulfilmentOrderIds};
   });
   // Dispatch only after the database transaction commits. Repeated gateway events
   // may retry eligible courier offers; their notification keys prevent duplicates.

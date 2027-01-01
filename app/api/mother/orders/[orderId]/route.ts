@@ -1,3 +1,4 @@
+import {choseOrderCredit,claimOrderCredit} from "@/lib/order-wallet-refund";
 import { closeFinishedMealPlans } from "@/lib/meal-plan-lifecycle";
 import { reconcileOrderRefund } from "@/lib/order-source-refund";
 import { razorpayConfig } from "@/lib/razorpay";
@@ -67,11 +68,15 @@ export async function PATCH(request: Request, context: { params: Promise<{ order
           const providerPaymentId=group?.providerPaymentId??gateway.providerPaymentId;
           const config=razorpayConfig();
           if(!config||!providerOrderRef||!providerPaymentId||!/^pay_[A-Za-z0-9]+$/.test(providerPaymentId)||!readRazorpayOrderReference(providerOrderRef,razorpayMode(config.id)))throw new Error("PAYMENT_REVIEW_REQUIRED");
+          if(choseOrderCredit(live.policySnapshot)){
+            kitchenWalletRefund=await claimOrderCredit(tx,live.id,gateway.id);sourceRefund=0;
+          }else{
           await tx.orderSourceRefund.create({data:{paymentId:gateway.id,providerOrderRef,providerPaymentId,capturedPaise:group?.amountPaise??Math.round(sourceRefund*100),amountPaise:Math.round(sourceRefund*100)}});
           refundPaymentId=gateway.id;
+          }
         }
-        kitchenWalletRefund=spent;
-        if(kitchenWalletRefund>0)await tx.walletLedgerEntry.create({data:{userId:order.customerId,orderId:order.id,direction:"CREDIT",amount:kitchenWalletRefund,reference:"kitchen-cancel:"+order.id,description:"Kitchen cancelled; full wallet spend returned, no customer processing fee"}});
+        kitchenWalletRefund+=spent;
+        if(kitchenWalletRefund>0)await tx.walletLedgerEntry.create({data:{userId:order.customerId,orderId:order.id,direction:"CREDIT",amount:kitchenWalletRefund,reference:"kitchen-cancel:"+order.id,description:"Kitchen cancelled; eligible payment returned to Paustik Pay, no customer processing fee"}});
       }
       const next = await tx.order.update({ where: { id: order.id }, data: { status: parsed.data.status, ...(kitchenWalletRefund>0?{paymentStatus:sourceRefund>0?"PARTIALLY_REFUNDED":"REFUNDED"}:{}) } });
       if(parsed.data.status==="CANCELLED"){const assigned=await tx.delivery.findUnique({where:{orderId:order.id},select:{agent:{select:{userId:true}}}});if(assigned?.agent)await tx.notification.create({data:{userId:assigned.agent.userId,entityId:order.id,kind:"DELIVERY",title:"Order cancelled by kitchen",body:order.orderNumber+" · Do not collect this order."}});await tx.delivery.updateMany({where:{orderId:order.id,status:{in:["ASSIGNED","ACCEPTED","GOING_TO_PICKUP"]},pickupAt:null},data:{status:"CANCELLED",handoverNonce:null,kitchenOfferAgentId:null,kitchenOfferExpiresAt:null}});await tx.cancellationRequest.create({data:{userId:order.customerId,orderId:order.id,subscriptionId:live.subscriptionId,status:"APPROVED",refundAmount:kitchenWalletRefund+sourceRefund,decidedAt:new Date(),ruleSnapshot:{reason:parsed.data.reason,note:parsed.data.note??"",operationFeeINR:0,mode:sourceRefund?"original-payment-method":"wallet-credit"}}});if(kitchenWalletRefund>0)await tx.paymentLedgerEntry.create({data:{orderId:order.id,category:"REFUND",amount:kitchenWalletRefund,currency:live.currency,reference:"kitchen-cancellation:"+order.id,metadata:{mode:"wallet-credit"}}});}

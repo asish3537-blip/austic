@@ -26,14 +26,16 @@ import {codProvider,singleMealCodPolicy} from "./cod";
 
 type Tx=Prisma.TransactionClient;
 const selection=z.object({
- addressId:z.string().uuid().optional(),wallet:z.boolean(),mode:z.enum(["prepaid","delivery"]),
+ serviceWallet:z.literal(true).optional(),addressId:z.string().uuid().optional(),wallet:z.boolean(),mode:z.enum(["prepaid","delivery"]),
  coupon:z.string().trim().max(40).toUpperCase(),
  lines:z.array(z.object({id:z.string().uuid(),kind:z.enum(["meal","product"]).optional(),quantity:z.number().int().min(1).max(100),plan:z.boolean(),scheduledFor:z.iso.datetime().optional()}).strict().refine(l=>l.kind==="product"?!l.plan:l.quantity<=5&&!l.scheduledFor,"Invalid cart line.")).min(1).max(50)
 }).strict();
 export const bookingAction=z.discriminatedUnion("action",[
  z.object({action:z.literal("quote"),selection}),
+ z.object({action:z.literal("reserve"),selection,revision:z.string().length(64),id:z.string().uuid()}),
+ z.object({action:z.literal("pay"),selection,revision:z.string().length(64),id:z.string().uuid()}),
  z.object({action:z.literal("request"),selection,revision:z.string().length(64),id:z.string().uuid()}),
- z.object({action:z.enum(["accept","decline","withdraw","place"]),id:z.string().uuid()})
+ z.object({action:z.enum(["accept","decline","withdraw","place","payRequest"]),id:z.string().uuid()})
 ]);
 type Selection=z.infer<typeof selection>;
 function requireThat(ok:unknown,message:string):asserts ok{if(!ok)throw new CheckoutError(message);}
@@ -46,6 +48,7 @@ export function bookingEnabled(){
 
 async function resolve(tx:Tx,user:SessionUser,x:Selection){
  const pod=x.mode==="delivery";
+ requireThat(!x.serviceWallet||(!pod&&process.env.PAUSTIK_ORDER_WALLET_REFUNDS==="true"),"Review the refund destination again.");
  requireThat(!pod||!x.wallet,"Choose wallet credit with prepaid checkout only.");
  requireThat(weeklyCheckoutAvailable(user.email),"Online checkout is unavailable.");
  const address=await tx.address.findFirst({where:{userId:user.id,id:x.addressId},orderBy:savedAddressOrder});
@@ -151,7 +154,7 @@ async function resolve(tx:Tx,user:SessionUser,x:Selection){
  const summary={trips,food:quote.subtotalPaise,delivery:quote.deliveryPaise,platform:quote.platformPaise,
   wallet:quote.walletAppliedPaise,discount:quote.discountPaise,extra:extra*trips.length,mode:x.mode,
   total:quote.totalPaise+extra*trips.length,due:quote.amountDuePaise+extra*trips.length};
- const revision=inputHash({lines:normalizedLines,summary,address:[address.id,address.addressLine1,address.pinCode,address.latitude,address.longitude,address.phone],
+ const revision=inputHash({...(x.serviceWallet?{serviceWallet:true}:{}),lines:normalizedLines,summary,address:[address.id,address.addressLine1,address.pinCode,address.latitude,address.longitude,address.phone],
   terms:menus.map(m=>[m.mealId,m.meal.kitchenNet,m.meal.category,m.meal.allergens,m.kitchen.ownFleet]),...(products.length?{products:products.map(p=>[p.id,productTerms(p),p.meal.kitchen.ownFleet])}:{}),coupon:promo?.coupon.id,deadline,mode:weeklyCheckoutMode()});
  return {address,owners,byId,productById,kitchenFor,normalizedLines,deadline,summary,revision,quote,promo,deliveryCoupon};
 }
@@ -159,11 +162,11 @@ async function resolve(tx:Tx,user:SessionUser,x:Selection){
 type Resolved=Awaited<ReturnType<typeof resolve>>;
 type Summary=Resolved["summary"];
 const publicSummary=(s:Summary)=>({...s,trips:s.trips.map(t=>({kitchen:t.kitchen,meals:t.meals,items:t.items,slot:t.slot,food:t.food,delivery:t.delivery,fee:t.fee,discount:t.discount,due:t.due}))});
-async function materialize(tx:Tx,user:SessionUser,id:string,x:Selection,r:Resolved){
+async function materialize(tx:Tx,user:SessionUser,id:string,x:Selection,r:Resolved,direct=false){
  const pod=x.mode==="delivery",test=weeklyCheckoutMode()==="test";
  const deadline=new Date(Math.min(r.deadline,Date.now()+7200000));
  const groups=r.quote.groups;
- const policy={combinedMealVersion:1,bookingId:id,providerMode:test?"test":"live",
+ const policy={combinedMealVersion:1,serviceWallet:x.serviceWallet===true,directPrepay:direct&&!pod,includesMealPlan:x.lines.some(l=>l.plan),bookingId:id,providerMode:test?"test":"live",
    ...(pod?{...singleMealCodPolicy,qrOnly:true,collectionFeePaise:500}:{fullPlanPaymentVersion:1,reservationMinutes:120,planPaymentDeadline:deadline.toISOString()})};
  const walletOnly=!pod&&!r.quote.amountDuePaise;
  // Same lock namespace as ordinary Pantry checkout and stock restoration.
@@ -219,7 +222,7 @@ async function materialize(tx:Tx,user:SessionUser,id:string,x:Selection,r:Resolv
   const orderNumber=(test&&!pod?"TEST-LIFE-":productOnly?"PP-":"PS-")+id.slice(0,8).toUpperCase()+"-"+randomUUID().slice(0,8).toUpperCase();
   const order=await tx.order.create({data:{orderNumber,customerId:user.id,kitchenId:k.id,motherId:k.motherId,addressId:r.address.id,ownFleet:k.ownFleet,
    subscriptionId:pod?null:id,scheduledFor:new Date(g.scheduledFor),weeklyPaymentDueAt:pod?null:!g.lines.some(l=>l.planId)?deadline:weeklyMealSchedule(new Date(g.scheduledFor),k.weeklyCookingLeadMinutes).paymentDueAt,
-   status:pod||walletOnly?"CONFIRMED":"ORDER_PLACED",paymentStatus:walletOnly?"CAPTURED":"PENDING",
+   status:(pod||walletOnly)&&!direct?"CONFIRMED":"ORDER_PLACED",paymentStatus:walletOnly?"CAPTURED":"PENDING",
    subtotal:g.foodPaise/100,deliveryFee:g.deliveryPaise/100,discountAmount:g.discountPaise/100,taxAmount:0,
    totalAmount:(g.totalPaise+surcharge)/100,currency:"INR",
    policySnapshot:{...policy,...DELIVERY_WINDOW_POLICY,...orderCommissionPolicy,...settlement,
@@ -227,7 +230,7 @@ async function materialize(tx:Tx,user:SessionUser,id:string,x:Selection,r:Resolv
      cutoffHours:CANCELLATION_CUTOFF_HOURS,operationFeeINR:CANCELLATION_OPERATION_FEE_INR},
    items:{create:items},
    ...(!walletOnly?{payments:{create:{provider:pod?codProvider:"not_configured",status:"PENDING",amount:(g.amountDuePaise+surcharge)/100,currency:"INR"}}}:{}),
-   events:{create:{actorUserId:user.id,status:pod||walletOnly?"CONFIRMED":"ORDER_PLACED",detail:pod?"Kitchen accepted. QR payment required before handover.":walletOnly?"Paid by wallet.":"Kitchen accepted. Awaiting full payment."}}
+   events:{create:{actorUserId:user.id,status:(pod||walletOnly)&&!direct?"CONFIRMED":"ORDER_PLACED",detail:pod?"QR payment required before handover.":walletOnly?"Paid by wallet.":direct?"Awaiting verified payment.":"Kitchen accepted. Awaiting full payment."}}
   }});
   orderIds.push(order.id);
   // Product-only trips preserve the existing Pantry classification marker.
@@ -250,30 +253,39 @@ async function materialize(tx:Tx,user:SessionUser,id:string,x:Selection,r:Resolv
 
 export async function changeBooking(tx:Tx,user:SessionUser,a:z.infer<typeof bookingAction>){
  requireThat(user.status==="ACTIVE"&&bookingEnabled(),"Meal requests are unavailable.");
- if(a.action==="quote"||a.action==="request"){
+ if(a.action==="quote"||a.action==="request"||a.action==="pay"||a.action==="reserve"){
   requireThat(user.role==="CUSTOMER","Customer sign-in required.");
   await lockWallet(tx,user.id);
-  if(a.action==="request"){
+  if(a.action!=="quote"){
+   if(a.action==="reserve")requireThat(a.selection.mode==="delivery"&&a.selection.lines.every(l=>l.kind!=="product"),"Choose a meal for pay at delivery.");
+   if(a.action==="pay")requireThat(a.selection.mode==="prepaid","Choose prepaid checkout.");
    const prior=await tx.mealBooking.findUnique({where:{id:a.id}});
-   if(prior){requireThat(prior.customerId===user.id&&prior.revision===a.revision,"Refresh your request.");return {id:prior.id,status:prior.status};}
+   if(prior){requireThat(prior.customerId===user.id&&prior.revision===a.revision,"Refresh your request.");if(a.action!=="request")requireThat(prior.status==="PLACED","Finish the existing request first.");return {id:prior.id,status:prior.status,replayed:true};}
   }
-  requireThat(a.selection.mode!=="delivery"||process.env.VERCEL_ENV!=="production","Choose Pay once for new meal requests.");
+  if(a.selection.mode==="delivery"&&process.env.VERCEL_ENV==="production")requireThat(a.action==="quote"||a.action==="reserve","Choose Reserve meal for pay at delivery.");
   const r=await resolve(tx,user,a.selection);
   if(a.action==="quote")return {revision:r.revision,addressId:r.address.id,address:r.address.label+" · "+r.address.locality+" "+r.address.pinCode,summary:publicSummary(r.summary),offers:await availableCheckoutOffers(tx,user.id,r.summary.food/100,r.summary.delivery/100),selection:{...a.selection,addressId:r.address.id,lines:r.normalizedLines}};
   requireThat(a.revision===r.revision,"The bill changed. Review it again.");
   const duplicate=await tx.mealBooking.findFirst({where:{customerId:user.id,revision:r.revision,status:{in:["REQUESTED","ACCEPTED"]},expiresAt:{gt:new Date()}}});
+  if(duplicate&&a.action!=="request")throw new CheckoutError("Finish or cancel your existing request first.");
   if(duplicate)return {id:duplicate.id,status:duplicate.status};
-  requireThat(!await tx.mealBooking.findFirst({where:{customerId:user.id,status:{in:["REQUESTED","ACCEPTED"]},expiresAt:{gt:new Date()}}}),"Finish or withdraw your current request first.");
+  requireThat(!await tx.mealBooking.findFirst({where:{customerId:user.id,status:{in:["REQUESTED","ACCEPTED"]},expiresAt:{gt:new Date()}}}),"Finish or cancel your current request first.");
+  if(a.action!=="request"){
+   const held=await tx.mealBooking.findFirst({where:{customerId:user.id,revision:r.revision,status:"PLACED",expiresAt:{gt:new Date()}},orderBy:{createdAt:"desc"},select:{id:true}});
+   if(held&&await tx.order.findFirst({where:{OR:[{subscriptionId:held.id},{policySnapshot:{path:["bookingId"],equals:held.id}}],customerId:user.id,paymentStatus:{in:["PENDING","AUTHORIZED"]},status:{notIn:["CANCELLED","FAILED"]}},select:{id:true}}))
+    throw new CheckoutError("Payment already pending. Continue from your cart.");
+  }
   const id=a.id;
   await tx.mealBooking.create({data:{id,customerId:user.id,owners:r.owners,revision:r.revision,selection:{...a.selection,addressId:r.address.id,lines:r.normalizedLines},
     summary:r.summary,expiresAt:new Date(Math.min(r.deadline,Date.now()+7200000))}});
+  if(a.action!=="request")return materialize(tx,user,id,a.selection,r,true);
   await tx.notification.createMany({data:r.owners.map(userId=>({userId,entityId:id,kind:"ORDER",emailPending:false,title:"Meal request",body:"Review portions and delivery times in your kitchen."}))});
   return {id,status:"REQUESTED"};
  }
  await tx.$queryRaw`SELECT id FROM paustik_marketplace.meal_bookings WHERE id=${a.id}::uuid FOR UPDATE`;
  const row=await tx.mealBooking.findUnique({where:{id:a.id}});
  requireThat(row,"Request unavailable.");
- if(a.action==="place"||a.action==="withdraw"){
+ if(a.action==="place"||a.action==="withdraw"||a.action==="payRequest"){
   requireThat(user.role==="CUSTOMER"&&row.customerId===user.id,"Request unavailable.");
   if(row.status==="PLACED")return {id:row.id,status:"PLACED"};
   requireThat(["REQUESTED","ACCEPTED"].includes(row.status)&&row.expiresAt>new Date(),"Request closed.");
@@ -281,11 +293,13 @@ export async function changeBooking(tx:Tx,user:SessionUser,a:z.infer<typeof book
    await tx.mealBooking.update({where:{id:row.id},data:{status:"WITHDRAWN"}});
    return {id:row.id,status:"WITHDRAWN"};
   }
-  requireThat(row.status==="ACCEPTED"&&row.owners.every(o=>row.accepted.includes(o)),"Awaiting kitchen acceptance.");
+  const approved=row.status==="ACCEPTED"&&row.owners.every(o=>row.accepted.includes(o));
+  requireThat(approved||a.action==="payRequest","Awaiting kitchen acceptance.");
   await lockWallet(tx,user.id);
   const x=selection.parse(row.selection),r=await resolve(tx,user,x);
-  requireThat(row.revision===r.revision&&row.expiresAt>new Date(),"The bill or availability changed. Withdraw and review again.");
-  return materialize(tx,user,row.id,x,r);
+  requireThat(row.revision===r.revision&&row.expiresAt>new Date(),"The bill or availability changed. Cancel the request and review again.");
+  if(a.action==="payRequest")requireThat(x.mode==="prepaid","Use the original delivery confirmation.");
+  return materialize(tx,user,row.id,x,{...r,deadline:Math.min(r.deadline,row.expiresAt.getTime())},!approved);
  }
  requireThat(user.role==="MOTHER"&&row.owners.includes(user.id),"Request unavailable.");
  if(row.accepted.includes(user.id))return {id:row.id,status:row.status};

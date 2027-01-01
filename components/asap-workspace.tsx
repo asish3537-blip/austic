@@ -10,6 +10,7 @@ import {businessFee} from "@/lib/asap-business";
 import {useDeliveryChime,useOfferRing,useIncomingRefresh} from "@/components/delivery-chime";
 
 import {PhotoDisclosure,SharePhotos} from "@/components/asap-photos";
+import {ActionRequestQueue} from "./action-request-queue";
 import {resizePhoto} from "@/components/order-photos";
 import {UiText,useUiLanguage} from "@/components/ui-language";
 
@@ -236,7 +237,15 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
       {!rider&&["FEE_PENDING","OFFERED","UNCLAIMED","ACCEPTED"].includes(row.status)&&<button className="button button-quiet" disabled={busy}
         onClick={()=>{if(window.confirm(t("Cancel this request before pickup?")))void save({action:"cancel",id:row.id,version:row.version});}}><UiText text="Cancel request"/></button>}
     </article>;
-  return <section id="asap-deliveries" className="sf-workspace"><ManualRefreshButton label="Refresh tiffin requests" refresh={refresh}/>
+  return <section id="asap-deliveries" className="sf-workspace">
+    {rider&&<ActionRequestQueue popupOnly busy={busy} error={error} items={(data.available??[]).filter(row=>row.status==="OFFERED"&&Date.parse(row.offerEndsAt)>Date.now()).map(row=>({
+     id:"asap:"+row.id+":"+row.version,title:"ASAP delivery request",icon:"jobs",
+     detail:t(row.category==="FOOD"?"Tiffin":"Small product")+" · "+(row.distanceMeters/1000).toFixed(1)+" km",
+     meta:incomeMoney(row.payoutRupees)+" · "+new Date(row.offerEndsAt).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Kolkata"})+" IST",
+     actions:[{label:"Accept delivery",primary:true,run:()=>void save({action:"accept",id:row.id,version:row.version})},
+              {label:"Decline",run:()=>void save({action:"decline",id:row.id,version:row.version})}]
+    }))}/>}
+    <ManualRefreshButton label="Refresh tiffin requests" refresh={refresh}/>
     {mode==="admin"&&<section className="sf-card"><h2>{words("External delivery fallback","बाहरी डिलीवरी विकल्प","ବାହ୍ୟ ଡେଲିଭରି ବିକଳ୍ପ")}</h2><p>{words("Internal ASAP riders have priority. External booking requires verified coverage, rates and API access.","आंतरिक ASAP राइडर प्राथमिक हैं। बाहरी बुकिंग के लिए कवरेज, दर और API की पुष्टि चाहिए।","ଆଭ୍ୟନ୍ତରୀଣ ASAP ରାଇଡରଙ୍କୁ ପ୍ରାଥମିକତା। ବାହ୍ୟ ବୁକିଂ ପାଇଁ ଯାଞ୍ଚିତ କଭରେଜ୍, ଦର ଓ API ଦରକାର।")}</p>{data.externalProviders?.map(provider=><p key={provider.id}>{provider.name} · {words("Quotation pending","कोटेशन लंबित","କୋଟେସନ୍ ବକେୟା")}</p>)}<small>{words("Minimum delivery contribution","न्यूनतम डिलीवरी योगदान","ସର୍ବନିମ୍ନ ଡେଲିଭରି ଆୟ")} · {incomeMoney(ASAP_MIN_CONTRIBUTION_PAISE/100)}</small></section>}
     {rider&&<><h2><UiText text="Home-to-home tiffins"/></h2><button className="button button-quiet" type="button" aria-pressed={sound.enabled} onClick={()=>void sound.toggle()}><UiText text={sound.enabled?"Mute tiffin sound":"Enable tiffin sound"}/></button></>}
     {rider&&data.businessAfternoon!==undefined&&<details className="sf-card"><summary>{words("Extra business jobs","अतिरिक्त व्यावसायिक काम","ଅତିରିକ୍ତ ବ୍ୟବସାୟିକ କାମ")} · {Number(data.businessAfternoon)+Number(data.businessEvening)} / 2</summary>

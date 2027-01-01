@@ -11,7 +11,7 @@ export async function GET(){
  const u=await getCurrentUser();
  if(!u||u.status!=="ACTIVE"||!["MOTHER","CUSTOMER"].includes(u.role))return reply({},403);
  if(!bookingEnabled())return reply({enabled:false});
- try{return reply({enabled:true,requests:await listBookings(prisma,u)});}
+ try{return reply({enabled:true,orderCredit:process.env.PAUSTIK_ORDER_WALLET_REFUNDS==="true",requests:await listBookings(prisma,u)});}
  catch{return reply({error:"Unable to load meal requests."},503);}
 }
 export async function POST(request:Request){
