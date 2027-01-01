@@ -10,6 +10,8 @@ import {useUiLanguage} from "./ui-language";
 import {SavedDeliveryAddressPicker} from "./saved-delivery-address";
 import {planDraftKey} from "@/lib/customer-plan-draft";
 import {lineKey} from "@/lib/customer-cart";
+import {groupKitchenTrips} from "@/lib/kitchen-trip-display";
+import type {CheckoutOffer} from "@/lib/checkout-offers";
 import "./meal-requests.css";
 
 type Trip={kitchen:string;slot:string;meals:string[];items?:{name:string;kind:string;quantity:number;unitPaise:number;linePaise:number}[];food:number;delivery:number;fee?:number;discount?:number;due:number};
@@ -27,10 +29,10 @@ function RequestPanel({kitchen}:{kitchen:boolean}){
  const cart=useCustomerCart(),{t,locale,language}=useUiLanguage();
  const w=(en:string,hi:string,or:string)=>language==="hi"?hi:language==="or"?or:en;
  const [rows,setRows]=useState<RequestRow[]>([]),[error,setError]=useState(""),[message,setMessage]=useState("");
- const [address,setAddress]=useState(""),[wallet,setWallet]=useState(false),[coupon,setCoupon]=useState("");
+ const [address,setAddress]=useState(""),[wallet,setWallet]=useState(false),[coupon,setCoupon]=useState(""),[couponDraft,setCouponDraft]=useState(""),[couponHint,setCouponHint]=useState("");
  const [mode,setMode]=useState("prepaid"),[skip,setSkip]=useState<string[]>([]);
  const [busy,setBusy]=useState(false),lock=useRef(false);
- const [review,setReview]=useState<{key:string;id:string;address:string;revision:string;summary:Bill;selection:BookingSelection}|null>(null);
+ const [review,setReview]=useState<{key:string;id:string;address:string;revision:string;summary:Bill;selection:BookingSelection;offers:CheckoutOffer[]}|null>(null);
  const generation=useRef(0);
  const refresh=useCallback(async()=>{
   const n=++generation.current;
@@ -53,14 +55,15 @@ function RequestPanel({kitchen}:{kitchen:boolean}){
  const paymentMode=hasPantry?"prepaid":mode;
  const selection:BookingSelection={lines:selected.flatMap(c=>c.lines),mode:paymentMode,wallet:paymentMode==="prepaid"&&wallet,coupon,addressId:address||undefined};
  const key=JSON.stringify(selection),quote=review?.key===key?review:null;
- async function act(action:string,row?:RequestRow){
+ async function act(action:string,row?:RequestRow,code?:string){
   if(lock.current)return;lock.current=true;setBusy(true);setError("");setMessage("");
   try{
-   const body=row?{action,id:row.id}:action==="request"?{action,id:quote?.id,revision:quote?.revision,selection:quote?.selection}:{action,selection};
+   const requested={...selection,coupon:code===undefined?coupon:code.trim().toUpperCase()};
+   const body=row?{action,id:row.id}:action==="request"?{action,id:quote?.id,revision:quote?.revision,selection:quote?.selection}:{action,selection:requested};
    const response=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
    const data=await response.json();
    if(!response.ok)throw Error(data.error||"Refresh to retry.");
-   if(action==="quote"){setReview({...data,key,id:crypto.randomUUID()});return;}
+   if(action==="quote"){setCoupon(requested.coupon);setCouponDraft(requested.coupon);setCouponHint(requested.coupon?w("Coupon applied","कूपन लागू हुआ","କୁପନ୍ ଲାଗୁ ହେଲା"):"");setReview({...data,key:JSON.stringify(requested),id:crypto.randomUUID()});return;}
    if(action==="place"&&row){
     const purchased=row.lines??[];
     for(const c of choices)if(c.lines.every(l=>purchased.some(p=>p.id===l.id&&(p.kind??"meal")===(l.kind??"meal")&&p.quantity===l.quantity&&p.plan===l.plan))){
@@ -73,16 +76,20 @@ function RequestPanel({kitchen}:{kitchen:boolean}){
    setReview(null);await refresh();
    setMessage(action==="request"?w("Sent to the kitchen","रसोई को भेजा गया","ରୋଷେଇଘରକୁ ପଠାଗଲା"):
     action==="place"&&data.pay?w("Continue to payment below","नीचे भुगतान करें","ତଳେ ଦେୟ ଦିଅନ୍ତୁ"):t("Updated"));
-  }catch(e){setError(e instanceof Error?e.message:"Please retry.");}
+  }catch(e){const text=e instanceof Error?e.message:"Please retry.";if(code!==undefined)setCouponHint(text);else setError(text);}
   finally{lock.current=false;setBusy(false);}
  }
  const date=(slot:string)=>new Date(slot).toLocaleString(locale,{timeZone:"Asia/Kolkata",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
  function bill(b:Bill){return <>
   {!kitchen&&b.delivery>0&&<small>{w("Menu prices may include part of delivery. Here, item prices exclude delivery. Each trip is charged once.","मेन्यू में डिलीवरी का कुछ हिस्सा शामिल हो सकता है। यहाँ सामान और डिलीवरी अलग हैं। हर ट्रिप का शुल्क एक बार लगता है।","ମେନୁ ଦରରେ ଡେଲିଭରି ଶୁଳ୍କର କିଛି ଅଂଶ ଥାଇପାରେ। ଏଠାରେ ସାମଗ୍ରୀ ଓ ଡେଲିଭରି ଦର ଅଲଗା। ପ୍ରତି ଟ୍ରିପ୍ ପାଇଁ ଥରେ ଶୁଳ୍କ ଲାଗେ।")}</small>}
-  {b.trips.map((trip,i)=><div className="mb-trip" key={i}>
-   <strong>{date(trip.slot)} IST · {trip.kitchen}</strong>{!kitchen&&trip.items?.length?trip.items.map((item,j)=><div className="mb-line" key={j}><span>{item.quantity} × {item.name} · {money(item.unitPaise)}</span><strong>{money(item.linePaise)}</strong></div>):<span>{trip.meals.join(" · ")}</span>}
+  {!kitchen&&b.trips.length>1&&<p className="mb-group-note">{w("Meals from the same kitchen, to the same address at the same time, share one delivery. A different kitchen or delivery time is priced as a separate trip; a shared rider is not guaranteed at checkout.","एक ही रसोई, पते और समय के भोजन एक डिलीवरी में आते हैं। अलग रसोई या समय की डिलीवरी अलग होती है; चेकआउट पर एक ही राइडर की गारंटी नहीं है।","ସମାନ ରୋଷେଇଘର, ଠିକଣା ଓ ସମୟର ଭୋଜନ ଗୋଟିଏ ଡେଲିଭରିରେ ଆସେ। ଭିନ୍ନ ରୋଷେଇଘର ବା ସମୟର ଡେଲିଭରି ଭିନ୍ନ। ଚେକଆଉଟ୍‌ରେ ସମାନ ରାଇଡରର ଗ୍ୟାରେଣ୍ଟି ନାହିଁ।")}</p>}
+  {groupKitchenTrips(b.trips,trip=>trip.kitchen,trip=>trip.kitchen).map(group=><section className="mb-kitchen-group" key={group.key}>
+   <header className="mb-kitchen-head"><strong>{group.name}</strong>{!kitchen&&<small>{group.trips.length} {w("delivery groups","डिलीवरी समूह","ଡେଲିଭରି ଗୋଷ୍ଠୀ")} · {t("Delivery")} {money(group.trips.reduce((sum,trip)=>sum+trip.delivery,0))}</small>}</header>
+   {group.trips.map((trip,i)=><div className="mb-trip" key={trip.slot+":"+i}>
+   <strong>{date(trip.slot)} IST</strong>{!kitchen&&trip.items?.length?trip.items.map((item,j)=><div className="mb-line" key={j}><span>{item.quantity} × {item.name} · {money(item.unitPaise)}</span><strong>{money(item.linePaise)}</strong></div>):<span>{trip.meals.join(" · ")}</span>}
    <small>{t("Food subtotal")} {money(trip.food)}{!kitchen&&<> · {t("Delivery")} {money(trip.delivery)}{trip.fee!==undefined&&<> · {t("Platform fee")} {money(trip.fee)}</>}{!!trip.discount&&<> · {t("Coupon")} −{money(trip.discount)}</>}{b.mode==="delivery"&&<> · QR {money(trip.due)}</>}</>}</small>
   </div>)}
+  </section>)}
   {!kitchen&&<details className="pk-bill"><summary>{w("Bill breakdown","बिल का विवरण","ବିଲ୍ ବିବରଣୀ")} <strong>{money(b.due)}</strong></summary><dl>{[[t("Food subtotal"),b.food],[t("Delivery"),b.delivery],[t("Platform fee"),b.platform],[t("Pay on delivery (UPI)"),b.extra],[t("Coupon"),-b.discount],[t("Total"),b.total??b.due+b.wallet],["Paustik Pay",-b.wallet],[w("Amount due","देय राशि","ଦେୟ ରାଶି"),b.due]].map(([label,n],i)=>n||i===5||i===7?<div key={i}><dt>{label}</dt><dd>{money(Number(n))}</dd></div>:null)}</dl></details>}
  </>}
 
@@ -116,17 +123,35 @@ function RequestPanel({kitchen}:{kitchen:boolean}){
     "आप कार्ट बदल और देख सकते हैं। ऊपर का अनुरोध नहीं बदलेगा। नया अनुरोध भेजने से पहले पिछला पूरा करें।",
     "ଆପଣ କାର୍ଟ ବଦଳାଇ ଦେଖିପାରିବେ। ଉପର ଅନୁରୋଧ ବଦଳିବ ନାହିଁ। ନୂଆ ଅନୁରୋଧ ପୂର୍ବରୁ ପୂର୍ବଟି ସାରନ୍ତୁ।"
    )}</p>}
-   {!quote&&next}
-   {choices.map(c=><div className="mb-line" key={c.key}><label className="mb-choice"><input type="checkbox" checked={!skip.includes(c.key)} onChange={()=>setSkip(skip.includes(c.key)?skip.filter(k=>k!==c.key):[...skip,c.key])}/><span>{c.name}</span></label>
+      {choices.map(c=><div className="mb-line" key={c.key}><label className="mb-choice"><input type="checkbox" checked={!skip.includes(c.key)} onChange={()=>setSkip(skip.includes(c.key)?skip.filter(k=>k!==c.key):[...skip,c.key])}/><span>{c.name}</span></label>
     {c.min!==undefined&&<div className="mb-actions mb-quantity"><button type="button" aria-label={t("Decrease quantity")} disabled={c.lines[0].quantity<=c.min} onClick={()=>cart?.quantity(c.key,c.lines[0].quantity-1)}>−</button><strong aria-live="polite">{c.lines[0].quantity}</strong><button type="button" aria-label={t("Increase quantity")} disabled={c.lines[0].quantity>=(c.key.startsWith("meal:")?Math.min(5,c.max??5):c.max??100)} onClick={()=>cart?.quantity(c.key,c.lines[0].quantity+1)}>+</button><button type="button" onClick={()=>cart?.remove(c.key)}>{t("Remove")}</button></div>}</div>)}
    <SavedDeliveryAddressPicker value={address} onChange={setAddress} showAddressSummary/>
    {process.env.NODE_ENV==="production" ? <p>{w("Pay once after kitchen approval. Portions are reserved when payment is verified.","रसोई की मंज़ूरी के बाद एक बार भुगतान करें। भुगतान की पुष्टि होने पर भोजन आरक्षित होगा।","ରୋଷେଇଘରର ଅନୁମୋଦନ ପରେ ଥରେ ଦେୟ ଦିଅନ୍ତୁ। ଦେୟ ନିଶ୍ଚିତ ହେଲେ ଭୋଜନ ସଂରକ୍ଷିତ ହେବ।")}</p> : <div className="mb-actions mb-payment-modes">{["prepaid","delivery"].map(m=><button type="button" key={m} aria-pressed={paymentMode===m} disabled={hasPantry&&m==="delivery"} onClick={()=>{setMode(m);if(m==="delivery")setWallet(false);}}>
     {m==="prepaid"?w("Pay once","एक बार भुगतान","ଥରେ ଦେୟ"):t("Pay on delivery (UPI)")+" · "+w("₹5 per trip","₹5 प्रति डिलीवरी","ପ୍ରତି ଡେଲିଭରି ₹5")}</button>)}</div>}
    {hasPantry&&<small>{w("Pantry items share one prepaid payment. Existing Pantry requests stay separate.","पैंट्री सामान एक प्रीपेड भुगतान में शामिल हैं। पुराने अनुरोध अलग हैं।","ପ୍ୟାଣ୍ଟ୍ରି ସାମଗ୍ରୀ ଗୋଟିଏ ପ୍ରିପେଡ୍ ଦେୟରେ ରହିବ। ପୁରୁଣା ଅନୁରୋଧ ଅଲଗା ରହିବ।")}</small>}
    {paymentMode==="prepaid"&&<label className="mb-wallet"><input type="checkbox" checked={wallet} onChange={e=>setWallet(e.target.checked)}/>Paustik Pay</label>}
-   <details className="mb-coupon" open={!!coupon||!!quote?.summary.discount}><summary>{t("Coupon or voucher")}</summary><div className="mb-actions"><input aria-label={t("Coupon or voucher")} maxLength={40} value={coupon} onChange={e=>setCoupon(e.target.value)}/><button type="button" disabled={!coupon.trim()} onClick={()=>void act("quote")}>{t("Apply")}</button>{coupon&&<button type="button" onClick={()=>{setCoupon("");setReview(null);setError("")}}>{t("Remove")}</button>}</div>
-    {!!quote?.summary.discount&&<strong role="status">{w("You save","आपकी बचत","ଆପଣଙ୍କ ସଞ୍ଚୟ")} {money(quote.summary.discount)}</strong>}
-   </details>
+   <section className="mb-coupon mb-offers" aria-label={t("Coupon or voucher")}>
+    <h3>{t("Coupon or voucher")}</h3>
+    <div className="mb-actions"><input aria-label={t("Coupon or voucher")} maxLength={40} value={couponDraft} placeholder={w("Enter code","कोड दर्ज करें","କୋଡ୍ ଦିଅନ୍ତୁ")} onChange={e=>{setCouponDraft(e.target.value);setCouponHint("");}}/><button type="button" disabled={!couponDraft.trim()||!selected.length} onClick={()=>void act("quote",undefined,couponDraft)}>{t("Apply")}</button>{coupon&&<button type="button" onClick={()=>void act("quote",undefined,"")}>{t("Remove")}</button>}</div>
+    {!quote?<p>{w("Review your order to see available coupons and eligibility.","उपलब्ध कूपन और पात्रता देखने के लिए ऑर्डर देखें।","ଉପଲବ୍ଧ କୁପନ୍ ଏବଂ ଯୋଗ୍ୟତା ପାଇଁ ଅର୍ଡର ଦେଖନ୍ତୁ।")}</p>:<>
+      <h4>{w("Available offers","उपलब्ध ऑफ़र","ଉପଲବ୍ଧ ଅଫର୍")}</h4>
+      {!quote.offers?.length&&<p>{w("No active coupon codes right now. Any automatic savings are included in your bill.","अभी कोई सक्रिय कूपन नहीं है। स्वतः छूट बिल में शामिल है।","ବର୍ତ୍ତମାନ ସକ୍ରିୟ କୁପନ୍ ନାହିଁ। ସ୍ୱୟଂଚାଳିତ ସଞ୍ଚୟ ବିଲରେ ଅଛି।")}</p>}
+      {quote.offers?.map(offer=>{
+        const reason=offer.eligible?w("Eligible · save","पात्र · बचत","ଯୋଗ୍ୟ · ସଞ୍ଚୟ")+" ₹"+offer.saving.toFixed(2):
+          offer.reason==="minimum"?w("Minimum food spend","न्यूनतम भोजन राशि","ସର୍ବନିମ୍ନ ଖାଦ୍ୟ ମୂଲ୍ୟ")+" ₹"+offer.minimumSpend:
+          offer.reason==="used"?w("Already used","पहले इस्तेमाल हुआ","ପୂର୍ବରୁ ବ୍ୟବହୃତ"):
+          offer.reason==="limit"?w("Usage limit reached","उपयोग सीमा पूरी","ବ୍ୟବହାର ସୀମା ପୂର୍ଣ୍ଣ"):
+          offer.reason==="first"?w("First order only","केवल पहला ऑर्डर","କେବଳ ପ୍ରଥମ ଅର୍ଡର"):
+          offer.reason==="stage"?w("Not eligible for this order number","इस ऑर्डर क्रम के लिए पात्र नहीं","ଏହି ଅର୍ଡର କ୍ରମ ପାଇଁ ଯୋଗ୍ୟ ନୁହେଁ"):
+          w("No applicable discount on this order","इस ऑर्डर पर छूट लागू नहीं","ଏହି ଅର୍ଡରରେ ଛାଡ଼ ଲାଗୁ ନୁହେଁ");
+        return <button type="button" key={offer.code} className="mb-offer-card" aria-pressed={coupon===offer.code} onClick={()=>{setCouponDraft(offer.code);setCouponHint(offer.code+" · "+reason);if(offer.eligible)void act("quote",undefined,offer.code);}}>
+          <span><strong>{offer.code}</strong><small>{reason}</small></span><span>{coupon===offer.code?w("Applied","लागू","ଲାଗୁ"):offer.eligible?t("Apply"):w("Check","जाँचें","ଯାଞ୍ଚ")}</span>
+        </button>;
+      })}
+    </>}
+    {couponHint&&<p role="status">{couponHint}</p>}
+    {!!quote?.summary.discount&&<strong>{w("You save","आपकी बचत","ଆପଣଙ୍କ ସଞ୍ଚୟ")} {money(quote.summary.discount)}</strong>}
+   </section>
    {quote&&<section className="mb-summary"><h3>{w("Order details","ऑर्डर का विवरण","ଅର୍ଡର ବିବରଣୀ")}</h3><small>{quote.address}</small>
     <div className="pk-trip-total"><span>{w("Delivery groups","डिलीवरी समूह","ଡେଲିଭରି ଗୋଷ୍ଠୀ")} · {quote.summary.trips.length}</span><strong>{w("Amount due","देय राशि","ଦେୟ ରାଶି")} {money(quote.summary.due)}</strong></div>
     {bill(quote.summary)}</section>}

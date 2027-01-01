@@ -25,6 +25,7 @@ import { RazorpayPayment } from "@/components/razorpay-payment";
 import { UpiPayment } from "@/components/upi-payment";
 import { upiReceiver } from "@/lib/upi";
 import Link from "next/link";
+import {orderUpdatePath} from "@/lib/notification-target";
 import { isLocalAuthMode } from "@/lib/local-auth-mode";
 import { requireRole } from "@/lib/auth";
 import {prisma} from "@/lib/prisma";
@@ -110,7 +111,7 @@ export default async function CustomerOrderHistory({ searchParams,productsOnly=f
                 weekly={Boolean(order.subscriptionId)} cutoffOverride={order.weeklyPaymentDueAt?.toISOString()}/>
             </div>}
             {!productsOnly&&order.status==="DELIVERED"&&kitchenTips.configMode()!==null&&<CustomerKitchenTip orderId={order.id}/>}
-            <small className="customer-order-reference"><UiText text="Order reference"/> · {order.orderNumber}</small>
+            <Link className="button button-quiet" href={orderUpdatePath(order.id)}><UiText text="View order details"/> →</Link><small className="customer-order-reference"><UiText text="Order reference"/> · {order.orderNumber}</small>
           </li>)}
 </ul>;
   const renderDatedOrders=(list:CustomerActivity[0],history=false)=><div className="customer-dated-orders">

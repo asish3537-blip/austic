@@ -20,6 +20,7 @@ import type {Prisma} from "@/app/generated/prisma/client";
 import {quoteMealRequest} from "./combined-cart-pricing";
 import {weeklyCheckoutAvailable,weeklyCheckoutMode} from "./weekly-payment";
 import {weeklyMealSchedule} from "./weekly-meal-schedule";
+import {availableCheckoutOffers} from "./checkout-offers";
 import {stageFor} from "./delivery-promos";
 import {codProvider,singleMealCodPolicy} from "./cod";
 
@@ -129,6 +130,7 @@ async function resolve(tx:Tx,user:SessionUser,x:Selection){
  const dispatchPolicy=dispatch?{...dispatch,baseFee:Number(dispatch.baseFee),includedKm:Number(dispatch.includedKm),perKm:Number(dispatch.perKm),maximumFee:Number(dispatch.maximumFee)}:DEFAULT_DISPATCH;
  const base=quoteMealRequest(resolved,{firstOrderEligible,dispatchPolicy});
  const promo=await validateCoupon(tx,user.id,x.coupon,base.subtotalPaise/100,base.deliveryPaise/100);
+ requireThat(!promo||promo.discount>0,"This coupon does not reduce the current order.");
  const deliveryCoupon=!!promo&&(promo.coupon.kind==="DELIVERY"||!!stageFor(promo.coupon.kind));
  const funds=x.wallet?await checkoutFunds(tx,user.id):{available:0,review:false};
  requireThat(!funds.review,"Wallet balance needs review.");
@@ -257,7 +259,7 @@ export async function changeBooking(tx:Tx,user:SessionUser,a:z.infer<typeof book
   }
   requireThat(a.selection.mode!=="delivery"||process.env.VERCEL_ENV!=="production","Choose Pay once for new meal requests.");
   const r=await resolve(tx,user,a.selection);
-  if(a.action==="quote")return {revision:r.revision,addressId:r.address.id,address:r.address.label+" · "+r.address.locality+" "+r.address.pinCode,summary:publicSummary(r.summary),selection:{...a.selection,addressId:r.address.id,lines:r.normalizedLines}};
+  if(a.action==="quote")return {revision:r.revision,addressId:r.address.id,address:r.address.label+" · "+r.address.locality+" "+r.address.pinCode,summary:publicSummary(r.summary),offers:await availableCheckoutOffers(tx,user.id,r.summary.food/100,r.summary.delivery/100),selection:{...a.selection,addressId:r.address.id,lines:r.normalizedLines}};
   requireThat(a.revision===r.revision,"The bill changed. Review it again.");
   const duplicate=await tx.mealBooking.findFirst({where:{customerId:user.id,revision:r.revision,status:{in:["REQUESTED","ACCEPTED"]},expiresAt:{gt:new Date()}}});
   if(duplicate)return {id:duplicate.id,status:duplicate.status};

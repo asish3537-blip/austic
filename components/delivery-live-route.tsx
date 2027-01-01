@@ -53,13 +53,13 @@ export function DeliveryLiveRoute({orderId,audience}:{orderId:string;audience:"M
     {data?.riderName&&<p><UiText text="Courier: {name}" values={{name:data.riderName}}/></p>}
     {failed?<p role="status"><UiText text="Live route unavailable. Order status remains available."/></p>:route?<><LiveDeliveryMap rider={route.rider} dropoff={route.destination} destinationLabel={audience==="MOTHER"?"Kitchen pickup":"Drop-off"}/>
     <p><strong><UiText text={route.nearby?"Courier is nearby":"Courier is on the way"}/></strong> · <UiText text="{count} km straight-line distance" values={{count:route.distanceKm}}/></p>
-    <small><UiText text="The dotted line is a direction guide, not a road route."/></small>
+    <div className="live-route-eta"><strong><UiText text="Road arrival time"/></strong><p><UiText text="Open Google Maps for estimated road travel time. The live pins alone do not provide road ETA."/></p></div><small><UiText text="The dotted line is a direction guide, not a road route."/></small>
     {pin&&<div><a className="button" href={pin} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"><UiText text="Rider"/> · Google Maps ↗</a><small><UiText text="Updated"/> <time dateTime={route.updatedAt}>{new Date(route.updatedAt).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"})} IST</time></small></div>}
     {directions&&<div><a className="button button-quiet" href={directions} target="_blank" rel="noopener noreferrer"><UiText text="Open road route and ETA in Google Maps"/></a><small><UiText text="Opening directions shares the rider and destination pins with Google Maps."/></small></div>}</>:<p role="status"><UiText text={data?(terminal.includes(data.orderStatus)||audience==="MOTHER"&&["PICKED_UP","OUT_FOR_DELIVERY"].includes(data.deliveryStatus??"")?"Tracking has ended.":audience==="MOTHER"?"Live location appears when your rider shares their pickup route.":"Live location appears when your rider shares their delivery route after pickup."):"Loading live delivery route…"}/></p>}
     <button type="button" className="button button-small" onClick={()=>setRevision(n=>n+1)}><UiText text="Refresh tracking"/></button>
   </section>;
 }
 export function PickupLiveRoute({orderId}:{orderId:string}){
-  const [open,setOpen]=useState(false);
+  const [open,setOpen]=useState(true);
   return <details className="order-tracking" open={open} onToggle={event=>setOpen(event.currentTarget.open)}><summary><UiText text="Track rider to kitchen"/></summary>{open&&<DeliveryLiveRoute orderId={orderId} audience="MOTHER"/>}</details>;
 }

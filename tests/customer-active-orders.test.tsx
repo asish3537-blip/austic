@@ -5,7 +5,7 @@ import {renderToStaticMarkup} from "react-dom/server";
 import {CustomerActiveOrder} from "../components/customer-active-order";
 import {translated} from "../lib/ui-translations";
 
-const sample = {id:"meal-order",status:"READY_FOR_PICKUP",kitchenName:"Sonali home cuisine",scheduledFor:"2026-12-22T07:00:00.000Z",items:[{mealName:"Chicken meal combo",quantity:1}],productOrder:false,paymentDue:false};
+const sample = {id:"85c2ed13-6f75-4d95-9deb-28164a9b1869",status:"READY_FOR_PICKUP",kitchenName:"Sonali home cuisine",scheduledFor:"2026-12-22T07:00:00.000Z",items:[{mealName:"Chicken meal combo",quantity:1}],productOrder:false,paymentDue:false};
 
 test("ready order tile shows the actual status, kitchen, meal and scheduled time with direct tracking",()=>{
   const html=renderToStaticMarkup(<CustomerActiveOrder {...sample}/>);
@@ -15,7 +15,7 @@ test("ready order tile shows the actual status, kitchen, meal and scheduled time
   assert.match(html,/1 × Chicken meal combo/);
   assert.match(html,/Scheduled delivery/);
   assert.match(html,/12:30\s*pm IST/i);
-  assert.match(html,/href="\/customer\/orders#order-meal-order"/);
+  assert.match(html,/href="\/order-updates\/85c2ed13-6f75-4d95-9deb-28164a9b1869"/);
   assert.match(html,/Track order/);
   assert.match(html,/Order notes/);
   assert.match(html,/Delivery contacts/);
@@ -28,7 +28,7 @@ test("scheduled, product, and payment-due tiles retain correct labels and routes
   assert.match(html,/data-stage="scheduled"/);
   assert.match(html,/Confirmed/);
   assert.match(html,/Pay &amp; track/);
-  assert.match(html,/href="\/customer\/purchases#order-meal-order"/);
+  assert.match(html,/href="\/customer\/purchases#order-85c2ed13-6f75-4d95-9deb-28164a9b1869"/);
   const placed=renderToStaticMarkup(<CustomerActiveOrder {...sample} status="ORDER_PLACED"/>);
   assert.match(placed,/Order placed/);
   assert.match(placed,/Order notes/);

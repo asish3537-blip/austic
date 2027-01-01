@@ -30,7 +30,7 @@ export async function GET(request: Request) {
   const ordersHref=user.role==="MOTHER"?"/mother/dashboard#incoming-orders":user.role==="DELIVERY_AGENT"?"/delivery/dashboard#delivery-route":user.role==="ADMIN"?"/admin/orders":"/customer/orders";
   // Orders-only retrieval does not load, mark or deliver any notifications.
   if(params.get("ordersOnly")==="1"){
-    const activeWork=await loadActiveWork(user,true).catch(()=>null);
+    const activeWork=await (user.role==="DELIVERY_AGENT"&&params.get("includeOffers")==="1"?loadActiveWork(user,false):loadActiveWork(user,true)).catch(()=>null);
     return NextResponse.json({activeWork,ordersHref},{status:activeWork===null?503:200,headers:{"Cache-Control":"private, no-store"}});
   }
   const summary = params.get("summary")==="1";

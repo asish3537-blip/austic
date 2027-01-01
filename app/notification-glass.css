@@ -1037,3 +1037,21 @@ html body .postcode-result > a.postcode-location-link {
   min-height:44px;margin-top:8px;padding-top:8px;border-top:1px dashed #9ebbaa;
   white-space:normal;overflow-wrap:anywhere;
 }
+
+html body .order-update-card .order-update-extra{padding:14px;display:grid;gap:8px;border:1px solid currentColor;border-radius:16px;min-width:0}
+html body .order-update-extra h2{font-size:1.06rem}
+html body .order-update-plan-days{list-style:none;display:grid;gap:8px;padding:0;margin:0}
+html body .order-update-plan-days li{display:grid;gap:4px;border-bottom:1px solid currentColor;padding:8px 0}
+html body .order-update-plan-days li>div{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+html body .order-update-plan-days a{min-height:44px;display:flex;align-items:center;overflow-wrap:anywhere}
+html body .order-update-brand{display:grid;gap:4px;padding:18px 2px;text-align:center;font-size:1.2rem}
+html body .order-update-brand small{font-size:.9rem}
+html body .live-delivery-map-canvas.live-map-expanded{height:60dvh!important;max-height:60dvh}
+html body .live-map-expand{min-height:44px;margin-bottom:6px}
+html body .live-route-eta{padding:12px;border:1px solid currentColor;border-radius:12px;display:grid;gap:5px;margin:8px 0}
+
+html body .live-google-road iframe{display:block;border:0;width:100%;height:clamp(240px,46dvh,400px);border-radius:10px}
+html body .live-delivery-map-canvas[hidden]{display:none!important}
+
+html body .order-update-kitchen-group{padding:8px 0;min-width:0}
+html body .order-update-kitchen-group h3{font-size:1rem;margin:2px 0 8px;overflow-wrap:anywhere}
