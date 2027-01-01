@@ -117,16 +117,14 @@ function WeeklyPlanWizard({menus:allMenus,kitchenName,kitchenId,preview=false,ca
   }
   function chooseDatesNext(){
     if(!readyDates)return;
-    // Skip redundant choices only when every selected day is unambiguous.
+    // Preselect unambiguous days, but always let customers review the meal list.
     const picks=days.map(([date,options])=>{
       const saved=chosen.find(menu=>menu.serviceDate===date);
       const eligible=options.filter(menu=>menu.servings>=quantity);
       return saved??(eligible.length===1?eligible[0]:undefined);
     });
     apply({menuIds:picks.flatMap(menu=>menu?[menu.menuId]:[])});
-    if(picks.every(Boolean)){
-      navigate(2);
-    }else navigate(1,days[picks.findIndex(m=>!m)][0]);
+    navigate(1,days.find((_,index)=>!picks[index])?.[0]??days[0]?.[0]);
   }
   const matchingMeals=chosenToday?.mealId?days.flatMap(([date,options])=>{
     if(!remaining.includes(date))return [];
@@ -199,7 +197,7 @@ function WeeklyPlanWizard({menus:allMenus,kitchenName,kitchenId,preview=false,ca
       </div>
       {availableDays.length<MIN_SUBSCRIPTION_DAYS&&<p className="kitchen-plan-notice"><UiText text="A subscription needs at least three days. Try fewer servings or a different meal period."/></p>}
       {allMenus.length?<div><h4>{calendarWeek?.title??t("7-day menu")}</h4><small>{calendarWeek?.range}</small></div>:<p role="status"><UiText text="No menu published"/></p>}
-      <div className="subscription-date-picker pk-week" role="group" aria-label={t("Choose delivery dates")}>
+      <div className="subscription-date-picker pk-week plan-date-only" role="group" aria-label={t("Choose delivery dates")}>
         {[...menuWeek(allMenus,groups),...missingDates.filter(date=>!menuWeek(allMenus,groups).some(([d])=>d===date)).map((date):[string,PlanMenu[]]=>[date,[]])].map(([date,options],index)=>{
           const dateSelected=dates.includes(date);
           return <label key={date} data-later={index===7||undefined} className={dateSelected?"is-selected":""}>
@@ -208,10 +206,7 @@ function WeeklyPlanWizard({menus:allMenus,kitchenName,kitchenId,preview=false,ca
               setMessage("");
             }}/>
             <span className="pk-day"><strong>{kitchenMenuDate(date,locale)}</strong>
-              {options.length?options.map(option=><small key={option.menuId}>
-                {t(option.name)} · {kitchenMoney(mealDisplaySubtotal(option.price,option.deliveryContribution))}
-                {option.servings<quantity&&<> · {t(option.servings?"Not enough servings":"Sold out")}</>}
-              </small>):<small>{t("No menu published")}</small>}
+              {!options.length?<small>{t("No menu published")}</small>:options.every(menu=>menu.servings<quantity)?<small>{t(options.some(menu=>menu.servings>0)?"Not enough servings":"Sold out")}</small>:null}
             </span>
           </label>;
         })}
@@ -237,19 +232,19 @@ function WeeklyPlanWizard({menus:allMenus,kitchenName,kitchenId,preview=false,ca
         <button type="button" className="button button-quiet" disabled={busy} onClick={()=>dayIndex>0?navigate(1,days[dayIndex-1][0]):navigate(0)}>← <UiText text={dayIndex>0?"Previous day":"Back to dates"}/></button>
         {mealAction}
       </div>
-      <fieldset className="kitchen-plan-day subscription-day-options visual-plan-options" disabled={busy} tabIndex={0}>
+      <fieldset className="kitchen-plan-day subscription-day-options plan-list-options" disabled={busy} tabIndex={0}>
         <legend className="visually-hidden">{day?kitchenMenuDate(day,locale):t("Choose meals")}</legend>
         <div>{dayMenus.map(menu=>{
           const checked=chosenIds.includes(menu.menuId),unavailable=menu.servings<quantity;
           return <div key={menu.menuId} className="catalog-plan-option">
             <label className={(checked?"is-selected ":"")+(unavailable?"is-unavailable":"")}>
-              <MealCatalogPhoto name={menu.name} mealPeriod={menu.mealPeriod} category={menu.category}/>
               <input type="radio" name="subscription-meal-for-date" checked={checked} disabled={unavailable} onChange={()=>choose(menu)}/>
-              <span className="visual-plan-facts"><strong>{t(menu.name)}</strong>{menu.category&&<small className={menu.category==="NON_VEGETARIAN"?"kitchen-option-nonveg":"kitchen-option-veg"}><UiText text={mealCategoryLabel(menu.category)}/></small>}{menu.components&&<small>{menu.components.map(part=>t(part)).join(" · ")}</small>}<small>{menu.deliveryTime??"12:30"} <UiText text="IST ·"/> <UiText text={preview?"Sample availability":menu.servings===1?"{count} serving left":"{count} servings left"} values={{count:menu.servings}}/></small></span>
+              <span className="plan-list-check" aria-hidden="true">{checked?"✓":""}</span>
+              <MealCatalogPhoto name={menu.name} mealPeriod={menu.mealPeriod} category={menu.category}/>
+              <span className="plan-list-facts"><strong>{t(menu.name)}</strong><small>{menu.category&&<span className={menu.category==="NON_VEGETARIAN"?"kitchen-option-nonveg":"kitchen-option-veg"}><UiText text={mealCategoryLabel(menu.category)}/> · </span>}{menu.deliveryTime??"12:30"} <UiText text="IST"/></small><small><UiText text={unavailable?(menu.servings?"Not enough servings":"Sold out"):preview?"Sample availability":menu.servings===1?"{count} serving left":"{count} servings left"} values={{count:menu.servings}}/></small></span>
               <b>{kitchenMoney(mealDisplaySubtotal(menu.price,menu.deliveryContribution))}</b>
-              {unavailable&&<small className="visual-plan-stock"><UiText text={menu.servings?"Not enough servings":"Sold out"}/></small>}
             </label>
-            <CatalogDetail title={t(menu.name)} triggerContent={<><span className="visual-plan-detail"><UiText text="View details"/></span></>}>{close=><><CatalogMealFacts meal={menu} locale={locale} sample={preview}/><div className="catalog-detail-footer"><button type="button" className="button" disabled={busy||unavailable} onClick={()=>{choose(menu);close();}}><UiText text={checked?"Meal selected":"Add to subscription"}/></button></div></>}</CatalogDetail>
+            <CatalogDetail title={t(menu.name)} triggerContent={<><span className="plan-list-info" aria-hidden="true">ⓘ</span><span className="visually-hidden"><UiText text="View details"/></span></>}>{close=><><CatalogMealFacts meal={menu} locale={locale} sample={preview}/><div className="catalog-detail-footer"><button type="button" className="button" disabled={busy||unavailable} onClick={()=>{choose(menu);close();}}><UiText text={checked?"Meal selected":"Add to subscription"}/></button></div></>}</CatalogDetail>
           </div>;
         })}</div>
       </fieldset>
