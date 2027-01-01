@@ -17,7 +17,8 @@ test("home discovery precedes one consistent shelf of seven shortcuts",()=>{
  assert.match(shortcuts,/pk-shortcuts-shelf/);
  assert.match(shortcuts,/data-card-count="7"/);
  assert.match(shortcuts,/<a class="pk-shortcut-earn" href="#earn-with-paustik">/);
- assert.match(home,/<EarnWithPaustik\/>/);
+ assert.doesNotMatch(home,/<EarnWithPaustik\/>/);
+ assert.match(source("components/new-year-hero.tsx"),/id=\{role==="CUSTOMER"&&card.id==="kitchen"\?"earn-with-paustik"/);
  assert.doesNotMatch(shortcuts,/paustik-earn-strip/);
  assert.match(shortcuts,/aria-controls="home-shortcuts-rail"/);
  assert.match(source("app/compact-footer.css"),/grid-auto-columns:calc\(\(100% - 44px\)\/2\)/);

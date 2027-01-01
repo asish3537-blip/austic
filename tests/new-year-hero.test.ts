@@ -43,9 +43,12 @@ test("Wide cards retain all copy, use local GIFs with static reduced-motion fall
  assert.match(source,/workspace-promos\//);
  assert.match(source,/cards\.map/);
  assert.match(source,/card\.title[\s\S]*?card\.subtitle/);
- assert.doesNotMatch(source,/<a\s|https?:\/\//);
+ assert.doesNotMatch(source,/https?:\/\//);
+ assert.match(source,/href:"\/account\/workspaces\?apply=MOTHER"/);
+ assert.match(source,/href:"\/account\/workspaces\?apply=DELIVERY_AGENT"/);
+ assert.match(source,/role!=="ADMIN"/);
  assert.match(css,/scroll-snap-type:x mandatory/);
- assert.match(css,/flex:0 0 88%/);
+ assert.match(css,/--pk-promo-width:88%/);
  for(const name of ["meal","kitchen","delivery"]){
   const gif=readFileSync("public/assets/workspace-promos/"+name+".gif");
   const still=readFileSync("public/assets/workspace-promos/"+name+".webp");
@@ -70,4 +73,24 @@ test("Postcards have no lower navigation row but retain native swipe and keyboar
  assert.match(source,/"ArrowLeft","ArrowRight","Home","End"/);
  assert.match(css,/overflow-x:auto/);
  assert.match(css,/scroll-snap-type:x mandatory/);
+});
+
+test("Earning postcards use the existing role workspace flow, including outside New Year",async()=>{
+ const {createElement}=await import("react"),{renderToStaticMarkup}=await import("react-dom/server"),{NewYearHero}=await import("../components/new-year-hero");
+ for(const role of ["CUSTOMER","MOTHER","DELIVERY_AGENT","ADMIN"] as NewYearHeroRole[]){
+  for(const seasonal of [true,false]){
+   const html=renderToStaticMarkup(createElement(NewYearHero,{role,seasonal}));
+   assert.equal((html.match(/class="pk-promo-card /g)||[]).length,seasonal?4:3);
+   assert.match(html,/From your kitchen to new beginnings/);
+   assert.match(html,/Earn with ASAP Delivery/);
+   if(role==="ADMIN")assert.doesNotMatch(html,/account\/workspaces/);
+   else{
+    assert.match(html,/href="\/account\/workspaces\?apply=MOTHER"/);
+    assert.match(html,/href="\/account\/workspaces\?apply=DELIVERY_AGENT"/);
+    assert.match(html,/Create or switch/);
+    assert.match(html,/Join or switch/);
+   }
+   assert.equal((html.match(/id="earn-with-paustik"/g)||[]).length,role==="CUSTOMER"?1:0);
+  }
+ }
 });

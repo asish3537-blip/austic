@@ -57,18 +57,3 @@ export function CustomerDiscoveryShelf({rows,kitchens,hasPin,offer,updates,showO
   {!hasPin&&<p className="menu-location-description">{t("Meals near your postcode. Confirm your map pin at checkout.")}</p>}
  </section>;
 }
-
-export function EarnWithPaustik(){
- const {t}=useUiLanguage();
- return <section id="earn-with-paustik" className="pk-earn-with-paustik" aria-labelledby="pk-earn-title">
-  <h2 className="menu-explore-title" id="pk-earn-title">{t("Earn with Paustik")}</h2>
-  <div className="pk-earn-grid">
-   <Link className="pk-earn-card pk-earn-mother" href="/account/workspaces?apply=MOTHER">
-    <span className="pk-earn-icon"><AppIcon name="meal"/></span><span className="pk-earn-copy"><strong>{t("Join Mother Kitchens")}</strong><small>{t("Cook from home")}</small></span><span aria-hidden="true" className="pk-earn-arrow">→</span>
-   </Link>
-   <Link className="pk-earn-card pk-earn-rider" href="/account/workspaces?apply=DELIVERY_AGENT">
-    <span className="pk-earn-icon"><AppIcon name="jobs"/></span><span className="pk-earn-copy"><strong>{t("Join ASAP Delivery")}</strong><small>{t("Deliver in your neighbourhood")}</small></span><span aria-hidden="true" className="pk-earn-arrow">→</span>
-   </Link>
-  </div>
- </section>;
-}
