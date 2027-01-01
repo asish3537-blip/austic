@@ -41,8 +41,7 @@ test("menu home presents the greeting hero first, filters, real meals, Pantry an
  assert.ok(html.indexOf("Dal rice")<html.indexOf('id="home-pantry-title"'));
  assert.equal((html.match(/id="home-explore-rail"/g)||[]).length,1);
  assert.ok(html.indexOf('id="home-pantry-title"')<html.indexOf("LOWER SHORTCUTS"));
- assert.match(html,/Previous items/);assert.match(html,/Next items/);
- assert.match(html,/pk-meal-carousel/);assert.doesNotMatch(html,/class="meal-view"/);
+ assert.match(html,/pk-meal-layout/);assert.match(html,/data-view="list"/);assert.match(html,/pk-meal-view/);assert.match(html,/pk-meal-card-trigger/);
  assert.match(html,/1 kitchen available/);assert.match(html,/One-time meals/);assert.match(html,/Weekly meals/);
  assert.match(html,/meal-period-badge/);assert.match(html,/paustik-menu-outside/);
 });
@@ -76,7 +75,7 @@ test("tabbed home separates one-day and weekly availability without duplicate it
  assert.doesNotMatch(daily,/home-today-rail|home-weekly-rail/);
  const plan=renderToStaticMarkup(<CustomerMenuHome {...defaults} kitchens={kitchens}/>);
  assert.match(plan,/id="explore-tab-subscription"[^>]*aria-selected="true"/);
- assert.match(plan,/Weekly lunch/);assert.match(plan,/Choose plan/);
+ assert.match(plan,/Weekly lunch/);assert.match(plan,/pk-meal-card-trigger/);assert.doesNotMatch(plan,/Choose plan/);
  assert.doesNotMatch(plan,/<h3>Dal rice|<h3>Future meal/);
  const partial=renderToStaticMarkup(<CustomerMenuHome {...defaults} initialMode="subscription" kitchens={[{...local,meals:weekly.slice(0,2)}]}/>);
  assert.doesNotMatch(partial,/Choose plan/);
@@ -87,7 +86,7 @@ test("751018 coverage estimate shows nearby meals and a checkout confirmation ra
  const html=renderToStaticMarkup(<CustomerMenuHome {...defaults} initialMode="once" hasPin={false} deliveryArea="Badagada" kitchens={[estimate]}/>);
  assert.equal(canBrowseOrder(estimate,false),true);
  assert.match(html,/Kitchens near your postcode/);assert.match(html,/Confirm your map pin at checkout/);
- assert.match(html,/Add to cart/);assert.doesNotMatch(html,/paustik-menu-outside/);
+ assert.match(html,/pk-meal-card-trigger/);assert.doesNotMatch(html,/paustik-menu-outside/);
 });
 
 
