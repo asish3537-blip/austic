@@ -122,8 +122,8 @@ export function FavoriteKitchenButton({ kitchenId, initiallySaved = false, compa
   return <div className={"favorite-kitchen-action"+(compact?" favorite-kitchen-compact":"")}><button type="button" aria-pressed={saved} onClick={toggle} disabled={busy} aria-label={compact?t(busy?"Saving…":saved?"♥ Mother saved":"♡ Save this mother"):undefined} title={compact?t(saved?"♥ Mother saved":"♡ Save this mother"):undefined}>{busy?<span aria-hidden="true">…</span>:<FavouriteHeart saved={saved}/>} {!compact&&<UiText text={busy?"Saving…":saved?"Mother saved":"Save this mother"}/>}</button>{message && <small role="status"><UiText text={message}/></small>}</div>;
 }
 
-export function CancelOrderButton({ orderId, scheduledFor, orderStatus, weekly = false, cutoffOverride, pauseOrderIds }: {
-  orderId: string; scheduledFor: string; orderStatus: string; weekly?: boolean; cutoffOverride?: string; pauseOrderIds?: string[];
+export function CancelOrderButton({ orderId, scheduledFor, orderStatus, weekly = false, cutoffOverride, pauseOrderIds, fullSubscription=false, reservation=false }: {
+  orderId: string; scheduledFor: string; orderStatus: string; weekly?: boolean; cutoffOverride?: string; pauseOrderIds?: string[]; fullSubscription?:boolean; reservation?:boolean;
 }) {
   const {locale}=useUiLanguage();
   const router = useRouter();
@@ -131,7 +131,7 @@ export function CancelOrderButton({ orderId, scheduledFor, orderStatus, weekly =
   const [message, setMessage] = useState("");
   const [confirming,setConfirming]=useState(false);
   const pause = Boolean(pauseOrderIds?.length);
-  const action = pause ? "Pause eligible meals" : weekly ? "Skip meal" : "Cancel order";
+
   const cutoff = mealDayCutoff(new Date(scheduledFor), cutoffOverride ? new Date(cutoffOverride) : null).getTime();
   const [openCutoff,setOpenCutoff]=useState(false);
   useEffect(() => {
@@ -148,6 +148,7 @@ export function CancelOrderButton({ orderId, scheduledFor, orderStatus, weekly =
   const [refundQuote,setRefundQuote]=useState({quote:"",summary:"",wallet:false,canChoose:false});
   const {language:refundLanguage}=useUiLanguage();
   const rw=(en:string,hi:string,or:string)=>refundLanguage==="hi"?hi:refundLanguage==="or"?or:en;
+  const action = pause ? (fullSubscription ? rw("Cancel subscription","सदस्यता रद्द करें","ସଦସ୍ୟତା ବାତିଲ କରନ୍ତୁ") : "Pause eligible meals") : weekly ? "Skip meal" : reservation ? rw("Cancel reservation","आरक्षण रद्द करें","ବୁକିଂ ବାତିଲ କରନ୍ତୁ") : "Cancel order";
   if (!eligible) return null;
   const cutoffAt = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(cutoff));
   async function cancelDay(reason?:string,wallet=reason?refundQuote.wallet:false) {
@@ -166,7 +167,7 @@ export function CancelOrderButton({ orderId, scheduledFor, orderStatus, weekly =
         setConfirming(true);
         return;
       }
-      setMessage(pause ? "Eligible meal days were paused." : data.message);
+      setMessage(pause ? (fullSubscription ? rw("Subscription cancelled.","सदस्यता रद्द हो गई।","ସଦସ୍ୟତା ବାତିଲ ହେଲା।") : "Eligible meal days were paused.") : data.message);
       setConfirming(false);
       window.dispatchEvent(new Event("paustik-wallet-updated"));
       router.refresh();

@@ -169,3 +169,15 @@ test("card theme excludes dietary symbols from the generic green tag accent",()=
  assert.match(css,/\.pk-meal-diet>\.menu-diet-mark\.is-nonveg\{color:#b5293b!important;border-color:#b5293b!important/);
  assert.match(css,/\.pk-meal-diet>\.menu-diet-mark\.is-veg\{color:#187044!important;border-color:#187044!important/);
 });
+
+test("location, separate microphone and text search retain their own targets",()=>{
+ const html=renderToStaticMarkup(<CustomerMenuHome {...defaults} today="2027-01-01"/>);
+ const location=html.indexOf('class="pk-discovery-address"'),mic=html.indexOf('class="pk-discovery-mic"'),form=html.indexOf('class="pk-discovery-search"');
+ assert.ok(location>=0&&location<mic&&mic<form);
+ assert.match(html.slice(mic,form),/aria-pressed="false"/);
+ const field=html.slice(form,html.indexOf("</form>",form));
+ assert.match(field,/data-daily-voice=""/);
+ assert.match(field,/placeholder="Search meals"/);
+ assert.equal(field.match(/<button/g)?.length,1);
+ assert.match(field,/type="submit"/);
+});

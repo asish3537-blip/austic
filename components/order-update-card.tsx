@@ -24,6 +24,7 @@ function statusText(status:string){
 export function OrderUpdateCard({order,href,paymentAction,tracking,deliveryDetails,planSummary,feedback,customer=false}:{order:UpdateOrder;href:string;paymentAction?:ReactNode;tracking?:ReactNode;deliveryDetails?:ReactNode;planSummary?:ReactNode;feedback?:ReactNode;customer?:boolean}){
   return <main className="order-update-shell">
     <section className="order-update-card" aria-labelledby="order-update-title">
+      {customer&&<Link className="pk-order-back" href={href} replace><span aria-hidden="true">&larr;</span><UiText text="Back"/></Link>}
       <header className="order-update-header">
         <div className="order-update-heading">
           <p className="order-update-eyebrow"><UiText text="Order update"/></p>

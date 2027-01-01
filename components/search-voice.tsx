@@ -69,7 +69,7 @@ export function SearchVoice(){
  useEffect(()=>{
   let frame=0;
   const scan=()=>{
-    const next=Array.from(document.querySelectorAll<HTMLInputElement>('input[type="search"], input[name="q"], input[placeholder*="search" i], input[aria-label*="search" i],input#browse-city')).filter(i=>!i.disabled&&!i.readOnly&&["text","search"].includes(i.type)&&!!i.parentElement&&!i.closest(".admin-console"));
+    const next=Array.from(document.querySelectorAll<HTMLInputElement>('input[type="search"], input[name="q"], input[placeholder*="search" i], input[aria-label*="search" i],input#browse-city')).filter(i=>!i.hasAttribute("data-daily-voice")&&!i.disabled&&!i.readOnly&&["text","search"].includes(i.type)&&!!i.parentElement&&!i.closest(".admin-console"));
     for(const i of next)if(!ids.current.has(i))ids.current.set(i,++seq.current);
     const keyed = next.map(input => ({input,id:ids.current.get(input)!}));
     setFields(prev=>prev.length===keyed.length&&prev.every((x,i)=>x.input===keyed[i].input)?prev:keyed);

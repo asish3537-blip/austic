@@ -59,3 +59,32 @@ html body .notification-center>.notification-panel.updates-panel>ul>li.is-unread
 .pk-soldout-menu a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;color:inherit;text-decoration:none;overflow-wrap:anywhere;font-size:13px;}
 .pk-soldout-menu a b{flex:none;font-size:12px;padding:4px 7px;border-radius:6px;background:color-mix(in srgb,currentColor 9%,transparent);}
 .pk-demand-dishes>div>b{flex:0 0 auto;min-width:2ch;white-space:nowrap;text-align:end;}
+
+html body .pk-order-back,html body .pk-action-dialog .pk-action-buttons a.button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;text-align:center;text-decoration:none}
+html body .pk-order-back{color:inherit;font-weight:650;padding-inline:8px}
+html body .pk-action-dialog .pk-action-buttons a.button span{line-height:1;flex:none}
+html body .pk-action-dialog[open]{box-sizing:border-box;width:min(360px,calc(100vw - 24px));max-height:85dvh;overflow:auto}
+
+/* Keep the microphone outside the text field and its submit button. */
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero .pk-discovery-tools {
+ grid-template-columns:minmax(0,1fr) 44px minmax(138px,1.2fr);
+ gap:clamp(5px,1.5vw,12px);align-items:center;
+}
+html body .role-customer .customer-ordering-home .pk-discovery-tools :is(.pk-discovery-search,.pk-discovery-mic,.pk-discovery-address) {
+ height:44px;min-height:44px;box-sizing:border-box;border-radius:12px!important;
+ color:#fff!important;border:1px solid #ffffff87!important;background:transparent!important;
+ box-shadow:none!important;backdrop-filter:blur(9px) brightness(.72);text-shadow:0 1px 3px #0007;
+}
+html body .role-customer .customer-ordering-home .pk-discovery-tools button.pk-discovery-mic {
+ width:44px;min-width:44px;display:grid;place-items:center;padding:0!important;
+}
+html body .role-customer .customer-ordering-home .pk-discovery-tools .pk-discovery-search>:is(input,button) {
+ color:inherit!important;background:transparent!important;border:0!important;box-shadow:none!important;
+}
+html body .role-customer .customer-ordering-home .pk-discovery-tools .pk-discovery-search>input::placeholder {color:#fff!important;opacity:1}
+html body .role-customer .customer-ordering-home .pk-discovery-tools .pk-discovery-mic[aria-pressed=true],
+html body .role-customer .customer-ordering-home .pk-discovery-tools .pk-discovery-search:focus-within {border-color:#ffe09b!important;color:#ffe09b!important}
+.pk-discovery-tools .pk-mic-note{grid-column:1/-1;padding:5px 9px;border-radius:8px;background:#10291fee;color:white;line-height:1.4}
+@media(max-width:339px){
+ html body .role-customer .customer-ordering-home .pk-discovery-tools .pk-discovery-search>input{font-size:11px!important;padding-left:6px!important}
+}
