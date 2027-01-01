@@ -1,20 +1,22 @@
-/* A compact, independent promotional strip; the dashboard video stays full-size. */
-.pk-new-year-hero{
- display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:2px;
- width:100%;max-width:100%;min-width:0;box-sizing:border-box;padding:4px;
- color:#fffaf0;background:linear-gradient(115deg,#112a24,#163f32 58%,#14312c);
- border:0;border-radius:14px;isolation:isolate;overflow:visible;
-}
-.pk-new-year-hero .pk-new-year-art{display:grid;grid-template-columns:56px minmax(0,1fr) 16px;align-items:center;gap:8px;text-align:left;width:100%;min-width:0;min-height:70px;box-sizing:border-box;border:0!important;background:none!important;box-shadow:none!important;padding:0!important;margin:0!important;border-radius:8px;cursor:pointer;}
-.pk-new-year-art img{display:block;width:56px;height:70px;object-fit:contain;border-radius:6px;}
-.pk-new-year-message{min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left;}
-.pk-new-year-hero .pk-new-year-message strong{display:block;font-size:clamp(13px,3.8vw,17px);line-height:1.18;font-weight:800;color:#fff5d4!important;overflow-wrap:anywhere;}
-.pk-new-year-hero .pk-new-year-message>span{display:block;line-height:1.25;color:#e6f5e9!important;font-size:clamp(11px,3.1vw,13px);overflow-wrap:anywhere;}
-.pk-new-year-expand{color:#ffe3a4;font-size:15px;}
-.pk-new-year-hero .pk-new-year-arrow{appearance:none;display:grid;place-items:center;width:44px;height:44px;min-width:44px;padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important;color:#fff5d4!important;cursor:pointer;font-size:25px;line-height:1;}
-.pk-new-year-hero button:focus-visible{outline:2px solid #ffdf91!important;outline-offset:1px;}
-.pk-new-year-dialog{position:fixed!important;inset:0!important;max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);width:max-content;height:max-content;margin:auto;padding:0;border:0;border-radius:12px;background:#132d25;overflow:auto;box-sizing:border-box;z-index:2000}
-.pk-new-year-dialog::backdrop{background:#061c17e6}
-.pk-new-year-dialog:not([open]){display:none!important}
-.pk-new-year-dialog img{display:block;width:auto;height:auto;max-width:min(92vw,640px);max-height:calc(100dvh - 20px);object-fit:contain}
-.pk-new-year-dialog>button{position:absolute;z-index:1;top:6px;right:6px;display:grid;place-items:center;width:44px;height:44px;border:1px solid #fff7;border-radius:50%;background:#132d25ed;color:white;font-size:26px;cursor:pointer}
+/* Wide Paustik postcards. Native scroll snap exposes the next card without clipping copy. */
+.pk-new-year-hero{width:100%;max-width:100%;min-width:0;box-sizing:border-box;isolation:isolate;margin:0;overflow:hidden;}
+.pk-promo-rail{position:relative;display:flex;align-items:stretch;gap:8px;min-width:0;max-width:100%;padding:2px 1px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;scrollbar-width:none;scroll-padding-inline:1px;}
+.pk-promo-rail::-webkit-scrollbar{display:none;}
+.pk-promo-rail::after{content:"";flex:0 0 max(0px,calc(12% - 9px));}
+.pk-promo-card{position:relative;flex:0 0 88%;min-width:0;min-height:112px;display:grid;grid-template-columns:minmax(0,1fr);gap:3px;align-items:center;box-sizing:border-box;overflow:hidden;border-radius:16px;border:1px solid #a7d4a680;scroll-snap-align:start;background:linear-gradient(115deg,#12392d,#1d5141);color:#fffdf0;box-shadow:0 3px 12px #17382b1f;padding:8px 0 8px 12px;}
+.pk-promo-kitchen{background:linear-gradient(115deg,#623123,#824533);border-color:#dba37c80;}
+.pk-promo-delivery{background:linear-gradient(115deg,#244739,#46705b);}
+.pk-promo-copy{position:relative;z-index:1;min-width:0;width:calc(58% - 10px);box-sizing:border-box;display:grid;gap:4px;text-align:start;padding:2px 2px 2px 0;overflow-wrap:anywhere;}
+.pk-promo-card .pk-promo-copy strong{display:block;color:#fff5d4!important;font-size:clamp(15px,4.4vw,21px);font-weight:800;line-height:1.16;}
+.pk-promo-card .pk-promo-copy>span{display:block;color:#fffaf3!important;font-size:clamp(11px,3.2vw,14px);line-height:1.24;}
+.pk-promo-visual{position:absolute;inset:0 0 0 auto;width:42%;height:100%;display:block;overflow:hidden;border-radius:50% 0 0 50%;}
+.pk-promo-visual img{display:block;height:100%;width:100%;object-fit:cover;object-position:center;}
+.pk-promo-visual::after{position:absolute;inset:0;content:"";background:linear-gradient(90deg,#1a392d35,transparent 50%);pointer-events:none;}
+.pk-promo-controls{display:flex;align-items:center;justify-content:center;gap:0;height:44px;margin:0;}
+.pk-new-year-hero .pk-new-year-arrow,.pk-promo-dots>button{position:relative;appearance:none;display:grid;place-items:center;width:44px;height:44px;min-width:44px;padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important;color:var(--paustik-control-ink,#193f32)!important;cursor:pointer;font-size:25px;line-height:1;}
+.pk-new-year-hero .pk-new-year-arrow:disabled{opacity:.35;cursor:default;}
+.pk-promo-dots{display:flex;align-items:center;}
+.pk-promo-dots>button::after{content:"";width:8px;height:8px;background:currentColor;opacity:.42;border-radius:20px;}
+.pk-promo-dots>button[aria-pressed=true]::after{width:22px;opacity:1;background:#bd3942;}
+.pk-new-year-hero :is(button,[tabindex]):focus-visible{outline:2px solid #ca8d32!important;outline-offset:-3px;}
+@media(min-width:760px){.pk-promo-card{flex-basis:70%;min-height:144px;padding-left:18px}.pk-promo-rail::after{flex-basis:max(0px,calc(30% - 9px));}}

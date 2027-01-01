@@ -28,12 +28,37 @@ test("The campaign is independent of the video and retains live highlights",()=>
  const customer=readFileSync("components/customer-menu-home.tsx","utf8"),partner=readFileSync("components/partner-work-highlights.tsx","utf8");
  assert.match(customer,/children&&<HeroFoodVideo/);
  assert.doesNotMatch(customer,/data-seasonal-hero/);
- assert.match(customer,/seasonal&&<NewYearHero role="CUSTOMER"/);
+ assert.match(customer,/children&&<NewYearHero role="CUSTOMER" seasonal=\{seasonal\}/);
  assert.match(customer,/\{children\}/);
  assert.match(partner,/<HeroFoodVideo controlTargetId="partner-video-control"/);
  assert.doesNotMatch(partner,/data-seasonal-hero/);
- assert.match(partner,/seasonal&&<NewYearHero role=\{role\}/);
+ assert.match(partner,/<NewYearHero role=\{role\} seasonal=\{seasonal\}/);
  assert.match(partner,/<MarketSlides video sharedBackdrop/);
- assert.match(customer,/<\/div>\s*<\/div>\s*\{seasonal&&<NewYearHero/);
- assert.match(partner,/<\/section>\s*\{seasonal&&<NewYearHero/);
+ assert.match(customer,/<\/div>\s*<\/div>\s*\{children&&<NewYearHero/);
+ assert.match(partner,/<\/section>[\s\S]*?pk-partner-quick-grid[\s\S]*?<NewYearHero/);
+});
+test("Wide cards retain all copy, use local GIFs with static reduced-motion fallback and no external destination",()=>{
+ const source=readFileSync("components/new-year-hero.tsx","utf8"),css=readFileSync("components/new-year-hero.css","utf8");
+ assert.match(source,/prefers-reduced-motion: no-preference/);
+ assert.match(source,/workspace-promos\//);
+ assert.match(source,/cards\.map/);
+ assert.match(source,/card\.title[\s\S]*?card\.subtitle/);
+ assert.doesNotMatch(source,/<a\s|https?:\/\//);
+ assert.match(css,/scroll-snap-type:x mandatory/);
+ assert.match(css,/flex:0 0 88%/);
+ for(const name of ["meal","kitchen","delivery"]){
+  const gif=readFileSync("public/assets/workspace-promos/"+name+".gif");
+  const still=readFileSync("public/assets/workspace-promos/"+name+".webp");
+  assert.equal(gif.subarray(0,3).toString(),"GIF");
+  assert.equal(still.subarray(8,12).toString(),"WEBP");
+  assert.ok(gif.length<300_000,"Animated asset should remain compact");
+ }
+});
+test("Customer quick shortcuts use existing tabs and internal services; active updates live outside the hero",()=>{
+ const home=readFileSync("components/customer-menu-home.tsx","utf8"), page=readFileSync("app/(protected)/customer/dashboard/page.tsx","utf8");
+ assert.match(home,/chooseTab\(item\.tab\)/);
+ assert.match(home,/href="\/asap"/);
+ assert.match(home,/href="\/scoofoo\/app"/);
+ assert.match(page,/updates=\{<CustomerUpdateStrip/);
+ assert.ok(home.indexOf("pk-home-hero-canvas")<home.indexOf("pk-dashboard-updates"));
 });
