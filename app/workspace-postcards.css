@@ -80,3 +80,11 @@ html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-near
 html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-action{font-size:12px!important;min-height:0!important;margin:0!important;color:var(--paustik-control-accent)!important;white-space:normal!important;font-weight:750;line-height:1.2!important;}
 /* Preserve illustrative-photo disclosure without an opaque black badge. */
 html body .pk-photo-mark[data-photo=demo]{background:transparent!important;padding:0!important;border-radius:0!important;color:#fff!important;text-shadow:0 1px 2px #000,0 0 3px #000,0 0 5px #000!important;}
+
+/* Food discovery: a text-only, full-width tap target with clean, wrapping type. */
+html body .role-customer .pk-dashboard-updates .pk-update-card.pk-update-story{min-height:44px!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important;padding:6px 10px!important;background:var(--paustik-control-selected,#e6f1e9)!important;color:var(--paustik-control-ink,#164539)!important;}
+html body .role-customer .pk-dashboard-updates .pk-update-story .pk-update-copy{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;column-gap:10px;row-gap:2px;text-align:start;}
+html body .role-customer .pk-dashboard-updates .pk-update-story .pk-update-copy :is(strong,small){white-space:normal!important;overflow:visible!important;text-overflow:unset!important;overflow-wrap:anywhere;line-height:1.25;opacity:1;}
+html body .role-customer .pk-dashboard-updates .pk-update-story .pk-update-copy>strong{font-size:13px;font-weight:800;}
+html body .role-customer .pk-dashboard-updates .pk-update-story .pk-update-copy>small{font-size:12px;}
+html body .role-customer .pk-dashboard-updates .pk-update-story:focus-visible{outline:2px solid currentColor!important;outline-offset:-3px;}

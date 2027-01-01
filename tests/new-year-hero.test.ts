@@ -12,7 +12,7 @@ test("New Year campaign is bounded to 1–7 January 2027 IST",()=>{
  assert.equal(newYearHeroActive("2027-01-08"),false);
  assert.equal(newYearHeroActive("invalid"),false);
 });
-test("All roles can view the three original poster assets, with role-relevant first poster",()=>{
+test("All roles can view the three seasonal postcard assets, with role-relevant first poster",()=>{
  for(const role of ["CUSTOMER","MOTHER","DELIVERY_AGENT","ADMIN"] as NewYearHeroRole[]){
   const posters=newYearPosters(role);
   assert.equal(new Set(posters.map(p=>p.id)).size,3);
@@ -49,7 +49,7 @@ test("Wide cards retain all copy, use local GIFs with static reduced-motion fall
  assert.match(source,/role!=="ADMIN"/);
  assert.match(css,/scroll-snap-type:x mandatory/);
  assert.match(css,/--pk-promo-width:88%/);
- for(const name of ["meal","kitchen","delivery"]){
+ for(const name of ["greeting","meal","kitchen","delivery"]){
   const gif=readFileSync("public/assets/workspace-promos/"+name+".gif");
   const still=readFileSync("public/assets/workspace-promos/"+name+".webp");
   assert.equal(gif.subarray(0,3).toString(),"GIF");
@@ -92,5 +92,16 @@ test("Earning postcards use the existing role workspace flow, including outside 
    }
    assert.equal((html.match(/id="earn-with-paustik"/g)||[]).length,role==="CUSTOMER"?1:0);
   }
+ }
+});
+
+test("Every seasonal postcard uses a distinct animation and the team greeting, in every role",async()=>{
+ const {createElement}=await import("react"),{renderToStaticMarkup}=await import("react-dom/server"),{NewYearHero}=await import("../components/new-year-hero");
+ for(const role of ["CUSTOMER","MOTHER","DELIVERY_AGENT","ADMIN"] as NewYearHeroRole[]){
+  const html=renderToStaticMarkup(createElement(NewYearHero,{role,seasonal:true}));
+  assert.match(html,/Paustik Team/);assert.doesNotMatch(html,/Asish Moharana/);
+  assert.equal(new Set([...html.matchAll(/srcSet="(\/assets\/workspace-promos\/[^"]+\.gif)"/g)].map(m=>m[1])).size,4);
+  assert.match(html,/greeting\.gif/);assert.match(html,/greeting\.webp/);
+  assert.doesNotMatch(newYearPosters(role).map(p=>p.alt+" "+p.copy).join(" "),/Asish Moharana/);
  }
 });

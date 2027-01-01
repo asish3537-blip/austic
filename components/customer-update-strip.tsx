@@ -7,7 +7,6 @@ import {HomeCarousel} from "./home-carousel";
 import {useUiLanguage} from "./ui-language";
 import "@/lib/workspace-refinement-copy";
 import {dailyFoodStory,foodStoryForMeal,storyText,type FoodStory} from "@/lib/food-stories";
-import {namedMealIllustration} from "@/lib/meal-illustration";
 import {indiaDate} from "@/lib/service-windows";
 import {customerActiveOrderStatus,customerBookingStatus} from "@/lib/customer-home-highlights";
 import type {HighlightOrder,HighlightBooking} from "@/lib/customer-home-highlights";
@@ -29,12 +28,6 @@ function UpdateDialog({title,className,trigger,children}:{title:string;className
 function StoryContent({story}:{story:FoodStory}){
  const {language,t}=useUiLanguage();
  return <><p>{storyText(story.fact,language)}</p><h3>{t("Preparation idea")}</h3><p>{storyText(story.idea,language)}</p><a href={story.source} target="_blank" rel="noopener noreferrer">{t("Read the source")} ↗</a></>;
-}
-function StoryPicture({story}:{story:FoodStory}){
- const image=namedMealIllustration({name:story.name[0],category:story.category});
- return <span className="pk-update-picture pk-update-picture-food" aria-hidden="true">{image?
-  // eslint-disable-next-line @next/next/no-img-element -- Bundled illustrative catalogue image, not a paid asset.
-  <img src={image} width={52} height={52} alt="" loading="lazy"/>:<AppIcon name="meal"/>}</span>;
 }
 export function DishFoodStory({name}:{name?:string}){
  const {language,t}=useUiLanguage(),story=foodStoryForMeal(name);
@@ -62,7 +55,7 @@ export function CustomerUpdateStrip({today,offer=null,orders=[],bookings=[]}:{bo
   </div>
   <div id={id+"-info"} hidden={tab!=="info"}>
    <HomeCarousel id="home-updates-rail" title="Did you know?" hideHeading hideArrows count={(offer?1:0)+1}>
-    <UpdateDialog className="pk-update-card pk-update-story" title={storyText(daily.name,language)} trigger={<><StoryPicture story={daily}/><Copy title={t("Explore Indian foods")} detail={t("Today’s pick: {name}",{name:storyText(daily.name,language)})}/><Arrow/></>}>
+    <UpdateDialog className="pk-update-card pk-update-story" title={storyText(daily.name,language)} trigger={<Copy title={t("Explore Indian foods")} detail={t("Today’s pick: {name}",{name:storyText(daily.name,language)})}/>}>
      <StoryContent story={daily}/>
     </UpdateDialog>
     {offer&&<UpdateDialog className="pk-update-card pk-update-offer" title={headline} trigger={<><span className="pk-update-picture" aria-hidden="true"><AppIcon name="orders"/></span><Copy title={headline} detail={t("On eligible deliveries")}/><Arrow/></>}>

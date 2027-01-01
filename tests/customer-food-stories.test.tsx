@@ -52,3 +52,10 @@ test("consolidated booking requests appear separately from physical paid order t
  const html=renderToStaticMarkup(<CustomerUpdateStrip bookings={bookings} orders={[{...active,status:"OUT_FOR_DELIVERY"}]}/>);
  assert.match(html,/Awaiting kitchen approval/);assert.match(html,/Payment pending/);assert.match(html,/Out for delivery/);assert.match(html,/data-card-count="3"/);assert.doesNotMatch(html,/Do not duplicate/);assert.match(html,/href="\/customer\/cart#meal-review"/);
 });
+
+test("Food discovery is a compact text-only dialog trigger, with the daily dish name",()=>{
+ const html=renderToStaticMarkup(<CustomerUpdateStrip today="2027-01-01"/>);
+ const trigger=html.match(/<button[^>]*class="pk-update-card pk-update-story"[^>]*>[\s\S]*?<\/button>/)?.[0];
+ assert.ok(trigger);assert.match(trigger,/Explore Indian foods/);assert.match(trigger,/Today’s pick:/);
+ assert.match(trigger,/aria-haspopup="dialog"/);assert.doesNotMatch(trigger,/<img|<svg|pk-update-picture|pk-update-arrow/);
+});
