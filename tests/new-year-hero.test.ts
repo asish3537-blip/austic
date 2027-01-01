@@ -62,3 +62,12 @@ test("Customer quick shortcuts use existing tabs and internal services; active u
  assert.match(page,/updates=\{<CustomerUpdateStrip/);
  assert.ok(home.indexOf("pk-home-hero-canvas")<home.indexOf("pk-dashboard-updates"));
 });
+test("Postcards have no lower navigation row but retain native swipe and keyboard access",()=>{
+ const source=readFileSync("components/new-year-hero.tsx","utf8"),css=readFileSync("components/new-year-hero.css","utf8");
+ assert.doesNotMatch(source,/pk-promo-controls|pk-new-year-arrow|pk-promo-dots/);
+ assert.doesNotMatch(css,/pk-promo-controls|pk-new-year-arrow|pk-promo-dots/);
+ assert.match(source,/tabIndex=\{0\}/);
+ assert.match(source,/"ArrowLeft","ArrowRight","Home","End"/);
+ assert.match(css,/overflow-x:auto/);
+ assert.match(css,/scroll-snap-type:x mandatory/);
+});

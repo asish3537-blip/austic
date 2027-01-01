@@ -33,7 +33,7 @@ export function NewYearHero({role,seasonal=true}:{role:NewYearHeroRole;seasonal?
   setIndex(next);
  }
  return <section className="pk-new-year-hero" aria-label={label} aria-roledescription="carousel">
-   <div className="pk-promo-rail" ref={rail} tabIndex={0} role="group" aria-label={label} onKeyDown={event=>{if(event.target===event.currentTarget&&(event.key==="ArrowLeft"||event.key==="ArrowRight")){event.preventDefault();go(index+(event.key==="ArrowLeft"?-1:1))}}} onScroll={event=>{
+   <div className="pk-promo-rail" ref={rail} tabIndex={0} role="group" aria-label={label+" · "+copy("Swipe or use arrow keys","स्वाइप करें या तीर कुंजियाँ दबाएँ","ସ୍ୱାଇପ୍ କରନ୍ତୁ କିମ୍ବା ତୀର କୀ ବ୍ୟବହାର କରନ୍ତୁ")} onKeyDown={event=>{if(event.target===event.currentTarget&&["ArrowLeft","ArrowRight","Home","End"].includes(event.key)){event.preventDefault();go(event.key==="Home"?0:event.key==="End"?cards.length-1:index+(event.key==="ArrowLeft"?-1:1))}}} onScroll={event=>{
     const el=event.currentTarget,first=el.children[0] as HTMLElement;if(!first)return;
     const distances=Array.from(el.children).map(child=>Math.abs((child as HTMLElement).offsetLeft-first.offsetLeft-el.scrollLeft));
     setIndex(distances.indexOf(Math.min(...distances)));
@@ -45,11 +45,6 @@ export function NewYearHero({role,seasonal=true}:{role:NewYearHeroRole;seasonal?
        <Image src={"/assets/workspace-promos/"+card.visual+".webp"} width={320} height={320} alt="" loading={i===0?"eager":"lazy"} unoptimized/>
       </picture>
     </article>)}
-   </div>
-   <div className="pk-promo-controls">
-    <button type="button" className="pk-new-year-arrow" aria-label={copy("Previous postcard","पिछला कार्ड","ପୂର୍ବ କାର୍ଡ")} disabled={index===0} onClick={()=>go(index-1)}>‹</button>
-    <div className="pk-promo-dots">{cards.map((card,i)=><button key={card.title} type="button" aria-label={card.title} aria-pressed={index===i} onClick={()=>go(i)}/>)}</div>
-    <button type="button" className="pk-new-year-arrow" aria-label={copy("Next postcard","अगला कार्ड","ପରବର୍ତ୍ତୀ କାର୍ଡ")} disabled={index===cards.length-1} onClick={()=>go(index+1)}>›</button>
    </div>
 
  </section>

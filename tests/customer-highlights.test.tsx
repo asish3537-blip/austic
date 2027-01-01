@@ -16,3 +16,13 @@ test("offer leads the slide list and shop filters keep selected state",()=>{
  assert.equal(tabs.match(/aria-pressed="true"/g)?.length,1);
  assert.match(tabs,/Sweets/);
 });
+test("video hero shows five real indicators while retaining every slide",()=>{
+ const html=renderToStaticMarkup(<MarketSlides video sharedBackdrop slides={Array.from({length:8},(_,i)=>({title:"Slide "+i,content:<section>Item {i}</section>}))}/>);
+ assert.equal(html.match(/aria-roledescription="slide"/g)?.length,8);
+ assert.equal(html.match(/aria-pressed="(?:true|false)"/g)?.length,5);
+ assert.match(html,/aria-label="Slide 4"/);
+ assert.doesNotMatch(html,/aria-label="Slide 5"/);
+ assert.equal(html.match(/aria-pressed="true"/g)?.length,1);
+ const short=renderToStaticMarkup(<MarketSlides video sharedBackdrop slides={[{title:"Only real slide",content:<section>Only</section>}]}/>);
+ assert.equal(short.match(/aria-pressed="(?:true|false)"/g)?.length,1);
+});

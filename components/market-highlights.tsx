@@ -13,7 +13,7 @@ export function MarketSlides({children,slides,greeting,video=false,sharedBackdro
   {title:titles[2],content:<section className="live-meal-offer pk-pantry"><h2>{titles[2]}</h2><p>{w("Sattu, pickles and sweets","सत्तू, अचार और मिठाइयाँ","ଛତୁଆ, ଆଚାର ଓ ମିଠା")}</p><Link href="/customer/marketplace">{w("Visit food shop","दुकान देखें","ଦୋକାନ ଦେଖନ୍ତୁ")} →</Link></section>},
  ];
  const current=Math.min(slide,cards.length-1);
- const dotCount=Math.min(4,cards.length),dotStart=Math.max(0,Math.min(current-1,cards.length-dotCount));
+ const dotCount=Math.min(5,cards.length),dotStart=Math.max(0,Math.min(current-2,cards.length-dotCount));
  // On rotation or viewport changes, keep the current slide snapped to its exact position.
  useEffect(()=>{const el=track.current;if(!el)return;let previousWidth=el.clientWidth;const observer=new ResizeObserver(()=>{if(previousWidth===el.clientWidth)return;previousWidth=el.clientWidth;const first=el.children[0] as HTMLElement|undefined,target=el.children[current] as HTMLElement|undefined;if(first&&target)el.scrollTo({left:target.offsetLeft-first.offsetLeft,behavior:"instant"});});observer.observe(el);return()=>observer.disconnect();},[current]);
  function go(i:number){const el=track.current;if(!el)return;const index=Math.max(0,Math.min(i,cards.length-1));const first=el.children[0] as HTMLElement|undefined,target=el.children[index] as HTMLElement|undefined;if(!first||!target)return;setSlide(index);el.scrollTo({left:target.offsetLeft-first.offsetLeft,behavior:"instant"});}
