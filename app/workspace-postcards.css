@@ -54,3 +54,29 @@ html body .role-app-shell .pk-partner-shortcuts-rail .pk-shelf-rail>a>svg{width:
  html body .workspace-utility-row[data-role][role=group] :is(.utility-role-link,.customer-orders-shortcut,.paustik-header-cart,.app-notification-link,.workspace-dock-handle,.pausstik-assistant-launcher)>:is(svg,.paustik-help-portrait){width:22px!important;height:22px!important;}
  html body .workspace-utility-row[data-role][role=group] :is(.utility-role-link,.customer-orders-shortcut,.paustik-header-cart,.app-notification-link,.workspace-dock-toggle,.pausstik-assistant-launcher){grid-template-rows:22px auto;min-height:48px!important;}
 }
+
+/* Recommended nearby kitchens: denser list cards, readable details, one tap target. */
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-kitchen-directory{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:7px!important;}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-kitchen-directory .pk-nearby-kitchen-card{padding:4px!important;border-radius:14px!important;border:1px solid var(--paustik-control-border)!important;background:var(--paustik-control-surface)!important;box-shadow:0 2px 7px var(--pk-shadow,#153f3215)!important;color:var(--paustik-control-ink)!important;}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-kitchen-link{grid-template-columns:minmax(0,30%) minmax(0,1fr)!important;gap:7px!important;align-items:stretch!important;}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-photo{position:relative;min-height:88px!important;margin:0!important;border-radius:10px!important;}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-photo::after{background:linear-gradient(0deg,#14292170,transparent 32%);}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-body{display:flex;flex-direction:column;justify-content:center;gap:2px!important;padding:3px 4px 3px 0!important;color:var(--paustik-control-ink)!important;}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-body>h3{font-size:clamp(14px,3.8vw,17px)!important;font-weight:800;line-height:1.2!important;margin:0!important;color:inherit!important;}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-meta{min-height:0;gap:5px!important;justify-content:flex-start;flex-wrap:wrap;}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-meta .pk-nearby-badges{background:transparent!important;border-radius:0;padding:0!important;gap:4px;margin-inline-start:auto;}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-meta .pk-kitchen-diet-marks{gap:3px;}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-meta .pk-kitchen-diet-mark{width:13px;height:13px;}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-rating{background:transparent!important;padding:0!important;color:inherit!important;font-size:11px!important;line-height:1.2!important;}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-rating>span{color:var(--paustik-control-accent)!important;}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-unrated{color:var(--paustik-control-muted)!important;font-size:11px!important;}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-place{font-size:11px!important;color:var(--paustik-control-muted)!important;line-height:1.25!important;}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-next{display:grid;gap:1px!important;line-height:1.2!important;font-size:11px!important;}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-meal{font-weight:650;}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-next>small{font-size:11px!important;color:var(--paustik-control-muted)!important;}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-bottom{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:7px;row-gap:2px;margin-top:1px;font-size:14px;}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-bottom strong{font-weight:800;line-height:1.2!important;}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-bottom strong small{font-size:10px!important;font-weight:500;}
+html body .role-app-shell .customer-ordering-home #recommended-kitchens .pk-nearby-action{font-size:12px!important;min-height:0!important;margin:0!important;color:var(--paustik-control-accent)!important;white-space:normal!important;font-weight:750;line-height:1.2!important;}
+/* Preserve illustrative-photo disclosure without an opaque black badge. */
+html body .pk-photo-mark[data-photo=demo]{background:transparent!important;padding:0!important;border-radius:0!important;color:#fff!important;text-shadow:0 1px 2px #000,0 0 3px #000,0 0 5px #000!important;}

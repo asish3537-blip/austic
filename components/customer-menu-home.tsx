@@ -39,7 +39,8 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
  const matches=filterCustomerKitchens(delivery==="available"?nearby:delivery==="unavailable"?kitchens.filter(k=>!canBrowseOrder(k,hasPin)):kitchens,{query,diet,period,cuisine:"",savedOnly:false,maxPrice:maxPrice||Infinity,sort,mode,showPartialPlans:true});
  const availablePlanDays=(kitchenId:string,mealPeriod?:string)=>subscriptionDayCount(kitchens.find(k=>k.id===kitchenId)?.meals??[],mealPeriod??"LUNCH");
  const rows=homeMealRows(matches,hasPin,sort).filter(({kitchen,meal})=>mode!=="subscription"||availablePlanDays(kitchen.id,meal.mealPeriod)>=MIN_SUBSCRIPTION_DAYS);
- const recommendedRows=nearbyKitchenRecommendations(rows.filter(({kitchen,meal})=>meal.oneTimeOnly||availablePlanDays(kitchen.id,meal.mealPeriod)>=MIN_SUBSCRIPTION_DAYS),hasPin,sort==="nearest");
+ // Nearby is a kitchen directory: show published, in-stock menus even when a weekly plan is not yet long enough. The kitchen page still enforces plan eligibility.
+ const recommendedRows=nearbyKitchenRecommendations(rows,hasPin,sort==="nearest");
  const pantryVisible=(mode==="all"||mode==="pantry")&&period==="ALL"&&delivery==="all";
  const chooseTab=(value:ExploreTab)=>{setExploreTab(value);if(value==="nearby")setMode("all");else if(mode!=="all")setMode(value);};
  const activeTab=mode==="once"||mode==="subscription"?mode:exploreTab;
