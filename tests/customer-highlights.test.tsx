@@ -26,3 +26,15 @@ test("video hero shows five real indicators while retaining every slide",()=>{
  const short=renderToStaticMarkup(<MarketSlides video sharedBackdrop slides={[{title:"Only real slide",content:<section>Only</section>}]}/>);
  assert.equal(short.match(/aria-pressed="(?:true|false)"/g)?.length,1);
 });
+
+test("Each customer hero slide keeps one footer action, with only relevant information",async()=>{
+ const {OfferHero}=await import("../components/offer-hero");
+ const html=renderToStaticMarkup(<OfferHero offer={null} kitchen={null} newKitchen={null} order={null} notice={{title:"Kitchen update",createdAt:"2027-01-01T00:00:00Z"} as import("../lib/customer-home-highlights").HighlightNotice} hasPin available mode="all" kitchenCount={4} sharedBackdrop/>);
+ const sections=[...html.matchAll(/<section class="live-meal-offer[^"]*">([\s\S]*?)<\/section>/g)].map(x=>x[1]);
+ assert.ok(sections.length>=7);
+ for(const section of sections)assert.match(section,/class="pk-hero-inline">[\s\S]*?<a [\s\S]*?<\/a><\/div>$/);
+ assert.match(sections[0],/4 kitchens available/);
+ assert.match(sections[1],/class="pk-hero-inline"><p>Meal plans: delivery up to ₹19\/day before discount\.<\/p>/);
+ assert.doesNotMatch(sections[1],/kitchens available/);
+ assert.match(sections.at(-1)!,/<h2>Kitchen update<\/h2><div class="pk-hero-inline"><span>Latest update/);
+});

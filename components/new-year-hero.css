@@ -1,17 +1,18 @@
-/* Wide Paustik postcards. Each has consistent image and copy columns; the next card peeks in. */
+/* Wide Paustik postcards. Full-bleed animated artwork under a translucent glass scrim; the next card peeks in. */
 .pk-new-year-hero{width:100%;max-width:100%;min-width:0;box-sizing:border-box;isolation:isolate;margin:0;overflow:hidden;scroll-margin-top:90px;}
 .pk-promo-rail{--pk-promo-width:88%;--pk-promo-peek:12%;position:relative;display:flex;align-items:stretch;gap:8px;min-width:0;max-width:100%;padding:2px 1px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;scrollbar-width:none;scroll-padding-inline:1px;}
 .pk-promo-rail::-webkit-scrollbar{display:none;}
 .pk-promo-rail::after{content:"";flex:0 0 max(0px,calc(var(--pk-promo-peek) - 8px));}
-.pk-promo-card{position:relative;flex:0 0 var(--pk-promo-width);min-width:0;min-height:112px;display:grid;grid-template-columns:minmax(0,58fr) minmax(0,42fr);gap:0;align-items:stretch;box-sizing:border-box;overflow:hidden;border-radius:16px;border:1px solid #a7d4a680;scroll-snap-align:start;scroll-margin-top:90px;background:linear-gradient(115deg,#12392d,#1d5141);color:#fffdf0;box-shadow:0 3px 12px #17382b1f;text-decoration:none!important;padding:0;}
+.pk-promo-card{position:relative;flex:0 0 var(--pk-promo-width);min-width:0;min-height:112px;display:grid;grid-template-columns:minmax(0,1fr);gap:0;align-items:stretch;box-sizing:border-box;overflow:hidden;border-radius:16px;border:1px solid #a7d4a680;scroll-snap-align:start;scroll-margin-top:90px;background:linear-gradient(115deg,#12392d,#1d5141);color:#fffdf0;box-shadow:0 3px 10px #17382b32,inset 0 1px 0 #ffffff40;text-decoration:none!important;padding:0;}
 .pk-promo-kitchen{background:linear-gradient(115deg,#623123,#824533);border-color:#dba37c80;}
 .pk-promo-delivery{background:linear-gradient(115deg,#244739,#46705b);}
-.pk-promo-copy{min-width:0;box-sizing:border-box;display:grid;align-content:center;gap:4px;text-align:start;padding:10px 8px 10px 12px;overflow-wrap:anywhere;}
+.pk-promo-copy{position:relative;z-index:1;width:72%;max-width:440px;min-width:0;box-sizing:border-box;display:grid;align-content:center;gap:4px;text-align:start;padding:10px 8px 10px 12px;overflow-wrap:anywhere;text-shadow:0 1px 5px #061b15b0;}
 .pk-promo-card .pk-promo-copy strong{display:block;color:#fff5d4!important;font-size:clamp(15px,4.1vw,21px);font-weight:800;line-height:1.16;}
 .pk-promo-card .pk-promo-copy>span{display:block;color:#fffaf3!important;font-size:clamp(11px,3.1vw,14px);line-height:1.24;}
 .pk-promo-card .pk-promo-copy>:is(.pk-promo-action,.pk-promo-signature){font-weight:800;color:#ffe5a8!important;line-height:1.2;}
-.pk-promo-visual{position:relative;min-width:0;display:block;align-self:stretch;overflow:hidden;border-radius:50% 0 0 50%;}
+.pk-promo-visual{position:absolute;inset:0;z-index:0;display:block;overflow:hidden;border-radius:inherit;pointer-events:none;}
 .pk-promo-visual img{position:absolute;inset:0;display:block;height:100%;width:100%;object-fit:cover;object-position:center;}
-.pk-promo-visual::after{position:absolute;inset:0;content:"";background:linear-gradient(90deg,#1a392d35,transparent 50%);pointer-events:none;}
+.pk-promo-visual::after{position:absolute;inset:0;content:"";background:linear-gradient(90deg,rgba(8,36,27,.94) 0%,rgba(9,39,30,.87) 33%,rgba(10,40,31,.66) 62%,rgba(12,37,29,.12) 88%),linear-gradient(180deg,#ffffff18,transparent 38%,#092b2342);pointer-events:none;}
+.pk-promo-card::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;box-shadow:inset 0 1px 0 #ffffff59,inset 0 0 0 1px #ffffff18;pointer-events:none;}
 .pk-new-year-hero :is(a,button,[tabindex]):focus-visible{outline:2px solid #f2c56d!important;outline-offset:-3px;}
 @media(min-width:760px){.pk-promo-rail{--pk-promo-width:70%;--pk-promo-peek:30%;}.pk-promo-card{min-height:144px}.pk-promo-copy{padding-left:18px}}

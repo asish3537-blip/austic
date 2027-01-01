@@ -105,3 +105,11 @@ test("Every seasonal postcard uses a distinct animation and the team greeting, i
   assert.doesNotMatch(newYearPosters(role).map(p=>p.alt+" "+p.copy).join(" "),/Asish Moharana/);
  }
 });
+
+test("Postcard artwork fills the entire strip beneath legible copy and a glass scrim",()=>{
+ const css=readFileSync("components/new-year-hero.css","utf8");
+ assert.match(css,/\.pk-promo-visual\{position:absolute;inset:0;z-index:0/);
+ assert.match(css,/\.pk-promo-copy\{position:relative;z-index:1/);
+ assert.match(css,/\.pk-promo-visual::after\{[^}]+linear-gradient/);
+ assert.match(css,/\.pk-promo-visual img\{[^}]+object-fit:cover/);
+});
