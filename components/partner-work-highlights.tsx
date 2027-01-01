@@ -44,6 +44,7 @@ export function PartnerWorkHighlights({role,highlights,available=0,upcoming=0,to
     if(el instanceof HTMLDetailsElement)el.open=true;
   }
   return <>
+  <div className="pk-partner-fold">
   <section className="partner-highlights pk-partner-discovery-hero" aria-label={title}>
     <HeroFoodVideo controlTargetId="partner-video-control"/>
     <div className="pk-partner-hero-tools">
@@ -62,11 +63,12 @@ export function PartnerWorkHighlights({role,highlights,available=0,upcoming=0,to
       </article>
     })),...cards.filter((_,index)=>index===2).map(([label,value,target,action])=>({title:label,content:
        <article className="partner-highlight-card partner-brief"><small>{label}</small><h3>{value}</h3>
-       <a href={target} onClick={()=>{const el=document.getElementById(target.slice(1));if(el instanceof HTMLDetailsElement)el.open=true;}}>{action} →</a></article>}))]}/>
+       <a href={target} onClick={()=>{const el=document.getElementById(target.slice(1));if(el instanceof HTMLDetailsElement)el.open=true;}}>{action} →</a></article>}))]} trailingControl={<div id="partner-video-control" className="pk-hero-video-control"/>}/>
   </section>
+  <NewYearHero role={role} seasonal={seasonal}/>
+  </div>
     <div className="pk-partner-hero-services pk-partner-quick-grid">
       {mother?<><a href="#weekly-menu" onClick={()=>openLocalSection("#weekly-menu")}><AppIcon name="calendar"/>{t("Manage menu")}</a><a href="#incoming-orders" onClick={()=>openLocalSection("#incoming-orders")}><AppIcon name="orders"/>{copy("View orders","ऑर्डर देखें","ଅର୍ଡର ଦେଖନ୍ତୁ")}</a></>:<><a href="#available-jobs"><AppIcon name="jobs"/>{t("Available deliveries")}</a><a href="#delivery-route"><AppIcon name="route"/>{t("Assigned deliveries")}</a></>}
     </div>
-  <NewYearHero role={role} seasonal={seasonal}/>
   </>;
 }
