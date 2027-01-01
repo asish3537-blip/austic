@@ -9,7 +9,7 @@
 .pk-promo-copy{min-width:0;box-sizing:border-box;display:grid;align-content:center;gap:4px;text-align:start;padding:10px 8px 10px 12px;overflow-wrap:anywhere;}
 .pk-promo-card .pk-promo-copy strong{display:block;color:#fff5d4!important;font-size:clamp(15px,4.1vw,21px);font-weight:800;line-height:1.16;}
 .pk-promo-card .pk-promo-copy>span{display:block;color:#fffaf3!important;font-size:clamp(11px,3.1vw,14px);line-height:1.24;}
-.pk-promo-card .pk-promo-copy>.pk-promo-action{font-weight:800;color:#ffe5a8!important;line-height:1.2;}
+.pk-promo-card .pk-promo-copy>:is(.pk-promo-action,.pk-promo-signature){font-weight:800;color:#ffe5a8!important;line-height:1.2;}
 .pk-promo-visual{position:relative;min-width:0;display:block;align-self:stretch;overflow:hidden;border-radius:50% 0 0 50%;}
 .pk-promo-visual img{position:absolute;inset:0;display:block;height:100%;width:100%;object-fit:cover;object-position:center;}
 .pk-promo-visual::after{position:absolute;inset:0;content:"";background:linear-gradient(90deg,#1a392d35,transparent 50%);pointer-events:none;}
