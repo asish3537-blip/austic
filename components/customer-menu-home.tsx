@@ -28,7 +28,7 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
  const [mealView,setMealView]=useState<MealLayout>("list");
  const seasonal=Boolean(children)&&newYearHeroActive(today);
  const [mode,setMode]=useState(initialMode==="nearby"?"all":initialMode),[query,setQuery]=useState(initialQuery),[diet,setDiet]=useState(initialDiet),[period,setPeriod]=useState("ALL"),[sort,setSort]=useState("nearest"),[maxPrice,setMaxPrice]=useState(0),[delivery,setDelivery]=useState("all");
- const tabs=["subscription","nearby","once"] as const;
+ const tabs=["nearby","subscription","once"] as const;
  type ExploreTab=(typeof tabs)[number];
  const [exploreTab,setExploreTab]=useState<ExploreTab>(initialMode==="once"?"once":initialMode==="nearby"?"nearby":"subscription");
  const moreFilters=useRef<HTMLDetailsElement>(null),[moreOpen,setMoreOpen]=useState(false);
@@ -91,7 +91,7 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
   </div>
   {children&&<NewYearHero role="CUSTOMER" seasonal={seasonal}/>}
   {children&&<nav className="pk-quick-grid" aria-label={t("Customer shortcuts")}>
-    {([{tab:"subscription",label:"Weekly meals",icon:"calendar"},{tab:"nearby",label:"Near you",icon:"route"},{tab:"once",label:"One-time meals",icon:"meal"}] as const).map(item=><button type="button" key={item.tab} aria-pressed={activeTab===item.tab} onClick={()=>{chooseTab(item.tab);document.getElementById("customer-discover-filters")?.scrollIntoView({block:"start"});}}><span className="pk-quick-icon"><AppIcon name={item.icon}/></span><span>{t(item.label)}</span></button>)}
+    {([{tab:"nearby",label:"Near you",icon:"route"},{tab:"subscription",label:"Weekly meals",icon:"calendar"},{tab:"once",label:"One-time meals",icon:"meal"}] as const).map(item=><button type="button" key={item.tab} aria-pressed={activeTab===item.tab} onClick={()=>{chooseTab(item.tab);document.getElementById("customer-discover-filters")?.scrollIntoView({block:"start"});}}><span className="pk-quick-icon"><AppIcon name={item.icon}/></span><span>{t(item.label)}</span></button>)}
     <Link href="/asap" aria-label={t("ASAP Delivery")}><span className="pk-quick-icon pk-quick-brand" aria-hidden="true"><AsapWordmark/></span><span>{t("Delivery")}</span></Link>
     <Link href="/scoofoo/app" aria-label="SCOFOO"><span className="pk-quick-icon pk-quick-brand" aria-hidden="true"><ScoofooWordmark compact/></span><span>SCOFOO</span></Link>
   </nav>}

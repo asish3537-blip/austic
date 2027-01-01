@@ -213,3 +213,40 @@ html body .pk-order-swipe-track[data-disabled=true]{opacity:.55;cursor:not-allow
 html body .pk-swipe-thumb{position:absolute;left:calc(4px + var(--swipe-progress,0)*(100% - 64px));top:4px;bottom:4px;width:54px;display:grid;place-items:center;font-size:27px;font-weight:800;color:#fff;background:#17674e;border-radius:9px;box-shadow:0 2px 5px #122f2450;}
 html body .pk-order-swipe>.pk-order-confirm{min-height:44px!important;padding:5px 8px!important;font-size:13px!important;border-radius:10px!important;width:100%!important;text-align:center;}
 html body .subscription-step-actions>.pk-order-swipe{grid-column:1/-1;flex:1 1 100%;}
+
+/* Calendar-first daily menu: the catalogue, not a stack of form controls, is the focus. */
+html body .role-app-shell.role-customer .pk-order-journey>.kitchen-menu-section{margin:0!important;padding:0!important;display:grid;gap:6px;min-width:0;scroll-margin-top:8px;}
+html body .role-app-shell.role-customer .pk-order-journey .pk-daily-calendar{gap:3px!important;padding:6px 8px!important;}
+html body .pk-daily-calendar .kitchen-date-tabs{grid-template-columns:repeat(auto-fit,minmax(min(100%,86px),1fr))!important;}
+html body .pk-daily-calendar .kitchen-date-tabs button{min-height:44px!important;}
+html body .pk-daily-filters{display:grid;gap:5px;min-width:0;padding:4px;border-radius:14px;border:1px solid var(--paustik-control-border,#bfd4c7);background:linear-gradient(180deg,color-mix(in srgb,var(--paustik-control-surface,#f8fcf7) 94%,transparent),color-mix(in srgb,var(--paustik-control-selected,#e3f2e8) 66%,transparent));color:var(--paustik-control-ink,#183e30);}
+html body .pk-daily-filter-row{display:grid;grid-template-columns:minmax(44px,1.25fr) minmax(44px,1.05fr) minmax(44px,.9fr) minmax(44px,1.13fr) 44px;gap:2px;align-items:stretch;}
+html body .pk-daily-filter-row>button,html body .pk-daily-filter-actions>button,html body .pk-daily-search>button,html body .pk-daily-search-context>button{display:flex!important;align-items:center;justify-content:center;gap:3px;min-width:0!important;min-height:44px!important;border:1px solid transparent!important;border-radius:9px!important;padding:3px!important;background:transparent!important;box-shadow:none!important;color:var(--paustik-control-ink,#183e30)!important;font-size:clamp(11px,2.9vw,13px)!important;font-weight:700;line-height:1.15!important;text-align:center;white-space:normal!important;overflow-wrap:anywhere;}
+html body .pk-daily-filter-row>button[aria-pressed=true],html body .pk-daily-filter-row>button[aria-expanded=true]{background:var(--paustik-control-selected,#e3f2e8)!important;color:var(--paustik-control-accent,#96312e)!important;border-color:var(--paustik-control-border,#bfd4c7)!important;}
+html body .pk-daily-filter-row svg{flex:none;}
+html body .pk-daily-filter-row>.pk-daily-talk{border:1px solid var(--paustik-control-border,#bfd4c7)!important;}
+html body .pk-daily-diet-mark{display:grid;place-items:center;flex:0 0 13px;height:13px;border:1.5px solid currentColor;border-radius:3px;color:#218053;}
+html body .pk-daily-diet-mark::after{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;}
+html body .pk-daily-diet-mark.is-nonveg{color:#a63143;}
+html body .pk-daily-diet-mark.is-nonveg::after{border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%);}
+html[data-theme=dark] body .pk-daily-diet-mark.is-veg{color:#91dfa8;}
+html[data-theme=dark] body .pk-daily-diet-mark.is-nonveg{color:#ff99a5;}
+html body .pk-daily-filter-panel{display:grid;gap:4px;padding:3px;}
+html body .pk-daily-filter-panel .pk-periods{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px!important;margin:0!important;}
+html body .pk-daily-filter-panel .pk-periods button{min-width:0!important;min-height:44px!important;font-size:12px!important;padding:4px!important;white-space:normal!important;overflow-wrap:anywhere;}
+html body .pk-daily-filter-actions,html body .pk-daily-search-context{display:flex;align-items:center;justify-content:space-between;gap:5px;}
+html body .pk-daily-search-context span{min-width:0;font-size:13px;overflow-wrap:anywhere;}
+html body .pk-daily-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:center;}
+html body .pk-daily-search-field{position:relative;min-width:0;}
+html body .pk-daily-search-field>input{width:100%!important;min-width:0!important;min-height:48px!important;margin:0!important;padding:8px 46px 8px 10px!important;border:1px solid var(--paustik-control-border,#bfd4c7)!important;border-radius:10px!important;background:var(--paustik-control-surface,#f8fcf7)!important;color:var(--paustik-control-ink,#183e30)!important;font-size:16px!important;}
+html body .pk-daily-results-bar{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;margin:0;}
+html body .pk-daily-results-bar .kitchen-result-count{font-size:12px!important;margin:0!important;line-height:1.2;}
+html body .pk-daily-results-bar .pk-meal-view{margin:0!important;flex:none;}
+html body .pk-daily-results-bar .pk-meal-view>button{min-width:44px!important;min-height:44px!important;padding:4px 7px!important;}
+html body .pk-daily-filters button:focus-visible,html body .pk-daily-filters input:focus-visible{outline:2px solid currentColor!important;outline-offset:1px!important;}
+html body .role-customer .customer-ordering-home .pk-discovery-glass .pk-home-meal-tabs .menu-explore-tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important;padding:3px!important;gap:3px!important;background:linear-gradient(180deg,color-mix(in srgb,var(--paustik-control-surface) 94%,transparent),color-mix(in srgb,var(--paustik-control-selected) 52%,transparent))!important;border-radius:14px!important;}
+html body .role-customer .customer-ordering-home .pk-discovery-glass .pk-home-meal-tabs .menu-explore-tabs button{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0!important;min-height:44px!important;font-size:clamp(11px,3vw,14px)!important;padding:4px!important;white-space:normal!important;line-height:1.2!important;text-align:center;}
+html body .role-customer .customer-ordering-home .pk-discovery-glass .pk-home-meal-tabs .menu-explore-tabs button[aria-selected=true]{background:linear-gradient(180deg,var(--paustik-control-surface),var(--paustik-control-selected))!important;box-shadow:0 2px 6px #173d2f1a!important;}
+html body .role-customer .customer-ordering-home .pk-quick-grid>button{background:linear-gradient(180deg,var(--paustik-control-surface),color-mix(in srgb,var(--paustik-control-selected) 62%,var(--paustik-control-surface)))!important;}
+html body .role-customer .customer-ordering-home .pk-quick-grid>button[aria-pressed=true]{background:linear-gradient(180deg,var(--paustik-control-surface),var(--paustik-control-selected))!important;}
+@media(max-width:360px){html body .pk-daily-filter-trigger>svg{display:none;}html body .pk-daily-filter-row>button{gap:2px;}}
