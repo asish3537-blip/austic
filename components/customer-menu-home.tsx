@@ -1,4 +1,5 @@
 "use client";
+import {useMealSearchVoice} from "./use-meal-search-voice";
 import {MealQuantity} from "./meal-quantity";
 import Link from "next/link";
 import {AppIcon} from "./app-icon";
@@ -31,6 +32,7 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
  const tabs=["nearby","subscription","once"] as const;
  type ExploreTab=(typeof tabs)[number];
  const [exploreTab,setExploreTab]=useState<ExploreTab>(initialMode==="once"?"once":initialMode==="nearby"?"nearby":"subscription");
+ const {talk,stopVoice,voiceNote,searchInput,listening}=useMealSearchVoice(language,setQuery);
  const moreFilters=useRef<HTMLDetailsElement>(null),[moreOpen,setMoreOpen]=useState(false);
  useEffect(()=>{
   function openMore(){if(window.location.hash==="#menu-more-filters"&&moreFilters.current){moreFilters.current.open=true;moreFilters.current.scrollIntoView({block:"nearest"});}}
@@ -49,7 +51,7 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
  // meals or plan days and never expose a purchase action.
  const soldOutKitchens=filterCustomerKitchens((delivery==="available"?nearby:delivery==="unavailable"?kitchens.filter(k=>!canBrowseOrder(k,hasPin)):kitchens).map(k=>({...k,meals:k.meals.filter(m=>m.servings===0&&(activeTab==="nearby"||(activeTab==="once"?m.oneTimeOnly:!m.oneTimeOnly)))})),{query,diet,period,cuisine:"",savedOnly:false,maxPrice:maxPrice||Infinity,sort,mode:"all",showPartialPlans:true});
 
- const clear=()=>{setMode("all");setExploreTab("subscription");setQuery("");setDiet("all");setPeriod("ALL");setSort("nearest");setMaxPrice(0);setDelivery("all");};
+ const clear=()=>{stopVoice();setMode("all");setExploreTab("subscription");setQuery("");setDiet("all");setPeriod("ALL");setSort("nearest");setMaxPrice(0);setDelivery("all");};
  const status=!available?"Delivery availability unavailable":!hasPin&&nearby.length?"Kitchens near your postcode":!hasPin&&areaOperational===true?"No nearby meal menus available right now":!hasPin&&areaOperational===false?"Outside delivery range":!hasPin?"Check postcode & location":nearby.length?(nearby.length===1?"1 kitchen available":"{count} kitchens available"):areaOperational===false?"Outside delivery range":"No nearby meal menus available right now";
  const chip=(value:string,label:string,current:string,change:(v:string)=>void,group="order")=><button data-filter-group={group} data-filter-value={value} type="button" key={value} aria-pressed={current===value} onClick={()=>{change(value);}}><span className="menu-chip-content">{group==="diet"&&value!=="all"&&<span className={"menu-diet-mark "+(value==="vegetarian"?"is-veg":"is-nonveg")} aria-hidden="true"/>}{t(label)}</span></button>;
  // Switch the already-loaded catalogue locally; retain partial weekly menus for browsing in All mode.
@@ -86,10 +88,12 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M20 10c0 5-8 10-8 10S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
      <span><small>{t("Delivery location")}</small><strong>{deliveryArea||t("Set delivery address")}</strong></span>
     </Link>
+    <button type="button" className="pk-discovery-mic" aria-label={t("Search Paustik by voice")} aria-pressed={listening} onClick={talk}><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-3 0h6"/></svg></button>
     <form className="pk-discovery-search" role="search" onSubmit={e=>{e.preventDefault();(e.currentTarget.querySelector("input") as HTMLInputElement|null)?.blur();document.getElementById(mode==="pantry"?"home-pantry-title":"customer-discover-filters")?.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});}}>
-     <input type="search" aria-label={t("Search meals and kitchens")} placeholder={t("Search meals")} value={query} onChange={e=>setQuery(e.target.value.slice(0,100))} maxLength={100}/>
+     <input ref={searchInput} data-daily-voice="" type="search" aria-label={t("Search meals and kitchens")} placeholder={t("Search meals")} value={query} onChange={e=>{stopVoice();setQuery(e.target.value.slice(0,100));}} maxLength={100}/>
      <button type="submit" aria-label={t("Search")}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
     </form>
+    {voiceNote&&<small role="status" className="pk-mic-note">{t(voiceNote)}</small>}
    </div>
    {children}
   </div>

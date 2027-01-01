@@ -1,3 +1,4 @@
+import {reservationExpired} from "../lib/meal-dispatch-day";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {requestedTrips,tomorrowDemand,tomorrowWindow,upcomingDemand,demandTotal} from "../lib/tomorrow-demand";
@@ -36,4 +37,18 @@ test("seven IST dates include owner-scoped multi-day requests and distinguish QR
  assert.equal(demandTotal(dates[1]),7);
  assert.equal(demandTotal(dates[2]),0);
  assert.equal(demandTotal(dates[6]),7);
+});
+
+test("separate seven-portion paid and pending households, expiration and capture snapshots",()=>{
+ const now=new Date("2027-01-01T08:00:00Z");
+ const trip={owner:"k",slot:"2027-01-02T07:00:00Z",meals:["5 × Dal","2 × Rice"]};
+ const [pending]=requestedTrips([{summary:{trips:[trip]}}],"k",now);
+ const paid={...pending,paymentStatus:"CAPTURED"};
+ const snapshot=(rows:typeof paid[])=>{const day=tomorrowDemand(rows);return [demandTotal(day),day.paid,day.pending]};
+ assert.deepEqual(snapshot([paid,pending]),[14,7,7]);
+ const reservation={orderNumber:"PS-demand",subscriptionId:null,orderedAt:now,weeklyPaymentDueAt:null,policySnapshot:{reservationMinutes:120}};
+ const atExpiry=new Date(now.getTime()+7200000);
+ assert.equal(reservationExpired(reservation,new Date(atExpiry.getTime()-1)),false);
+ assert.deepEqual(snapshot([paid,...(reservationExpired(reservation,atExpiry)?[]:[pending])]),[7,7,0]);
+ assert.deepEqual(snapshot([paid,{...pending,paymentStatus:"CAPTURED"}]),[14,14,0]);
 });

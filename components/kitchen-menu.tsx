@@ -1,4 +1,5 @@
 "use client";
+import {useMealSearchVoice} from "./use-meal-search-voice";
 import {MealLayoutToggle,type MealLayout} from "./meal-layout";
 import {MealQuantity} from "./meal-quantity";
 
@@ -7,7 +8,7 @@ import {CatalogMealFacts} from "@/components/catalog-meal";
 import {CustomerMealCard} from "@/components/customer-meal-card";
 import { BulkMealRequest } from "@/components/bulk-bookings";
 import { UiText,useUiLanguage } from "@/components/ui-language";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { selectMenuMeals } from "@/lib/menu-selection";
 import Link from "next/link";
 import {useCustomerCart} from "@/components/customer-cart-provider";
@@ -16,7 +17,7 @@ import {mealWeek} from "@/lib/meal-week";
 import { kitchenMenuDate, type KitchenMeal } from "@/lib/customer-kitchen-types";
 
 export function KitchenMenu({ meals, sample, canOrder,canRequestBulk=canOrder,kitchenId,kitchenName,initialQuery="",initialMenuId,initialDay }: { kitchenId:string; kitchenName:string; initialQuery?:string;initialMenuId?:string;initialDay?:string;meals: KitchenMeal[]; sample: boolean; canOrder: boolean;canRequestBulk?:boolean }) {
-  const {locale,t}=useUiLanguage();
+  const {locale,t,language}=useUiLanguage();
   const days = [...new Set(meals.map((meal) => meal.serviceDate))].sort();
   const selected = !sample?meals.find(m=>m.menuId===initialMenuId&&m.servings>0):undefined;
   const [selectedDay, setSelectedDay] = useState(selected?.serviceDate??(days.includes(initialDay??"")?initialDay!:days[0]??""));
@@ -25,7 +26,7 @@ export function KitchenMenu({ meals, sample, canOrder,canRequestBulk=canOrder,ki
   const [diet, setDiet] = useState("all");
   const [query, setQuery] = useState(initialQuery);
   const [filtersOpen,setFiltersOpen]=useState(false),[searchOpen,setSearchOpen]=useState(Boolean(initialQuery));
-  const searchInput=useRef<HTMLInputElement>(null);
+  const {talk,stopVoice,voiceNote,searchInput,listening}=useMealSearchVoice(language,setQuery,()=>setSearchOpen(true));
   const resetFilters = () => { setDiet("all"); setPeriod("ALL"); setQuery(""); };
   const activeDay = days.includes(selectedDay) ? selectedDay : days[0];
   function changePeriod(p:string){
@@ -65,12 +66,13 @@ export function KitchenMenu({ meals, sample, canOrder,canRequestBulk=canOrder,ki
       <div className="pk-daily-filter-row" role="group" aria-label={t("Meal preference")}>
         <button type="button" className="pk-daily-filter-trigger" aria-expanded={filtersOpen} aria-controls="pk-daily-filter-panel" onClick={()=>setFiltersOpen(v=>!v)}><svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/><circle cx="7" cy="5" r="2" fill="currentColor"/><circle cx="13" cy="10" r="2" fill="currentColor"/><circle cx="9" cy="15" r="2" fill="currentColor"/></svg>{t("Filters")}<span aria-hidden="true">{filtersOpen?"⌃":"⌄"}</span></button>
         {(["all","veg","nonveg"] as const).map((value,i)=><button type="button" key={value} aria-pressed={diet===value} onClick={()=>setDiet(value)}>{value!=="all"&&<span className={"pk-daily-diet-mark "+(value==="veg"?"is-veg":"is-nonveg")} aria-hidden="true"/>}{t(["Any diet","Veg","Non-veg"][i])}</button>)}
-        <button type="button" className="pk-daily-talk" aria-label={t("Search meals by voice or text")} aria-controls="pk-daily-search" aria-expanded={searchOpen} onClick={()=>{setSearchOpen(v=>!v);if(!searchOpen)requestAnimationFrame(()=>searchInput.current?.focus());}}><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-3 0h6"/></svg></button>
+        <button type="button" className="pk-daily-talk" aria-label={t("Search meals by voice or text")} aria-controls="pk-daily-search" aria-expanded={searchOpen} aria-pressed={listening} onClick={talk}><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-3 0h6"/></svg></button>
       </div>
       {filtersOpen&&<div id="pk-daily-filter-panel" className="pk-daily-filter-panel"><div className="pk-periods" role="group" aria-label={t("Meal period")}>
         {["ALL","BREAKFAST","LUNCH","DINNER"].map((p,index)=><button key={p} type="button" aria-pressed={period===p} onClick={()=>changePeriod(p)}>{t(["All","Breakfast","Lunch","Dinner"][index])}</button>)}
       </div><div className="pk-daily-filter-actions"><button type="button" onClick={resetFilters}>{t("Clear filters")}</button><button type="button" onClick={()=>setFiltersOpen(false)}>{t("Close")}</button></div></div>}
-      {searchOpen&&<div id="pk-daily-search" className="pk-daily-search"><div className="pk-daily-search-field"><input ref={searchInput} type="search" aria-label={t("Search meals")} value={query} onChange={event=>setQuery(event.target.value.slice(0,100))} placeholder={t("Search meals")} maxLength={100}/></div><button type="button" onClick={()=>{setSearchOpen(false);}}>{t("Close")}</button></div>}
+      {searchOpen&&<div id="pk-daily-search" className="pk-daily-search"><div className="pk-daily-search-field"><input ref={searchInput} data-daily-voice="" type="search" aria-label={t("Search meals")} value={query} onChange={event=>{stopVoice();setQuery(event.target.value.slice(0,100));}} placeholder={t("Search meals")} maxLength={100}/></div><button type="button" onClick={()=>{stopVoice();setSearchOpen(false);}}>{t("Close")}</button></div>}
+      {searchOpen&&voiceNote&&<small role="status">{t(voiceNote)}</small>}
       {!searchOpen&&query&&<div className="pk-daily-search-context"><span>{query}</span><button type="button" onClick={()=>setQuery("")}>{t("Clear")} ×</button></div>}
     </div>
     {!sample&&!canOrder&&<p className="form-note"><UiText text="You can still explore menus and prices."/> <Link href="/account/settings#delivery-address"><UiText text="Delivery address"/> →</Link></p>}

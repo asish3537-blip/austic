@@ -38,7 +38,7 @@ export function ActionRequestQueue({items,title="Action required",busy=false,err
  },[currentId]);
  const dismiss=()=>setSelected(null);
  function actions(item:ActionRequest){
-  return <div className="pk-action-buttons">{item.actions.map(a=>a.href?<Link key={a.label} className={a.primary?"button":"button button-quiet"} href={a.href} onClick={dismiss}>{t(a.label)}</Link>:<button key={a.label} type="button" className={a.primary?"button":"button button-quiet"} disabled={busy||a.disabled} onClick={()=>{if(a.close)dismiss();a.run?.();}}>{t(a.label)}</button>)}</div>;
+  return <div className="pk-action-buttons">{item.actions.map(a=>a.href?<Link key={a.label} className={a.primary?"button":"button button-quiet"} href={a.href} onClick={dismiss}>{t(a.label)}{a.primary&&<span aria-hidden="true">&rarr;</span>}</Link>:<button key={a.label} type="button" className={a.primary?"button":"button button-quiet"} disabled={busy||a.disabled} onClick={()=>{if(a.close)dismiss();a.run?.();}}>{t(a.label)}</button>)}</div>;
  }
  return <>
  {!popupOnly&&!!items.length&&<section className="pk-action-queue" aria-label={t(title)}>
