@@ -8,6 +8,14 @@ import {orderExperienceCopy} from "@/lib/order-experience-copy";
 import {usabilityTranslations} from "@/lib/usability-translations";
 export type UiLanguage = "en" | "hi" | "or";
 export const uiTranslations: Record<string, [string, string]> = {
+"Choose at least 3 days":["कम से कम 3 दिन चुनें","ଅତି କମରେ ୩ ଦିନ ବାଛନ୍ତୁ"],
+"Swipe to order":["ऑर्डर के लिए स्वाइप करें","ଅର୍ଡର କରିବାକୁ ସ୍ୱାଇପ୍ କରନ୍ତୁ"],
+"Swipe to send request":["अनुरोध भेजने के लिए स्वाइप करें","ଅନୁରୋଧ ପଠାଇବାକୁ ସ୍ୱାଇପ୍ କରନ୍ତୁ"],
+"Swipe to reserve":["आरक्षित करने के लिए स्वाइप करें","ବୁକ୍ କରିବାକୁ ସ୍ୱାଇପ୍ କରନ୍ତୁ"],
+"Total bill":["कुल बिल","ମୋଟ ବିଲ୍"],
+"Tap to confirm":["पुष्टि के लिए टैप करें","ନିଶ୍ଚିତ କରିବାକୁ ଟ୍ୟାପ୍ କରନ୍ତୁ"],
+"Illustrative food photo":["उदाहरण के लिए भोजन की तस्वीर","ଉଦାହରଣ ପାଇଁ ଖାଦ୍ୟ ଫଟୋ"],
+
 "Choose a 3, 5 or 7-day plan, or select dates yourself.":["3, 5 या 7 दिन का प्लान चुनें या अपनी तारीखें चुनें।","୩, ୫ କିମ୍ବା ୭ ଦିନର ପ୍ଲାନ ବାଛନ୍ତୁ କିମ୍ବା ନିଜେ ତାରିଖ ବାଛନ୍ତୁ।"],
 "Publish at least three different dates in the same meal period to show a subscription.":["सदस्यता दिखाने के लिए एक ही भोजन समय में कम से कम तीन अलग तारीखें प्रकाशित करें।","ସବ୍‌ସ୍କ୍ରିପ୍ସନ୍ ଦେଖାଇବାକୁ ସମାନ ଭୋଜନ ସମୟରେ ଅତି କମରେ ତିନିଟି ଭିନ୍ନ ତାରିଖ ପ୍ରକାଶ କରନ୍ତୁ।"],
 "Subscription availability":["सदस्यता उपलब्धता","ସବ୍‌ସ୍କ୍ରିପ୍ସନ୍ ଉପଲବ୍ଧତା"],

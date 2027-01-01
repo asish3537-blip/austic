@@ -14,7 +14,6 @@ import {AppIcon} from "@/components/app-icon";
 import {useRouter} from "next/navigation";
 import {useCustomerCart} from "@/components/customer-cart-provider";
 import {CatalogDetail} from "@/components/catalog-detail";
-import {HomeCarousel} from "./home-carousel";
 type Product={photoVerified?:boolean;hasImage?:boolean;serviceable?:boolean;postcodeEligible?:boolean;courierOnline?:boolean;deliveryAvailable?:boolean;id:string;name:string;kitchenId?:string;description:string|null;category:string;diet:string;price:number;unitLabel:string;stock:number;minQuantity:number;mode:string;prepMinutes:number;storage:string;shelfLifeHours:number;readyUntil?:string;published:boolean;active:boolean;updatedAt:string;ingredients:string[];allergens:string[];kitchen:string;locality:string;city:string};
 type RequestRow={productId:string;id:string;quantity:number;status:string;version:number;scheduledFor:string;expiresAt:string;unitPrice:string;deliveryFee:string;history:{role:string;action:string;at:string;deliveryAt:string}[];snapshot:{directCheckout?:boolean;groupedCheckout?:boolean;items?:{name:string;quantity:number;unitPrice:number;lineTotal:number}[];name:string;unit:string;ingredients?:string[];allergens?:string[];storage?:string;shelfLifeHours?:number;readyUntil?:string};product:{unitLabel:string;meal:{name:string;kitchen:{name:string}}};customer:{name:string};order:{orderNumber:string;status:string}|null};
 const money=(n:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(n);
@@ -107,7 +106,8 @@ export function HomePantry({query,diet,maxPrice,sort}:{query:string;diet:string;
  },[attempt]);
  const shown=products.filter(p=>[p.name,p.kitchen,p.locality,p.description??""].join(" ").toLowerCase().includes(query.trim().toLowerCase())&&(!maxPrice||p.price<=maxPrice)&&(diet==="all"||(diet==="vegetarian"?p.diet!=="NON_VEGETARIAN":p.diet==="NON_VEGETARIAN"))).sort((a,b)=>Number(b.postcodeEligible===true||b.serviceable===true&&b.deliveryAvailable===true)-Number(a.postcodeEligible===true||a.serviceable===true&&a.deliveryAvailable===true)||(sort==="price"?a.price-b.price:0));
  return <section className="menu-first-pantry" aria-labelledby="home-pantry-title">
-  <HomeCarousel id="home-pantry" title="Paustik Pantry" headingClass="pk-shelf-banner pk-pantry-banner" subtitle="Pickles, snacks & packaged foods" action={<Link href="/customer/marketplace">{t("View more")} →</Link>} count={loading||error?0:shown.length} empty={loading?<p role="status">{t("Loading…")}</p>:error?<p role="alert">{t("Marketplace could not load.")} <button type="button" className="plain-button" onClick={()=>{setLoading(true);setAttempt(n=>n+1);}}>{t("Refresh")}</button></p>:<p role="status">{t("No products match your filters.")}</p>}>{shown.map(p=><CustomerProductCard key={p.id} product={p} addressId=""/>)}</HomeCarousel>
+  <div className="pk-pantry-grid-head"><h2 id="home-pantry-title">{t("Paustik Pantry")}</h2><Link href="/customer/marketplace">{t("View more")} →</Link></div>
+  {loading?<p role="status">{t("Loading…")}</p>:error?<p role="alert">{t("Marketplace could not load.")} <button type="button" className="plain-button" onClick={()=>{setLoading(true);setAttempt(n=>n+1);}}>{t("Refresh")}</button></p>:shown.length?<div id="home-pantry" className="market-product-grid pk-pantry-grid">{shown.slice(0,6).map(p=><CustomerProductCard key={p.id} product={p} addressId=""/>)}</div>:<p role="status">{t("No products match your filters.")}</p>}
  </section>;
 }
 
@@ -130,8 +130,8 @@ export function CustomerProductCard({product:p,addressId,defaultOpen}:{product:P
    <p><strong>{money(p.price)}</strong> <span> / {p.unitLabel}</span></p>
    <span className="catalog-stock"><UiText text={available?"{count} in stock":"Sold out"} values={{count:p.stock}}/></span>
    {item&&<small role="status">{item.quantity} <UiText text="in cart"/></small>}
-   {item?<Link className="button paustik-order-action paustik-in-cart-action" href="/customer/cart"><UiText text="✓ In cart"/></Link>:<button type="button" className="button paustik-order-action" disabled={!canAdd||!available||!cart?.ready||cart.lines.length>=50} onClick={()=>add(p.minQuantity)}>{t("+ Add to cart")}</button>}
-   <CatalogDetail title={p.name} defaultOpen={defaultOpen}>{close=><>
+   {item?<Link className="button paustik-order-action paustik-in-cart-action" href="/customer/cart"><UiText text="View cart"/> →</Link>:<button type="button" className="button paustik-order-action" disabled={!canAdd||!available||!cart?.ready||cart.lines.length>=50} onClick={()=>add(p.minQuantity)}>{t("+ Add to cart")}</button>}
+   <CatalogDetail title={p.name} defaultOpen={defaultOpen}>{()=><>
     <div className="catalog-detail-content">
      <ProductPhoto key={p.id+p.updatedAt} product={p}/>
      <div className="catalog-detail-body">
@@ -153,7 +153,7 @@ export function CustomerProductCard({product:p,addressId,defaultOpen}:{product:P
       {p.serviceable!==false&&p.deliveryAvailable===false&&<p role="status"><UiText text="No delivery partners online. Please try later."/></p>}
      </div>
     </div>
-    <form className="catalog-detail-footer" onSubmit={event=>{event.preventDefault();if(!canAdd||!available||!cart?.ready)return;const form=new FormData(event.currentTarget);const date=form.get("deliveryAt");add(Number(form.get("quantity")),date?dateValue(date):undefined);close();}}>
+    <form className="catalog-detail-footer" onSubmit={event=>{event.preventDefault();if(!canAdd||!available||!cart?.ready)return;const form=new FormData(event.currentTarget);const date=form.get("deliveryAt");add(Number(form.get("quantity")),date?dateValue(date):undefined);}}>
      <div><strong>{money(p.price)}</strong> <span> / {p.unitLabel}</span></div>
      <label><UiText text="Units"/><input name="quantity" type="number" disabled={!available} min={p.minQuantity} max={Math.min(100,p.stock)} defaultValue={item?.quantity??p.minQuantity} required/></label>
      <details className="market-preferred-time"><summary><UiText text="Preferred delivery time (optional)"/></summary><label><UiText text="Preferred delivery · IST"/><input name="deliveryAt" type="datetime-local" defaultValue={item?.kind==="product"&&item.scheduledFor?local(item.scheduledFor):undefined} disabled={!available}/></label></details>

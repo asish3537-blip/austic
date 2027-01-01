@@ -1,4 +1,5 @@
 "use client";
+import {OrderSwipe} from "./order-swipe";
 import {mealWeek} from "@/lib/meal-week";
 import {mealDisplaySubtotal} from "@/lib/meal-delivery-display";
 import { CatalogDetail } from "@/components/catalog-detail";
@@ -158,13 +159,13 @@ function WeeklyPlanWizard({menus:allMenus,kitchenName,kitchenId,preview=false,ca
     }catch(cause){setError(true);setMessage(cause instanceof Error?cause.message:"Could not reserve those meal days.");}
     finally{if(!reserved.current)setBusy(false);}
   }
-  const calendarWeek=mealWeek(dates.length?dates:menuWeek(allMenus,groups).map(([d])=>d),locale);
+  const calendarWeek=mealWeek(menuWeek(allMenus,groups).map(([d])=>d),locale);
   const datesAction=(<button type="button" className="button" disabled={busy||!readyDates} onClick={chooseDatesNext}><UiText text="Next: choose meals"/> →</button>);
   const mealAction=(<button type="button" className="button" disabled={!chosenToday||busy} onClick={nextMeal}><UiText text={dayIndex<days.length-1?"Next day":readyReview?"Review plan":"Choose remaining meals"}/> →</button>);
   const missingDates=dates.filter(date=>!groups.some(([d])=>d===date));
   const unavailableChoices=selected.filter(id=>!chosenIds.includes(id));
-  return <div className="weekly-subscription-wizard">
-    {!reservationDestination&&!preview&&kitchenId&&cart&&dates.length>0&&<div className="kitchen-plan-notice" role="status"><strong><UiText text={cart.planDrafts.some(d=>planDraftKey(d)===keyFor(period))?"Meal plan saved in your cart":"Save meal plan in your cart"}/></strong> · <Link className="text-link" href="/customer/cart" onClick={()=>apply({})}><UiText text="View cart"/></Link><p><UiText text="Continue your selection anytime. No booking or payment has been made yet."/></p></div>}
+  return <div className="weekly-subscription-wizard pk-calendar-first" data-step={step}>
+    {step!==0&&!reservationDestination&&!preview&&kitchenId&&cart&&dates.length>0&&<div className="kitchen-plan-notice" role="status"><strong><UiText text={cart.planDrafts.some(d=>planDraftKey(d)===keyFor(period))?"Meal plan saved in your cart":"Save meal plan in your cart"}/></strong> · <Link className="text-link" href="/customer/cart" onClick={()=>apply({})}><UiText text="View cart"/></Link><p><UiText text="Continue your selection anytime. No booking or payment has been made yet."/></p></div>}
     {!preview&&(missingDates.length>0||unavailableChoices.length>0)&&<p className="kitchen-plan-notice" role="status"><UiText text="Some saved dates or meals are no longer available. Review them before reserving."/></p>}
     <ol className="subscription-stepper" aria-label={t("Subscription steps")}>
       {steps.map((label,index)=><li key={label} data-current={step===index} data-complete={step>index} aria-current={step===index?"step":undefined}>
@@ -174,8 +175,8 @@ function WeeklyPlanWizard({menus:allMenus,kitchenName,kitchenId,preview=false,ca
     {renewalRequested&&step===0&&<p className="kitchen-plan-notice" role="status"><UiText text={renewal?"{count} of {total} previous choices are available. Review your dates, dishes and price before reserving.":"We couldn’t reuse this plan. Choose meals from the current menu."} values={{count:renewal?.menuIds.length??0,total:renewal?.requestedDays??0}}/></p>}
 
     {step===0&&<div className="subscription-step-panel">
-      <h3 ref={heading} tabIndex={-1}><UiText text="Choose your delivery dates"/></h3>
-      <div className="subscription-step-actions">{datesAction}</div>
+      <h3 ref={heading} tabIndex={-1}>{calendarWeek?.title??t("Choose your delivery dates")}</h3>
+      {calendarWeek&&<div className="pk-calendar-range">{calendarWeek.range}</div>}
       <div className="kitchen-plan-period">
         <div className="pk-periods" role="group" aria-label={t("Meal period")}>
           {["BREAKFAST","LUNCH","DINNER"].map((p,index)=><button key={p} type="button" aria-pressed={period===p} disabled={busy} onClick={()=>{
@@ -190,13 +191,12 @@ function WeeklyPlanWizard({menus:allMenus,kitchenName,kitchenId,preview=false,ca
       </div>
       {preview?<p role="status"><UiText text="Preview total only. No booking or payment is created."/></p>:
         !canReserve&&!review.addressId&&<p role="status"><UiText text="Set your delivery pin to confirm delivery before reserving."/></p>}
-      <WeeklyMealPlanNote/><p className="subscription-step-hint"><UiText text="Choose a 3, 5 or 7-day plan, or select dates yourself."/></p>
+      <p className="pk-calendar-min"><UiText text="Choose at least 3 days"/></p>
       <div className="kitchen-plan-presets" role="group" aria-label={t("Select first available days:")}>
         {SUBSCRIPTION_PRESETS.map(count=><button key={count} type="button" aria-pressed={dates.length===count} disabled={availableDays.length<count} onClick={()=>selectFirstDays(count)}>{count} <UiText text="days"/></button>)}
         <button type="button" disabled={!dates.length} onClick={()=>apply({dates:[],menuIds:[],activeDate:undefined,step:0})}><UiText text="Clear"/></button>
       </div>
-      {availableDays.length<MIN_SUBSCRIPTION_DAYS&&<p className="kitchen-plan-notice"><UiText text="A subscription needs at least three days. Try fewer servings or a different meal period."/></p>}
-      {allMenus.length?<div><h4>{calendarWeek?.title??t("7-day menu")}</h4><small>{calendarWeek?.range}</small></div>:<p role="status"><UiText text="No menu published"/></p>}
+      {!allMenus.length&&<p role="status"><UiText text="No menu published"/></p>}
       <div className="subscription-date-picker pk-week plan-date-only" role="group" aria-label={t("Choose delivery dates")}>
         {[...menuWeek(allMenus,groups),...missingDates.filter(date=>!menuWeek(allMenus,groups).some(([d])=>d===date)).map((date):[string,PlanMenu[]]=>[date,[]])].map(([date,options],index)=>{
           const dateSelected=dates.includes(date);
@@ -205,13 +205,14 @@ function WeeklyPlanWizard({menus:allMenus,kitchenName,kitchenId,preview=false,ca
               apply({dates:dates.includes(date)?dates.filter(value=>value!==date):[...dates,date],menuIds:selected.filter(id=>selectedDate(id)!==date)});
               setMessage("");
             }}/>
-            <span className="pk-day"><strong>{kitchenMenuDate(date,locale)}</strong>
+            <span className="pk-day"><strong>{new Intl.DateTimeFormat(locale,{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"}).format(new Date(date+"T00:00:00Z"))}</strong>
               {!options.length?<small>{t("No menu published")}</small>:options.every(menu=>menu.servings<quantity)?<small>{t(options.some(menu=>menu.servings>0)?"Not enough servings":"Sold out")}</small>:null}
             </span>
           </label>;
         })}
       </div>
-      <div className="subscription-step-actions">
+      {availableDays.length<MIN_SUBSCRIPTION_DAYS&&<p className="kitchen-plan-notice"><UiText text="A subscription needs at least three days. Try fewer servings or a different meal period."/></p>}
+      <div className="subscription-step-actions pk-calendar-action">
         <span role="status">{dates.length} <UiText text="dates selected"/></span>
         {datesAction}
       </div>
@@ -258,7 +259,7 @@ function WeeklyPlanWizard({menus:allMenus,kitchenName,kitchenId,preview=false,ca
       <div className="subscription-step-actions">{mealAction}</div>
     </div>}
 
-    {step===2&&booking&&<div className="subscription-step-actions"><button type="button" className="button button-quiet" onClick={()=>navigate(1,days[0]?.[0])}><UiText text="Back to meals"/></button><Link className="button" href="/customer/cart#meal-review"><UiText text="View cart"/> →</Link></div>}
+    {step===2&&booking&&<div className="subscription-step-panel pk-plan-cart-ready"><h3 ref={heading} tabIndex={-1}><UiText text="Meal plan saved in your cart"/></h3><p>{kitchenName} · {chosen.length} <UiText text="days"/> · {quantity} <UiText text="servings per day"/></p><ul className="pk-plan-cart-items">{chosen.map(menu=><li key={menu.menuId}><span>{kitchenMenuDate(menu.serviceDate,locale)}<small>{t(menu.name)}</small></span><strong>{kitchenMoney(mealDisplaySubtotal(menu.price,menu.deliveryContribution,quantity))}</strong></li>)}</ul><p><UiText text="Estimated meal subtotal"/> · <strong>{kitchenMoney(chosen.reduce((sum,menu)=>sum+Math.round(mealDisplaySubtotal(menu.price,menu.deliveryContribution,quantity)*100),0)/100)}</strong></p><div className="subscription-step-actions"><button type="button" className="button button-quiet" onClick={()=>navigate(1,days[0]?.[0])}><UiText text="Back to meals"/></button><Link className="button" href="/customer/cart#meal-review"><UiText text="View cart"/> →</Link></div></div>}
     {step===2&&!booking&&<div className="subscription-step-panel kitchen-plan-summary" aria-labelledby="plan-summary-title">
       <h3 id="plan-summary-title" ref={heading} tabIndex={-1}><UiText text="Review your subscription"/></h3>
       <p>{kitchenName} · {chosen.length} <UiText text="days"/> · {quantity} <UiText text={quantity===1?"serving per day":"servings per day"}/></p>
@@ -276,7 +277,7 @@ function WeeklyPlanWizard({menus:allMenus,kitchenName,kitchenId,preview=false,ca
       {message&&<div className={"kitchen-plan-message "+(error?"is-error":"")} role={error?"alert":"status"}><p><UiText text={message}/></p>{!error&&!reservationDestination&&<Link href="/customer/orders#order-history"><UiText text="View my orders and plans →"/></Link>}</div>}
       <div className="subscription-step-actions">
         <button type="button" className="button button-quiet" disabled={busy} onClick={()=>navigate(1,days[0]?.[0])}>← <UiText text="Back to meals"/></button>
-        {reservationDestination?<Link className="button pk-subscribe" href={reservationDestination.href}><UiText text={reservationDestination.label}/> →</Link>:<button type="button" className="button pk-subscribe" disabled={busy||!readyReview||preview||(!canReserve&&!review.addressId)||!delivery?.available||review.savingEmails||!review.quote} onClick={createPlan}><UiText text={preview?"Sample subscription":busy?"Reserving your meals…":"Reserve meals"}/>{!busy&&!preview&&review.quote&&<> · {kitchenMoney(review.quote.total)}</>}</button>}
+        {reservationDestination?<Link className="button pk-subscribe" href={reservationDestination.href}><UiText text={reservationDestination.label}/> →</Link>:review.quote&&!preview?<OrderSwipe key={review.quote.quoteId} total={review.quote.total} discount={review.quote.discount} due={review.quote.amountDue} label="Swipe to reserve" confirmLabel="Reserve meals" disabled={!readyReview||(!canReserve&&!review.addressId)||!delivery?.available||review.savingEmails} busy={busy} onConfirm={()=>void createPlan()}/>:<button type="button" className="button pk-subscribe" disabled><UiText text={preview?"Sample subscription":"Reserve meals"}/></button>}
       </div>
     </div>}
   </div>;

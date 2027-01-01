@@ -1,5 +1,6 @@
 "use client";
 import {useState,useRef,useEffect,useCallback} from "react";
+import {OrderSwipe} from "./order-swipe";
 import {cartReviewAction} from "@/lib/cart-review-action";
 import {ActionRequestQueue} from "./action-request-queue";
 import {useIncomingRefresh} from "./delivery-chime";
@@ -86,7 +87,7 @@ function RequestPanel({kitchen}:{kitchen:boolean}){
  </>}
 
  const {visible,action,waiting}=cartReviewAction(kitchen,choices.length,rows,!!quote);
- const next=action&&<button className="button mb-review-button" type="button" disabled={busy||!selected.length} onClick={()=>void act(action)}>{busy?"…":quote?w("Send to kitchen","रसोई को भेजें","ରୋଷେଇଘରକୁ ପଠାନ୍ତୁ"):w("Review order","ऑर्डर देखें","ଅର୍ଡର ଦେଖନ୍ତୁ")}{quote&&<> · {money(quote.summary.due)}</>} →</button>;
+ const next=action==="request"&&quote?<OrderSwipe key={quote.id+":"+quote.revision} total={(quote.summary.total??quote.summary.due+quote.summary.wallet)/100} discount={quote.summary.discount/100} due={quote.summary.due/100} label="Swipe to send request" confirmLabel="Send to kitchen" disabled={!selected.length} busy={busy} onConfirm={()=>void act("request")}/>:action==="quote"?<button className="button mb-review-button" type="button" disabled={busy||!selected.length} onClick={()=>void act("quote")}>{busy?"…":w("Review order","ऑर्डर देखें","ଅର୍ଡର ଦେଖନ୍ତୁ")} →</button>:null;
  if(!rows.length&&(kitchen||!choices.length)&&!message&&!error)return null;
  const actionable=rows.filter(r=>kitchen?r.status==="REQUESTED"&&!r.accepted:r.status==="ACCEPTED");
  const requests=actionable.map(r=>({
@@ -106,7 +107,7 @@ function RequestPanel({kitchen}:{kitchen:boolean}){
    <div className="mb-actions">
    {kitchen&&r.status==="REQUESTED"&&!r.accepted&&<><button type="button" className="button" disabled={busy} onClick={()=>void act("accept",r)}>{t("Accept order")}</button>
     <button type="button" disabled={busy} onClick={()=>void act("decline",r)}>{t("Decline")}</button></>}
-   {!kitchen&&r.status==="ACCEPTED"&&<button className="button pk-pay-action" type="button" disabled={busy} onClick={()=>void act("place",r)}>{r.summary.mode==="delivery"?t("Pay on delivery (UPI)"):r.summary.due?w("Continue to payment","भुगतान करें","ଦେୟ ଦିଅନ୍ତୁ"):t("Confirm order")} · {money(r.summary.due)}</button>}
+   {!kitchen&&r.status==="ACCEPTED"&&<OrderSwipe key={r.id} total={(r.summary.total??r.summary.due+r.summary.wallet)/100} discount={r.summary.discount/100} due={r.summary.due/100} confirmLabel={r.summary.mode==="delivery"?"Pay on delivery (UPI)":r.summary.due?"Continue to payment":"Confirm order"} busy={busy} onConfirm={()=>void act("place",r)}/>}
    {!kitchen&&r.status!=="DECLINED"&&<button type="button" disabled={busy} onClick={()=>void act("withdraw",r)}>{w("Withdraw request","अनुरोध वापस लें","ଅନୁରୋଧ ଫେରାନ୍ତୁ")}</button>}
    </div></article>)}
   {visible&&<fieldset disabled={busy}>
@@ -115,7 +116,7 @@ function RequestPanel({kitchen}:{kitchen:boolean}){
     "आप कार्ट बदल और देख सकते हैं। ऊपर का अनुरोध नहीं बदलेगा। नया अनुरोध भेजने से पहले पिछला पूरा करें।",
     "ଆପଣ କାର୍ଟ ବଦଳାଇ ଦେଖିପାରିବେ। ଉପର ଅନୁରୋଧ ବଦଳିବ ନାହିଁ। ନୂଆ ଅନୁରୋଧ ପୂର୍ବରୁ ପୂର୍ବଟି ସାରନ୍ତୁ।"
    )}</p>}
-   {next}
+   {!quote&&next}
    {choices.map(c=><div className="mb-line" key={c.key}><label className="mb-choice"><input type="checkbox" checked={!skip.includes(c.key)} onChange={()=>setSkip(skip.includes(c.key)?skip.filter(k=>k!==c.key):[...skip,c.key])}/><span>{c.name}</span></label>
     {c.min!==undefined&&<div className="mb-actions mb-quantity"><button type="button" aria-label={t("Decrease quantity")} disabled={c.lines[0].quantity<=c.min} onClick={()=>cart?.quantity(c.key,c.lines[0].quantity-1)}>−</button><strong aria-live="polite">{c.lines[0].quantity}</strong><button type="button" aria-label={t("Increase quantity")} disabled={c.lines[0].quantity>=(c.key.startsWith("meal:")?Math.min(5,c.max??5):c.max??100)} onClick={()=>cart?.quantity(c.key,c.lines[0].quantity+1)}>+</button><button type="button" onClick={()=>cart?.remove(c.key)}>{t("Remove")}</button></div>}</div>)}
    <SavedDeliveryAddressPicker value={address} onChange={setAddress} showAddressSummary/>

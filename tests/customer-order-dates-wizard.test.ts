@@ -63,7 +63,10 @@ test("dedicated checkout shows selected items and exact quoted bill before confi
  assert.match(checkout,/CheckoutReview review=\{review\} compact foodSubtotal=\{cartSubtotal\(lines\)\}/);
  assert.match(checkout,/\/api\/checkout\/group/);
  assert.match(checkout,/CheckoutReview review=\{review\} compact foodSubtotal=/);
- assert.match(checkout,/!review\.quote\|\|review\.savingEmails/);
+ assert.match(checkout,/review\.quote\?<OrderSwipe/);
+ assert.match(checkout,/total=\{review\.quote\.total\}/);
+ assert.match(checkout,/disabled=\{review\.savingEmails/);
+ assert.match(checkout,/if\(!review\.quote\|\|submitting\.current\)return/);
  assert.match(checkout,/Review delivery and total/);
  assert.match(checkout,/Selected item/);
  assert.match(review,/\(review\.weekly \|\| compact\) && \(bill/);

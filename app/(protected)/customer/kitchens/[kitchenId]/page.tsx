@@ -52,7 +52,7 @@ export default async function KitchenPage({ params, searchParams }: { params: Pr
   const preferences = renewalRequested ? await loadCustomerPlanRenewal(user.id, kitchen.id, renew).catch(() => null) : null;
   const renewal = preferences ? preparePlanRenewal(planMenus, preferences) : null;
   const days = new Set(kitchen.meals.map((meal) => meal.serviceDate)).size;
-  return <main className="dashboard-shell kitchen-detail">
+  return <main className="dashboard-shell kitchen-detail pk-order-journey">
     <Link className="kitchen-back-link" href="/customer/dashboard#customer-discover"><UiText text={"← All kitchens"}/></Link>
     {sample && <div className="kitchen-sample-notice"><strong><UiText text={"Sample kitchen preview"}/></strong><span><UiText text={"This menu, rating and availability are for demonstration. You can explore a subscription price, but no order or payment will be created."}/></span></div>}
     <header className="pk-menu-name">

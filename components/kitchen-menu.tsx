@@ -12,6 +12,7 @@ import { selectMenuMeals } from "@/lib/menu-selection";
 import Link from "next/link";
 import {useCustomerCart} from "@/components/customer-cart-provider";
 import {lineKey} from "@/lib/customer-cart";
+import {mealWeek} from "@/lib/meal-week";
 import { kitchenMenuDate, type KitchenMeal } from "@/lib/customer-kitchen-types";
 
 export function KitchenMenu({ meals, sample, canOrder,canRequestBulk=canOrder,kitchenId,kitchenName,initialQuery="",initialMenuId,initialDay }: { kitchenId:string; kitchenName:string; initialQuery?:string;initialMenuId?:string;initialDay?:string;meals: KitchenMeal[]; sample: boolean; canOrder: boolean;canRequestBulk?:boolean }) {
@@ -49,6 +50,8 @@ export function KitchenMenu({ meals, sample, canOrder,canRequestBulk=canOrder,ki
     }}><UiText text={meal.servings<1?"Sold out":"Add to cart"}/></button>;
   }
   return <section className="kitchen-menu-section" aria-labelledby="kitchen-menu-heading">
+    <div className="pk-daily-calendar"><h2 id="kitchen-menu-heading">{mealWeek(days,locale)?.title??t("Order food")}</h2>{mealWeek(days,locale)&&<small>{mealWeek(days,locale)?.range}</small>}
+    <div className="kitchen-date-tabs" role="group" aria-label={t("Menu delivery date")}>{days.map((day) => <button key={day} type="button" aria-pressed={activeDay === day} onClick={() => setSelectedDay(day)}>{kitchenMenuDate(day,locale)}</button>)}</div></div>
     <div className="pk-periods" role="group" aria-label={t("Meal period")}>
       {["ALL","BREAKFAST","LUNCH","DINNER"].map((p,index)=><button key={p} type="button" aria-pressed={period===p} onClick={()=>{
         setPeriod(p);
@@ -58,13 +61,13 @@ export function KitchenMenu({ meals, sample, canOrder,canRequestBulk=canOrder,ki
         }
       }}>{t(["All","Breakfast","Lunch","Dinner"][index])}</button>)}
     </div>
-    <div className="kitchen-section-heading"><div><h2 id="kitchen-menu-heading"><UiText text="Order food"/></h2></div><label className="kitchen-diet-select"><UiText text="Meal preference"/><select value={diet} onChange={(event) => setDiet(event.target.value)}><option value="all"><UiText text={"All meals"}/></option><option value="veg"><UiText text={"Vegetarian"}/></option><option value="nonveg"><UiText text={"Non-vegetarian"}/></option></select></label></div>
+    <div className="kitchen-section-heading"><div><strong><UiText text="Order food"/></strong></div><label className="kitchen-diet-select"><UiText text="Meal preference"/><select value={diet} onChange={(event) => setDiet(event.target.value)}><option value="all"><UiText text={"All meals"}/></option><option value="veg"><UiText text={"Vegetarian"}/></option><option value="nonveg"><UiText text={"Non-vegetarian"}/></option></select></label></div>
     {!sample&&!canOrder&&<p className="form-note"><UiText text="You can still explore menus and prices."/> <Link href="/account/settings#delivery-address"><UiText text="Delivery address"/> →</Link></p>}
     {!sample&&cart&&cart.lines.length>0&&<Link href="/customer/cart" className="paustik-cart-summary pk-menu-cart" aria-live="polite"><UiText text="View cart"/> <span className="paustik-cart-count">{cart.lines.reduce((n,l)=>n+l.quantity,0)}</span></Link>}
     {initialQuery&&<p className="repeat-review-note"><UiText text="Review current price, menu dates and availability before confirming. Your previous order will not be copied automatically."/></p>}
     <label className="menu-search"><UiText text="Search meals"/><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={t("Search meals")}/></label>
     {(query || diet !== "all" || period !== "ALL") && <button type="button" className="button button-small" onClick={resetFilters}><UiText text="Clear filters"/></button>}
-    <div className="kitchen-date-tabs" role="group" aria-label={t("Menu delivery date")}>{days.map((day) => <button key={day} type="button" aria-pressed={activeDay === day} onClick={() => setSelectedDay(day)}>{kitchenMenuDate(day,locale)}</button>)}</div>
+
     <p className="kitchen-result-count" role="status">{dayMeals.length} <UiText text={dayMeals.length === 1 ? "meal" : "meals"}/>{" "}<UiText text={"for"}/>{" "}{activeDay ? kitchenMenuDate(activeDay,locale) : t("this week")}</p>
     {dayMeals.length > 0 ? <><MealLayoutToggle view={mealView} onChange={setMealView}/><div className="paustik-menu-card-grid pk-meal-layout" data-view={mealView}>{dayMeals.map((meal) => <CustomerMealCard meal={meal} locale={locale} sample={sample} unavailable={!sample&&!canOrder} inCart={isAdded(meal)} compactHome key={meal.menuId ?? meal.id} detail={<CatalogDetail title={t(meal.name)} wholeCard>{()=><>
         <CatalogMealFacts meal={meal} locale={locale} sample={sample}/>
