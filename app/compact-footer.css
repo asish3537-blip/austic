@@ -672,7 +672,7 @@ html body .role-customer .customer-ordering-home .pk-home-hero-canvas {
 html body .role-customer .customer-ordering-home .pk-home-hero-canvas>.hero-food-backdrop {
  position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
 }
-html body .role-customer .customer-ordering-home .pk-home-hero-canvas>.hero-food-backdrop::after {background:rgba(20,17,17,.52)!important;}
+html body .role-customer .customer-ordering-home .pk-home-hero-canvas>.hero-food-backdrop::after {background:linear-gradient(180deg,rgba(11,31,27,.28),rgba(16,29,25,.56) 40%,rgba(7,24,19,.82) 100%),linear-gradient(90deg,rgba(9,25,20,.42),rgba(9,25,20,.12))!important;box-shadow:inset 0 1px 0 #ffffff35,inset 0 -1px 0 #ffffff30;}
 html body .role-customer .customer-ordering-home .pk-home-hero-canvas>.pk-home-discovery-hero {
  width:100%;max-width:100%;margin:0;border:0;border-radius:0;box-shadow:none;
  height:clamp(280px,77vw,320px);max-height:none;background:transparent;
