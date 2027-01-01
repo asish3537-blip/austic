@@ -16,7 +16,8 @@ test("kitchen diet marks reflect all published categories and never invent a die
 });
 test("weekly meal actions appear before eligible choices, while reserve still needs the quote",()=>{
   const source=readFileSync("components/weekly-plan-picker.tsx","utf8");
-  assert.ok(source.indexOf("subscription-day-navigation")<source.indexOf("visual-plan-options"));
+  const nav=source.indexOf("subscription-day-navigation"), options=source.indexOf("plan-list-options");
+  assert.ok(nav>=0&&options>nav);
   assert.match(source,/chosenIds\.includes\(menu\.menuId\)\)return/);
   assert.match(source,/disabled=\{unavailable\} onChange=\{\(\)=>choose\(menu\)\}/);
   assert.match(source,/!readyReview\|\|!delivery\?\.available\|\|!review\.quote/);

@@ -10,7 +10,7 @@ test("a nearby alert accounts for GPS accuracy and has no private payload", () =
   assert.equal(isDeliveryNearby({latitude:20.3025,longitude:85.8,accuracyMeters:40},dropoff),false);
   assert.equal(isDeliveryNearby({...dropoff,accuracyMeters:51},dropoff),false);
   assert.deepEqual(JSON.parse(pushPayload("practice",false,false,true)),{
-    event:"delivery-nearby",title:"Paustik update",body:"Open Paustik to see your latest account update.",tag:"paustik-practice",url:"/notifications",
+    event:"delivery-nearby",title:"Paustik update",body:"Open Paustik to see your latest account update.",notificationId:"practice",tag:"paustik-practice",url:"/notifications",
   });
 });
 

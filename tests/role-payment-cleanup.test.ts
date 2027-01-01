@@ -6,7 +6,10 @@ const read=(path:string)=>readFileSync(path,"utf8");
 test("admin verification is read-only and old test navigation stays out of operations",()=>{
  const report=read("app/(protected)/admin/test-evidence/page.tsx");
  assert.match(report,/requireRole\("ADMIN"\)/);
- assert.match(report,/Razorpay Test Mode/);
+ assert.match(report,/Sandbox evidence/);
+ assert.match(report,/await liveFinanceVerification\(\)/);
+ const verification=read("lib/live-finance-verification.ts");
+ assert.doesNotMatch(verification,/\$executeRaw|\.(create|update|delete)(Many)?\(/);
  assert.doesNotMatch(report,/fetch\(|test-evidence.json|view=test|<form/);
  for(const file of ["components/admin-console-nav.tsx","components/admin-overview-panels.tsx","app/(protected)/admin/orders/page.tsx","app/(protected)/admin/earnings/page.tsx"]){
   assert.doesNotMatch(read(file),/demo-marketplace|app-preview|PilotOrderSeed|Test lifecycle examples/);

@@ -2270,6 +2270,7 @@ Object.assign(uiTranslations,{
   "आपकी सूचनाएँ",
   "ଆପଣଙ୍କ ସୂଚନା"
  ],
+ "Order, kitchen, payment and delivery status updates. Tap a device alert to open its details; personal details stay private.": ["ऑर्डर, रसोई, भुगतान और डिलीवरी की स्थिति। विवरण खोलने के लिए सूचना पर टैप करें; निजी जानकारी सुरक्षित रहती है।","ଅର୍ଡର, ରୋଷେଇ, ଦେୟ ଓ ଡେଲିଭରି ସ୍ଥିତି। ବିବରଣୀ ଖୋଲିବାକୁ ସୂଚନା ଟ୍ୟାପ୍ କରନ୍ତୁ; ବ୍ୟକ୍ତିଗତ ତଥ୍ୟ ଗୋପନ ରହେ।"],
  "Device push is on": [
   "इस डिवाइस पर सूचनाएँ चालू हैं",
   "ଏହି ଡିଭାଇସ୍‌ରେ ସୂଚନା ସକ୍ରିୟ"

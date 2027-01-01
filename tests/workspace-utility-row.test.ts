@@ -27,7 +27,7 @@ test("shared utility row starts with Home and moves branded ASAP to More, retain
 });
 test("visual plan picker retains radio eligibility and authoritative quote",()=>{
  const picker=readFileSync("components/weekly-plan-picker.tsx","utf8");
- assert.match(picker,/visual-plan-options[\s\S]*?<MealCatalogPhoto[\s\S]*?type="radio"[^>]*disabled=\{unavailable\}/);
+ assert.match(picker,/plan-list-options[\s\S]*?type="radio"[^>]*disabled=\{unavailable\}[\s\S]*?<MealCatalogPhoto/);
  assert.match(picker,/quoteId:review.quote.quoteId/);
  assert.match(picker,/menu.servings<quantity/);
 });

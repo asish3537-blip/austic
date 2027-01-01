@@ -24,12 +24,16 @@ test("All roles can view the three original poster assets, with role-relevant fi
   }
  }
 });
-test("The seasonal dashboard variant excludes the existing video while retaining live highlights",()=>{
+test("The campaign is independent of the video and retains live highlights",()=>{
  const customer=readFileSync("components/customer-menu-home.tsx","utf8"),partner=readFileSync("components/partner-work-highlights.tsx","utf8");
- assert.match(customer,/children&&!seasonal&&<HeroFoodVideo/);
+ assert.match(customer,/children&&<HeroFoodVideo/);
+ assert.doesNotMatch(customer,/data-seasonal-hero/);
  assert.match(customer,/seasonal&&<NewYearHero role="CUSTOMER"/);
  assert.match(customer,/\{children\}/);
- assert.match(partner,/!seasonal&&<HeroFoodVideo/);
+ assert.match(partner,/<HeroFoodVideo controlTargetId="partner-video-control"/);
+ assert.doesNotMatch(partner,/data-seasonal-hero/);
  assert.match(partner,/seasonal&&<NewYearHero role=\{role\}/);
  assert.match(partner,/<MarketSlides video sharedBackdrop/);
+ assert.match(customer,/<\/div>\s*<\/div>\s*\{seasonal&&<NewYearHero/);
+ assert.match(partner,/<\/section>\s*\{seasonal&&<NewYearHero/);
 });
