@@ -12,11 +12,5 @@
 .pk-promo-visual{position:absolute;inset:0 0 0 auto;width:42%;height:100%;display:block;overflow:hidden;border-radius:50% 0 0 50%;}
 .pk-promo-visual img{display:block;height:100%;width:100%;object-fit:cover;object-position:center;}
 .pk-promo-visual::after{position:absolute;inset:0;content:"";background:linear-gradient(90deg,#1a392d35,transparent 50%);pointer-events:none;}
-.pk-promo-controls{display:flex;align-items:center;justify-content:center;gap:0;height:44px;margin:0;}
-.pk-new-year-hero .pk-new-year-arrow,.pk-promo-dots>button{position:relative;appearance:none;display:grid;place-items:center;width:44px;height:44px;min-width:44px;padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important;color:var(--paustik-control-ink,#193f32)!important;cursor:pointer;font-size:25px;line-height:1;}
-.pk-new-year-hero .pk-new-year-arrow:disabled{opacity:.35;cursor:default;}
-.pk-promo-dots{display:flex;align-items:center;}
-.pk-promo-dots>button::after{content:"";width:8px;height:8px;background:currentColor;opacity:.42;border-radius:20px;}
-.pk-promo-dots>button[aria-pressed=true]::after{width:22px;opacity:1;background:#bd3942;}
 .pk-new-year-hero :is(button,[tabindex]):focus-visible{outline:2px solid #ca8d32!important;outline-offset:-3px;}
 @media(min-width:760px){.pk-promo-card{flex-basis:70%;min-height:144px;padding-left:18px}.pk-promo-rail::after{flex-basis:max(0px,calc(30% - 9px));}}

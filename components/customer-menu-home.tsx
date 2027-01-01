@@ -91,8 +91,8 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
   {children&&<NewYearHero role="CUSTOMER" seasonal={seasonal}/>}
   {children&&<nav className="pk-quick-grid" aria-label={t("Customer shortcuts")}>
     {([{tab:"subscription",label:"Weekly meals",icon:"calendar"},{tab:"nearby",label:"Near you",icon:"route"},{tab:"once",label:"One-time meals",icon:"meal"}] as const).map(item=><button type="button" key={item.tab} aria-pressed={activeTab===item.tab} onClick={()=>{chooseTab(item.tab);document.getElementById("customer-discover-filters")?.scrollIntoView({block:"start"});}}><span className="pk-quick-icon"><AppIcon name={item.icon}/></span><span>{t(item.label)}</span></button>)}
-    <Link href="/asap"><span className="pk-quick-icon pk-quick-brand"><AsapWordmark/></span><span>{t("Delivery")}</span></Link>
-    <Link href="/scoofoo/app"><span className="pk-quick-icon pk-quick-brand"><ScoofooWordmark compact/></span><span>SCOFOO</span></Link>
+    <Link href="/asap" aria-label={t("ASAP Delivery")}><span className="pk-quick-icon pk-quick-brand" aria-hidden="true"><AsapWordmark/></span><span>{t("Delivery")}</span></Link>
+    <Link href="/scoofoo/app" aria-label="SCOFOO"><span className="pk-quick-icon pk-quick-brand" aria-hidden="true"><ScoofooWordmark compact/></span><span>SCOFOO</span></Link>
   </nav>}
   {updates&&<div className="pk-dashboard-updates">{updates}</div>}
   <section id="customer-discover-filters" className="menu-first-controls pk-discovery-glass" aria-label={t("Filters")}>
