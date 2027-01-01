@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import {UiText,useUiLanguage} from "./ui-language";
 import Link from "next/link";
+import {SlideAction} from "./slide-action";
 import {AppIcon} from "./app-icon";
 import type {AppIcon as IconName} from "@/lib/app-navigation";
 
@@ -17,7 +18,7 @@ export function ActionRequestQueue({items,title="Action required",busy=false,err
  useEffect(()=>{
   if(!items.length)return;
   const offer=()=>{
-   if(document.hidden||document.querySelector("dialog[open]"))return;
+   if(document.hidden||document.querySelector("dialog[open],.pk-payment-launch"))return;
    const next=items.find(item=>!seen.has(item.id));if(!next)return;
    setSelected(next.id);
   };
@@ -31,14 +32,14 @@ export function ActionRequestQueue({items,title="Action required",busy=false,err
  useEffect(()=>{
   const node=dialog.current;
   if(currentId&&node&&!node.open){
-   if(!document.querySelector("dialog[open]")){node.showModal();seen.add(currentId);}
+   if(!document.querySelector("dialog[open],.pk-payment-launch")){node.showModal();seen.add(currentId);}
    else{const timer=window.setTimeout(()=>setSelected(null),0);return()=>window.clearTimeout(timer);}
   }
   if(!currentId&&node?.open)node.close();
  },[currentId]);
  const dismiss=()=>setSelected(null);
  function actions(item:ActionRequest){
-  return <div className="pk-action-buttons">{item.actions.map(a=>a.href?<Link key={a.label} className={a.primary?"button":"button button-quiet"} href={a.href} onClick={dismiss}>{t(a.label)}{a.primary&&<span aria-hidden="true">&rarr;</span>}</Link>:<button key={a.label} type="button" className={a.primary?"button":"button button-quiet"} disabled={busy||a.disabled} onClick={()=>{if(a.close)dismiss();a.run?.();}}>{t(a.label)}</button>)}</div>;
+  return <div className="pk-action-buttons" key={item.id}>{item.actions.map(a=>a.run?<SlideAction key={a.label} label={a.label} reverse={!a.primary} disabled={busy||a.disabled} onConfirm={()=>{if(a.close)dismiss();a.run?.();}}/>:a.href?<Link key={a.label} className={a.primary?"button":"button button-quiet"} href={a.href} onClick={dismiss}>{t(a.label)}{a.primary&&<span aria-hidden="true">&rarr;</span>}</Link>:<button key={a.label} type="button" className={a.primary?"button":"button button-quiet"} disabled={busy||a.disabled} onClick={()=>{if(a.close)dismiss();}}>{t(a.label)}</button>)}</div>;
  }
  return <>
  {!popupOnly&&!!items.length&&<section className="pk-action-queue" aria-label={t(title)}>

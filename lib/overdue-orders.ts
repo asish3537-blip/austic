@@ -1,3 +1,4 @@
+import {choseOrderCredit,claimOrderCredit} from "@/lib/order-wallet-refund";
 import { closeFinishedMealPlans } from "@/lib/meal-plan-lifecycle";
 import { queueFullSourceRefund } from "@/lib/order-source-refund";
 import {cancelCash,isCashOrder} from "@/lib/cod";
@@ -30,13 +31,15 @@ export async function expireOverdueOrders(customerId?: string) {
       const walletSpent = Number((await tx.walletLedgerEntry.aggregate({ where: { orderId: order.id, userId: order.customerId, direction: "DEBIT" }, _sum: { amount: true } }))._sum.amount ?? 0);
       const alreadyCredited = Number((await tx.walletLedgerEntry.aggregate({ where: { orderId: order.id, userId: order.customerId, direction: "CREDIT" }, _sum: { amount: true } }))._sum.amount ?? 0);
       const captured=order.payments.filter(payment=>["CAPTURED","PARTIALLY_REFUNDED"].includes(payment.status));
-      let sourceRefund=0,reviewRequired=false;
+      let sourceRefund=0,serviceCredit=0,reviewRequired=false;
       if(captured.length===1&&captured[0].status==="CAPTURED"&&captured[0].provider==="razorpay"&&captured[0].currency==="INR"){
         const payment=captured[0];
-        if(Math.round((walletSpent+Number(payment.amount))*100)<=Math.round(Number(order.totalAmount)*100)&&await queueFullSourceRefund(tx,payment))sourceRefund=Number(payment.amount);
+        if(Math.round((walletSpent+Number(payment.amount))*100)>Math.round(Number(order.totalAmount)*100))reviewRequired=true;
+        else if(choseOrderCredit(order.policySnapshot))serviceCredit=await claimOrderCredit(tx,order.id,payment.id);
+        else if(await queueFullSourceRefund(tx,payment))sourceRefund=Number(payment.amount);
         else reviewRequired=true;
       }else if(captured.length)reviewRequired=true;
-      const credit = Math.round(Math.max(0, Math.min(Number(order.totalAmount), walletSpent) - alreadyCredited) * 100) / 100;
+      const credit = serviceCredit+Math.round(Math.max(0, Math.min(Number(order.totalAmount), walletSpent) - alreadyCredited) * 100) / 100;
       if(!reviewRequired){
         const admins=await tx.user.findMany({where:{role:"ADMIN",status:"ACTIVE"},select:{id:true}});
         await tx.notification.createMany({data:admins.map(admin=>({userId:admin.id,kind:"ORDER",entityId:order.id,title:"Review delivery delay",body:order.orderNumber+" · Check kitchen readiness, pickup and delivery attempts. No automatic penalty."}))});
@@ -46,7 +49,7 @@ export async function expireOverdueOrders(customerId?: string) {
         await tx.notification.createMany({data:admins.map(admin=>({userId:admin.id,kind:"PAYMENT",entityId:order.id,title:"Delayed order refund needs review",body:order.orderNumber+" · Reconcile original payment source; no gateway value was converted to wallet."}))});
       }
       if (credit > 0) {
-        await tx.walletLedgerEntry.create({ data: { userId: order.customerId, orderId: order.id, subscriptionId: order.subscriptionId, direction: "CREDIT", amount: credit, reference: "overdue:" + order.id, description: "Return of original wallet spend after two-hour delivery delay", metadata: { reason: "DELIVERY_OVERDUE", operationFeeINR: 0, mode: "wallet-credit" } } });
+        await tx.walletLedgerEntry.create({ data: { userId: order.customerId, orderId: order.id, subscriptionId: order.subscriptionId, direction: "CREDIT", amount: credit, reference: "overdue:" + order.id, description: "Eligible payment returned to Paustik Pay after two-hour delivery delay", metadata: { reason: "DELIVERY_OVERDUE", operationFeeINR: 0, mode: "wallet-credit" } } });
         await tx.paymentLedgerEntry.create({ data: { orderId: order.id, category: "REFUND", amount: credit, reference: "overdue:" + order.id, metadata: { mode: "wallet-credit", reason: "DELIVERY_OVERDUE" } } });
       }
       await tx.order.update({ where: { id: order.id }, data: { status: "CANCELLED", ...(credit > 0 ? { paymentStatus: sourceRefund>0||reviewRequired?"PARTIALLY_REFUNDED":"REFUNDED" } : {}) } });
@@ -56,7 +59,7 @@ export async function expireOverdueOrders(customerId?: string) {
       await tx.delivery.updateMany({ where: { orderId: order.id }, data: { status: "CANCELLED", failureReason: "Two-hour delivery timeout", handoverNonce: null, currentLatitude: null, currentLongitude: null, currentAccuracyMeters: null, locationUpdatedAt: null, locationConsentAt: null, liveLocationAudience: null } });
       await tx.earning.updateMany({ where: { orderId: order.id, status: { in: ["PENDING", "AVAILABLE"] } }, data: { status: "REVERSED" } });
       if (["ORDER_PLACED", "CONFIRMED", "ASSIGNED_TO_MOTHER"].includes(order.status)) await restoreUnpreparedCapacity(tx, order.items);
-      await tx.orderEvent.create({ data: { orderId: order.id, status: "CANCELLED", detail: "Automatically cancelled after a two-hour delay. Original wallet refund ₹"+credit.toFixed(2)+(sourceRefund?" and original payment method refund queued.":reviewRequired?" and provider refund needs reconciliation.":".")+" No cancellation fee." } });
+      await tx.orderEvent.create({ data: { orderId: order.id, status: "CANCELLED", detail: "Automatically cancelled after a two-hour delay. Paustik Pay refund ₹"+credit.toFixed(2)+(sourceRefund?" and original payment method refund queued.":reviewRequired?" and provider refund needs reconciliation.":".")+" No cancellation fee." } });
       await tx.cancellationRequest.create({ data: { userId: order.customerId, orderId: order.id, subscriptionId: order.subscriptionId, status: "APPROVED", refundAmount: credit + sourceRefund, decidedAt: now, ruleSnapshot: { reason: "DELIVERY_OVERDUE", overdueMinutes: OVERDUE_AFTER_MINUTES, operationFeeINR: 0, mode: sourceRefund ? "original-payment-method" : "wallet-credit", providerReviewRequired:reviewRequired } } });
       if (order.subscriptionId && !await tx.order.count({ where: { subscriptionId: order.subscriptionId, status: { not: "CANCELLED" } } })) await tx.subscription.update({ where: { id: order.subscriptionId }, data: { status: "CANCELLED", cancelledAt: now } });
       if (order.subscriptionId) await closeFinishedMealPlans(tx, now, order.subscriptionId);

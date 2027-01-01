@@ -430,4 +430,93 @@ const issue=async(u:any)=>{
  assert.equal(await db.order.count({where:{subscriptionId:raceId,status:"CANCELLED"}}),1);
  assert.equal(await db.orderSourceRefund.count({where:{providerPaymentId:"pay_race"+suffix}}),1);
  console.log("PASS lost capacity cancels without inventing stock and queues one refund on replay");
+
+ await db.menu.update({where:{id:inventory.id},data:{stockCount:25}});
+ process.env.PAUSTIK_ORDER_WALLET_REFUNDS="false";
+ await assert.rejects(act(weeklyCustomer,{action:"quote",selection:{...single,serviceWallet:true}}));
+ process.env.PAUSTIK_ORDER_WALLET_REFUNDS="true";
+ const direct=await act(weeklyCustomer,{action:"quote",selection:{...single,serviceWallet:true}});
+ const buy={action:"pay",id:randomUUID(),selection:direct.selection,revision:direct.revision};
+ await assert.rejects(act(weeklyCustomer,{...buy,selection:single}));
+ assert.equal((await act(weeklyCustomer,buy)).pay,true);
+ assert.equal((await act(weeklyCustomer,buy)).replayed,true);
+ await assert.rejects(act(weeklyCustomer,{...buy,id:randomUUID()}));
+ const missing=await db.order.findFirstOrThrow({where:{subscriptionId:buy.id}});
+ assert.equal(missing.status,"ORDER_PLACED");
+ globalThis.fetch=async input=>{
+   const url=new URL(String(input));assert.equal(url.origin,"https://api.razorpay.com");
+   if(url.pathname==="/v1/orders")return Response.json({id:"order_credit"+suffix,amount:direct.summary.due,currency:"INR"});
+   assert.equal(url.pathname,"/v1/payments/pay_credit"+suffix);
+   return Response.json({id:"pay_credit"+suffix,order_id:"order_credit"+suffix,status:"captured",captured:true,amount:direct.summary.due,currency:"INR"});
+ };
+ assert.equal((await week({action:"checkout",subscriptionId:buy.id})).status,200);
+ await db.menu.update({where:{id:inventory.id},data:{stockCount:0}});
+ for(let i=0;i<2;i++){
+   const result=await recordWeeklyReceipt("order_credit"+suffix,"pay_credit"+suffix,db);
+   assert.ok(result&&"walletCredited" in result&&result.walletCredited);
+ }
+ const credits=await db.walletLedgerEntry.findMany({where:{orderId:missing.id,direction:"CREDIT"}});
+ assert.equal(credits.length,1);assert.equal(Math.round(Number(credits[0].amount)*100),direct.summary.due);
+ assert.equal(await db.orderSourceRefund.count({where:{providerPaymentId:"pay_credit"+suffix}}),0);
+ console.log("PASS direct payment, consent binding, duplicate prevention and wallet credit once on lost capacity");
+ await db.menu.update({where:{id:inventory.id},data:{stockCount:25}});
+ const qr=await act(weeklyCustomer,{action:"quote",selection:{...single,mode:"delivery"}});
+ assert.equal(qr.summary.extra,500);
+ const reserve={action:"reserve",id:randomUUID(),revision:qr.revision,selection:qr.selection};
+ const reserved=await act(weeklyCustomer,reserve);
+ assert.equal(reserved.pay,false);
+ assert.equal((await act(weeklyCustomer,reserve)).replayed,true);
+ assert.equal((await db.order.findUniqueOrThrow({where:{id:reserved.orderIds[0]}})).status,"ORDER_PLACED");
+ const later=await act(weeklyCustomer,{action:"quote",selection:single}),laterId=randomUUID();
+ await act(weeklyCustomer,{action:"request",id:laterId,revision:later.revision,selection:later.selection});
+ assert.equal((await act(weeklyCustomer,{action:"payRequest",id:laterId})).pay,true);
+ const pantryDirect=await act(weeklyCustomer,{action:"quote",selection:pantryMix});
+ assert.equal((await act(weeklyCustomer,{action:"pay",id:randomUUID(),revision:pantryDirect.revision,selection:pantryDirect.selection})).pay,true);
+ console.log("PASS QR reservation, pending request to prepay and direct Pantry checkout");
+
+ const {processWeeklyMealDeadlines}=await import("../lib/weekly-meal-deadlines");
+ const requestQuote=await act(weeklyCustomer,{action:"quote",selection:single});
+ const requestId=randomUUID();
+ await act(weeklyCustomer,{action:"request",id:requestId,selection:requestQuote.selection,revision:requestQuote.revision});
+ const at=new Date();
+ await db.mealBooking.update({where:{id:requestId},data:{expiresAt:new Date(at.getTime()+3600000)}});
+ await processWeeklyMealDeadlines(at);await processWeeklyMealDeadlines(at);
+ assert.equal(await db.notification.count({where:{entityId:requestId,title:"Payment deadline approaching"}}),1);
+ await db.mealBooking.update({where:{id:requestId},data:{expiresAt:at}});
+ await processWeeklyMealDeadlines(at);
+ const {listBookings}=await import("../lib/combined-booking");
+ assert.ok(!(await listBookings(db,weeklyCustomer)).some(row=>row.id===requestId));
+ await assert.rejects(act(weeklyCustomer,{action:"payRequest",id:requestId}));
+ console.log("PASS one reminder in the last hour, unpaid request expires and cannot be paid");
+ const {PATCH:changeKitchen}=await import("../app/api/mother/orders/[orderId]/route");
+ const {expireOverdueOrders}=await import("../lib/overdue-orders");
+ for(const reason of ["kitchen","delay"]){
+  const q=await act(weeklyCustomer,{action:"quote",selection:{...single,serviceWallet:true}});
+  const id=randomUUID();
+  const placed=await act(weeklyCustomer,{action:"pay",id,selection:q.selection,revision:q.revision});
+  const orderId=placed.orderIds[0],remote=reason+suffix;
+  globalThis.fetch=async input=>{
+    const url=new URL(String(input));assert.equal(url.origin,"https://api.razorpay.com");
+    if(url.pathname==="/v1/orders")return Response.json({id:"order_"+remote,amount:q.summary.due,currency:"INR"});
+    assert.equal(url.pathname,"/v1/payments/pay_"+remote);
+    return Response.json({id:"pay_"+remote,order_id:"order_"+remote,status:"captured",captured:true,amount:q.summary.due,currency:"INR"});
+  };
+  assert.equal((await week({action:"checkout",subscriptionId:id})).status,200);
+  await recordWeeklyReceipt("order_"+remote,"pay_"+remote,db);
+  const paidRow=await db.order.findUniqueOrThrow({where:{id:orderId}});
+  assert.equal(paidRow.status,"ORDER_PLACED");assert.equal(paidRow.paymentStatus,"CAPTURED");
+  if(reason==="kitchen"){
+   Object.assign(globalThis,{__isolatedUser:mother});
+   const decline=()=>changeKitchen(new Request("http://localhost/api/mother/orders/"+orderId,{method:"PATCH",headers:{Origin:"http://localhost","Content-Type":"application/json"},body:JSON.stringify({status:"CANCELLED",reason:"INGREDIENTS"})}),{params:Promise.resolve({orderId})});
+   assert.equal((await decline()).status,200);assert.ok(!(await decline()).ok);
+   Object.assign(globalThis,{__isolatedUser:weeklyCustomer});
+  }else{
+   await db.order.update({where:{id:orderId},data:{orderNumber:"PS-FIXTURE-"+suffix,scheduledFor:new Date(Date.now()-10800000)}});
+   await expireOverdueOrders(weeklyCustomer.id);await expireOverdueOrders(weeklyCustomer.id);
+  }
+  const rows=await db.walletLedgerEntry.findMany({where:{orderId,direction:"CREDIT"}});
+  assert.equal(rows.length,1);assert.equal(Math.round(Number(rows[0].amount)*100),q.summary.due);
+  assert.equal(await db.orderSourceRefund.count({where:{providerPaymentId:"pay_"+remote}}),0);
+  console.log("PASS captured direct order awaits kitchen and refunds to wallet once: "+reason);
+ }
 }finally{await db.$disconnect();hooks.deregister()}

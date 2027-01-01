@@ -35,7 +35,7 @@ export async function POST(request: Request, context: { params: Promise<{ orderI
   const requestedPreference = params.get("refund") ?? "source";
   if (requestedPreference !== "source" && requestedPreference !== "wallet") return NextResponse.json({error:"Choose a valid refund method."},{status:400});
   const optedIn=request.headers.get("x-paustik-pay-credit")==="purchase-only-v1";
-  const creditEnabled=process.env.PAUSTIK_PAY_REFUND_CREDIT==="true";
+  const creditEnabled=process.env.PAUSTIK_ORDER_WALLET_REFUNDS==="true"||process.env.PAUSTIK_PAY_REFUND_CREDIT==="true";
   if(optedIn&&(!creditEnabled||requestedPreference!=="wallet"||(!preview&&!expected)))return NextResponse.json({error:"Review the refund destination again."},{status:409});
   const preference=optedIn?"wallet":"source";
   const payload = pause ? z.array(z.string().uuid()).min(1).max(7).safeParse(

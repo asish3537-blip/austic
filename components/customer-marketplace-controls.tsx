@@ -89,7 +89,7 @@ export function PlaceOrderButton({ menuId, quantity,mealName,serviceDate,onOrder
       </div>
     </dialog>
     <button type="button" className="button" onClick={()=>{setMessage("");review.setCod(false);setCheckoutOpen(true);}} disabled={busy}>
-      <UiText text="Review order"/> →
+      <UiText text="Pay to reserve meal"/> →
     </button>
     <button type="button" className="button button-quiet" disabled={busy} onClick={()=>{setMessage("");review.setCod(true);setCheckoutOpen(true);}}><UiText text="Pay on delivery (UPI)"/> →</button>
     {<p className="customer-order-message" role="status"><UiText text={delivery?.message??"Checking delivery partners…"}/></p>}
@@ -179,7 +179,7 @@ export function CancelOrderButton({ orderId, scheduledFor, orderStatus, weekly =
     <button className="button button-small button-quiet" type="button" onClick={()=>void cancelDay()} disabled={busy||!openCutoff}>
       <UiText text={busy ? "Updating…" : action}/>
     </button>
-    {confirming&&refundQuote.canChoose&&<label><input type="checkbox" disabled={busy} checked={refundQuote.wallet} onChange={e=>void cancelDay(undefined,e.target.checked)}/>{rw("Credit my eligible refund to Paustik Pay for future purchases only. No cash withdrawal.","मेरा पात्र रिफंड केवल अगली खरीद के लिए Paustik Pay में दें। नकद निकासी नहीं।","ମୋ ଯୋଗ୍ୟ ଫେରସ୍ତ ଟଙ୍କା କେବଳ ଆଗାମୀ କିଣାକିଣି ପାଇଁ Paustik Pay ରେ ଦିଅନ୍ତୁ। ନଗଦ ଉଠାଣ ନାହିଁ।")}</label>}
+    {confirming&&refundQuote.canChoose&&<div className="pk-refund-choice"><div><button type="button" aria-pressed={!refundQuote.wallet} disabled={busy} onClick={()=>void cancelDay(undefined,false)}>{rw("Refund to source","मूल खाते में","ମୂଳ ଖାତାକୁ")}</button><button type="button" aria-pressed={refundQuote.wallet} disabled={busy} onClick={()=>void cancelDay(undefined,true)}>{rw("Refund to wallet","वॉलेट में","ୱାଲେଟକୁ")}</button></div>{refundQuote.wallet&&<small>{rw("Credit my eligible refund to Paustik Pay for future purchases only. No cash withdrawal.","मेरा पात्र रिफंड केवल अगली खरीद के लिए Paustik Pay में दें। नकद निकासी नहीं।","ମୋ ଯୋଗ୍ୟ ଫେରସ୍ତ ଟଙ୍କା କେବଳ ଆଗାମୀ କିଣାକିଣି ପାଇଁ Paustik Pay ରେ ଦିଅନ୍ତୁ। ନଗଦ ଉଠାଣ ନାହିଁ।")}</small>}</div>}
     {confirming && <CancellationForm busy={busy} title={action} customerRefund walletRefund={refundQuote.wallet}
       description={refundQuote.summary+". "+(refundQuote.wallet?rw("Confirm wallet credit for these cancellations?","वॉलेट में रिफंड की पुष्टि करें?","ୱାଲେଟ୍ ରେ ଫେରସ୍ତ ନିଶ୍ଚିତ କରିବେ କି?"):pause ? "Release the dates still inside the cancellation window. Other deliveries will go ahead. Eligible refunds return to the original payment method, less up to ₹5 per meal."
         : "Release this delivery? The eligible refund returns to the original payment method, less up to ₹5.")}

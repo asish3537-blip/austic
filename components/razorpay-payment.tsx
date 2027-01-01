@@ -2,7 +2,7 @@
 import {PaustikPayQr} from "./paustik-pay-qr";
 import {SlideAction} from "./slide-action";
 import { UiText, useUiLanguage } from "@/components/ui-language";
-import { useState } from "react";
+import { useEffect,useRef,useState } from "react";
 import { useRouter } from "next/navigation";
 type Result = { razorpay_payment_id: string; razorpay_signature: string };
 type Checkout = { open(): void; on(name: string, callback: () => void): void };
@@ -19,13 +19,14 @@ export function loadCheckout() {
   });
   return loading;
 }
-type PaymentTarget=({orderId:string;walletDuePaise?:number}|{subscriptionId:string;test?:boolean;fullPlan?:boolean;walletDuePaise?:never})&{onPaid?:()=>void};
-export function RazorpayPayment({onPaid,walletDuePaise,...target}:PaymentTarget) {
+type PaymentTarget=({orderId:string;walletDuePaise?:number}|{subscriptionId:string;test?:boolean;fullPlan?:boolean;walletDuePaise?:never})&{onPaid?:()=>void;launchOnce?:boolean;expectedPaise?:number;onSettled?:()=>void};
+export function RazorpayPayment({onPaid,walletDuePaise,launchOnce,expectedPaise,onSettled,...target}:PaymentTarget) {
   const weekly = "subscriptionId" in target;
   const [busy, setBusy] = useState(false);
   const {language}=useUiLanguage();
   const [closed,setClosed]=useState(false);
-  function showRefund(r:{refundPending?:boolean;refundProcessed?:boolean;refundReviewRequired?:boolean}){
+  function showRefund(r:{walletCredited?:boolean;refundPending?:boolean;refundProcessed?:boolean;refundReviewRequired?:boolean}){
+    if(r.walletCredited){setClosed(true);setMessage("Refund credited to Paustik Pay for future orders.");notifyRefresh();router.refresh();return true;}
     if(!r.refundPending&&!r.refundProcessed&&!r.refundReviewRequired)return false;
     const words=r.refundReviewRequired?
       ["Refund needs review. Contact support before paying again.","रिफंड की समीक्षा ज़रूरी है। दोबारा भुगतान से पहले सहायता लें।","ଫେରସ୍ତ ଯାଞ୍ଚ ଆବଶ୍ୟକ। ପୁଣି ଦେୟ ଦେବା ପୂର୍ବରୁ ସହାୟତା ନିଅନ୍ତୁ।"]:
@@ -69,6 +70,7 @@ export function RazorpayPayment({onPaid,walletDuePaise,...target}:PaymentTarget)
     try {
       await loadCheckout();
       const d = await request({ action: "checkout", ...target });
+      if(expectedPaise!==undefined&&(d.amount!==expectedPaise||d.currency!=="INR"))throw new Error("Payment amount changed. Check your cart before continuing.");
       if (!window.Razorpay) throw new Error("Checkout is unavailable.");
       const checkout = new window.Razorpay({
         key: d.key, amount: d.amount, currency: d.currency, order_id: d.providerOrderId,
@@ -81,14 +83,22 @@ export function RazorpayPayment({onPaid,walletDuePaise,...target}:PaymentTarget)
             if(confirmation.paid){setPaid(!weekly);if(!confirmation.refundPending&&!confirmation.refundReviewRequired&&!confirmation.checkoutChanged)onPaid?.();notifyRefresh();}
             router.refresh();
           } catch (e) { setMessage(e instanceof Error ? e.message + " Keep your payment reference if money was debited." : "Confirmation pending. Contact support."); }
-          finally { setBusy(false); }
+          finally { setBusy(false);onSettled?.(); }
         },
-        modal: { ondismiss: () => { setBusy(false); setMessage("Checkout closed. Refresh orders before retrying if money was debited."); router.refresh(); } },
+        modal: { ondismiss: () => { setBusy(false);onSettled?.(); setMessage("Checkout closed. Refresh orders before retrying if money was debited."); router.refresh(); } },
       });
-      checkout.on("payment.failed", () => { setBusy(false); setMessage("Payment did not complete. Check your UPI app or bank before retrying."); });
+      checkout.on("payment.failed", () => { setBusy(false);onSettled?.(); setMessage("Payment did not complete. Check your UPI app or bank before retrying."); });
       checkout.open();
-    } catch (e) { setMessage(e instanceof Error ? e.message : "Could not open payment."); setBusy(false); }
+    } catch (e) { setMessage(e instanceof Error ? e.message : "Could not open payment."); setBusy(false);onSettled?.(); }
   }
+  const launched=useRef(false);
+  useEffect(()=>{
+    // Mounted only by a completed payment gesture. Never resume payment on a page reload.
+    if(!launchOnce||launched.current)return;
+    launched.current=true;void pay();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[launchOnce]);
+  if(launchOnce)return <p role="status">{message||<UiText text="Opening payment…"/>}</p>;
   async function reconcile() {
     setBusy(true); setMessage("");
     try { const d = await request({ action: "reconcile", ...target }); if(showRefund(d))return; if(d.paid){setPaid(!weekly);if(!d.refundPending&&!d.refundReviewRequired&&!d.checkoutChanged)onPaid?.();notifyRefresh();}setMessage(d.paid ? "Payment confirmed. Refreshing your order." : "No captured payment found yet. Check your bank before retrying."); router.refresh(); }

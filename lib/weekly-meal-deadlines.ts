@@ -24,7 +24,7 @@ const deadlineText = (date: Date) =>
   new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }).format(date) + " IST";
 
 // Call while holding the customer's wallet lock, including when a gateway receipt arrives late.
-export async function expireWeeklyMeal(tx: Prisma.TransactionClient, orderId: string, now: Date, forceFullPlan=false) {
+export async function expireWeeklyMeal(tx: Prisma.TransactionClient, orderId: string, now: Date, forceFullPlan=false,serviceCredit=0) {
   const eligibility:Prisma.OrderWhereInput=forceFullPlan?{subscriptionId:{not:null},policySnapshot:{path:["fullPlanPaymentVersion"],equals:1},payments:{none:{status:{in:["CAPTURED","PARTIALLY_REFUNDED","REFUNDED"]}}}}:due(now);
   const order = await tx.order.findFirst({
     where: { id: orderId, ...activeReservation, ...eligibility },
@@ -37,15 +37,17 @@ export async function expireWeeklyMeal(tx: Prisma.TransactionClient, orderId: st
   const walletDebit = (await tx.walletLedgerEntry.aggregate({
     where: { orderId, userId: order.customerId, direction: "DEBIT" }, _sum: { amount: true },
   }))._sum.amount;
-  if (walletDebit?.gt(0)) {
+  const returned=Number(walletDebit??0)+serviceCredit;
+  if(serviceCredit&&Math.round(returned*100)>Math.round(Number(order.totalAmount)*100))throw Error("PAYMENT_REVIEW_REQUIRED");
+  if (returned>0) {
     const reference = "weekly-deadline:" + orderId;
     await tx.walletLedgerEntry.create({ data: {
       orderId, userId: order.customerId, subscriptionId: order.subscriptionId, direction: "CREDIT",
-      amount: walletDebit, reference, description: "Payment reservation expired; wallet contribution returned",
+      amount: returned, reference, description: serviceCredit?"Order unavailable. Payment returned to Paustik Pay.":"Payment reservation expired; wallet contribution returned",
     } });
     await tx.paymentLedgerEntry.create({ data: {
-      orderId, category: "REFUND", amount: walletDebit, currency: order.currency, reference,
-      metadata: { mode: "wallet-credit", reason: "WEEKLY_PAYMENT_DEADLINE" },
+      orderId, category: "REFUND", amount: returned, currency: order.currency, reference,
+      metadata: { mode: "wallet-credit", reason: serviceCredit?"UNAVAILABLE":"WEEKLY_PAYMENT_DEADLINE" },
     } });
   }
   await tx.payment.updateMany({
@@ -59,15 +61,15 @@ export async function expireWeeklyMeal(tx: Prisma.TransactionClient, orderId: st
   if (order.scheduledFor.getTime() >= now.getTime() + 30 * 60_000) await restoreUnpreparedCapacity(tx, order.items, Boolean(order.subscriptionId));
   await tx.cancellationRequest.create({ data: {
     userId: order.customerId, orderId, subscriptionId: order.subscriptionId, status: "APPROVED",
-    refundAmount: walletDebit ?? 0, decidedAt: now, ruleSnapshot: { reason: "WEEKLY_PAYMENT_DEADLINE", operationFeeINR: 0 },
+    refundAmount: returned, decidedAt: now, ruleSnapshot: { reason: serviceCredit?"UNAVAILABLE":"WEEKLY_PAYMENT_DEADLINE", operationFeeINR: 0 },
   } });
-  await tx.orderEvent.create({ data: { orderId, status: "CANCELLED", detail: "Payment was not confirmed by the meal deadline." } });
+  await tx.orderEvent.create({ data: { orderId, status: "CANCELLED", detail: serviceCredit?"Unavailable. Payment returned to Paustik Pay.":"Payment was not confirmed by the meal deadline." } });
   if (order.subscriptionId && !(await tx.order.count({ where: { subscriptionId: order.subscriptionId, status: { not: "CANCELLED" } } }))) {
     await tx.subscription.update({ where: { id: order.subscriptionId }, data: { status: "CANCELLED", cancelledAt: now } });
   }
   if (order.subscriptionId) await closeFinishedMealPlans(tx, now, order.subscriptionId);
   await tx.notification.createMany({ data: [
-    { userId: order.customerId, entityId: orderId, kind: "ORDER", emailPending:false,title: order.subscriptionId?"Weekly meal reservation expired":"Meal reservation expired", body: "Payment was not confirmed by the deadline for " + order.orderNumber + (requiresFullPlanPayment(order.policySnapshot)?". Your unpaid subscription reservation is cancelled.":". Other meal days are unchanged.") },
+    { userId: order.customerId, entityId: orderId, kind: "ORDER", emailPending:false,title: serviceCredit?"Refund credited to Paustik Pay":order.subscriptionId?"Weekly meal reservation expired":"Meal reservation expired", body: serviceCredit?order.orderNumber+" unavailable. Paustik Pay credited INR "+returned.toFixed(2):"Payment was not confirmed by the deadline for " + order.orderNumber + (requiresFullPlanPayment(order.policySnapshot)?". Your unpaid subscription reservation is cancelled.":". Other meal days are unchanged.") },
     
   ] });
   return true;
@@ -100,7 +102,22 @@ export async function processWeeklyMealDeadlines(now = new Date(), customerId?: 
   if (!customerId && !expiryOnly) {
     // Reuse the expiry policy and worker. Only notify actual expiring orders,
     // never unsubmitted drafts or an already authorized provider payment.
-    const cutoff=new Date(now.getTime()+30*60_000);
+    const cutoff=new Date(now.getTime()+60*60_000);
+    // Pending kitchen requests have no orders yet. Their existing expiry is authoritative.
+    // expiresAt excludes closed requests from listing, acceptance and payment without rewriting their history.
+    const pending=await prisma.mealBooking.findMany({where:{status:{in:["REQUESTED","ACCEPTED"]},expiresAt:{gt:now,lte:cutoff},selection:{path:["mode"],equals:"prepaid"}},orderBy:{expiresAt:"asc"},take:75,select:{id:true,customerId:true}});
+    for(const request of pending){
+      const sent=await prisma.$transaction(async tx=>{
+        await lockWallet(tx,request.customerId);
+        const current=await tx.mealBooking.findFirst({where:{id:request.id,customerId:request.customerId,status:{in:["REQUESTED","ACCEPTED"]},expiresAt:{gt:now,lte:cutoff}},select:{expiresAt:true}});
+        if(!current)return false;
+        const notice={userId:request.customerId,kind:"PAYMENT",entityId:request.id,title:"Payment deadline approaching"};
+        if(await tx.notification.findFirst({where:notice,select:{id:true}}))return false;
+        await tx.notification.create({data:{...notice,emailPending:false,body:"Pay from your cart by "+deadlineText(current.expiresAt)+". Unpaid requests expire automatically."}});
+        return true;
+      });
+      if(sent)recipients.add(request.customerId);
+    }
     const soon={...activeReservation,...due(cutoff),paymentStatus:"PENDING" as const,
       orderNumber:{not:{startsWith:"TEST-LIFE-"}}};
     const expiring=await prisma.order.findMany({where:soon,select:{id:true,customerId:true},orderBy:{orderedAt:"asc"},take:75});
