@@ -133,11 +133,15 @@ test("Near you includes an in-stock kitchen with a partial weekly menu for brows
  const partial={...local,id:"partial",name:"Partial weekly kitchen",cuisine:"Odia home-style",meals:[{...meal,menuId:"partial-weekly-menu",name:"Vegetable thali",oneTimeOnly:false}]};
  const soldOut={...local,id:"sold-out",name:"Sold out kitchen",meals:[{...meal,menuId:"sold-out-menu",servings:0}]};
  const html=renderToStaticMarkup(<CustomerMenuHome {...defaults} initialMode="nearby" kitchens={[local,partial,soldOut,distant]}/>);
- const section=html.slice(html.indexOf('id="recommended-kitchens"'),html.indexOf('id="menu-first-location-title"'));
+ const section=html.slice(html.indexOf('id="recommended-kitchens"'),html.indexOf('class="pk-soldout-menu"'));
  assert.match(section,/Partial weekly kitchen/);assert.match(section,/Odia home-style/);assert.match(section,/Vegetable thali/);
  assert.match(section,/href="\/customer\/kitchens\/partial\?mode=subscription#kitchen-subscription"/);
  assert.doesNotMatch(section,/Choose plan|Add to cart|Sold out kitchen|Distant Kitchen/);
  assert.equal((section.match(/class="pk-nearby-kitchen-card"/g)||[]).length,2);
+ const unavailable=html.slice(html.indexOf('class="pk-soldout-menu"'),html.indexOf('id="menu-first-location-title"'));
+ assert.match(unavailable,/Sold out kitchen/);
+ assert.match(unavailable,/href="\/customer\/kitchens\/sold-out\?/);
+ assert.doesNotMatch(unavailable,/Choose plan|Add to cart/);
 });
 
 test("customer meal cards distinguish non-vegetarian triangles from vegetarian and vegan circles",()=>{

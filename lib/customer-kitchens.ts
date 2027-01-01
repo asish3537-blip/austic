@@ -85,7 +85,7 @@ async function publishedKitchens(city: string | null | undefined, location?: Dis
   const now = new Date();
   const today = new Date(indiaDate(now)+"T00:00:00.000Z");
   const weekEnd = new Date(now.getTime() + 7 * 24 * 60 * 60_000);
-  const menuWhere = { isAvailable: true, OR: [{stockCount:{gt:0}},{releasedSingleServings:{gt:0}}], serviceDate: { gte: today, lte: weekEnd }, cycle: { status: "PUBLISHED" as const }, meal: { isAvailable: true } };
+  const menuWhere = { isAvailable: true, serviceDate: { gte: today, lte: weekEnd }, cycle: { status: "PUBLISHED" as const }, meal: { isAvailable: true } };
   const rows = await prisma.kitchen.findMany({
     where: {
       motherId: {notIn:excludedMotherIds}, verificationStatus: "APPROVED", isAcceptingOrders: true, mother: { user: { status: "ACTIVE" } },
@@ -120,7 +120,7 @@ async function publishedKitchens(city: string | null | undefined, location?: Dis
       const meal = { deliveryEstimate, deliveryContribution, oneTimeOnly:menu.meal.oneTimeOnly, id: menu.meal.id, menuId: menu.id,mealPeriod:menu.mealPeriod, name: menu.meal.name, description:menu.meal.description, category: menu.meal.category, tier: menu.meal.tier, components: menu.meal.components, ingredients: menu.meal.ingredients, allergens: menu.meal.allergens, price: foodOnlyPrice(menu.meal), serviceDate: menu.serviceDate.toISOString().slice(0, 10), deliveryTime: menu.deliveryTime, servings: menu.stockCount };
       const paymentDueAt = weeklyMealSchedule(mealDeliveryInstant(menu.serviceDate, menu.deliveryTime), kitchen.weeklyCookingLeadMinutes).paymentDueAt;
       return [
-        ...(menu.stockCount > 0 && (menu.meal.oneTimeOnly || !weeklyPaymentExpired(paymentDueAt, now)) ? [meal] : []),
+        ...((menu.meal.oneTimeOnly || !weeklyPaymentExpired(paymentDueAt, now)) ? [meal] : []),
         ...(!menu.meal.oneTimeOnly && menu.releasedSingleServings > 0 ? [{...meal, id:menu.id, oneTimeOnly:true, servings:menu.releasedSingleServings}] : []),
       ];
     }),

@@ -42,7 +42,7 @@ export default async function KitchenPage({ params, searchParams }: { params: Pr
   if (!kitchen) return <main className="dashboard-shell kitchen-detail"><Link className="kitchen-back-link" href="/customer/dashboard#customer-discover"><UiText text={"← All kitchens"}/></Link><div className="kitchen-empty"><h1><UiText text={available ? "This kitchen’s menu isn’t available" : "We couldn’t load this menu"}/></h1><p><UiText text={available ? "It may have sold out, paused orders or be outside your delivery area. Choose another kitchen to see available meals." : "Please try again in a moment."}/></p><Link className="button" href="/customer/dashboard#customer-discover"><UiText text={"Explore kitchens"}/></Link></div></main>;
 
   const canBrowse = canBrowseOrder(kitchen,hasDeliveryPin);
-  const reserveMeals=kitchen.meals.filter(m=>m.oneTimeOnly&&m.servings>0);
+  const reserveMeals=kitchen.meals.filter(m=>m.oneTimeOnly);
   const showReserve=sample||reserveMeals.length>0;
   const subscription=mode==="subscription"||Boolean(renew)||(mode!=="once"&&!showReserve);
   const planMenus = kitchen.meals.filter(meal => !meal.oneTimeOnly).map(meal => ({
@@ -51,7 +51,7 @@ export default async function KitchenPage({ params, searchParams }: { params: Pr
   const renewalRequested = !sample && subscription && typeof renew === "string";
   const preferences = renewalRequested ? await loadCustomerPlanRenewal(user.id, kitchen.id, renew).catch(() => null) : null;
   const renewal = preferences ? preparePlanRenewal(planMenus, preferences) : null;
-  const days = new Set(kitchen.meals.map((meal) => meal.serviceDate)).size;
+  const days = new Set(kitchen.meals.filter(meal=>meal.servings>0).map((meal) => meal.serviceDate)).size;
   return <main className="dashboard-shell kitchen-detail pk-order-journey">
     <Link className="kitchen-back-link" href="/customer/dashboard#customer-discover"><UiText text={"← All kitchens"}/></Link>
     {sample && <div className="kitchen-sample-notice"><strong><UiText text={"Sample kitchen preview"}/></strong><span><UiText text={"This menu, rating and availability are for demonstration. You can explore a subscription price, but no order or payment will be created."}/></span></div>}

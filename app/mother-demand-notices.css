@@ -1,0 +1,61 @@
+/* Planning totals and compact, explicitly labelled payment states. */
+.pk-demand-breakdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0;}
+.pk-demand-breakdown>div{display:grid;align-content:start;gap:3px;text-align:center;min-width:0;padding:7px 4px;border:1px solid color-mix(in srgb,currentColor 19%,transparent);border-radius:9px;background:color-mix(in srgb,currentColor 4%,transparent);}
+.pk-demand-breakdown strong{font-size:clamp(18px,4vw,23px);font-variant-numeric:tabular-nums;line-height:1.1;color:inherit;}
+.pk-demand-breakdown span{font-size:12px;line-height:1.25;overflow-wrap:anywhere;font-weight:650;color:inherit;}
+.pk-hero-demand{display:grid;gap:5px;width:100%;min-width:0;color:inherit;}
+.pk-hero-demand-total{display:flex;justify-content:space-between;align-items:center;gap:7px;line-height:1.15;}
+.pk-hero-demand-total>strong{font-size:29px;line-height:1;color:inherit;}
+.pk-hero-demand .pk-demand-breakdown>div{padding:4px 3px;background:#ffffff12;}
+.pk-hero-demand .pk-demand-breakdown strong{font-size:18px;}
+.pk-hero-demand .pk-demand-breakdown span{font-size:11px;}
+.pk-hero-demand>small{color:inherit;font-size:12px;}
+html body .role-mother .pk-tomorrow-card{display:grid;gap:12px;margin-block:8px 16px;padding:14px!important;border-radius:12px!important;scroll-margin-top:90px;}
+.pk-demand-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:0}
+.pk-demand-heading>span{display:flex;align-items:center;gap:9px;min-width:0}
+.pk-demand-heading>span>span,.pk-demand-heading>div{display:grid;gap:3px;min-width:0}
+.pk-demand-heading>span>svg{flex:none}
+.pk-demand-heading>div{text-align:end}
+.pk-demand-heading>div>strong{font-size:29px;line-height:1;font-variant-numeric:tabular-nums}
+.pk-demand-heading small,.pk-demand-heading strong{color:inherit;overflow-wrap:anywhere}
+.pk-demand-ready,.pk-demand-note{margin:0;font-size:13px;line-height:1.5;color:inherit}
+.pk-demand-ready{padding:8px 10px;border-radius:8px;background:color-mix(in srgb,#1d8153 15%,transparent)}
+.pk-tomorrow-card>details>summary{min-height:44px;align-content:center;cursor:pointer;font-weight:650}
+.pk-demand-dishes{display:grid;gap:2px;}
+.pk-demand-dishes>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid color-mix(in srgb,currentColor 20%,transparent)}
+.pk-demand-dishes>div>span{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.pk-demand-dishes>div small{font-size:12px;line-height:1.4;color:inherit}
+.pk-demand-dishes>div>b{font-size:18px}
+.pk-day-total{display:block;margin-top:3px;font-size:12px;color:inherit;font-weight:600}
+html body .role-mother .kitchen-order-day>summary>.pk-demand-breakdown{grid-column:1/-1;gap:5px}
+html body .role-mother .kitchen-order-day>summary>.pk-demand-breakdown>div{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;padding:5px 2px;border-radius:6px;}
+.kitchen-order-day>summary>.pk-demand-breakdown strong{font-size:15px}
+.pk-day-demand-details{padding:6px 12px;display:grid;gap:6px}
+.pk-day-demand-details>a{display:flex;align-items:center;min-height:44px;color:inherit;font-weight:700;gap:4px}
+.pk-order-payment-label{font-weight:750;color:inherit}
+html body .role-mother .pk-mother-tool-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-block:16px 8px}
+html body .role-mother .pk-mother-tool-grid>a{display:grid;place-items:center;align-content:center;text-align:center;gap:7px;min-height:85px;min-width:0;padding:9px 5px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);border-radius:11px;box-shadow:0 5px 15px #18352814;background:color-mix(in srgb,var(--paustik-control-surface,#fffaf3) 88%,transparent);color:#651e2d;text-decoration:none;font-size:12px;font-weight:700;line-height:1.3;overflow-wrap:anywhere;}
+html[data-theme=dark] body .role-mother .pk-mother-tool-grid>a{background:#302c29;color:#ffe1d6;}
+.pk-mother-tool-grid svg{width:23px;height:23px}
+
+/* Same visual hierarchy for role-wide action prompts and the alert inbox. */
+html body .pk-action-dialog{border-radius:15px;padding:18px;box-shadow:0 20px 60px #152b214f;overflow-wrap:anywhere;}
+html body .pk-action-dialog-head{grid-template-columns:40px minmax(0,1fr) 44px;gap:10px;}
+.pk-action-icon,.pk-notice-kind{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;color:inherit;background:color-mix(in srgb,currentColor 10%,transparent);flex:none;}
+html body .pk-action-dialog .pk-action-detail{font-size:15px;line-height:1.5;margin:13px 0 8px;}
+html body .pk-action-dialog .pk-action-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;}
+html body .pk-action-dialog .pk-action-buttons>*{min-height:44px;flex:1 1 120px;white-space:normal;}
+html body .notification-center>.notification-panel.updates-panel .notification-open-item:has(>.pk-notice-kind){display:grid!important;grid-template-columns:36px minmax(0,1fr)!important;gap:6px 9px!important;padding:9px 6px!important;}
+html body .notification-center>.notification-panel.updates-panel .pk-notice-kind{width:36px;height:36px;grid-row:1/3;align-self:start;}
+.pk-notice-kind svg{width:20px;height:20px;}
+html body .notification-center>.notification-panel.updates-panel .notification-open-item:has(>.pk-notice-kind)>.notification-details{grid-column:2;justify-self:start;text-align:start!important;display:inline-flex;align-items:center;gap:4px;font-weight:750;line-height:1.35;color:var(--updates-ink);}
+html body .notification-center>.notification-panel.updates-panel .notification-open-item:has(>.pk-notice-kind)>.notification-entry-copy{min-width:0;}
+html body .notification-center>.notification-panel.updates-panel>ul>li{border-radius:10px;margin-block:5px;background:var(--updates-current);border:1px solid var(--updates-line);}
+html body .notification-center>.notification-panel.updates-panel>ul>li.is-unread{border-inline-start:3px solid var(--updates-ink);}
+@media(max-width:360px){.pk-demand-breakdown span{font-size:11px}.pk-demand-heading>span{gap:5px}.pk-demand-heading>span>svg{width:19px}.pk-hero-demand-total>strong{font-size:25px}}
+.pk-soldout-menu{margin-top:12px;padding:8px 12px;border:1px solid color-mix(in srgb,currentColor 20%,transparent);border-radius:10px;background:color-mix(in srgb,currentColor 4%,transparent);}
+.pk-soldout-menu>summary{min-height:44px;align-content:center;font-weight:750;cursor:pointer}
+.pk-soldout-menu>div{border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);padding-block:6px;display:grid;gap:4px}
+.pk-soldout-menu a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;color:inherit;text-decoration:none;overflow-wrap:anywhere;font-size:13px;}
+.pk-soldout-menu a b{flex:none;font-size:12px;padding:4px 7px;border-radius:6px;background:color-mix(in srgb,currentColor 9%,transparent);}
+.pk-demand-dishes>div>b{flex:0 0 auto;min-width:2ch;white-space:nowrap;text-align:end;}

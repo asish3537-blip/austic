@@ -1,6 +1,7 @@
 "use client";
 import {KitchenPickupCode} from "./kitchen-pickup-code";
 import Link from "next/link";
+import {AppIcon} from "./app-icon";
 import type { MouseEvent } from "react";
 import type { ActiveWork } from "@/lib/active-work";
 import { UiDate, UiText } from "@/components/ui-language";
@@ -11,7 +12,7 @@ export function NotificationActiveWork({orders, href, showFooter=true, onOpen}:{
     {orders.length ? <ul className="quick-orders pk-active-order-list">
       {orders.map(order=><li key={order.id}>
         <Link className="notification-open-item" prefetch={false} href={order.href} onClick={event=>onOpen?.(event,order)}>
-          <span className="notification-entry-copy">
+          <span className="pk-notice-kind" aria-hidden="true"><AppIcon name={["PICKED_UP","OUT_FOR_DELIVERY","DELIVERY_ASSIGNED"].includes(order.status)?"route":order.paymentReview||order.paymentDuePaise?"pay":"orders"}/></span><span className="notification-entry-copy">
             <strong><UiText text={order.title}/></strong>
             {order.detail&&<p>{order.detail}</p>}
             <p className="pk-order-status-line"><UiText text={order.status.toLowerCase().replaceAll("_"," ")}/>{order.paymentStatus&&<> · <UiText text={order.paymentStatus==="PENDING"?"Payment pending":order.paymentStatus==="Cash due at delivery"?order.paymentStatus:order.paymentStatus.toLowerCase()}/></>}</p>
@@ -19,7 +20,7 @@ export function NotificationActiveWork({orders, href, showFooter=true, onOpen}:{
               <UiText text="Scheduled"/> · <UiDate value={order.scheduledFor}/> <UiText text="IST"/>
             </time>}
           </span>
-          <span className="notification-details"><UiText text={order.href.startsWith("/customer/")&&order.paymentStatus==="PENDING"?"Pay & track":"See details"}/> <span aria-hidden="true">›</span></span>
+          <span className="notification-details"><UiText text={order.href.startsWith("/customer/")&&order.paymentStatus==="PENDING"?"Pay & track":["PICKED_UP","OUT_FOR_DELIVERY","DELIVERY_ASSIGNED"].includes(order.status)?"Track delivery":"See details"}/> <span aria-hidden="true">›</span></span>
         </Link>
         <ActiveWorkPayment order={order}/>
       </li>)}

@@ -59,7 +59,7 @@ test("active orders show status, payment, time and the tracking destination", ()
     id:"sample",title:"Sample kitchen",detail:"1 × Sample meal",status:"OUT_FOR_DELIVERY",
     paymentStatus:"CAPTURED",scheduledFor:"2026-12-24T07:00:00.000Z",href:"/order-updates/sample",
   }]}/>);
-  for(const copy of ["Sample kitchen","Sample meal","out for delivery","captured","Scheduled","See details"]) {
+  for(const copy of ["Sample kitchen","Sample meal","out for delivery","captured","Scheduled","Track delivery"]) {
     assert.ok(html.includes(copy),copy);
   }
   assert.match(html,/href="\/order-updates\/sample"/);

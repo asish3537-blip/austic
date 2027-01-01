@@ -53,7 +53,7 @@ export function KitchenMenu({ meals, sample, canOrder,canRequestBulk=canOrder,ki
   function addButton(meal:KitchenMeal){
     if(sample||!meal.menuId||!canOrder)return null;
     const same=isAdded(meal);
-    if(same)return <><MealQuantity id={meal.menuId!} stock={meal.servings}/><Link className="button paustik-order-action" href="/customer/cart"><UiText text="View cart"/> →</Link></>;
+    if(same&&meal.servings>0)return <><MealQuantity id={meal.menuId!} stock={meal.servings}/><Link className="button paustik-order-action" href="/customer/cart"><UiText text="View cart"/> →</Link></>;
     return <button type="button" className="button meal-add paustik-order-action" disabled={!cart?.ready||meal.servings<1||cart.lines.length>=50} onClick={()=>{
       cart?.add({kind:"meal",id:meal.menuId!,name:meal.name,kitchen:kitchenName,kitchenId,tier:meal.tier,mealPeriod:meal.mealPeriod,serviceDate:meal.serviceDate,deliveryTime:meal.deliveryTime,price:meal.price,deliveryEstimate:meal.deliveryEstimate,deliveryContribution:meal.deliveryContribution,quantity:1,min:1,max:Math.min(5,meal.servings)});
     }}><UiText text={meal.servings<1?"Sold out":"Add to cart"}/></button>;
@@ -80,7 +80,7 @@ export function KitchenMenu({ meals, sample, canOrder,canRequestBulk=canOrder,ki
     {dayMeals.length > 0 ? <><div className="paustik-menu-card-grid pk-meal-layout" data-view={mealView}>{dayMeals.map((meal) => <CustomerMealCard meal={meal} locale={locale} sample={sample} unavailable={!sample&&!canOrder} inCart={isAdded(meal)} compactHome key={meal.menuId ?? meal.id} detail={<CatalogDetail title={t(meal.name)} wholeCard>{()=><>
         <CatalogMealFacts meal={meal} locale={locale} sample={sample}/>
         <div className="pk-meal-modal-actions">{addButton(meal)}</div>
-        {!sample && meal.menuId && canRequestBulk && <BulkMealRequest menuId={meal.menuId} stock={meal.servings}/>}
+        {!sample && meal.menuId && meal.servings>0 && canRequestBulk && <BulkMealRequest menuId={meal.menuId} stock={meal.servings}/>}
       </>}</CatalogDetail>}/> )}</div></> : <div className="kitchen-empty"><h3><UiText text={days.length?"No meals match that preference on this day":"No published meals yet"}/></h3><p><UiText text={days.length?"Choose another day or select “All meals”.":"Check another kitchen or return later for a newly published menu."}/></p>{days.length>0&&<button type="button" className="button" onClick={resetFilters}><UiText text="Clear filters"/></button>}<a className="text-link" href="/customer/dashboard#customer-discover"><UiText text="Explore kitchens"/> →</a></div>}
   </section>;
 }
