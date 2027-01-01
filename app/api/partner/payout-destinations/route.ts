@@ -1,5 +1,6 @@
 import {randomUUID} from "node:crypto";
-import {manualConfig,manualScope,parseUpi,encryptUpi} from "@/lib/manual-upi";
+import {manualConfig,manualScope,encryptUpi} from "@/lib/manual-upi";
+import {confirmedUpiDestination} from "@/lib/upi-address";
 import {maskedBeneficiary} from "@/lib/weekly-payout-policy";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
@@ -32,8 +33,8 @@ export async function POST(request:Request){
   const manual=manualConfig();
   if(manual){
    const raw=await readBoundedBody(request,1024).then(JSON.parse).catch(()=>null);
-   if(raw?.kind!=="UPI"||typeof raw.vpa!=="string")return response({error:"Enter a UPI ID or decoded UPI QR."},400);
-   let vpa:string;try{vpa=parseUpi(raw.vpa);}catch{return response({error:"Invalid UPI destination."},400);}
+   if(raw?.kind!=="UPI"||typeof raw.vpa!=="string"||(raw.qrVpa!==undefined&&typeof raw.qrVpa!=="string"))return response({error:"Enter a UPI ID or read your UPI QR."},400);
+   let vpa:string;try{vpa=confirmedUpiDestination(raw.vpa,raw.qrVpa);}catch(e){return response({error:e instanceof Error&&e.message==="UPI_MISMATCH"?"The QR and UPI ID do not match. Check your payment app.":"Invalid UPI destination."},400);}
    const id=randomUUID();
    const destination=await prisma.$transaction(async tx=>{
     await lockWallet(tx,user.id);
