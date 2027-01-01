@@ -27,7 +27,9 @@ function UpdateDialog({title,className,trigger,children}:{title:string;className
 }
 function StoryContent({story}:{story:FoodStory}){
  const {language,t}=useUiLanguage();
- return <><p>{storyText(story.fact,language)}</p><h3>{t("Preparation idea")}</h3><p>{storyText(story.idea,language)}</p><a href={story.source} target="_blank" rel="noopener noreferrer">{t("Read the source")} ↗</a></>;
+ const group=["arisa","manda","enduri","kakara"].includes(story.id)?"pithas":story.id;
+ const pictured=["pakhala","mandia","dalma","pithas"].includes(group);
+ return <>{pictured&&<figure className="pk-story-figure"><div className="pk-story-photo" data-dish={group} role="img" aria-label={storyText(story.name,language)+" · "+t("Illustrative food photo")}/><figcaption>{t("Illustrative food photo")}</figcaption></figure>}<p>{storyText(story.fact,language)}</p><h3>{t("Preparation idea")}</h3><p>{storyText(story.idea,language)}</p><a href={story.source} target="_blank" rel="noopener noreferrer">{t("Read the source")} ↗</a></>;
 }
 export function DishFoodStory({name}:{name?:string}){
  const {language,t}=useUiLanguage(),story=foodStoryForMeal(name);

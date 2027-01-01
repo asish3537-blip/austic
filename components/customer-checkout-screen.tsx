@@ -5,6 +5,7 @@ import {useState,useRef} from "react";
 import {useRouter} from "next/navigation";
 import {useCustomerCart} from "./customer-cart-provider";
 import {CartLineDetails,CartLinePhoto,cancelCartRequest} from "./customer-cart-screen";
+import {OrderSwipe} from "./order-swipe";
 import {CheckoutReview,useCheckoutQuote} from "./checkout-review";
 import {SavedDeliveryAddressPicker,useAddressDeliveryAvailability} from "./saved-delivery-address";
 import {lineKey,cartGroups,cartSubtotal,type CartLine} from "@/lib/customer-cart";
@@ -73,7 +74,7 @@ function CheckoutLine({line,onComplete}:{line:CartLine;onComplete:(data:{url:str
     {review.quote?.scheduledFor&&<p className="checkout-scheduled"><strong>{t("Scheduled delivery")}</strong> · <UiDate value={review.quote.scheduledFor}/> IST</p>}
     <fieldset className="checkout-confirm-fields" disabled={busy}><CheckoutReview review={review} compact foodSubtotal={line.price*line.quantity}/></fieldset>
     {line.kind==="meal"&&<p role="status">{t(delivery?.message??"Checking delivery partners…")}{delivery&&!delivery.available&&<button type="button" className="plain-button" onClick={()=>setRetry(n=>n+1)}>{t("Retry")}</button>}</p>}
-    <button type="button" className="button paustik-order-action" disabled={busy||!review.quote||review.savingEmails||(line.kind==="meal"&&!delivery?.available)} onClick={()=>void confirm()}>{t(busy?"Saving…":"Place order")}{!busy&&review.quote&&<> · {kitchenMoney(review.quote.total)}</>}</button>
+    {review.quote?<OrderSwipe key={review.quote.quoteId} total={review.quote.total} discount={review.quote.discount} due={review.quote.amountDue} confirmLabel="Place order" disabled={review.savingEmails||(line.kind==="meal"&&!delivery?.available)} busy={busy} onConfirm={()=>void confirm()}/>:<button type="button" className="button paustik-order-action" disabled>{t("Place order")}</button>}
     {line.kind==="product"&&<button disabled={busy} type="button" className="plain-button" onClick={async()=>{if(submitting.current)return;submitting.current=true;setBusy(true);setError("");try{await cancelCartRequest(line);cart?.clearRequest(lineKey(line));}catch(e){setError(e instanceof Error?e.message:"Could not restart checkout.");}finally{submitting.current=false;setBusy(false);}}}>{t(review.error?"Restart product checkout":"Change delivery address")}</button>}
    </>}
    {error&&<p role="alert" className="checkout-review-error"><UiText text={error}/></p>}
@@ -106,7 +107,7 @@ function GroupedCheckout({lines,onComplete}:{lines:CartLine[];onComplete:(data:{
  {review.quote?.scheduledFor&&<p className="checkout-scheduled"><strong>{t("Scheduled delivery")}</strong> · <UiDate value={review.quote.scheduledFor}/> IST</p>}
  <fieldset className="checkout-confirm-fields" disabled={busy}><CheckoutReview review={review} compact foodSubtotal={cartSubtotal(lines)}/></fieldset>
  
- <button type="button" className="button paustik-order-action" disabled={busy||!review.quote||review.savingEmails} onClick={()=>void confirm()}>{t(busy?"Saving…":"Place order")}{!busy&&review.quote&&<> · {kitchenMoney(review.quote.total)}</>}</button>
+ {review.quote?<OrderSwipe key={review.quote.quoteId} total={review.quote.total} discount={review.quote.discount} due={review.quote.amountDue} confirmLabel="Place order" disabled={review.savingEmails||!review.quote.scheduledFor} busy={busy} onConfirm={()=>void confirm()}/>:<button type="button" className="button paustik-order-action" disabled>{t("Place order")}</button>}
  {error&&<p role="alert" className="checkout-review-error"><UiText text={error}/></p>}
  </section></div>;
 }
