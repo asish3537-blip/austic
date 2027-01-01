@@ -53,11 +53,14 @@ test("maps require viewer selection and preserve live-leg privacy and existing r
  assert.match(route,/private, no-store/);
 });
 
-test("promo artwork fades across whole card; oversized motion controls are hidden outside keyboard focus",()=>{
+test("promo artwork fades across whole card; playback buttons are not rendered",()=>{
  const css=readFileSync("app/workspace-postcards.css","utf8");
  const slides=readFileSync("components/market-highlights.tsx","utf8");
- assert.match(css,/\.pk-promo-visual\{inset:0!important;width:100%!important;max-width:none!important\}/);
- assert.match(css,/\.pk-carousel-rotation[^\n]+:not\(:focus-visible\)/);
+ assert.match(css,/\.pk-promo-visual\{inset:0!important;width:100%!important;max-width:none!important;\}/);
+ assert.doesNotMatch(slides,/pk-carousel-rotation|trailingControl/);
+ assert.doesNotMatch(readFileSync("components/hero-food-video.tsx","utf8"),/hero-video-toggle|createPortal|<button/);
+ assert.match(css,/gap:20px!important/);
+ assert.match(readFileSync("components/workspace-motion.tsx","utf8"),/localStorage.setItem/);
  assert.match(slides,/className="pk-arrow"/);
  assert.match(slides,/useCarouselRotation\(/);
 });

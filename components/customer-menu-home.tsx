@@ -75,7 +75,7 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
  return <div className="menu-first-home" id="customer-discover">
   <div className="pk-home-fold">
   <div className="pk-home-hero-canvas">
-   {children&&<HeroFoodVideo controlTargetId="customer-hero-video-control"/>}
+   {children&&<HeroFoodVideo/>}
   <div className="pk-home-discovery-hero">
    <div className="pk-discovery-tools">
     <Link className="pk-discovery-address" href="/account/settings#delivery-address" aria-label={t("Delivery location")+(deliveryArea?": "+deliveryArea:"")} title={deliveryArea||t("Set delivery address")}>

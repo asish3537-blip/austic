@@ -30,7 +30,7 @@ test("The campaign is independent of the video and retains live highlights",()=>
  assert.doesNotMatch(customer,/data-seasonal-hero/);
  assert.match(customer,/children&&<NewYearHero role="CUSTOMER" seasonal=\{seasonal\}/);
  assert.match(customer,/\{children\}/);
- assert.match(partner,/<HeroFoodVideo controlTargetId="partner-video-control"/);
+ assert.match(partner,/<HeroFoodVideo\/>/);
  assert.doesNotMatch(partner,/data-seasonal-hero/);
  assert.match(partner,/<NewYearHero role=\{role\} seasonal=\{seasonal\}/);
  assert.match(partner,/<MarketSlides video sharedBackdrop/);
@@ -75,7 +75,7 @@ test("Customer quick shortcuts use existing tabs and internal services; active u
 });
 test("Postcards have no lower navigation row but retain native swipe and keyboard access",()=>{
  const source=readFileSync("components/new-year-hero.tsx","utf8"),css=readFileSync("components/new-year-hero.css","utf8");
- assert.doesNotMatch(source,/pk-promo-controls|pk-new-year-arrow|pk-promo-dots/);
+ assert.doesNotMatch(source,/pk-promo-controls|pk-new-year-arrow|pk-promo-dots|pk-carousel-rotation/);
  assert.doesNotMatch(css,/pk-promo-controls|pk-new-year-arrow|pk-promo-dots/);
  assert.match(source,/tabIndex=\{0\}/);
  assert.match(source,/"ArrowLeft","ArrowRight","Home","End"/);
