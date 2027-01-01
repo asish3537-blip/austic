@@ -1,4 +1,5 @@
 "use client";
+import {MealLayoutToggle,type MealLayout} from "./meal-layout";
 import {MealQuantity} from "./meal-quantity";
 
 import {CatalogDetail} from "@/components/catalog-detail";
@@ -18,6 +19,7 @@ export function KitchenMenu({ meals, sample, canOrder,canRequestBulk=canOrder,ki
   const days = [...new Set(meals.map((meal) => meal.serviceDate))].sort();
   const selected = !sample?meals.find(m=>m.menuId===initialMenuId&&m.servings>0):undefined;
   const [selectedDay, setSelectedDay] = useState(selected?.serviceDate??(days.includes(initialDay??"")?initialDay!:days[0]??""));
+  const [mealView,setMealView]=useState<MealLayout>("list");
   const [period,setPeriod]=useState("ALL");
   const [diet, setDiet] = useState("all");
   const [query, setQuery] = useState(initialQuery);
@@ -38,13 +40,12 @@ export function KitchenMenu({ meals, sample, canOrder,canRequestBulk=canOrder,ki
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[ready,selectedId,canOrder]);
   function isAdded(meal:KitchenMeal){return Boolean(cart?.lines.some(line=>lineKey(line)==="meal:"+meal.menuId));}
-  function addButton(meal:KitchenMeal,close?:()=>void){
+  function addButton(meal:KitchenMeal){
     if(sample||!meal.menuId||!canOrder)return null;
     const same=isAdded(meal);
-    if(same)return <MealQuantity id={meal.menuId!} stock={meal.servings}/>;
+    if(same)return <><MealQuantity id={meal.menuId!} stock={meal.servings}/><Link className="button paustik-order-action" href="/customer/cart"><UiText text="View cart"/> →</Link></>;
     return <button type="button" className="button meal-add paustik-order-action" disabled={!cart?.ready||meal.servings<1||cart.lines.length>=50} onClick={()=>{
       cart?.add({kind:"meal",id:meal.menuId!,name:meal.name,kitchen:kitchenName,kitchenId,tier:meal.tier,mealPeriod:meal.mealPeriod,serviceDate:meal.serviceDate,deliveryTime:meal.deliveryTime,price:meal.price,deliveryEstimate:meal.deliveryEstimate,deliveryContribution:meal.deliveryContribution,quantity:1,min:1,max:Math.min(5,meal.servings)});
-      close?.();
     }}><UiText text={meal.servings<1?"Sold out":"Add to cart"}/></button>;
   }
   return <section className="kitchen-menu-section" aria-labelledby="kitchen-menu-heading">
@@ -65,13 +66,10 @@ export function KitchenMenu({ meals, sample, canOrder,canRequestBulk=canOrder,ki
     {(query || diet !== "all" || period !== "ALL") && <button type="button" className="button button-small" onClick={resetFilters}><UiText text="Clear filters"/></button>}
     <div className="kitchen-date-tabs" role="group" aria-label={t("Menu delivery date")}>{days.map((day) => <button key={day} type="button" aria-pressed={activeDay === day} onClick={() => setSelectedDay(day)}>{kitchenMenuDate(day,locale)}</button>)}</div>
     <p className="kitchen-result-count" role="status">{dayMeals.length} <UiText text={dayMeals.length === 1 ? "meal" : "meals"}/>{" "}<UiText text={"for"}/>{" "}{activeDay ? kitchenMenuDate(activeDay,locale) : t("this week")}</p>
-    {dayMeals.length > 0 ? <div className="paustik-menu-card-grid">{dayMeals.map((meal) => <CustomerMealCard meal={meal} locale={locale} sample={sample} unavailable={!sample&&!canOrder} inCart={isAdded(meal)} key={meal.menuId ?? meal.id}>
-      <CatalogDetail title={t(meal.name)}>{close=><>
+    {dayMeals.length > 0 ? <><MealLayoutToggle view={mealView} onChange={setMealView}/><div className="paustik-menu-card-grid pk-meal-layout" data-view={mealView}>{dayMeals.map((meal) => <CustomerMealCard meal={meal} locale={locale} sample={sample} unavailable={!sample&&!canOrder} inCart={isAdded(meal)} compactHome key={meal.menuId ?? meal.id} detail={<CatalogDetail title={t(meal.name)} wholeCard>{()=><>
         <CatalogMealFacts meal={meal} locale={locale} sample={sample}/>
-        <div className="meal-add-bar">{addButton(meal,close)}</div>
+        <div className="pk-meal-modal-actions">{addButton(meal)}</div>
         {!sample && meal.menuId && canRequestBulk && <BulkMealRequest menuId={meal.menuId} stock={meal.servings}/>}
-      </>}</CatalogDetail>
-      {addButton(meal)}
-    </CustomerMealCard>)}</div> : <div className="kitchen-empty"><h3><UiText text={days.length?"No meals match that preference on this day":"No published meals yet"}/></h3><p><UiText text={days.length?"Choose another day or select “All meals”.":"Check another kitchen or return later for a newly published menu."}/></p>{days.length>0&&<button type="button" className="button" onClick={resetFilters}><UiText text="Clear filters"/></button>}<a className="text-link" href="/customer/dashboard#customer-discover"><UiText text="Explore kitchens"/> →</a></div>}
+      </>}</CatalogDetail>}/> )}</div></> : <div className="kitchen-empty"><h3><UiText text={days.length?"No meals match that preference on this day":"No published meals yet"}/></h3><p><UiText text={days.length?"Choose another day or select “All meals”.":"Check another kitchen or return later for a newly published menu."}/></p>{days.length>0&&<button type="button" className="button" onClick={resetFilters}><UiText text="Clear filters"/></button>}<a className="text-link" href="/customer/dashboard#customer-discover"><UiText text="Explore kitchens"/> →</a></div>}
   </section>;
 }

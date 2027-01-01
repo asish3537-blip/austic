@@ -6,21 +6,21 @@ import {NotificationCenter} from "../components/notification-center";
 import {CustomerHomeShortcuts} from "../components/customer-home-shortcuts";
 import {CustomerCartProvider} from "../components/customer-cart-provider";
 const source=(path:string)=>readFileSync(path,"utf8");
-test("home discovery precedes one consistent shelf of seven shortcuts",()=>{
+test("home discovery precedes one consistent grid of eight shortcuts",()=>{
  const page=source("app/(protected)/customer/dashboard/page.tsx");
  assert.match(page,/shortcuts=\{<CustomerHomeShortcuts/);
  const home=source("components/customer-menu-home.tsx");
  assert.ok(home.indexOf("<HomePantry")<home.indexOf("{shortcuts&&"));
  const shortcuts=renderToStaticMarkup(<CustomerCartProvider userId="qa-fixture"><CustomerHomeShortcuts offer={null} extra={[]}/></CustomerCartProvider>);
- for(const name of ["Paustik Pantry","Your cart","My orders","Coupons &amp; vouchers","Paustik Pay","Earn with Paustik","Check delivery location"])assert.ok(shortcuts.includes(name));
+ for(const name of ["Paustik Pantry","Your cart","Order history","Your plans","Coupons &amp; vouchers","Paustik Pay","Earn with Paustik","Check delivery location"])assert.ok(shortcuts.includes(name));
  assert.match(shortcuts,/href="#customer-area-check"/);
  assert.match(shortcuts,/pk-shortcuts-shelf/);
- assert.match(shortcuts,/data-card-count="7"/);
+ assert.match(shortcuts,/data-card-count="8"/);
  assert.match(shortcuts,/<a class="pk-shortcut-earn" href="#earn-with-paustik">/);
  assert.doesNotMatch(home,/<EarnWithPaustik\/>/);
  assert.match(source("components/new-year-hero.tsx"),/id=\{role==="CUSTOMER"&&card.id==="kitchen"\?"earn-with-paustik"/);
  assert.doesNotMatch(shortcuts,/paustik-earn-strip/);
- assert.match(shortcuts,/aria-controls="home-shortcuts-rail"/);
+ assert.match(shortcuts,/class="pk-shortcuts-grid"/);assert.doesNotMatch(shortcuts,/aria-controls="home-shortcuts-rail"/);
  assert.match(source("app/compact-footer.css"),/grid-auto-columns:calc\(\(100% - 44px\)\/2\)/);
  const css=source("app/premium-workspace-refresh.css");
  for(const group of ["period","diet","delivery"])assert.ok(css.includes("data-filter-group="+group));
