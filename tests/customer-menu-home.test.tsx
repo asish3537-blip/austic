@@ -157,3 +157,11 @@ test("weekly note and action share the inset, non-scrolling meal modal footer",(
  assert.match(css,/catalog-detail-dialog:has\(\.catalog-meal-photo\)[^{]*\{\s*width:min\(calc\(100% - 24px\)/);
  assert.match(css,/catalog-detail-dialog>\.pk-meal-modal-actions\{\s*flex:0 0 auto/);
 });
+
+test("card theme excludes dietary symbols from the generic green tag accent",()=>{
+ const theme=readFileSync("app/paustik-dark.css","utf8");
+ assert.match(theme,/\.paustik-menu-tags span:not\(\.menu-diet-mark,\.pk-meal-diet,\.pk-diet-label,\.visually-hidden\)/);
+ const css=readFileSync("app/workspace-postcards.css","utf8");
+ assert.match(css,/\.pk-meal-diet>\.menu-diet-mark\.is-nonveg\{color:#b5293b!important;border-color:#b5293b!important/);
+ assert.match(css,/\.pk-meal-diet>\.menu-diet-mark\.is-veg\{color:#187044!important;border-color:#187044!important/);
+});
