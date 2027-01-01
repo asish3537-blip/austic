@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
 import {HeroFoodVideo} from "./hero-food-video";
+import {NewYearHero} from "@/components/new-year-hero";
+import {newYearHeroActive} from "@/lib/new-year-hero";
 import {AppIcon} from "./app-icon";
 import {MarketSlides} from "./market-highlights";
 import {UiDate,UiText,useUiLanguage} from "./ui-language";
@@ -12,6 +14,7 @@ export function PartnerWorkHighlights({role,highlights,available=0,upcoming=0,to
   const {language,t}=useUiLanguage();
   const copy=(en:string,hi:string,or:string)=>language==="hi"?hi:language==="or"?or:en;
   const mother=role==="MOTHER";
+  const seasonal=newYearHeroActive();
   const title=mother?copy("Latest orders","नवीनतम ऑर्डर","ନୂତନ ଅର୍ଡର"):
     copy("Latest deliveries","नवीनतम डिलीवरी","ନୂତନ ଡେଲିଭରି");
   const cards=mother?[
@@ -41,14 +44,15 @@ export function PartnerWorkHighlights({role,highlights,available=0,upcoming=0,to
     if(el instanceof HTMLDetailsElement)el.open=true;
   }
   return <>
-  <section className="partner-highlights pk-partner-discovery-hero" aria-label={title}>
-    <HeroFoodVideo controlTargetId="partner-video-control"/>
+  <section className="partner-highlights pk-partner-discovery-hero" aria-label={title} data-seasonal-hero={seasonal||undefined}>
+    {!seasonal&&<HeroFoodVideo controlTargetId="partner-video-control"/>}
     <div className="pk-partner-hero-tools">
       <Link className="pk-partner-location" href={locationHref} onClick={()=>openLocalSection(locationHref)}>
         <AppIcon name="route"/><span><small>{locationLabel}</small><strong>{locationValue?t(locationValue):mother?t("Add your kitchen pickup pin"):copy("Save a pickup area in Settings.","सेटिंग्स में पिकअप क्षेत्र सहेजें।","ସେଟିଂସ୍‌ରେ ପିକ୍‌ଅପ୍ ଅଞ୍ଚଳ ସେଭ୍ କରନ୍ତୁ।")}</strong></span>
       </Link>
       {locationStatus&&<span className="pk-partner-location-status">{t(locationStatus)}</span>}
     </div>
+    {seasonal&&<NewYearHero role={role}/>}
     <MarketSlides video sharedBackdrop slides={[first,...highlights.slice(0,3).map(item=>({
       title:item.reference,
       content:<article className="partner-highlight-card">

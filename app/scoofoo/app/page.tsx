@@ -1,4 +1,6 @@
 import Link from "next/link";
+import {NewYearHero} from "@/components/new-year-hero";
+import {newYearHeroActive} from "@/lib/new-year-hero";
 import { getCurrentUser } from "@/lib/auth";
 import { ScoofooWorkspace } from "@/components/scoofoo-workspace";
 import { ScoofooWordmark } from "@/components/scoofoo-wordmark";
@@ -19,6 +21,7 @@ export default async function ScoofooAppPage() {
       <div><Link href="/asap">← ASAP Delivery</Link><ScoofooWordmark/><h1><UiText text={user?.role === "DELIVERY_AGENT" ? "Your school delivery route" : "Home to school tiffins"}/></h1></div>
       <Link href="/scoofoo"><UiText text="How ScooFoo works"/></Link>
     </header>
+    {user?.status==="ACTIVE"&&newYearHeroActive()&&<NewYearHero role={user.role==="DELIVERY_AGENT"?"DELIVERY_AGENT":user.role==="MOTHER"?"MOTHER":"CUSTOMER"}/>}
     {user?.status === "ACTIVE" ? <ScoofooWorkspace role={user.role}/> : <section className="sf-intro">
       {(googleEnabled || emailEnabled) && <EasySignIn googleEnabled={googleEnabled} emailEnabled={emailEnabled} scoofoo/>}
       <details open={!googleEnabled && !emailEnabled}>

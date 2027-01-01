@@ -1,3 +1,5 @@
+import {NewYearHero} from "@/components/new-year-hero";
+import {newYearHeroActive} from "@/lib/new-year-hero";
 import {CustomerPaySummary} from "@/components/customer-pay-summary";
 import {ASAP_MAX_KM} from "@/lib/asap-rules";
 import {UiText} from "@/components/ui-language";
@@ -20,6 +22,7 @@ export default async function AsapPage(){
      <h1><UiText text="ASAP Delivery"/></h1>
      <p><UiText text="From your kitchen to a nearby home or school. We also deliver Paustik meal plans, one-day meals and homemade foods."/></p>
    </section>
+   {user?.status==="ACTIVE"&&newYearHeroActive()&&<NewYearHero role={rider?"DELIVERY_AGENT":user.role==="MOTHER"?"MOTHER":"CUSTOMER"}/>}
    <h2><UiText text={rider?"Your delivery routes":"Where is your tiffin going?"}/></h2>
    <nav className="asap-options" aria-label="Choose a delivery">
      <Link href={rider?"/delivery/dashboard#asap-deliveries":sender?"#asap-deliveries":user?roleHome(user):"/sign-in?asap=1"}><AppIcon name="home"/><span><strong><UiText text="Home to home"/></strong><small><UiText text={rider?"Open local tiffin jobs":"Confirm the delivery fee"}/></small></span>→</Link>
