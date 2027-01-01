@@ -21,7 +21,7 @@ import {newYearHeroActive} from "@/lib/new-year-hero";
 import {HomePantry} from "./food-marketplace";
 import {HomeCouponCodes,type CouponCard} from "./coupon-shelf";
 import "@/lib/workspace-refinement-copy";
-import {CustomerDiscoveryShelf,EarnWithPaustik,nearbyKitchenRecommendations,type DiscoveryOffer} from "./customer-discovery-shelf";
+import {CustomerDiscoveryShelf,nearbyKitchenRecommendations,type DiscoveryOffer} from "./customer-discovery-shelf";
 
 export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deliveryArea,initialMode,initialQuery,initialDiet,today,offer=null,coupons=null,shortcuts,updates,children}:{kitchens:CustomerKitchen[];hasPin:boolean;available:boolean;areaOperational?:boolean|null;deliveryArea:string;initialMode:string;initialQuery:string;initialDiet:string;today?:string;offer?:DiscoveryOffer|null;coupons?:CouponCard[]|null;shortcuts?:ReactNode;updates?:ReactNode;children?:ReactNode}){
  const {t,locale,language}=useUiLanguage(),cart=useCustomerCart();
@@ -133,7 +133,6 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
     </div>
   </section>}
   {pantryVisible&&(mode==="pantry"||activeTab!=="nearby")&&<HomePantry query={query} diet={diet} maxPrice={maxPrice} sort={sort}/>}
-  <EarnWithPaustik/>
   {shortcuts&&<div className="pk-lower-shortcuts">{shortcuts}</div>}
   <section className="menu-first-location" aria-labelledby="menu-first-location-title">
    <div><h2 id="menu-first-location-title">{t("Kitchens near you")}</h2><p className={nearby.length?"menu-location-ok":"menu-location-warn"} role="status">{t(status,{count:nearby.length})}</p>{deliveryArea&&<small>{deliveryArea}</small>}</div>
