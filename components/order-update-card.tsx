@@ -21,7 +21,7 @@ function statusText(status:string){
   return status.toLowerCase().replaceAll("_"," ");
 }
 
-export function OrderUpdateCard({order,href,paymentAction,tracking}:{order:UpdateOrder;href:string;paymentAction?:ReactNode;tracking?:ReactNode}){
+export function OrderUpdateCard({order,href,paymentAction,tracking,deliveryDetails,planSummary,feedback,customer=false}:{order:UpdateOrder;href:string;paymentAction?:ReactNode;tracking?:ReactNode;deliveryDetails?:ReactNode;planSummary?:ReactNode;feedback?:ReactNode;customer?:boolean}){
   return <main className="order-update-shell">
     <section className="order-update-card" aria-labelledby="order-update-title">
       <header className="order-update-header">
@@ -35,6 +35,8 @@ export function OrderUpdateCard({order,href,paymentAction,tracking}:{order:Updat
           <UiText text={statusText(order.status)}/>
         </span>
       </header>
+      {tracking&&<section className="order-update-tracking">{tracking}</section>}
+      {deliveryDetails}
       <dl className="order-update-details">
         <div>
           <dt><UiText text="Your kitchen"/></dt>
@@ -60,11 +62,13 @@ export function OrderUpdateCard({order,href,paymentAction,tracking}:{order:Updat
           </span></dd></div>
         </dl>
       </div>
-      {tracking&&<section className="order-update-tracking">{tracking}</section>}
+      {planSummary}
+      {feedback}
       {paymentAction&&<div className="order-update-payment-action">{paymentAction}</div>}
       <div className="order-update-actions">
         <Link className="order-update-view" href={href}><UiText text="View order"/> <span aria-hidden="true">→</span></Link>
       </div>
+      {customer&&<footer className="order-update-brand"><strong><UiText text="India’s neighborhood kitchen app"/></strong><small>Paustik</small></footer>}
     </section>
   </main>;
 }

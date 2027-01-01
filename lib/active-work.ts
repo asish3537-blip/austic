@@ -1,12 +1,14 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { isCashOrder,isFulfillableCod } from "@/lib/cod";
+import {indiaDate} from "@/lib/service-windows";
+import {reservationExpired} from "@/lib/meal-dispatch-day";
 import {deliveryHandoverCode} from "@/lib/delivery-handover";
 import { orderUpdatePath, notificationTarget } from "@/lib/notification-target";
 
 export type ActiveWork = {
   id:string; title:string; detail?:string; status:string; scheduledFor?:string;
-  paymentStatus?:string; href:string; action?:string;paymentDuePaise?:number;handoverCode?:string;pickupAvailable?:boolean;paymentAudience?:"customer"|"rider";
+  paymentStatus?:string; href:string; action?:string;paymentDuePaise?:number;handoverCode?:string;pickupAvailable?:boolean;paymentAudience?:"customer"|"rider"; paymentReview?:{id:string;href:string}; kitchenAction?:string;
 };
 
 export async function loadActiveWork(user:{id:string;role:string},acceptedOnly=false):Promise<ActiveWork[]> {
@@ -25,7 +27,7 @@ export async function loadActiveWork(user:{id:string;role:string},acceptedOnly=f
       where:{...orderScope,status:{notIn:["DELIVERED","CANCELLED","FAILED"]},
         ...(rider?{delivery:{agentId:agent!.id,status:{notIn:["DELIVERED","CANCELLED","FAILED"]},...(acceptedOnly?{OR:[{status:{not:"ASSIGNED" as const}},{acceptedAt:{not:null}}]}:{})}}:{})},
       orderBy:[{scheduledFor:"asc"},{id:"asc"}],take:8,
-      select:{id:true,orderNumber:true,status:true,paymentStatus:true,policySnapshot:true,subscriptionId:true,scheduledFor:true,payments:{where:{status:"PENDING"},select:{amount:true,currency:true,provider:true,weeklyPaymentId:true}},productRequest:{select:{id:true}},
+      select:{id:true,orderNumber:true,status:true,paymentStatus:true,policySnapshot:true,subscriptionId:true,scheduledFor:true,orderedAt:true,weeklyPaymentDueAt:true,payments:{where:{status:"PENDING"},select:{amount:true,currency:true,provider:true,weeklyPaymentId:true}},productRequest:{select:{id:true}},
         kitchen:{select:{name:true}},items:{select:{mealName:true,quantity:true}},delivery:{select:{id:true,status:true,acceptedAt:true,handoverNonce:true}}},
     }),
     mother?[]:prisma.asapShipment.findMany({
@@ -46,9 +48,13 @@ export async function loadActiveWork(user:{id:string;role:string},acceptedOnly=f
       const [pending]=order.payments;
       const ready=order.status==="OUT_FOR_DELIVERY"&&order.delivery?.status==="OUT_FOR_DELIVERY";
       const paymentDuePaise=(customer||rider)&&ready&&isFulfillableCod(order)&&order.paymentStatus==="PENDING"&&order.payments.length===1&&pending?.currency.trim()==="INR"&&!pending.weeklyPaymentId&&["cash_on_delivery","razorpay"].includes(pending.provider)?Math.round(Number(pending.amount)*100):0;
+      const paymentReview=customer&&order.paymentStatus==="PENDING"&&order.payments.length===1&&Number(pending?.amount)>0&&!reservationExpired(order,now)&&(!isCashOrder(order.policySnapshot)||paymentDuePaise>0)
+        ?{id:order.subscriptionId??order.id,href:order.subscriptionId?"/customer/orders?plans=1#plan-"+order.subscriptionId:(order.productRequest?"/customer/purchases#order-":"/customer/orders#order-")+order.id}:undefined;
+      const kitchenAction=mother&&(order.paymentStatus==="CAPTURED"||isFulfillableCod(order))&&indiaDate(order.scheduledFor)===indiaDate(now)&&["ORDER_PLACED","CONFIRMED","PREPARING"].includes(order.status)
+        ?order.status==="ORDER_PLACED"?"Accept order":order.status==="CONFIRMED"?"Start cooking":"Ready for courier":undefined;
       const handoverCode=customer&&ready&&order.paymentStatus==="CAPTURED"&&order.delivery?deliveryHandoverCode(order.delivery.id,order.delivery.handoverNonce??"legacy"):undefined;
       return {
-        ...(paymentDuePaise>0?{paymentDuePaise,paymentAudience:customer?"customer" as const:"rider" as const}:{}),...(handoverCode?{handoverCode}:{}),
+        ...(paymentReview?{paymentReview}:{}),...(kitchenAction?{kitchenAction}:{}),...(paymentDuePaise>0?{paymentDuePaise,paymentAudience:customer?"customer" as const:"rider" as const}:{}),...(handoverCode?{handoverCode}:{}),
         ...(mother&&order.status==="DELIVERY_ASSIGNED"&&["ACCEPTED","GOING_TO_PICKUP"].includes(order.delivery?.status??"")?{pickupAvailable:true}:{}),
         id:order.id,title:customer?(order.items.map(item=>item.quantity+" × "+item.mealName).join(", ")||order.kitchen.name):order.kitchen.name,detail:customer?order.kitchen.name:order.items.map(item=>item.quantity+" × "+item.mealName).join(", "),
         status:["PICKED_UP","OUT_FOR_DELIVERY"].includes(order.delivery?.status??"")?order.delivery!.status:order.status,

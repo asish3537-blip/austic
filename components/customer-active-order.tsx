@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {orderUpdatePath} from "@/lib/notification-target";
 import {AppIcon} from "@/components/app-icon";
 import {CustomerOrderTime} from "@/components/customer-order-time";
 import {OrderCalls} from "@/components/order-calls";
@@ -42,7 +43,7 @@ export function CustomerActiveOrder({id, status, kitchenName, scheduledFor, item
             <AppIcon name="calendar"/>
             <CustomerOrderTime scheduledFor={scheduledFor}/>
           </div>
-          <Link className="customer-active-order-track" href={(productOrder ? "/customer/purchases#order-" : "/customer/orders#order-") + id}>
+          <Link className="customer-active-order-track" href={paymentDue?(productOrder?"/customer/purchases#order-":"/customer/orders#order-")+id:orderUpdatePath(id)}>
             <UiText text={paymentDue ? "Pay & track" : "Track order"}/> <span aria-hidden="true">→</span>
           </Link>
         </div>

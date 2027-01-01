@@ -18,7 +18,7 @@ export function ActionRequestQueue({items,title="Action required",busy=false,err
   const offer=()=>{
    if(document.hidden||document.querySelector("dialog[open]"))return;
    const next=items.find(item=>!seen.has(item.id));if(!next)return;
-   items.forEach(item=>seen.add(item.id));setSelected(next.id);
+   setSelected(next.id);
   };
   offer();document.addEventListener("visibilitychange",offer);
   const timer=setInterval(offer,1000);
@@ -28,7 +28,7 @@ export function ActionRequestQueue({items,title="Action required",busy=false,err
  },[signature]);
  useEffect(()=>{
   const node=dialog.current;
-  if(current&&node&&!node.open){if(!document.querySelector("dialog[open]"))node.showModal();else setSelected(null);}
+  if(current&&node&&!node.open){if(!document.querySelector("dialog[open]")){node.showModal();seen.add(current.id);}else setSelected(null);}
   if(!current&&node?.open)node.close();
  },[current?.id]);
  const dismiss=()=>setSelected(null);
@@ -38,7 +38,7 @@ export function ActionRequestQueue({items,title="Action required",busy=false,err
  return <>
  {!popupOnly&&!!items.length&&<section className="pk-action-queue" aria-label={t(title)}>
   <header><h2><UiText text={title}/> <span>{items.length}</span></h2></header>
-  <ol>{items.map((item,i)=><li key={item.id}><button className="pk-action-row" type="button" onClick={()=>{seen.add(item.id);setSelected(item.id)}}><span className="pk-action-number">{i+1}</span><span><strong>{t(item.title)}</strong><small>{item.detail}</small></span><span className="pk-action-open" aria-hidden="true">›</span></button></li>)}</ol>
+  <ol>{items.map((item,i)=><li key={item.id}><button className="pk-action-row" type="button" onClick={()=>{setSelected(item.id)}}><span className="pk-action-number">{i+1}</span><span><strong>{t(item.title)}</strong><small>{item.detail}</small></span><span className="pk-action-open" aria-hidden="true">›</span></button></li>)}</ol>
  </section>}
  <dialog ref={dialog} className="pk-action-dialog" aria-label={t(current?.title??title)} onCancel={e=>{e.preventDefault();if(!busy)dismiss();}} onClose={dismiss}>
  {current&&<><div className="pk-action-dialog-head"><AppIcon name="bell"/><h2>{t(current.title)}</h2><button aria-label={t("Close")} type="button" disabled={busy} onClick={dismiss}>×</button></div>

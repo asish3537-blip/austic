@@ -29,3 +29,11 @@
 .mb-panel .mb-coupon [role=status]{display:block;margin-block:8px;font-variant-numeric:tabular-nums}
 .mb-panel .mb-trip span{overflow-wrap:anywhere}
 .mb-confirmed{padding:12px 14px;border-inline-start:3px solid #449278;background:#589e7710;font-variant-numeric:tabular-nums}
+
+.mb-offers{display:grid;gap:8px;padding:12px;min-width:0}
+.mb-offers h3,.mb-offers h4,.mb-offers p{margin:0}
+.mb-offers .mb-actions{display:flex;flex-wrap:wrap}
+.mb-offers .mb-actions input{flex:1 1 120px;min-width:0}
+.mb-offer-card{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:54px;padding:10px 12px;text-align:start;border:1px solid currentColor;border-radius:12px;background:transparent;color:inherit}
+.mb-offer-card>span:first-child{display:grid;gap:3px;overflow-wrap:anywhere;min-width:0}
+.mb-offer-card[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-3px}

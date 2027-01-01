@@ -8,6 +8,12 @@ export function googleDirectionsUrl(destination: MapPoint, origin?: MapPoint) {
   return validMapPoint(destination) && (!origin || validMapPoint(origin)) ? "https://www.google.com/maps/dir/?" + new URLSearchParams({ api: "1", destination: coordinate(destination), ...(origin ? { origin: coordinate(origin) } : {}), travelmode: "driving", dir_action: "navigate" }) : null;
 }
 
+/** Embed directions only with an explicitly configured, referrer-restricted public key. */
+export function googleDirectionsEmbedUrl(destination:MapPoint,origin:MapPoint,key?:string){
+ if(!key?.trim()||!validMapPoint(origin)||!validMapPoint(destination))return null;
+ return "https://www.google.com/maps/embed/v1/directions?"+new URLSearchParams({key:key.trim(),origin:coordinate(origin),destination:coordinate(destination),mode:"driving"});
+}
+
 export function googleAddressUrl(address: string) {
   return "https://www.google.com/maps/search/?" + new URLSearchParams({api:"1", query:address});
 }
