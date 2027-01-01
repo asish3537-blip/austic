@@ -50,11 +50,19 @@ test("Wide cards retain all copy, use local GIFs with static reduced-motion fall
  assert.match(css,/scroll-snap-type:x mandatory/);
  assert.match(css,/--pk-promo-width:88%/);
  for(const name of ["greeting","meal","kitchen","delivery"]){
-  const gif=readFileSync("public/assets/workspace-promos/"+name+".gif");
-  const still=readFileSync("public/assets/workspace-promos/"+name+".webp");
+  const gif=readFileSync("public/assets/workspace-promos/hd/"+name+".gif");
+  const still=readFileSync("public/assets/workspace-promos/hd/"+name+".webp");
   assert.equal(gif.subarray(0,3).toString(),"GIF");
   assert.equal(still.subarray(8,12).toString(),"WEBP");
-  assert.ok(gif.length<300_000,"Animated asset should remain compact");
+  assert.ok(gif.length<300_000,"Legacy GIF should remain compact");
+  assert.ok(gif.readUInt16LE(6)>=350&&gif.readUInt16LE(8)>=230,"GIF frames must be sharper than the previous 208px source");
+  const motion=readFileSync("public/assets/workspace-promos/hd/"+name+".motion.webp");
+  assert.equal(motion.subarray(8,12).toString(),"WEBP");
+  assert.equal(motion.subarray(12,16).toString(),"VP8X");
+  assert.ok(motion.includes(Buffer.from("ANIM"))&&motion.includes(Buffer.from("ANMF")),"Motion WebP must contain actual animation frames");
+  assert.ok(motion.readUIntLE(24,3)+1>=640&&motion.readUIntLE(27,3)+1>=426,"HD animation is at least 640 × 426");
+  assert.ok(motion.length<350_000,"HD motion asset should remain lightweight");
+  assert.ok(still.length<150_000,"Reduced-motion artwork should remain lightweight");
  }
 });
 test("Customer quick shortcuts use existing tabs and internal services; active updates live outside the hero",()=>{
@@ -101,7 +109,7 @@ test("Every seasonal postcard uses a distinct animation and the team greeting, i
   const html=renderToStaticMarkup(createElement(NewYearHero,{role,seasonal:true}));
   assert.match(html,/Paustik Team/);assert.doesNotMatch(html,/Asish Moharana/);
   assert.equal(new Set([...html.matchAll(/srcSet="(\/assets\/workspace-promos\/[^"]+\.gif)"/g)].map(m=>m[1])).size,4);
-  assert.match(html,/greeting\.gif/);assert.match(html,/greeting\.webp/);
+  assert.match(html,/greeting\.gif/);assert.match(html,/greeting\.webp/);assert.match(html,/greeting\.motion\.webp/);
   assert.doesNotMatch(newYearPosters(role).map(p=>p.alt+" "+p.copy).join(" "),/Asish Moharana/);
  }
 });
@@ -113,3 +121,11 @@ test("Postcard artwork fills the entire strip beneath legible copy and a glass s
  assert.match(css,/\.pk-promo-visual::after\{[^}]+linear-gradient/);
  assert.match(css,/\.pk-promo-visual img\{[^}]+object-fit:cover/);
 });
+
+ test("Postcard HD art is preferred over GIF, and mobile keeps the compact native strip",()=>{
+  const source=readFileSync("components/new-year-hero.tsx","utf8"),css=readFileSync("components/new-year-hero.css","utf8");
+  assert.ok(source.indexOf('type="image/webp"')<source.indexOf('type="image/gif"'));
+  assert.match(source,/width=\{768\} height=\{512\}/);
+  assert.match(css,/min-height:112px/);
+  assert.match(css,/object-position:right center/);
+ });
