@@ -342,3 +342,104 @@ html body .mother-dashboard .scheduled-meal-row summary .catalog-meal-photo img 
 }
 
 html body .role-customer .pk-week label[data-later] {grid-column-start:1}
+
+
+/* Weekly plan: compact dates first, then a single-column selectable menu.
+   The square marker is visual only; native radios keep exactly one meal per
+   day and preserve the keyboard and screen-reader selection behavior. */
+html body .weekly-subscription-wizard .subscription-date-picker.plan-date-only {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr))!important;
+  gap:6px!important;
+}
+html body .weekly-subscription-wizard .subscription-date-picker.plan-date-only label {
+  min-height:46px!important; padding:8px!important; gap:7px!important;
+  align-items:center; box-sizing:border-box;
+}
+html body .weekly-subscription-wizard .plan-date-only .pk-day {gap:2px}
+html body .weekly-subscription-wizard .plan-date-only .pk-day strong {font-size:.88rem;line-height:1.3}
+html body .weekly-subscription-wizard .plan-date-only .pk-day small {font-size:.72rem;line-height:1.3}
+
+html body .weekly-subscription-wizard fieldset.plan-list-options {
+  --plan-paper:rgba(255,253,248,.93); --plan-ink:#17382d;
+  --plan-note:#405f51; --plan-edge:#c6d9cc; --plan-accent:#12614b;
+  --plan-selected:#e0f2e6; --plan-selected-edge:#347a55;
+  width:100%;min-width:0;max-width:100%;box-sizing:border-box;
+  max-height:none!important;overflow:visible!important;
+  padding:0!important;border:0!important;background:transparent!important;
+}
+html[data-theme=dark] body .weekly-subscription-wizard fieldset.plan-list-options {
+  --plan-paper:#1d332d;--plan-ink:#f1fcf5;--plan-note:#b4d5c4;
+  --plan-edge:#48655b;--plan-accent:#91e2bf;
+  --plan-selected:#294e3d;--plan-selected-edge:#8cddb8;
+}
+html body .weekly-subscription-wizard fieldset.plan-list-options>div {
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:5px!important;
+}
+html body .weekly-subscription-wizard fieldset.plan-list-options .catalog-plan-option {
+  display:grid!important;grid-template-columns:minmax(0,1fr) 44px!important;
+  align-items:center;gap:0!important;min-width:0;
+  border:1px solid var(--plan-edge)!important;border-radius:11px!important;
+  background:var(--plan-paper)!important;box-shadow:none!important;
+  color:var(--plan-ink)!important;padding:0!important;margin:0!important;
+}
+html body .weekly-subscription-wizard fieldset.plan-list-options .catalog-plan-option:has(input:checked) {
+  border-color:var(--plan-selected-edge)!important;background:var(--plan-selected)!important;
+}
+html body .weekly-subscription-wizard fieldset.plan-list-options .catalog-plan-option>label {
+  position:relative;display:grid!important;grid-template-columns:20px 38px minmax(0,1fr) auto!important;
+  grid-template-rows:auto!important;align-items:center!important;gap:7px!important;
+  min-width:0;min-height:54px!important;width:100%;box-sizing:border-box;
+  margin:0!important;padding:6px 5px 6px 8px!important;
+  border:0!important;background:transparent!important;box-shadow:none!important;color:var(--plan-ink)!important;
+}
+html body .weekly-subscription-wizard fieldset.plan-list-options .catalog-plan-option>label>input {
+  position:absolute!important;inset:auto auto auto 8px!important;margin:0!important;
+  width:20px!important;height:20px!important;opacity:0;pointer-events:none;
+}
+html body .weekly-subscription-wizard fieldset.plan-list-options .plan-list-check {
+  display:grid!important;place-items:center;width:20px;height:20px;box-sizing:border-box;
+  border:1.5px solid var(--plan-edge);border-radius:5px;
+  font-size:15px;line-height:1;font-weight:800;color:var(--plan-paper);
+}
+html body .weekly-subscription-wizard fieldset.plan-list-options input:checked+.plan-list-check {
+  background:var(--plan-accent)!important;border-color:var(--plan-accent)!important;
+}
+html body .weekly-subscription-wizard fieldset.plan-list-options .catalog-plan-option>label:focus-within {
+  outline:2px solid var(--plan-accent)!important;outline-offset:-2px;border-radius:10px;
+}
+html body .weekly-subscription-wizard fieldset.plan-list-options .catalog-plan-option>label>.catalog-meal-photo {
+  display:block;width:38px!important;height:38px!important;aspect-ratio:1;min-height:0;
+  margin:0!important;border-radius:7px;overflow:hidden;
+}
+html body .weekly-subscription-wizard fieldset.plan-list-options .catalog-meal-photo img {
+  width:100%;height:100%;object-fit:cover;
+}
+html body .weekly-subscription-wizard fieldset.plan-list-options .plan-list-facts {
+  display:grid!important;gap:1px!important;min-width:0;overflow-wrap:anywhere;
+}
+html body .weekly-subscription-wizard fieldset.plan-list-options .plan-list-facts strong {
+  font-size:.88rem;line-height:1.22;color:var(--plan-ink)!important;white-space:normal;
+}
+html body .weekly-subscription-wizard fieldset.plan-list-options .plan-list-facts small {
+  font-size:.73rem;line-height:1.25;color:var(--plan-note)!important;white-space:normal;
+}
+html body .weekly-subscription-wizard fieldset.plan-list-options .catalog-plan-option>label>b {
+  grid-column:auto!important;white-space:nowrap;text-align:end!important;
+  font-size:.87rem;line-height:1.2;color:var(--plan-ink)!important;
+}
+html body .weekly-subscription-wizard fieldset.plan-list-options .catalog-plan-option>.catalog-detail-trigger {
+  display:grid!important;place-items:center;position:static!important;
+  min-width:44px;min-height:44px;width:44px!important;height:44px!important;
+  margin:0!important;padding:0!important;border:0!important;background:transparent!important;
+  box-shadow:none!important;color:var(--plan-accent)!important;cursor:pointer;
+}
+html body .weekly-subscription-wizard fieldset.plan-list-options .plan-list-info {font-size:19px;line-height:1}
+html body .weekly-subscription-wizard fieldset.plan-list-options .catalog-detail-trigger:focus-visible {
+  outline:2px solid var(--plan-accent)!important;outline-offset:-2px;
+}
+@media(max-width:360px) {
+  html body .weekly-subscription-wizard fieldset.plan-list-options .catalog-plan-option>label {
+    grid-template-columns:20px minmax(0,1fr) auto!important;gap:5px!important;
+  }
+  html body .weekly-subscription-wizard fieldset.plan-list-options .catalog-plan-option>label>.catalog-meal-photo {display:none!important}
+}
