@@ -31,7 +31,7 @@ test("customer order update leads with tracking, displays details and all plan d
 test("combined booking queries real offer eligibility on quote; popup consumes only shown action",()=>{
  assert.match(readFileSync("lib/combined-booking.ts","utf8"),/offers:await availableCheckoutOffers\(tx,user.id,r.summary.food\/100,r.summary.delivery\/100\)/);
  const queue=readFileSync("components/action-request-queue.tsx","utf8");
- assert.match(queue,/node.showModal\(\);seen.add\(current.id\)/);
+ assert.match(queue,/node.showModal\(\);seen.add\(currentId\)/);
  assert.doesNotMatch(queue,/items.forEach\(item=>seen.add/);
 });
 

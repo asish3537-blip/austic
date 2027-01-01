@@ -42,14 +42,15 @@ function mondayFor(date: Date) {
 }
 
 export async function GET(request:Request) {
+  const headers={"Cache-Control":"private, no-store"};
   const orderLimit=kitchenOrderLimit(new URL(request.url).searchParams.get("orderLimit"));
   const user = await getCurrentUser();
   if (!user || user.role !== "MOTHER" || user.status !== "ACTIVE") {
-    return NextResponse.json({ error: "An active mother account is required." }, { status: 403 });
+    return NextResponse.json({ error: "An active mother account is required." }, { status: 403,headers });
   }
   try {
     const mother = await prisma.motherProfile.findUnique({ where: { userId: user.id }, include: { kitchen: true } });
-    if (!mother?.kitchen) return NextResponse.json({ error: "Finish your kitchen application before managing a menu." }, { status: 409 });
+    if (!mother?.kitchen) return NextResponse.json({ error: "Finish your kitchen application before managing a menu." }, { status: 409,headers });
     const today = new Date();
     const start = new Date(indiaDate(today)+"T00:00:00.000Z");
     const end = new Date(start);
@@ -97,10 +98,10 @@ export async function GET(request:Request) {
       })),
       earningsRecorded: Number(earnings._sum.netAmount ?? 0),
       currency: "INR",
-    });
+    },{headers});
   } catch (error) {
     console.error("Paustik mother workspace could not load.", error instanceof Error ? error.name : "unknown error");
-    return serviceUnavailable();
+    const response=serviceUnavailable();response.headers.set("Cache-Control",headers["Cache-Control"]);return response;
   }
 }
 
