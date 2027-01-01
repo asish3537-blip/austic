@@ -1,6 +1,9 @@
 "use client";
 import {MealQuantity} from "./meal-quantity";
 import Link from "next/link";
+import {AppIcon} from "./app-icon";
+import {AsapWordmark} from "./asap-delivery-brand";
+import {ScoofooWordmark} from "./scoofoo-wordmark";
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {CustomerMealCard} from "./customer-meal-card";
 import {CatalogDetail} from "./catalog-detail";
@@ -20,7 +23,7 @@ import {HomeCouponCodes,type CouponCard} from "./coupon-shelf";
 import "@/lib/workspace-refinement-copy";
 import {CustomerDiscoveryShelf,EarnWithPaustik,nearbyKitchenRecommendations,type DiscoveryOffer} from "./customer-discovery-shelf";
 
-export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deliveryArea,initialMode,initialQuery,initialDiet,today,offer=null,coupons=null,shortcuts,children}:{kitchens:CustomerKitchen[];hasPin:boolean;available:boolean;areaOperational?:boolean|null;deliveryArea:string;initialMode:string;initialQuery:string;initialDiet:string;today?:string;offer?:DiscoveryOffer|null;coupons?:CouponCard[]|null;shortcuts?:ReactNode;children?:ReactNode}){
+export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deliveryArea,initialMode,initialQuery,initialDiet,today,offer=null,coupons=null,shortcuts,updates,children}:{kitchens:CustomerKitchen[];hasPin:boolean;available:boolean;areaOperational?:boolean|null;deliveryArea:string;initialMode:string;initialQuery:string;initialDiet:string;today?:string;offer?:DiscoveryOffer|null;coupons?:CouponCard[]|null;shortcuts?:ReactNode;updates?:ReactNode;children?:ReactNode}){
  const {t,locale,language}=useUiLanguage(),cart=useCustomerCart();
  const seasonal=Boolean(children)&&newYearHeroActive(today);
  const [mode,setMode]=useState(initialMode==="nearby"?"all":initialMode),[query,setQuery]=useState(initialQuery),[diet,setDiet]=useState(initialDiet),[period,setPeriod]=useState("ALL"),[sort,setSort]=useState("nearest"),[maxPrice,setMaxPrice]=useState(0),[delivery,setDelivery]=useState("all");
@@ -85,7 +88,13 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
    {children}
   </div>
   </div>
-  {seasonal&&<NewYearHero role="CUSTOMER"/>}
+  {children&&<NewYearHero role="CUSTOMER" seasonal={seasonal}/>}
+  {children&&<nav className="pk-quick-grid" aria-label={t("Customer shortcuts")}>
+    {([{tab:"subscription",label:"Weekly meals",icon:"calendar"},{tab:"nearby",label:"Near you",icon:"route"},{tab:"once",label:"One-time meals",icon:"meal"}] as const).map(item=><button type="button" key={item.tab} aria-pressed={activeTab===item.tab} onClick={()=>{chooseTab(item.tab);document.getElementById("customer-discover-filters")?.scrollIntoView({block:"start"});}}><span className="pk-quick-icon"><AppIcon name={item.icon}/></span><span>{t(item.label)}</span></button>)}
+    <Link href="/asap"><span className="pk-quick-icon pk-quick-brand"><AsapWordmark/></span><span>{t("Delivery")}</span></Link>
+    <Link href="/scoofoo/app"><span className="pk-quick-icon pk-quick-brand"><ScoofooWordmark compact/></span><span>SCOFOO</span></Link>
+  </nav>}
+  {updates&&<div className="pk-dashboard-updates">{updates}</div>}
   <section id="customer-discover-filters" className="menu-first-controls pk-discovery-glass" aria-label={t("Filters")}>
    <div className="menu-chip-rail menu-diet-rail" tabIndex={0} role="group" aria-label={t("Meal preference")}>
     <button type="button" className="menu-more-chip" aria-controls="menu-more-filters" aria-expanded={moreOpen} onClick={()=>{if(moreFilters.current){moreFilters.current.open=!moreFilters.current.open;if(moreFilters.current.open)moreFilters.current.scrollIntoView({block:"nearest"});}}}><span className="menu-chip-content"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/><circle cx="7" cy="5" r="2" fill="currentColor"/><circle cx="13" cy="10" r="2" fill="currentColor"/><circle cx="9" cy="15" r="2" fill="currentColor"/></svg>{t("Filters")} <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d={moreOpen?"m4 10 4-4 4 4":"m4 6 4 4 4-4"}/></svg></span></button>

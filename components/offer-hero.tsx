@@ -49,7 +49,7 @@ export function OfferHero({offer,kitchen,newKitchen,order,notice,hasPin,availabl
   ...(notice?[{title:w("Latest update","नया अपडेट","ନୂଆ ଅପଡେଟ୍"),content:noticeCard}]:[]),
   ...(newKitchen&&newKitchen.id!==kitchen?.id?[{title:w("New nearby","पास में नया","ପାଖରେ ନୂଆ"),content:kitchenCard(newKitchen,w("New nearby","पास में नया","ପାଖରେ ନୂଆ"))}]:[]),
  ];
- return <div className="meal-promos"><MarketSlides video sharedBackdrop={sharedBackdrop} slides={slides} controlTargetId="customer-hero-video-control" afterSlides={<><div className="pk-hero-services"><Link className="pk-hero-service pk-hero-asap" href="/asap"><AsapWordmark/><small className="pk-hero-service-caption">{t("Home-to-home tiffin delivery")}</small></Link>
+ return <div className="meal-promos"><MarketSlides video sharedBackdrop={sharedBackdrop} slides={slides} controlTargetId="customer-hero-video-control" afterSlides={!sharedBackdrop&&<><div className="pk-hero-services"><Link className="pk-hero-service pk-hero-asap" href="/asap"><AsapWordmark/><small className="pk-hero-service-caption">{t("Home-to-home tiffin delivery")}</small></Link>
     <Link className="pk-hero-service pk-hero-school" href="/scoofoo/app"><ScoofooWordmark compact/><small className="pk-hero-service-caption">{t("Home-to-school tiffin delivery")}</small></Link>
    </div><CustomerUpdateStrip today={today} offer={offer} orders={orderUpdates} bookings={bookingUpdates}/></>} trailingControl={<div id="customer-hero-video-control" className="pk-hero-video-control"/>}/></div>;
 }
