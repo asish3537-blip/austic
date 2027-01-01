@@ -38,8 +38,9 @@ export function NewYearHero({role,seasonal=true}:{role:NewYearHeroRole;seasonal?
      const className="pk-promo-card pk-promo-"+card.visual;
      const content=<><div className="pk-promo-copy"><strong>{card.title}</strong><span>{card.subtitle}</span>{card.signature&&<span className="pk-promo-signature">{card.signature}</span>}{card.action&&<span className="pk-promo-action">{card.action}</span>}</div>
       <picture className="pk-promo-visual">
-       <source media="(prefers-reduced-motion: no-preference)" srcSet={"/assets/workspace-promos/"+card.visual+".gif"}/>
-       <Image src={"/assets/workspace-promos/"+card.visual+".webp"} width={320} height={320} alt="" loading={i===0?"eager":"lazy"} unoptimized/>
+       <source media="(prefers-reduced-motion: no-preference)" type="image/webp" srcSet={"/assets/workspace-promos/hd/"+card.visual+".motion.webp"}/>
+       <source media="(prefers-reduced-motion: no-preference)" type="image/gif" srcSet={"/assets/workspace-promos/hd/"+card.visual+".gif"}/>
+       <Image src={"/assets/workspace-promos/hd/"+card.visual+".webp"} width={768} height={512} alt="" loading={i===0?"eager":"lazy"} unoptimized/>
       </picture></>;
      return card.href?<Link key={card.id} id={role==="CUSTOMER"&&card.id==="kitchen"?"earn-with-paustik":undefined} className={className} href={card.href}>{content}</Link>:<article key={card.id} className={className} aria-label={card.title}>{content}</article>;
     })}
