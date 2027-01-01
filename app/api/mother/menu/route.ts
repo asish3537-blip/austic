@@ -1,3 +1,4 @@
+import {kitchenOrderLimit} from "@/lib/mother-work-queue";
 import {requestedTrips,tomorrowWindow,tomorrowDemand} from "@/lib/tomorrow-demand";
 import {checkMealName,lockMenu,DuplicateName} from "@/lib/unique-menu-names";
 import { MAX_COOKING_LEAD_MINUTES } from "@/lib/weekly-meal-schedule";
@@ -39,7 +40,8 @@ function mondayFor(date: Date) {
   return monday;
 }
 
-export async function GET() {
+export async function GET(request:Request) {
+  const orderLimit=kitchenOrderLimit(new URL(request.url).searchParams.get("orderLimit"));
   const user = await getCurrentUser();
   if (!user || user.role !== "MOTHER" || user.status !== "ACTIVE") {
     return NextResponse.json({ error: "An active mother account is required." }, { status: 403 });
@@ -59,8 +61,8 @@ export async function GET() {
       }),
       prisma.order.findMany({
         where: { motherId: mother.id, status: { notIn: ["DELIVERED", "CANCELLED", "FAILED"] } },
-        orderBy: { orderedAt: "asc" },
-        take: 30,
+        orderBy: [{scheduledFor:"asc"},{id:"asc"}],
+        take: orderLimit+1,
         include: { address:{select:{locality:true,city:true}},customer: { select: { name: true } }, items: { select: { mealName: true, quantity: true } }, delivery: { select: { status: true, trackingReference: true, agentId:true, acceptedAt:true, kitchenOfferAgentId:true,kitchenOfferExpiresAt:true } } },
       }),
       prisma.earning.aggregate({ where: { motherId: mother.id, beneficiaryRole: "MOTHER" }, _sum: { netAmount: true } }),
@@ -75,6 +77,7 @@ export async function GET() {
       prisma.mealBooking.findMany({where:{owners:{has:user.id},status:{in:["REQUESTED","ACCEPTED"]},expiresAt:{gt:today}},select:{summary:true}}),
     ]);
     return NextResponse.json({
+      hasMoreOrders:orders.length>orderLimit,
       tomorrowDemand:tomorrowDemand([...planningRows,...requestedTrips(requests,user.id,today)]),
       kitchen: { ownFleet:mother.kitchen.ownFleet, deliveryFeePaise:mother.kitchen.deliveryFeePaise,deliveryPerKmPaise:mother.kitchen.deliveryPerKmPaise,id:mother.kitchen.id, name: mother.kitchen.name, approved: mother.kitchen.verificationStatus === "APPROVED", acceptingOrders: mother.kitchen.isAcceptingOrders, hasLocation: mother.kitchen.latitude !== null && mother.kitchen.longitude !== null, marketplaceRadiusKm: 25, weeklyCookingLeadMinutes: mother.kitchen.weeklyCookingLeadMinutes, hasFssai:Boolean(mother.fssaiNumber), fssaiReview:fssaiEvidence?.reviewStatus??null },
       menus: menus.map((menu) => ({
@@ -83,7 +86,7 @@ export async function GET() {
         oneTimeOnly:menu.meal.oneTimeOnly, mealPeriod:menu.mealPeriod, tier: menu.meal.tier, components: menu.meal.components, deliveryTime: menu.deliveryTime,
         servings: menu.stockCount, isAvailable: menu.isAvailable, isPublished: menu.cycle.status === "PUBLISHED",
       })),
-      orders: orders.map((order) => ({
+      orders: orders.slice(0,orderLimit).map((order) => ({
         cod:order.paymentStatus==="PENDING"&&isFulfillableCod(order), paymentStatus:order.paymentStatus, weeklyPaymentDueAt:order.weeklyPaymentDueAt?.toISOString() ?? null,id: order.id, orderNumber: order.orderNumber, status: order.status, customer: order.customer.name,
         quantity: order.items.reduce((sum,item)=>sum+item.quantity,0), items: order.items.map((item) => item.quantity + " × " + item.mealName), total: Number(order.totalAmount),
         deliveryArea:order.address.locality+", "+order.address.city,scheduledFor: order.scheduledFor.toISOString(), deliveryStatus: order.delivery?.status ?? null,

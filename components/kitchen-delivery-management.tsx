@@ -46,7 +46,16 @@ export function KitchenDeliveryManagement({orders,ownFleet,onChanged}:{orders:Or
   {error&&<p role="alert">{error}</p>}{message&&<p role="status"><UiText text={message}/></p>}
   {!data&&!busy&&<button type="button" className="button button-quiet" onClick={()=>void initialise()}><UiText text="Refresh"/></button>}
   {data&&<>
-   <fieldset className="kitchen-delivery-settings kitchen-fleet-options">
+   <form className="kitchen-delivery-settings" onSubmit={e=>{e.preventDefault();void submit(orderIds.length===1?{action:"offer",orderId:orderIds[0],agentId:riderId}:{action:"offerGroup",orderIds,agentId:riderId});}}>
+    <h3><UiText text="Assign delivery"/></h3>
+    <small><UiText text="Assign nearby ready meals to the same rider for a group trip (maximum five meal units). Own-team orders return to the kitchen if not accepted in five minutes."/></small>
+    <div><UiText text="Ready orders"/> · {selectedUnits}/5 <UiText text="meal units"/>{ready.map(o=><label key={o.id}><input type="checkbox" checked={orderIds.includes(o.id)} disabled={busy||(!orderIds.includes(o.id)&&((selectedUnits+(o.quantity??1)>5&&orderIds.length>0)||(orderIds.length>0&&Boolean(o.ownFleet)!==Boolean(selection?.ownFleet))))} onChange={e=>{setOrderIds(current=>e.target.checked?[...current,o.id]:current.filter(id=>id!==o.id));setRiderId("");}}/> {o.orderNumber} · {o.quantity??1}{o.deliveryArea&&<small> · {o.deliveryArea}</small>}{o.scheduledFor&&<small> · {new Date(o.scheduledFor).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit"})} IST</small>}</label>)}</div>
+    <label><UiText text="Favourite rider"/><select value={riderId} onChange={e=>setRiderId(e.target.value)} required><option value=""><UiText text="Choose rider"/></option>{eligible.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
+    <button className="button" disabled={busy||!orderIds.length||!orderIds.every(id=>ready.some(o=>o.id===id))||!eligible.some(r=>r.id===riderId)}><UiText text="Send delivery request"/></button>
+    {!ready.length&&<small><UiText text="No unassigned ready orders."/></small>}
+   </form>
+   {pending.map(o=><div className="kitchen-pending-offer" key={o.id}><span>{o.orderNumber} · <UiText text="Awaiting rider acceptance"/></span><button type="button" className="button button-quiet" disabled={busy} onClick={()=>void submit({action:"release",orderId:o.id})}><UiText text={o.ownFleet?"Cancel rider request":"Release to ASAP"}/></button></div>)}
+   <details className="kitchen-delivery-advanced"><summary><UiText text="Riders, fees & settings"/></summary>   <fieldset className="kitchen-delivery-settings kitchen-fleet-options">
     <legend><UiText text="Delivery method for new orders"/></legend>
     <label className="kitchen-fleet-option"><input type="radio" name="kitchen-fleet-mode" checked={!data.ownFleet} disabled={busy} onChange={()=>void submit({action:"fleet",ownFleet:false})}/><span><strong><UiText text="ASAP delivery partners"/></strong><small><UiText text="Use approved ASAP riders or request a favourite."/></small></span></label>
     <label className="kitchen-fleet-option"><input type="radio" name="kitchen-fleet-mode" checked={data.ownFleet} disabled={busy||(!data.ownFleet&&data.riders.filter(r=>r.own).length<100&&!hasOwnRider(data.riders))} onChange={()=>void submit({action:"fleet",ownFleet:true})}/><span><strong><UiText text="Own kitchen riders"/></strong><small><UiText text="Register and assign your own delivery team only."/></small></span></label>
@@ -72,15 +81,7 @@ export function KitchenDeliveryManagement({orders,ownFleet,onChanged}:{orders:Or
     <button className="button button-quiet" disabled={busy||!code.trim()}><UiText text="Add rider"/></button>
    </form>}
    {visibleRiders.length>0?<ul className="kitchen-favourite-rider-list">{visibleRiders.map(r=><li key={r.id}><span><strong>{r.name}</strong><small><UiText text={r.available?"Online":r.approved?"Unavailable":"Pending approval"}/></small></span>{!r.own&&<button type="button" className="button button-quiet" disabled={busy} onClick={()=>void submit({action:"remove",agentId:r.id})}><UiText text="Remove"/></button>}</li>)}</ul>:<p><UiText text="No saved riders yet."/></p>}
-   <form className="kitchen-delivery-settings" onSubmit={e=>{e.preventDefault();void submit(orderIds.length===1?{action:"offer",orderId:orderIds[0],agentId:riderId}:{action:"offerGroup",orderIds,agentId:riderId});}}>
-    <h3><UiText text="Assign delivery"/></h3>
-    <small><UiText text="Assign nearby ready meals to the same rider for a group trip (maximum five meal units). Own-team orders return to the kitchen if not accepted in five minutes."/></small>
-    <div><UiText text="Ready orders"/> · {selectedUnits}/5 <UiText text="meal units"/>{ready.map(o=><label key={o.id}><input type="checkbox" checked={orderIds.includes(o.id)} disabled={busy||(!orderIds.includes(o.id)&&((selectedUnits+(o.quantity??1)>5&&orderIds.length>0)||(orderIds.length>0&&Boolean(o.ownFleet)!==Boolean(selection?.ownFleet))))} onChange={e=>{setOrderIds(current=>e.target.checked?[...current,o.id]:current.filter(id=>id!==o.id));setRiderId("");}}/> {o.orderNumber} · {o.quantity??1}{o.deliveryArea&&<small> · {o.deliveryArea}</small>}{o.scheduledFor&&<small> · {new Date(o.scheduledFor).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit"})} IST</small>}</label>)}</div>
-    <label><UiText text="Favourite rider"/><select value={riderId} onChange={e=>setRiderId(e.target.value)} required><option value=""><UiText text="Choose rider"/></option>{eligible.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
-    <button className="button" disabled={busy||!orderIds.length||!orderIds.every(id=>ready.some(o=>o.id===id))||!eligible.some(r=>r.id===riderId)}><UiText text="Send delivery request"/></button>
-    {!ready.length&&<small><UiText text="No unassigned ready orders."/></small>}
-   </form>
-   {pending.map(o=><div className="kitchen-pending-offer" key={o.id}><span>{o.orderNumber} · <UiText text="Awaiting rider acceptance"/></span><button type="button" className="button button-quiet" disabled={busy} onClick={()=>void submit({action:"release",orderId:o.id})}><UiText text={o.ownFleet?"Cancel rider request":"Release to ASAP"}/></button></div>)}
+   </details>
    <button type="button" className="button button-quiet" disabled={busy} onClick={()=>{void initialise();void onChanged();}}><UiText text="Refresh"/></button>
   </>}
  </details>;

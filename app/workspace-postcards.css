@@ -251,7 +251,7 @@ html body .role-customer .customer-ordering-home .pk-quick-grid>button{backgroun
 html body .role-customer .customer-ordering-home .pk-quick-grid>button[aria-pressed=true]{background:linear-gradient(180deg,var(--paustik-control-surface),var(--paustik-control-selected))!important;}
 @media(max-width:360px){html body .pk-daily-filter-trigger>svg{display:none;}html body .pk-daily-filter-row>button{gap:2px;}}
 
-/* One continuous discovery fold: the existing real slide controls form the hinge. */
+/* Main discovery hero keeps its edge-to-edge canvas and slim navigation. */
 html body .role-customer .customer-ordering-home .pk-home-fold{
  position:relative;isolation:isolate;display:flex;flex-direction:column;gap:0;width:100%;min-width:0;max-width:100%;overflow:hidden;border-radius:18px;background:#153e32;box-shadow:0 4px 16px #173d2f22;
 }
@@ -260,22 +260,6 @@ html body .role-customer .customer-ordering-home .pk-home-fold>.pk-home-hero-can
 }
 html body .role-customer .customer-ordering-home .pk-home-fold .pk-home-discovery-hero .meal-promos .pk-video-hero .pk-carousel-controls{
  isolation:isolate;background:linear-gradient(180deg,#172e2320 0%,#b8f0ce16 47%,#061d16b8 100%)!important;box-shadow:inset 0 -1px 0 #d8eed44a;z-index:1;
-}
-html body .role-customer .customer-ordering-home .pk-home-fold>.pk-new-year-hero{
- margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
-}
-html body .role-customer .customer-ordering-home .pk-home-fold .pk-promo-rail{
- --pk-promo-width:100%;--pk-promo-peek:0%;gap:0;padding:0!important;scroll-padding-inline:0;
-}
-html body .role-customer .customer-ordering-home .pk-home-fold .pk-promo-rail::after{display:none;}
-html body .role-customer .customer-ordering-home .pk-home-fold .pk-promo-card{
- border:0!important;border-radius:0!important;box-shadow:none!important;flex-basis:100%;min-width:0;
-}
-html body .role-customer .customer-ordering-home .pk-home-fold .pk-promo-card::before{
- box-shadow:inset 0 9px 12px -10px #061c17e6,inset 0 1px 0 #ffffff32;
-}
-html body .role-customer .customer-ordering-home .pk-home-fold .pk-promo-copy{
- padding-inline:12px 8px;
 }
 @media(max-width:760px){
  html body .role-customer .customer-ordering-home .pk-home-fold{
@@ -374,17 +358,11 @@ html body .role-app-shell .pk-partner-fold>.pk-partner-discovery-hero>.hero-food
 html body .role-app-shell .pk-partner-fold .pk-partner-discovery-hero .partner-highlight-card{justify-content:flex-start!important;min-height:0!important;flex:1;align-self:stretch;}
 html body .role-app-shell .pk-partner-fold .pk-partner-discovery-hero .partner-highlight-card>a{margin-top:auto!important;align-self:flex-end;display:flex;align-items:center;text-align:end;max-width:100%;overflow-wrap:anywhere;}
 html body .role-app-shell .pk-partner-fold .pk-partner-discovery-hero .pk-carousel-controls{
- display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px 44px;align-items:center;gap:0;min-height:44px;max-width:100%;
+ display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:0;min-height:44px;max-width:100%;
  background:linear-gradient(180deg,#172e2320,#b8f0ce16 47%,#061d16b8)!important;box-shadow:inset 0 -1px 0 #d8eed44a;
 }
-html body .role-app-shell .pk-partner-fold .pk-carousel-controls:has(.pk-hero-video-control:empty){grid-template-columns:44px minmax(0,1fr) 44px;}
 html body .role-app-shell .pk-partner-fold .pk-carousel-controls .pk-dots{display:flex!important;justify-content:center;gap:0!important;min-width:0;}
 html body .role-app-shell .pk-partner-fold .pk-carousel-controls .pk-dots button{min-height:44px!important;min-width:24px!important;width:36px!important;max-width:36px;flex:0 1 36px;}
-html body .role-app-shell .pk-partner-fold>.pk-new-year-hero{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;}
-html body .role-app-shell .pk-partner-fold .pk-promo-rail{--pk-promo-width:100%;--pk-promo-peek:0%;gap:0;padding:0!important;scroll-padding-inline:0;}
-html body .role-app-shell .pk-partner-fold .pk-promo-rail::after{display:none;}
-html body .role-app-shell .pk-partner-fold .pk-promo-card{border:0!important;border-radius:0!important;box-shadow:none!important;flex-basis:100%;min-width:0;}
-html body .role-app-shell .pk-partner-fold .pk-promo-card::before{box-shadow:inset 0 9px 12px -10px #061c17e6,inset 0 1px 0 #ffffff32;}
 @media(max-width:760px){
  html body .role-app-shell .pk-partner-fold{width:var(--pk-screen,100vw)!important;max-width:none!important;margin-inline:calc((100% - var(--pk-screen,100vw))/2)!important;border-radius:0;}
 }
@@ -469,20 +447,27 @@ html body .role-app-shell.role-customer .paustik-menu-card .paustik-menu-tags .p
 html[data-theme=dark] body .role-app-shell.role-customer .paustik-menu-card .paustik-menu-tags .pk-meal-diet>.menu-diet-mark.is-veg{color:#91dfa8!important;border-color:#91dfa8!important;background:#243930!important;}
 html[data-theme=dark] body .role-app-shell.role-customer .paustik-menu-card .paustik-menu-tags .pk-meal-diet>.menu-diet-mark.is-nonveg{color:#ff99a5!important;border-color:#ff99a5!important;background:#243930!important;}
 
-/* Separate the moving hero from compact editorial cards; preserve edge-to-edge hero on phone. */
+/* Detached editorial postcard: one image surface, a continuous scrim, and room for its shadow. */
 html body .role-customer .customer-ordering-home .pk-home-fold,
-html body .role-app-shell .pk-partner-fold{gap:10px!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;border-radius:10px!important;}
+html body .role-app-shell .pk-partner-fold{
+  gap:20px!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;border-radius:0!important;
+}
 html body .role-customer .customer-ordering-home .pk-home-fold>.pk-new-year-hero,
-html body .role-app-shell .pk-partner-fold>.pk-new-year-hero{padding:0 6px 4px!important;overflow:hidden!important;}
-html body .role-customer .customer-ordering-home .pk-home-fold .pk-promo-card,
-html body .role-app-shell .pk-partner-fold .pk-promo-card{border-radius:10px!important;min-height:132px!important;border:1px solid #a6c0ad80!important;box-shadow:0 2px 6px #133e2720!important;}
-html body .role-customer .customer-ordering-home .pk-home-fold .pk-promo-card .pk-promo-copy,
-html body .role-app-shell .pk-partner-fold .pk-promo-card .pk-promo-copy{width:59%;padding:9px 8px 9px 12px!important;}
-html body .role-customer .customer-ordering-home .pk-home-fold .pk-promo-visual,
-html body .role-app-shell .pk-partner-fold .pk-promo-visual{left:auto!important;right:0;width:47%!important;max-width:360px;}
-html body .role-app-shell .pk-promo-visual img{object-position:center!important;image-rendering:auto;}
-html body .role-app-shell .pk-promo-visual::after{background:linear-gradient(90deg,var(--pk-promo-edge),transparent 22%,transparent 100%)!important;}
-html body .role-app-shell .pk-promo-card::before{box-shadow:inset 0 1px 0 #ffffff32!important;}
+html body .role-app-shell .pk-partner-fold>.pk-new-year-hero{padding:0 12px 8px!important;margin:0!important;overflow:hidden!important;}
+html body .role-customer .customer-ordering-home .pk-home-fold .pk-promo-rail,
+html body .role-app-shell .pk-partner-fold .pk-promo-rail{--pk-promo-width:100%;--pk-promo-peek:0%;gap:0;scroll-padding-inline:0;padding:2px 0 12px!important;}
+html body .role-customer .customer-ordering-home .pk-home-fold .pk-promo-rail::after,
+html body .role-app-shell .pk-partner-fold .pk-promo-rail::after{display:none;}
+html body .role-app-shell .pk-promo-card{
+  min-height:clamp(148px,39vw,200px)!important;border-radius:10px!important;
+  border:1px solid #b4c9ae66!important;box-shadow:0 8px 14px -5px #12372d56,0 2px 5px #102e2526,inset 0 1px 0 #ffffff65!important;
+}
+html body .role-app-shell .pk-promo-visual{inset:0!important;width:100%!important;max-width:none!important;}
+html body .role-app-shell .pk-promo-visual img{object-position:right 58%!important;}
+html body .role-app-shell .pk-promo-card .pk-promo-copy{width:66%!important;max-width:470px!important;min-width:0;padding:12px 8px 12px 15px!important;}
+html body .role-app-shell .pk-promo-card .pk-promo-copy strong{font-size:clamp(16px,4.5vw,23px)!important;}
+html body .role-app-shell .pk-promo-card .pk-promo-copy>span{font-size:clamp(12px,3.5vw,15px)!important;}
+html body .role-app-shell .pk-promo-card::before{box-shadow:inset 0 1px 0 #ffffff7a,inset 0 -10px 20px -17px #061c17ef,inset 0 0 0 1px #ffffff12!important;}
 html body .role-customer .customer-ordering-home .menu-first-home{gap:11px!important;}
 html body .role-app-shell.role-customer .pk-meal-layout>article.pk-tappable-meal{border-radius:10px!important;gap:7px!important;}
 html body .role-app-shell.role-customer .pk-meal-layout>article.pk-tappable-meal>.paustik-menu-card-photo{border-radius:7px!important;}
@@ -490,15 +475,12 @@ html body .role-customer .kitchen-discovery .kitchen-compact-collection .kitchen
 html body .role-customer .kitchen-discovery .kitchen-compact-tile .kitchen-card-cover{border-radius:9px 9px 0 0!important;}
 @media(min-width:760px){
  html body .role-customer .customer-ordering-home .pk-home-fold,
- html body .role-app-shell .pk-partner-fold{gap:14px!important;}
- html body .role-customer .customer-ordering-home .pk-home-fold .pk-promo-card,
- html body .role-app-shell .pk-partner-fold .pk-promo-card{min-height:154px!important;}
+ html body .role-app-shell .pk-partner-fold{gap:24px!important;}
+ html body .role-app-shell .pk-promo-card{min-height:200px!important;}
 }
-
-/* Independent pause control; no extra navigation row or floating obstruction. */
-html body .role-app-shell .pk-slider,
-html body .role-app-shell .pk-new-year-hero{position:relative;}
-html body .pk-carousel-rotation{position:absolute;top:4px;right:5px;z-index:4;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;background:#12392de8!important;border:1px solid #fff9!important;color:#fff!important;font-size:16px!important;border-radius:9px!important;display:grid!important;place-items:center;}
-html body .pk-slider .pk-carousel-rotation{top:2px;right:6px;}
-html body .pk-carousel-rotation:focus-visible{outline:2px solid #ffdf8a;outline-offset:2px;}
-@media(prefers-reduced-motion:reduce){html body .pk-carousel-rotation{display:none!important;}}
+/* The hero has exactly arrows and indicators; the other rails remain swipeable. */
+html body .role-app-shell .pk-partner-fold .pk-partner-discovery-hero .pk-carousel-controls,
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero .meal-promos .pk-video-hero .pk-carousel-controls{grid-template-columns:44px minmax(0,1fr) 44px!important;}
+html body .role-app-shell :is(.customer-ordering-home,.pk-partner-fold) .pk-home-carousel .pk-shelf-arrows{display:none!important;}
+html body .pk-motion-preference{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;}
+html body .pk-motion-preference input{width:22px!important;height:22px!important;min-width:22px;flex:none;accent-color:#185b43;}

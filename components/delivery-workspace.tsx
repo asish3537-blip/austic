@@ -439,7 +439,7 @@ export function DeliveryWorkspace({name=""}:{name?:string}={}) {
       <div className="delivery-offer-actions"><SlideAction label={busyId===offer.deliveryId?"Saving…":"Accept delivery"} disabled={Boolean(busyId)||!jobs.area?.online} onConfirm={()=>void claim(offer)}/><SlideAction label="Decline" reverse disabled={Boolean(busyId)} onConfirm={()=>void decline(offer)}/></div>
       <small>{copy("Decline skips this order for you. It does not cancel the customer's order.","अस्वीकार करने पर यह ऑर्डर आपको नहीं दिखेगा। ग्राहक का ऑर्डर रद्द नहीं होगा।","ଅସ୍ୱୀକାର କଲେ ଏହି ଅର୍ଡର ଆପଣଙ୍କୁ ଆଉ ଦେଖାଯିବ ନାହିଁ। ଗ୍ରାହକଙ୍କ ଅର୍ଡର ବାତିଲ ହେବ ନାହିଁ।")}</small>
     </>}</dialog>
-    <section className="delivery-privacy-note"><strong><UiText text="GPS is opt-in."/></strong> <UiText text="Paustik uses your opted-in GPS to check handovers and show the customer a nearby status, never the exact map pin. Pickup details unlock when you go to collect; customer details unlock when you start delivery. The latest GPS point is cleared at handover or when you stop sharing."/></section>
+    <section className="delivery-privacy-note"><strong><UiText text="GPS is opt-in."/></strong> <UiText text="Paustik shows a fresh location only to the selected kitchen or customer during the correct delivery leg. Road directions may share the displayed pins with Google Maps. Sharing ends at handover, revocation or stale GPS."/></section>
     
 
 

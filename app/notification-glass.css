@@ -1055,3 +1055,31 @@ html body .live-delivery-map-canvas[hidden]{display:none!important}
 
 html body .order-update-kitchen-group{padding:8px 0;min-width:0}
 html body .order-update-kitchen-group h3{font-size:1rem;margin:2px 0 8px;overflow-wrap:anywhere}
+
+/* A compact work queue: action first, order metadata and optional controls beneath. */
+html body .role-mother .kitchen-work-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-block:6px 10px}
+html body .role-mother .kitchen-work-counts>div{display:grid;gap:3px;min-width:0;padding:10px 7px;border:1px solid #a8c6b8;border-radius:9px;background:#eff7f2;color:#174738;font-size:.78rem;text-align:center;overflow-wrap:anywhere}
+html body .role-mother .kitchen-work-counts strong{font-size:1.35rem;line-height:1;color:#174738}
+html body .role-mother .kitchen-work-filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+html body .role-mother .kitchen-work-filters button{min-height:44px;padding:7px 12px;border:1px solid #8bb6a3;border-radius:9px;background:#f2f8f3;color:#174738;font-size:.86rem;font-weight:650;white-space:normal}
+html body .role-mother .kitchen-work-filters button[aria-pressed=true]{background:#145740;color:white;border-color:#145740}
+html body .role-mother .kitchen-work-filters button:focus-visible{outline:3px solid #a33934;outline-offset:2px}
+html body .role-mother .kitchen-queue-note{display:block;color:inherit;margin:5px 0}
+html body .role-mother .kitchen-queue-order{min-width:0;display:grid;gap:8px}
+html body .role-mother .kitchen-queue-items{list-style:none;padding:0;margin:3px 0;display:grid;gap:4px;color:inherit;font-size:1rem;font-weight:650;overflow-wrap:anywhere}
+html body .role-mother .kitchen-queue-meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;font-size:.83rem;color:inherit}
+html body .role-mother .kitchen-order-day .kitchen-queue-actions{grid-template-columns:minmax(0,1fr)}
+html body .role-mother .kitchen-queue-actions .button{width:100%;min-height:44px}
+html body .role-mother .kitchen-queue-secondary,html body .role-mother .kitchen-delivery-advanced{border-top:1px solid #b0c9bd;padding-top:5px;min-width:0}
+html body .role-mother .kitchen-queue-secondary>summary,html body .role-mother .kitchen-delivery-advanced>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:650;color:inherit}
+html body .role-mother .kitchen-queue-secondary>summary::after,html body .role-mother .kitchen-delivery-advanced>summary::after{content:"+";margin-left:auto}
+html body .role-mother .kitchen-queue-secondary[open]>summary::after,html body .role-mother .kitchen-delivery-advanced[open]>summary::after{content:"−"}
+html body .role-mother .kitchen-pickup-panel{display:grid;gap:10px;min-width:0}
+html body .role-mother .kitchen-order-cancel{color:#9c3335;min-height:44px}
+html body .role-mother .pk-partner-shortcuts-rail{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));gap:7px;overflow:visible}
+html body .role-mother .pk-partner-shortcuts-rail>a{display:flex;align-items:center;gap:6px;min-height:44px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+html body .google-road-map{display:grid;gap:8px;min-width:0;max-width:100%;padding-block:6px}
+html body .road-eta-card{display:grid;gap:3px;padding:12px;border:1px solid #8eb5a3;border-radius:10px;background:#eff7f2;color:#174738;overflow-wrap:anywhere}
+html body .road-eta-card strong{font-size:clamp(1.2rem,5vw,1.6rem);color:#174738}
+html body .road-eta-card :is(span,small){color:#285747!important}
+html body .google-road-map-canvas{width:100%;min-height:240px;height:clamp(240px,45dvh,380px);border-radius:10px;overflow:hidden;isolation:isolate;background:#dae8df}

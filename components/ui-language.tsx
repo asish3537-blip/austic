@@ -4,6 +4,7 @@ import { translated, type UiLanguage } from "@/lib/ui-translations";
 import "@/lib/auth-wizard-copy";
 import "@/lib/kitchen-delivery-copy";
 import "@/lib/order-refresh-copy";
+import "@/lib/mother-route-copy";
 import {serviceLabel} from "@/lib/service-labels";
 const key = "paustik-ui-language";
 const LanguageContext = createContext<UiLanguage>("en");

@@ -117,10 +117,6 @@ html body .role-customer .customer-ordering-home .pk-home-discovery-hero .meal-p
 html body .pk-hero-bottom .menu-explore-tabs{flex:1;min-width:0;margin:0!important;background:transparent!important;gap:4px!important}
 html body .pk-hero-bottom .menu-explore-tabs button{height:auto;min-height:44px!important;white-space:normal!important;padding:3px!important;font-size:clamp(10px,2.9vw,13px)!important;background:#fff5!important;color:#fff!important;border:1px solid #fff6!important;line-height:1.1}
 html body .pk-hero-bottom .menu-explore-tabs button[aria-selected=true]{background:#f4fcf2!important;color:#163d30!important;border-color:transparent!important}
-.pk-hero-video-control:empty{display:none}
-.pk-hero-video-control{flex:0 0 44px}
-html body :is(.pk-hero-video-control,.workspace-dock-video) .pk-background-control{min-width:44px!important;width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;display:grid!important;place-items:center}
-.pk-hero-video-control .pk-background-control{color:#fff!important}
 .pk-action-queue{min-width:0;margin:10px 0;padding:10px;border:1px solid var(--paustik-control-border,#43684d44);border-radius:18px;background:var(--paustik-control-surface,#f6fcf5);color:var(--paustik-control-ink,#173c30)}
 .pk-action-queue header{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
 .pk-action-queue h2{margin:0;font-size:clamp(15px,4vw,18px);line-height:1.3}
@@ -157,13 +153,10 @@ html[data-theme=dark] body .role-app-shell :is(.account-navigation-shell,.custom
  html:not([data-theme=light]) body .role-app-shell :is(.account-navigation-shell,.customer-home-navigation,.customer-app-header){background:linear-gradient(180deg,#fff 0%,#fff 83%,#f4faf6 100%)!important;color:#164539!important}
 }
 html body .role-app-shell .customer-app-header :is(.workspace-menu-trigger,.quick-search-trigger,.workspace-controls select,.workspace-control) {color:#164539!important}
-html body .role-customer .customer-ordering-home .pk-home-discovery-hero .meal-promos .pk-video-hero .pk-carousel-controls.pk-carousel-controls-with-playback {grid-template-columns:44px minmax(0,1fr) 44px 44px;gap:0}
-html body .role-customer .customer-ordering-home .pk-home-discovery-hero .meal-promos .pk-video-hero .pk-carousel-controls.pk-carousel-controls-with-playback:has(.pk-hero-video-control:empty){grid-template-columns:44px minmax(0,1fr) 44px}
 html body .role-customer .customer-ordering-home .pk-home-discovery-hero .pk-carousel-controls .pk-dots{flex-wrap:nowrap!important;max-width:100%!important;overflow:hidden!important;gap:0!important}
 html body .role-customer .customer-ordering-home .pk-home-discovery-hero .pk-carousel-controls .pk-dots button{flex:0 1 36px!important;width:36px!important;min-width:24px!important;min-height:44px!important}
 html body .role-customer .customer-ordering-home .pk-home-discovery-hero .pk-carousel-controls .pk-dots button::after{width:7px!important;height:7px!important;border-radius:999px!important}
 html body .role-customer .customer-ordering-home .pk-home-discovery-hero .pk-carousel-controls .pk-dots button[aria-pressed=true]::after{width:14px!important;height:7px!important}
-html body .role-customer .customer-ordering-home .pk-home-discovery-hero .pk-carousel-controls .pk-hero-video-control{width:44px;min-width:44px;align-self:center}
 /* Every slide has a shared bottom action baseline. Content may wrap without pushing the action off-screen. */
 html body .role-customer .customer-ordering-home .pk-home-discovery-hero .pk-hero-inline{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,42%);align-items:end!important;gap:8px;min-width:0;width:100%;margin-top:auto!important;min-height:44px;}
 .pk-hero-inline>:not(a){grid-column:1;min-width:0;overflow-wrap:anywhere;margin:0!important;}

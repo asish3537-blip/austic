@@ -12,7 +12,7 @@ test("three-second rotation wraps from final slide and respects reduced-motion /
  assert.equal(nextCarouselSlide(0,0),0);
  const hook=readFileSync("components/use-carousel-rotation.ts","utf8");
  assert.match(hook,/document.hidden/);assert.match(hook,/motion.matches/);assert.match(hook,/pointer\|\|focused/);
- assert.match(readFileSync("components/hero-food-video.tsx","utf8"),/playing&&!userPaused\?"is-playing"/);
+ assert.match(readFileSync("components/hero-food-video.tsx","utf8"),/playing\?"is-playing"/);
 });
 test("road map URL requires key and real valid scoped coordinates; no geocoding key reuse",()=>{
  const origin={latitude:20.1,longitude:85.2},destination={latitude:20.2,longitude:85.3};

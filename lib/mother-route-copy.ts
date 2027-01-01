@@ -1,0 +1,28 @@
+import {uiTranslations} from "./ui-translations";
+Object.assign(uiTranslations,{
+ "Kitchen orders":["रसोई के ऑर्डर","ରୋଷେଇଘର ଅର୍ଡର"],
+ "Today & overdue":["आज और बकाया","ଆଜି ଓ ବାକି"],
+ "To accept":["स्वीकार करें","ଗ୍ରହଣ କରନ୍ତୁ"],
+ "To prepare":["तैयार करना है","ପ୍ରସ୍ତୁତ କରିବାକୁ"],
+ "Pickup":["पिकअप","ପିକଅପ୍"],
+ "On the way":["रास्ते में","ରାସ୍ତାରେ"],
+ "Awaiting payment":["भुगतान बाकी","ଦେୟ ବାକି"],
+ "Other orders":["अन्य ऑर्डर","ଅନ୍ୟ ଅର୍ଡର"],
+ "All orders":["सभी ऑर्डर","ସମସ୍ତ ଅର୍ଡର"],
+ "Showing {count} open orders. More orders are available.":["{count} खुले ऑर्डर दिख रहे हैं। और ऑर्डर उपलब्ध हैं।","{count} ଖୋଲା ଅର୍ଡର ଦେଖାଯାଉଛି। ଅଧିକ ଅର୍ଡର ଉପଲବ୍ଧ।"],
+ "Load more orders":["और ऑर्डर देखें","ଅଧିକ ଅର୍ଡର ଦେଖନ୍ତୁ"],
+ "More open orders exist. Complete the earliest orders and refresh.":["और खुले ऑर्डर हैं। पहले के ऑर्डर पूरे करें और रीफ़्रेश करें।","ଅଧିକ ଖୋଲା ଅର୍ଡର ଅଛି। ପ୍ରଥମ ଅର୍ଡର ସମାପ୍ତ କରି ରିଫ୍ରେଶ କରନ୍ତୁ।"],
+ "Pickup & tracking":["पिकअप और ट्रैकिंग","ପିକଅପ୍ ଓ ଟ୍ରାକିଂ"],
+ "Close pickup details":["पिकअप विवरण बंद करें","ପିକଅପ୍ ବିବରଣୀ ବନ୍ଦ କରନ୍ତୁ"],
+ "Order details & actions":["ऑर्डर विवरण और कार्रवाई","ଅର୍ଡର ବିବରଣୀ ଓ କାର୍ଯ୍ୟ"],
+ "Riders, fees & settings":["राइडर, शुल्क और सेटिंग्स","ରାଇଡର୍, ଶୁଳ୍କ ଓ ସେଟିଂସ୍"],
+ "Paustik shows a fresh location only to the selected kitchen or customer during the correct delivery leg. Road directions may share the displayed pins with Google Maps. Sharing ends at handover, revocation or stale GPS.":["पौष्टिक सही डिलीवरी चरण में चुने गए किचन या ग्राहक को नया स्थान दिखाता है। रास्ते के लिए पिन Google Maps से साझा हो सकते हैं। हैंडओवर, अनुमति वापस लेने या पुराना GPS होने पर साझा करना बंद होता है।","Paustik ସଠିକ୍ ଡେଲିଭରି ପର୍ଯ୍ୟାୟରେ ବାଛିଥିବା ରୋଷେଇଘର କିମ୍ବା ଗ୍ରାହକଙ୍କୁ ନୂଆ ସ୍ଥାନ ଦେଖାଏ। ରାସ୍ତା ପାଇଁ ପିନ୍ Google Maps ସହ ସେୟାର ହୋଇପାରେ। ହସ୍ତାନ୍ତର, ଅନୁମତି ଫେରାଇବା କିମ୍ବା ପୁରୁଣା GPS ହେଲେ ସେୟାରିଂ ବନ୍ଦ ହୁଏ।"],
+ "Traffic-aware live ETA":["ट्रैफ़िक आधारित लाइव अनुमान","ଟ୍ରାଫିକ୍ ଆଧାରିତ ଲାଇଭ୍ ଆକଳନ"],
+ "About {count} min":["लगभग {count} मिनट","ପ୍ରାୟ {count} ମିନିଟ୍"],
+ "Estimated arrival":["पहुंचने का अनुमानित समय","ପହଞ୍ଚିବାର ଆନୁମାନିକ ସମୟ"],
+ "Traffic-based driving estimate, not a guaranteed arrival time.":["ट्रैफ़िक पर आधारित अनुमान; पहुंचने का समय सुनिश्चित नहीं है।","ଟ୍ରାଫିକ୍ ଆଧାରିତ ଆକଳନ; ପହଞ୍ଚିବା ସମୟ ନିଶ୍ଚିତ ନୁହେଁ।"],
+ "Calculating road route…":["सड़क मार्ग की गणना…","ରାସ୍ତା ଗଣନା ହେଉଛି…"],
+ "Road arrival estimate unavailable":["सड़क से पहुंचने का अनुमान उपलब्ध नहीं","ରାସ୍ତାରେ ପହଞ୍ଚିବା ଆକଳନ ଉପଲବ୍ଧ ନାହିଁ"],
+ "Live GPS and order status remain available.":["लाइव GPS और ऑर्डर स्थिति उपलब्ध हैं।","ଲାଇଭ୍ GPS ଓ ଅର୍ଡର ସ୍ଥିତି ଉପଲବ୍ଧ।"],
+ "Road routing is temporarily unavailable. Switch to live pins or open Google Maps.":["सड़क मार्ग अस्थायी रूप से उपलब्ध नहीं है। लाइव पिन या Google Maps खोलें।","ରାସ୍ତା ସାମୟିକ ଭାବେ ଉପଲବ୍ଧ ନାହିଁ। ଲାଇଭ୍ ପିନ୍ କିମ୍ବା Google Maps ଖୋଲନ୍ତୁ।"]
+});
