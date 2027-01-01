@@ -45,11 +45,14 @@ export function CustomerDiscoveryShelf({rows,kitchens,hasPin,offer,updates,showO
       <MenuPhotoMark/>
      </div>
      <div className="pk-nearby-body">
-      <div className="pk-nearby-meta">{Number.isFinite(kitchen.rating)&&kitchen.rating>0?<span className="pk-nearby-rating" aria-label={t("Rating")+" "+kitchen.rating.toFixed(1)}><span aria-hidden="true">★</span> {kitchen.rating.toFixed(1)}</span>:<span className="pk-nearby-unrated">{t("Not rated yet")}</span>}<span className="pk-nearby-badges"><KitchenDietMarks meals={kitchens?.find(k=>k.id===kitchen.id)?.meals??kitchen.meals}/>{kitchen.isFavorite&&<span className="pk-nearby-favorite" aria-label={t("Favourite kitchen")}>♥</span>}</span></div>
       <h3>{kitchen.name}</h3>
-      <small className="pk-nearby-place">{[kitchen.locality||kitchen.city,hasPin&&kitchen.distanceKm!=null&&Number.isFinite(kitchen.distanceKm)?"~"+kitchen.distanceKm+" km":""].filter(Boolean).join(" · ")}</small>
-      <div className="pk-nearby-next"><span>{t("Next meal")}: {kitchenMenuDate(meal.serviceDate,locale)} · {meal.deliveryTime} IST</span><strong>{kitchenMoney(mealDisplaySubtotal(meal.price,meal.deliveryContribution))} <small>{t("per serving")}</small></strong></div>
-      <span className="pk-nearby-action">{t("View menu")} <span aria-hidden="true">→</span></span>
+      <div className="pk-nearby-meta">
+       {Number.isFinite(kitchen.rating)&&kitchen.rating>0?<span className="pk-nearby-rating" aria-label={t("Rating")+" "+kitchen.rating.toFixed(1)}><span aria-hidden="true">★</span> {kitchen.rating.toFixed(1)}</span>:<span className="pk-nearby-unrated">{t("Not rated yet")}</span>}
+       <span className="pk-nearby-badges"><KitchenDietMarks meals={kitchens?.find(k=>k.id===kitchen.id)?.meals??kitchen.meals}/>{kitchen.isFavorite&&<span className="pk-nearby-favorite" aria-label={t("Favourite kitchen")}>♥</span>}</span>
+      </div>
+      <small className="pk-nearby-place">{[kitchen.cuisine&&t(kitchen.cuisine),kitchen.locality||kitchen.city,hasPin&&kitchen.distanceKm!=null&&Number.isFinite(kitchen.distanceKm)?"~"+kitchen.distanceKm+" km":""].filter(Boolean).join(" · ")}</small>
+      <div className="pk-nearby-next"><span className="pk-nearby-meal">{t("Next meal")}: {t(meal.name)}</span><small>{kitchenMenuDate(meal.serviceDate,locale)} · {meal.deliveryTime} IST</small></div>
+      <div className="pk-nearby-bottom"><strong>{kitchenMoney(mealDisplaySubtotal(meal.price,meal.deliveryContribution))} <small>{t("per serving")}</small></strong><span className="pk-nearby-action">{t("View menu")} <span aria-hidden="true">→</span></span></div>
      </div>
     </Link>
    </article>)}

@@ -117,7 +117,7 @@ test("recommendations use actual orderable filtered kitchens, with no invented o
  assert.match(section,/Delivery offer · if eligible/);assert.doesNotMatch(section,/pk-update-offer/);
  // Offer details are shown on opening the update dialog, not in initial SSR markup.
  assert.match(readFileSync("components/customer-update-strip.tsx","utf8"),/First eligible delivery only\. Later plan days may cost extra/);
- assert.match(section,/Local Kitchen/);assert.match(section,/4\.6/);assert.match(section,/Not rated yet/);assert.match(section,/Illustrative photo/);
+ assert.match(section,/Local Kitchen/);assert.match(section,/Odia/);assert.match(section,/Dal rice/);assert.match(section,/4\.6/);assert.match(section,/Not rated yet/);assert.match(section,/Illustrative photo/);
  assert.match(section,/₹69/);assert.match(section,/Next meal/);assert.doesNotMatch(section,/Remote kitchen|mins/);
  assert.equal((section.match(/class="pk-nearby-kitchen-card"/g)||[]).length,2);
  const without=renderToStaticMarkup(<CustomerMenuHome {...defaults} initialMode="nearby" offer={null}/>);
@@ -128,4 +128,15 @@ test("recommendations use actual orderable filtered kitchens, with no invented o
  assert.doesNotMatch(filtered,/id="recommended-kitchens"/);
  const postcode=renderToStaticMarkup(<CustomerMenuHome {...defaults} initialMode="nearby" hasPin={false} kitchens={[{...local,canDeliver:false,postcodeEligible:true,distanceKm:2}]}/>);
  assert.match(postcode,/Recommended near your postcode/);assert.doesNotMatch(postcode,/~2 km/);
+});
+
+test("Near you includes an in-stock kitchen with a partial weekly menu for browsing only",()=>{
+ const partial={...local,id:"partial",name:"Partial weekly kitchen",cuisine:"Odia home-style",meals:[{...meal,menuId:"partial-weekly-menu",name:"Vegetable thali",oneTimeOnly:false}]};
+ const soldOut={...local,id:"sold-out",name:"Sold out kitchen",meals:[{...meal,menuId:"sold-out-menu",servings:0}]};
+ const html=renderToStaticMarkup(<CustomerMenuHome {...defaults} initialMode="nearby" kitchens={[local,partial,soldOut,distant]}/>);
+ const section=html.slice(html.indexOf('id="recommended-kitchens"'),html.indexOf('id="menu-first-location-title"'));
+ assert.match(section,/Partial weekly kitchen/);assert.match(section,/Odia home-style/);assert.match(section,/Vegetable thali/);
+ assert.match(section,/href="\/customer\/kitchens\/partial\?mode=subscription#kitchen-subscription"/);
+ assert.doesNotMatch(section,/Choose plan|Add to cart|Sold out kitchen|Distant Kitchen/);
+ assert.equal((section.match(/class="pk-nearby-kitchen-card"/g)||[]).length,2);
 });
