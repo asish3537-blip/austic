@@ -250,3 +250,215 @@ html body .role-customer .customer-ordering-home .pk-discovery-glass .pk-home-me
 html body .role-customer .customer-ordering-home .pk-quick-grid>button{background:linear-gradient(180deg,var(--paustik-control-surface),color-mix(in srgb,var(--paustik-control-selected) 62%,var(--paustik-control-surface)))!important;}
 html body .role-customer .customer-ordering-home .pk-quick-grid>button[aria-pressed=true]{background:linear-gradient(180deg,var(--paustik-control-surface),var(--paustik-control-selected))!important;}
 @media(max-width:360px){html body .pk-daily-filter-trigger>svg{display:none;}html body .pk-daily-filter-row>button{gap:2px;}}
+
+/* One continuous discovery fold: the existing real slide controls form the hinge. */
+html body .role-customer .customer-ordering-home .pk-home-fold{
+ position:relative;isolation:isolate;display:flex;flex-direction:column;gap:0;width:100%;min-width:0;max-width:100%;overflow:hidden;border-radius:18px;background:#153e32;box-shadow:0 4px 16px #173d2f22;
+}
+html body .role-customer .customer-ordering-home .pk-home-fold>.pk-home-hero-canvas{
+ width:100%!important;max-width:100%!important;margin:0!important;border-radius:0!important;box-shadow:none!important;
+}
+html body .role-customer .customer-ordering-home .pk-home-fold .pk-home-discovery-hero .meal-promos .pk-video-hero .pk-carousel-controls{
+ isolation:isolate;background:linear-gradient(180deg,#172e2320 0%,#b8f0ce16 47%,#061d16b8 100%)!important;box-shadow:inset 0 -1px 0 #d8eed44a;z-index:1;
+}
+html body .role-customer .customer-ordering-home .pk-home-fold>.pk-new-year-hero{
+ margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+}
+html body .role-customer .customer-ordering-home .pk-home-fold .pk-promo-rail{
+ --pk-promo-width:100%;--pk-promo-peek:0%;gap:0;padding:0!important;scroll-padding-inline:0;
+}
+html body .role-customer .customer-ordering-home .pk-home-fold .pk-promo-rail::after{display:none;}
+html body .role-customer .customer-ordering-home .pk-home-fold .pk-promo-card{
+ border:0!important;border-radius:0!important;box-shadow:none!important;flex-basis:100%;min-width:0;
+}
+html body .role-customer .customer-ordering-home .pk-home-fold .pk-promo-card::before{
+ box-shadow:inset 0 9px 12px -10px #061c17e6,inset 0 1px 0 #ffffff32;
+}
+html body .role-customer .customer-ordering-home .pk-home-fold .pk-promo-copy{
+ padding-inline:12px 8px;
+}
+@media(max-width:760px){
+ html body .role-customer .customer-ordering-home .pk-home-fold{
+  width:var(--pk-screen,100vw)!important;max-width:none!important;margin-inline:calc((100% - var(--pk-screen,100vw))/2)!important;border-radius:0;
+ }
+}
+
+/* Dock popovers stay close to their triggers; keep every detail and action scrollable. */
+html body .workspace-utility-row :is(.notification-dock,.notification-orders-shortcut)>.notification-panel.updates-panel{
+ position:fixed!important;inset:auto max(8px,env(safe-area-inset-right)) calc(var(--utility-bottom,var(--paustik-edge,12px)) + var(--utility-height,60px) + 6px) max(8px,env(safe-area-inset-left))!important;
+ width:min(360px,calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)))!important;max-width:100%!important;margin:0 auto!important;
+ height:auto!important;min-height:0!important;max-height:min(56dvh,calc(100dvh - var(--utility-bottom,12px) - var(--utility-height,60px) - 24px))!important;
+ padding:5px 8px!important;box-sizing:border-box;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;scrollbar-width:thin;scroll-padding-block:50px;
+ border-radius:17px!important;box-shadow:0 8px 26px #132f2840,inset 0 1px 0 #ffffff60!important;
+}
+html body .notification-center:not(.notification-full)>.updates-panel{
+ --pk-panel-solid:#fbf8ef;
+ background:linear-gradient(155deg,#fffaf3f7,#e2f0e7f5)!important;
+ color:var(--updates-ink);
+}
+html[data-theme=dark] body .notification-center:not(.notification-full)>.updates-panel{
+ --pk-panel-solid:#263a32;
+ background:linear-gradient(155deg,#27352ff7,#1d302af5)!important;
+}
+html body .notification-center:not(.notification-full)>.updates-panel .notification-panel-head{
+ position:sticky;top:-5px;z-index:2;background:var(--pk-panel-solid);border-bottom:1px solid var(--updates-line);gap:2px 4px;padding:0 0 3px;margin:0;
+}
+html body .notification-center:not(.notification-full)>.updates-panel .notification-panel-head strong{font-size:14px;line-height:1.25;flex:1 1 70px;min-width:0;}
+html body .notification-center:not(.notification-full)>.updates-panel .notification-head-actions{gap:1px;min-width:0;max-width:100%;}
+html body .notification-center:not(.notification-full)>.updates-panel .notification-head-actions button{
+ min-height:44px!important;min-width:44px!important;font-size:12px!important;line-height:1.2!important;padding:3px 5px!important;white-space:normal;overflow-wrap:anywhere;
+}
+html body .notification-center:not(.notification-full)>.updates-panel .notification-head-actions .notification-dismiss{font-size:23px!important;}
+html body .notification-center:not(.notification-full)>.updates-panel :is(.notification-sound-controls,.notification-feed-tabs){margin:2px 0!important;padding:0!important;gap:3px!important;}
+html body .notification-center:not(.notification-full)>.updates-panel :is(.notification-sound-controls button,.notification-filter){
+ min-height:44px!important;font-size:12px!important;line-height:1.25!important;padding:4px 6px!important;white-space:normal;overflow-wrap:anywhere;
+}
+html body .notification-center:not(.notification-full)>.updates-panel .notification-open-item{
+ grid-template-columns:minmax(0,1fr) minmax(0,26%);gap:5px!important;padding:5px 3px!important;min-height:44px!important;
+}
+html body .notification-center:not(.notification-full)>.updates-panel .notification-entry-copy strong{font-size:13px!important;line-height:1.3!important;overflow-wrap:anywhere;}
+html body .notification-center:not(.notification-full)>.updates-panel :is(.notification-entry-copy p,.notification-entry-copy small,.notification-entry-copy time,.notification-details,.notification-empty){
+ font-size:12px!important;line-height:1.3!important;overflow-wrap:anywhere;
+}
+html body .notification-center:not(.notification-full)>.updates-panel .notification-details{color:var(--updates-ink);text-align:end;}
+html body .notification-center:not(.notification-full)>.updates-panel .pk-active-order-list{gap:3px!important;}
+html body .notification-center:not(.notification-full)>.updates-panel .pk-active-order-list>li{padding:2px 5px!important;border-radius:9px!important;box-shadow:none!important;}
+html body .notification-center:not(.notification-full)>.updates-panel .notification-feed-footer{
+ position:sticky;bottom:-5px;z-index:1;margin:3px 0 0!important;padding:0!important;background:var(--pk-panel-solid);border-top:1px solid var(--updates-line);
+}
+html body .notification-center:not(.notification-full)>.updates-panel .notification-feed-footer a{min-height:44px!important;font-size:13px!important;line-height:1.25;}
+@media(prefers-reduced-transparency:reduce){
+ html body .notification-center:not(.notification-full)>.updates-panel{background:var(--pk-panel-solid)!important;backdrop-filter:none!important;}
+}
+
+/* Keep the sticky chrome opaque and in its own painted layer while orders scroll. */
+html body .notification-center:not(.notification-full)>.notification-panel.updates-panel .notification-panel-head{
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center;position:sticky!important;top:-5px;z-index:5;
+ background:var(--pk-panel-solid)!important;box-shadow:0 4px 6px var(--pk-panel-solid);padding:0 0 3px!important;min-height:44px;
+}
+html body .notification-center:not(.notification-full)>.notification-panel.updates-panel .notification-panel-head strong{padding:0!important;line-height:1.25!important;color:var(--updates-ink)!important;}
+html body .notification-center:not(.notification-full)>.notification-panel.updates-panel .notification-head-actions{display:flex!important;flex-wrap:wrap;justify-content:flex-end;margin:0!important;align-items:center;}
+html body .notification-center:not(.notification-full)>.notification-panel.updates-panel .notification-head-actions .notification-dismiss{position:static!important;width:44px!important;height:44px!important;flex:none;}
+html body .notification-center:not(.notification-full)>.notification-panel.updates-panel .notification-head-actions button{color:var(--updates-ink)!important;}
+html body .notification-center:not(.notification-full)>.notification-panel.updates-panel .notification-feed-footer{z-index:4;background:var(--pk-panel-solid)!important;box-shadow:0 -3px 6px var(--pk-panel-solid);}
+@media(max-width:360px){
+ html body .notification-center:not(.notification-full)>.notification-panel.updates-panel:not(.orders-only-panel) .notification-panel-head{grid-template-columns:minmax(0,1fr)!important;}
+ html body .notification-center:not(.notification-full)>.notification-panel.updates-panel:not(.orders-only-panel) .notification-head-actions{justify-content:space-between;}
+}
+
+/* Standard food symbols, never inherit generic green tag or selected-chip ink. */
+html body .role-app-shell :is(.menu-diet-mark,.pk-kitchen-diet-mark,.pk-daily-diet-mark){
+ position:relative;display:inline-grid!important;place-items:center;vertical-align:middle;flex:0 0 15px!important;width:15px!important;height:15px!important;min-width:15px;min-height:15px;
+ box-sizing:border-box;border:1.5px solid currentColor!important;border-radius:3px!important;padding:0!important;margin:0!important;background:#fffdf7!important;box-shadow:none!important;
+}
+html body .role-app-shell :is(.menu-diet-mark,.pk-kitchen-diet-mark,.pk-daily-diet-mark).is-veg{color:#187044!important;}
+html body .role-app-shell :is(.menu-diet-mark,.pk-kitchen-diet-mark,.pk-daily-diet-mark).is-nonveg{color:#b5293b!important;}
+html body .role-app-shell :is(.menu-diet-mark,.pk-kitchen-diet-mark,.pk-daily-diet-mark)::after{content:"";display:block;width:7px;height:7px;background:currentColor!important;border-radius:50%;clip-path:none;}
+html body .role-app-shell :is(.menu-diet-mark,.pk-kitchen-diet-mark,.pk-daily-diet-mark).is-nonveg::after{border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%);}
+html[data-theme=dark] body .role-app-shell :is(.menu-diet-mark,.pk-kitchen-diet-mark,.pk-daily-diet-mark){background:#243930!important;}
+html[data-theme=dark] body .role-app-shell :is(.menu-diet-mark,.pk-kitchen-diet-mark,.pk-daily-diet-mark).is-veg{color:#91dfa8!important;}
+html[data-theme=dark] body .role-app-shell :is(.menu-diet-mark,.pk-kitchen-diet-mark,.pk-daily-diet-mark).is-nonveg{color:#ff99a5!important;}
+html body .role-app-shell .pk-meal-diet{position:relative;display:inline-flex!important;align-items:center;gap:4px;min-width:0;padding:0!important;margin:0!important;background:transparent!important;color:inherit!important;vertical-align:middle;}
+html body .role-app-shell .pk-meal-diet .pk-diet-label{padding:0!important;background:transparent!important;color:inherit!important;}
+
+/* Partner homes use the same media fold without changing the work shortcuts or status targets. */
+html body .role-app-shell .pk-partner-fold{
+ position:relative;isolation:isolate;display:flex;flex-direction:column;gap:0;width:100%;min-width:0;max-width:100%;overflow:hidden;border-radius:18px;background:#153e32;box-shadow:0 4px 16px #173d2f22;
+}
+html body .role-app-shell .pk-partner-fold>.pk-partner-discovery-hero{
+ width:100%!important;max-width:100%!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+}
+html body .role-app-shell .pk-partner-fold>.pk-partner-discovery-hero>.hero-food-backdrop::after{
+ background:linear-gradient(180deg,#0b1f1b47,#101d198f 40%,#071813d1),linear-gradient(90deg,#0919146b,#0919141f)!important;
+}
+html body .role-app-shell .pk-partner-fold .pk-partner-discovery-hero .partner-highlight-card{justify-content:flex-start!important;min-height:0!important;flex:1;align-self:stretch;}
+html body .role-app-shell .pk-partner-fold .pk-partner-discovery-hero .partner-highlight-card>a{margin-top:auto!important;align-self:flex-end;display:flex;align-items:center;text-align:end;max-width:100%;overflow-wrap:anywhere;}
+html body .role-app-shell .pk-partner-fold .pk-partner-discovery-hero .pk-carousel-controls{
+ display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px 44px;align-items:center;gap:0;min-height:44px;max-width:100%;
+ background:linear-gradient(180deg,#172e2320,#b8f0ce16 47%,#061d16b8)!important;box-shadow:inset 0 -1px 0 #d8eed44a;
+}
+html body .role-app-shell .pk-partner-fold .pk-carousel-controls:has(.pk-hero-video-control:empty){grid-template-columns:44px minmax(0,1fr) 44px;}
+html body .role-app-shell .pk-partner-fold .pk-carousel-controls .pk-dots{display:flex!important;justify-content:center;gap:0!important;min-width:0;}
+html body .role-app-shell .pk-partner-fold .pk-carousel-controls .pk-dots button{min-height:44px!important;min-width:24px!important;width:36px!important;max-width:36px;flex:0 1 36px;}
+html body .role-app-shell .pk-partner-fold>.pk-new-year-hero{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;}
+html body .role-app-shell .pk-partner-fold .pk-promo-rail{--pk-promo-width:100%;--pk-promo-peek:0%;gap:0;padding:0!important;scroll-padding-inline:0;}
+html body .role-app-shell .pk-partner-fold .pk-promo-rail::after{display:none;}
+html body .role-app-shell .pk-partner-fold .pk-promo-card{border:0!important;border-radius:0!important;box-shadow:none!important;flex-basis:100%;min-width:0;}
+html body .role-app-shell .pk-partner-fold .pk-promo-card::before{box-shadow:inset 0 9px 12px -10px #061c17e6,inset 0 1px 0 #ffffff32;}
+@media(max-width:760px){
+ html body .role-app-shell .pk-partner-fold{width:var(--pk-screen,100vw)!important;max-width:none!important;margin-inline:calc((100% - var(--pk-screen,100vw))/2)!important;border-radius:0;}
+}
+
+/* The small back affordance and larger primary action share the glass control language. */
+html body .role-app-shell .pk-calendar-first .subscription-step-actions:has(>.pk-step-back){grid-template-columns:48px minmax(0,1fr)!important;align-items:stretch;}
+html body .role-app-shell .pk-calendar-first .subscription-step-actions>.button{
+ display:flex!important;align-items:center!important;justify-content:center!important;gap:8px;min-width:0!important;min-height:48px!important;
+ padding:7px 10px!important;line-height:1.2!important;font-size:15px!important;text-align:center;white-space:normal!important;
+ border:1px solid #468c78!important;border-radius:12px!important;background:linear-gradient(150deg,#e0f3e9,#cbe7db)!important;color:#174e3f!important;
+ box-shadow:inset 0 1px 0 #ffffffb3,0 3px 7px #153b291a!important;
+}
+html body .role-app-shell .pk-calendar-first .subscription-step-actions>.button>.pk-step-arrow{display:inline-block;flex:none;white-space:nowrap;font-size:21px!important;line-height:1;}
+html body .role-app-shell .pk-calendar-first .subscription-step-actions>.button:not(:disabled):focus-visible{outline:2px solid currentColor!important;outline-offset:2px;}
+html body .role-app-shell .pk-calendar-first .subscription-step-actions>.pk-step-back{width:48px!important;min-width:48px!important;padding:0!important;background:var(--paustik-control-surface,#fffdf6)!important;color:var(--paustik-control-ink,#174e3f)!important;}
+html body .role-app-shell .pk-calendar-first .subscription-step-actions>.button:disabled{background:var(--paustik-control-selected,#e3e9df)!important;color:var(--paustik-control-ink,#526959)!important;opacity:.65!important;box-shadow:none!important;}
+html[data-theme=dark] body .role-app-shell .pk-calendar-first .subscription-step-actions>.button:not(.pk-step-back):not(:disabled){background:linear-gradient(150deg,#365d4e,#26483c)!important;color:#f3fff7!important;border-color:#709e89!important;}
+
+/* Shared forms: prevent field overflow without altering toggles, file pickers, quantities or validation. */
+html body .role-app-shell :is(.workspace-form,.account-settings-card,.checkout-review,.mother-simple-menu-form,.delivery-workspace,.sf-workspace,.market-editor,.subscription-step-panel){
+ min-width:0;max-width:100%;box-sizing:border-box;
+}
+html body .role-app-shell :is(.workspace-form,.account-settings-card,.checkout-review,.mother-simple-menu-form,.delivery-workspace,.sf-workspace,.market-editor,.subscription-step-panel) :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=submit],[type=button],[type=hidden],[type=color]),select,textarea){
+ min-width:0!important;max-width:100%!important;min-height:44px;box-sizing:border-box;font-size:16px;line-height:1.35;
+}
+html body .role-app-shell :is(.workspace-form,.account-settings-card,.checkout-review,.mother-simple-menu-form,.delivery-workspace,.sf-workspace,.market-editor,.subscription-step-panel) label{min-width:0;max-width:100%;overflow-wrap:anywhere;}
+html body .role-app-shell :is(.workspace-form,.account-settings-card,.checkout-review,.mother-simple-menu-form,.delivery-workspace,.sf-workspace,.market-editor,.subscription-step-panel) label>:is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=submit],[type=button],[type=hidden],[type=color]),select,textarea){width:100%;min-width:0;}
+html body .role-app-shell :is(.workspace-form,.account-settings-card,.checkout-review,.mother-simple-menu-form,.delivery-workspace,.sf-workspace,.market-editor,.subscription-step-panel) :is(input,select,textarea):focus-visible{outline:2px solid var(--paustik-control-ink,#174e3f);outline-offset:1px;}
+@media(max-width:360px){
+ html body .role-app-shell :is(.workspace-form,.mother-simple-menu-form) .workspace-form-row{grid-template-columns:minmax(0,1fr)!important;min-width:0;}
+}
+
+/* Keep meal details inside the phone and keep the action visible above its safe area. */
+html body .catalog-detail-dialog:has(.catalog-meal-photo){
+  width:min(calc(100% - 24px),460px)!important;max-width:calc(100% - 24px)!important;
+  max-height:min(86dvh,700px)!important;margin:auto!important;inset:0!important;
+  padding:0!important;border:1px solid var(--paustik-control-border,#b8d0c2)!important;
+  border-radius:18px!important;background:var(--paustik-control-surface,#fffdf8)!important;
+  color:var(--paustik-control-ink,#173e31)!important;box-shadow:0 16px 48px #102b2460;
+}
+html body .catalog-detail-dialog:has(.catalog-meal-photo) .catalog-detail-header{
+  padding:9px 12px!important;gap:8px;min-width:0;
+}
+html body .catalog-detail-dialog:has(.catalog-meal-photo) .catalog-detail-header h2{
+  font-size:clamp(16px,4.4vw,21px)!important;line-height:1.25;min-width:0;
+}
+html body .catalog-detail-dialog:has(.catalog-meal-photo) .catalog-detail-content{
+  flex:1 1 auto;min-height:0;min-width:0;padding:10px 12px!important;overflow-y:auto;
+}
+html body .catalog-detail-dialog:has(.catalog-meal-photo) .catalog-meal-photo{
+  max-height:clamp(100px,24dvh,174px);overflow:hidden;border-radius:12px;
+}
+html body .catalog-detail-dialog:has(.catalog-meal-photo) .catalog-meal-photo img{
+  width:100%;height:100%;max-height:inherit;object-fit:cover;
+}
+html body .catalog-detail-dialog:has(.catalog-meal-photo) .catalog-detail-body{padding-top:8px;}
+html body .catalog-detail-dialog:has(.catalog-meal-photo) .catalog-facts{gap:5px;margin-bottom:8px;}
+html body .catalog-detail-dialog:has(.catalog-meal-photo) .catalog-facts>div{padding:7px;min-width:0;}
+html body .catalog-detail-dialog>.pk-meal-modal-actions{
+  flex:0 0 auto;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;
+  gap:7px;margin:0!important;padding:8px 12px max(10px,env(safe-area-inset-bottom))!important;
+  border-top:1px solid var(--paustik-control-border,#d6e1d7);
+  background:linear-gradient(165deg,var(--paustik-control-surface,#fffdf8),var(--paustik-control-selected,#e4f2e9));
+}
+html body .catalog-detail-dialog>.pk-meal-modal-actions>.pk-weekly-meal-note{
+  flex:1 1 100%;box-sizing:border-box;margin:0!important;padding:7px 9px!important;
+  border:1px solid var(--paustik-control-border,#b8d0c2);border-radius:10px;font-size:13px!important;
+}
+html body .catalog-detail-dialog>.pk-meal-modal-actions>:is(.button,.menu-browse-link){
+  display:inline-flex!important;align-items:center;justify-content:center;width:auto!important;
+  min-width:min(140px,100%);max-width:100%;min-height:44px!important;padding:7px 14px!important;
+  margin:0!important;border-radius:11px!important;font-size:14px!important;line-height:1.2!important;
+  text-align:center;white-space:normal!important;
+}
+html body .role-app-shell .pk-calendar-first .subscription-step-actions>.button:only-child{
+  grid-column:1/-1;justify-self:end;width:min(100%,260px)!important;
+}

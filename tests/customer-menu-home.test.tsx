@@ -139,3 +139,21 @@ test("Near you includes an in-stock kitchen with a partial weekly menu for brows
  assert.doesNotMatch(section,/Choose plan|Add to cart|Sold out kitchen|Distant Kitchen/);
  assert.equal((section.match(/class="pk-nearby-kitchen-card"/g)||[]).length,2);
 });
+
+test("customer meal cards distinguish non-vegetarian triangles from vegetarian and vegan circles",()=>{
+ const veg=renderToStaticMarkup(<CustomerMealCard meal={meal} locale="en-IN"/>);
+ const nonveg=renderToStaticMarkup(<CustomerMealCard meal={{...meal,category:"NON_VEGETARIAN"}} locale="en-IN"/>);
+ const vegan=renderToStaticMarkup(<CustomerMealCard meal={{...meal,category:"VEGAN"}} locale="en-IN"/>);
+ assert.match(veg,/menu-diet-mark is-veg"/);assert.match(veg,/Vegetarian/);
+ assert.match(nonveg,/menu-diet-mark is-nonveg"/);assert.match(nonveg,/Non-vegetarian/);assert.doesNotMatch(nonveg,/menu-diet-mark is-veg"/);
+ assert.match(vegan,/menu-diet-mark is-veg"/);assert.match(vegan,/Vegan/);
+});
+test("weekly note and action share the inset, non-scrolling meal modal footer",()=>{
+ for(const path of ["components/customer-menu-home.tsx","components/weekly-plan-picker.tsx"]){
+  const source=readFileSync(path,"utf8");
+  assert.match(source,/className="pk-meal-modal-actions">[^\n]*<WeeklyMealPlanNote\/>/);
+ }
+ const css=readFileSync("app/workspace-postcards.css","utf8");
+ assert.match(css,/catalog-detail-dialog:has\(\.catalog-meal-photo\)[^{]*\{\s*width:min\(calc\(100% - 24px\)/);
+ assert.match(css,/catalog-detail-dialog>\.pk-meal-modal-actions\{\s*flex:0 0 auto/);
+});

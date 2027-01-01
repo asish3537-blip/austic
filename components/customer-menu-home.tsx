@@ -67,12 +67,13 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
      const href="/customer/kitchens/"+encodeURIComponent(kitchen.id)+"?"+new URLSearchParams(daily?{mode:"once",day:meal.serviceDate}:{mode:"subscription",draftPeriod:meal.mealPeriod??"LUNCH"}).toString()+(daily?"#kitchen-menu":"#kitchen-subscription");
      const action=()=>!orderable||(!daily&&!planReady)?<Link className="menu-browse-link" href={href}>{t("View menu →")}</Link>:!daily?<Link className="button paustik-order-action" href={href}>{t("Choose plan")}</Link>:line?<><MealQuantity id={line.id} stock={meal.servings}/><Link className="button paustik-order-action" href="/customer/cart">{t("View cart")} →</Link></>:<button type="button" className="button paustik-order-action" disabled={!cart?.ready||!meal.menuId||meal.servings<1||cart.lines.length>=50} onClick={()=>cart?.add({kind:"meal",id:meal.menuId!,name:meal.name,kitchen:kitchen.name,kitchenId:kitchen.id,tier:meal.tier,mealPeriod:meal.mealPeriod,serviceDate:meal.serviceDate,deliveryTime:meal.deliveryTime,price:meal.price,deliveryEstimate:meal.deliveryEstimate,deliveryContribution:meal.deliveryContribution,quantity:1,min:1,max:Math.min(5,meal.servings)})}>{t("Add to cart")}</button>;
      return <CustomerMealCard key={kitchen.id+":"+meal.menuId+":"+daily} meal={meal} locale={locale} compactHome unavailable={!orderable} inCart={Boolean(line)}
-       detail={<CatalogDetail title={t(meal.name)} wholeCard>{()=><><CatalogMealFacts meal={meal} locale={locale} sample={false}/>{!daily&&<WeeklyMealPlanNote/>}<div className="pk-meal-modal-actions">{action()}</div></>}</CatalogDetail>}>
+       detail={<CatalogDetail title={t(meal.name)} wholeCard>{()=><><CatalogMealFacts meal={meal} locale={locale} sample={false}/><div className="pk-meal-modal-actions">{!daily&&<WeeklyMealPlanNote/>}{action()}</div></>}</CatalogDetail>}>
       <span className="menu-first-kitchen">{kitchen.name} · {kitchen.locality||kitchen.city}</span>
       {!daily&&planReady&&<span className="menu-first-kind">{[3,5,7].filter(n=>n<=planDays).join(" / ")} {t("days")}</span>}
      </CustomerMealCard>;
  };
  return <div className="menu-first-home" id="customer-discover">
+  <div className="pk-home-fold">
   <div className="pk-home-hero-canvas">
    {children&&<HeroFoodVideo controlTargetId="customer-hero-video-control"/>}
   <div className="pk-home-discovery-hero">
@@ -90,6 +91,7 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
   </div>
   </div>
   {children&&<NewYearHero role="CUSTOMER" seasonal={seasonal}/>}
+  </div>
   {children&&<nav className="pk-quick-grid" aria-label={t("Customer shortcuts")}>
     {([{tab:"nearby",label:"Near you",icon:"route"},{tab:"subscription",label:"Weekly meals",icon:"calendar"},{tab:"once",label:"One-time meals",icon:"meal"}] as const).map(item=><button type="button" key={item.tab} aria-pressed={activeTab===item.tab} onClick={()=>{chooseTab(item.tab);document.getElementById("customer-discover-filters")?.scrollIntoView({block:"start"});}}><span className="pk-quick-icon"><AppIcon name={item.icon}/></span><span>{t(item.label)}</span></button>)}
     <Link href="/asap" aria-label={t("ASAP Delivery")}><span className="pk-quick-icon pk-quick-brand" aria-hidden="true"><AsapWordmark/></span><span>{t("Delivery")}</span></Link>
