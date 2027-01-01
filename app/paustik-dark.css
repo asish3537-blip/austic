@@ -74,7 +74,7 @@ html body .role-app-shell.role-customer :is(.paustik-menu-card-body > p,.paustik
   color:var(--card-note) !important; -webkit-text-fill-color:currentColor !important;
   opacity:1 !important; line-height:1.45;
 }
-html body .role-app-shell.role-customer .paustik-menu-card :is(.paustik-menu-tags span,.paustik-menu-card-title strong) {
+html body .role-app-shell.role-customer .paustik-menu-card :is(.paustik-menu-tags span:not(.menu-diet-mark,.pk-meal-diet,.pk-diet-label,.visually-hidden),.paustik-menu-card-title strong) {
   color:var(--card-accent) !important; background:var(--card-soft) !important;
   -webkit-text-fill-color:currentColor !important; opacity:1 !important;
   border:0; font-weight:700; line-height:1.4; white-space:normal;

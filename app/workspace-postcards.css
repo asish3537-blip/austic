@@ -462,3 +462,9 @@ html body .catalog-detail-dialog>.pk-meal-modal-actions>:is(.button,.menu-browse
 html body .role-app-shell .pk-calendar-first .subscription-step-actions>.button:only-child{
   grid-column:1/-1;justify-self:end;width:min(100%,260px)!important;
 }
+
+/* The shared tag treatment must not recolour the food classification symbol. */
+html body .role-app-shell.role-customer .paustik-menu-card .paustik-menu-tags .pk-meal-diet>.menu-diet-mark.is-veg{color:#187044!important;border-color:#187044!important;background:#fffdf7!important;}
+html body .role-app-shell.role-customer .paustik-menu-card .paustik-menu-tags .pk-meal-diet>.menu-diet-mark.is-nonveg{color:#b5293b!important;border-color:#b5293b!important;background:#fffdf7!important;}
+html[data-theme=dark] body .role-app-shell.role-customer .paustik-menu-card .paustik-menu-tags .pk-meal-diet>.menu-diet-mark.is-veg{color:#91dfa8!important;border-color:#91dfa8!important;background:#243930!important;}
+html[data-theme=dark] body .role-app-shell.role-customer .paustik-menu-card .paustik-menu-tags .pk-meal-diet>.menu-diet-mark.is-nonveg{color:#ff99a5!important;border-color:#ff99a5!important;background:#243930!important;}
