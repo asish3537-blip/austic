@@ -1,4 +1,6 @@
 import "../dashboard/operations.css";
+import {NewYearHero} from "@/components/new-year-hero";
+import {newYearHeroActive} from "@/lib/new-year-hero";
 import {weeklyPayoutCutoff} from "@/lib/weekly-payout-policy";
 import {retainedValue} from "@/lib/settlement";
 import {incomeMoney} from "@/lib/earnings-estimates";
@@ -64,6 +66,7 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
     <header className="ops-hero"><div><span className="ops-eyebrow">Paustik administration</span><h1><UiText text="Operations overview"/></h1><p><UiText text="Welcome, {name}" values={{name:admin.name}}/></p></div>
       <div className="ops-hero-meta"><span><UiText text="Database snapshot"/> · {now.toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</span><a href={`?days=${days}`} className="ops-refresh"><UiText text="Refresh"/> ↻</a></div>
     </header>
+    {newYearHeroActive(now)&&<NewYearHero role="ADMIN"/>}
     <AdminAttentionQueue items={[
       {title:"Partner applications",value:pendingPartners,href:"/admin/dashboard#partner-review"},
       {title:"Unassigned after decline · today",value:declinedOrders,href:"/admin/dispatch#declined-deliveries",urgent:true},

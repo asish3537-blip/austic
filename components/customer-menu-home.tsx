@@ -13,6 +13,8 @@ import {canBrowseOrder,homeMealRows} from "@/lib/customer-menu-home";
 import type {CustomerKitchen} from "@/lib/customer-kitchen-types";
 import {subscriptionDayCount,MIN_SUBSCRIPTION_DAYS} from "@/lib/subscription-availability";
 import {HeroFoodVideo} from "./hero-food-video";
+import {NewYearHero} from "@/components/new-year-hero";
+import {newYearHeroActive} from "@/lib/new-year-hero";
 import {HomePantry} from "./food-marketplace";
 import {HomeCouponCodes,type CouponCard} from "./coupon-shelf";
 import "@/lib/workspace-refinement-copy";
@@ -20,6 +22,7 @@ import {CustomerDiscoveryShelf,EarnWithPaustik,nearbyKitchenRecommendations,type
 
 export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deliveryArea,initialMode,initialQuery,initialDiet,today,offer=null,coupons=null,shortcuts,children}:{kitchens:CustomerKitchen[];hasPin:boolean;available:boolean;areaOperational?:boolean|null;deliveryArea:string;initialMode:string;initialQuery:string;initialDiet:string;today?:string;offer?:DiscoveryOffer|null;coupons?:CouponCard[]|null;shortcuts?:ReactNode;children?:ReactNode}){
  const {t,locale,language}=useUiLanguage(),cart=useCustomerCart();
+ const seasonal=Boolean(children)&&newYearHeroActive(today);
  const [mode,setMode]=useState(initialMode==="nearby"?"all":initialMode),[query,setQuery]=useState(initialQuery),[diet,setDiet]=useState(initialDiet),[period,setPeriod]=useState("ALL"),[sort,setSort]=useState("nearest"),[maxPrice,setMaxPrice]=useState(0),[delivery,setDelivery]=useState("all");
  const tabs=["subscription","nearby","once"] as const;
  type ExploreTab=(typeof tabs)[number];
@@ -66,8 +69,8 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
      </CustomerMealCard>;
  };
  return <div className="menu-first-home" id="customer-discover">
-  <div className="pk-home-hero-canvas">
-   {children&&<HeroFoodVideo controlTargetId="customer-hero-video-control"/>}
+  <div className="pk-home-hero-canvas" data-seasonal-hero={seasonal||undefined}>
+   {children&&!seasonal&&<HeroFoodVideo controlTargetId="customer-hero-video-control"/>}
   <div className="pk-home-discovery-hero">
    <div className="pk-discovery-tools">
     <Link className="pk-discovery-address" href="/account/settings#delivery-address" aria-label={t("Delivery location")+(deliveryArea?": "+deliveryArea:"")} title={deliveryArea||t("Set delivery address")}>
@@ -79,6 +82,7 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
      <button type="submit" aria-label={t("Search")}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
     </form>
    </div>
+   {seasonal&&<NewYearHero role="CUSTOMER"/>}
    {children}
   </div>
   </div>
