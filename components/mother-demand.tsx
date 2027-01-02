@@ -11,7 +11,7 @@ export function DemandStats({demand}:{demand:Demand}){
  return <div className="pk-demand-breakdown">
   <div><strong>{demand.paid}</strong><span>{word("Paid","भुगतान हुआ","ଦେୟ ହୋଇଛି")}</span></div>
   <div><strong>{demand.pending}</strong><span>{word("Unpaid","भुगतान बाकी","ଦେୟ ବାକି")}</span></div>
-  <div><strong>{demand.confirmedPortions}</strong><span>{word("Pay on delivery","डिलीवरी पर भुगतान","ଡେଲିଭରିରେ ଦେୟ")}</span></div>
+  <div><strong>{demand.confirmedPortions}</strong><span>{word("Pay later","बाद में भुगतान","ପରେ ଦେୟ")}</span></div>
  </div>;
 }
 export function DemandDishes({demand}:{demand:Demand}){
@@ -23,7 +23,7 @@ export function DemandDishes({demand}:{demand:Demand}){
   const row=dishes.get(key)??{slot:d.slot,name:d.name,paid:0,pending:0,pod:0};
   row.pod=d.portions;dishes.set(key,row);
  }
- return dishes.size?<div className="pk-demand-dishes">{[...dishes.values()].sort((a,b)=>a.slot.localeCompare(b.slot)||a.name.localeCompare(b.name)).map(d=><div key={JSON.stringify([d.slot,d.name])}><span><strong>{d.name}</strong><small>{d.slot} IST · {t("Paid portions")} {d.paid} · {t("Unpaid portions")} {d.pending}{d.pod>0&&<> · {t("Pay on delivery (UPI)")} {d.pod}</>}</small></span><b>{d.paid+d.pending+d.pod}</b></div>)}</div>:null;
+ return dishes.size?<div className="pk-demand-dishes">{[...dishes.values()].sort((a,b)=>a.slot.localeCompare(b.slot)||a.name.localeCompare(b.name)).map(d=><div key={JSON.stringify([d.slot,d.name])}><span><strong>{d.name}</strong><small>{d.slot} IST · {t("Paid portions")} {d.paid} · {t("Unpaid portions")} {d.pending}{d.pod>0&&<> · {t("Pay later")} {d.pod}</>}</small></span><b>{d.paid+d.pending+d.pod}</b></div>)}</div>:null;
 }
 export function MotherDemand({demand,date,onReview}:{demand:Demand;date:string;onReview:()=>void}){
  const {language,locale}=useUiLanguage();

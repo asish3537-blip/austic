@@ -56,5 +56,5 @@ export function BookingActionAlert({role}:{role:string}){
    actions:pay?[{label:"Confirm payment",primary:true,close:true,run:()=>launch.start({...target!,expectedPaise:due})},{label:"Manage order",href:review.href}]:[{label:"Review payment",primary:true,href:review.href}]};
  }):[];
  const otherActions=workActive?work.flatMap(item=>kitchen&&item.kitchenAction?[{id:"kitchen:"+item.id+":"+item.status,title:item.kitchenAction,detail:item.detail??item.title,actions:[{label:"Open kitchen order",primary:true,href:"/mother/dashboard#order-"+item.id}]}]:rider&&["VIEW_OFFER","VIEW_SCHEDULE"].includes(item.action??"")?[{id:"rider-offer:"+item.id,title:"New delivery request",icon:"jobs" as const,detail:item.detail??item.title,actions:[{label:"Review request",primary:true,href:item.href}]}]:[]):[];
- return <>{active&&<MealRequests popupOnly kitchen={kitchen}/>}<ActionRequestQueue popupOnly busy={launch.active} items={[...paymentActions,...otherActions,...statusAlerts]}/></>;
+ return <>{active&&<MealRequests popupOnly kitchen={kitchen}/>}<ActionRequestQueue popupOnly reminder busy={launch.active} items={[...paymentActions,...otherActions,...statusAlerts]}/></>;
 }

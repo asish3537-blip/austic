@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {renderToStaticMarkup} from "react-dom/server";
 import {kitchenDietMarks} from "../lib/customer-kitchen-types";
+import {PartnerWorkHighlights} from "../components/partner-work-highlights";
 import {KitchenDietMarks} from "../components/kitchen-diet-marks";
 import {readFileSync} from "node:fs";
 
@@ -43,8 +44,47 @@ test("partner utility actions retain role-specific targets in the shared footer"
 test("partner dashboards keep their role-specific location and menu targets in the shared hero",()=>{
   const hero=readFileSync("components/partner-work-highlights.tsx","utf8");
   assert.match(hero,/ops-overview/);assert.doesNotMatch(hero,/MarketSlides|HeroFoodVideo/);
-  assert.match(hero,/href="#weekly-menu"/);assert.match(hero,/href="#incoming-orders"/);
-  assert.match(hero,/href="#available-jobs"/);assert.match(hero,/href="#delivery-route"/);
+  const kitchen=renderToStaticMarkup(<PartnerWorkHighlights role="MOTHER" highlights={[]}/>);
+  const rider=renderToStaticMarkup(<PartnerWorkHighlights role="DELIVERY_AGENT" highlights={[]}/>);
+  assert.match(kitchen,/href="#weekly-menu"/);assert.match(kitchen,/href="#incoming-orders"/);
+  assert.equal((rider.match(/href="#available-jobs"/g)??[]).length,1);
+  assert.equal((rider.match(/href="#delivery-route"/g)??[]).length,1);
   assert.match(readFileSync("components/mother-workspace.tsx","utf8"),/id="kitchen-location"/);
   assert.match(readFileSync("components/delivery-workspace.tsx","utf8"),/locationValue=\{\(jobs.area\?\.hasPin\|\|jobs.area\?\.pin\)/);
+});
+
+test("delivery offer actions precede the visible route details without a dropdown",()=>{
+ const source=readFileSync("components/delivery-workspace.tsx","utf8");
+ const dialog=source.slice(source.indexOf('<dialog ref={modal}'),source.indexOf('</dialog>',source.indexOf('<dialog ref={modal}')));
+ assert.ok(dialog.indexOf("delivery-offer-actions")<dialog.indexOf("pk-offer-route"));
+ assert.match(dialog,/label="Decline" reverse/);
+ assert.match(dialog,/void claim\(offer\)/);
+ assert.match(dialog,/void decline\(offer\)/);
+ assert.match(dialog,/offer\.pickup/);
+ assert.match(dialog,/offer\.dropoff/);
+ assert.doesNotMatch(dialog,/<details/);
+ const shared=readFileSync("components/action-request-queue.tsx","utf8");
+ assert.match(shared,/data-paired=/);
+ assert.match(shared,/onClick=\{dismiss\}>\{t\("Not now"\)\}/);
+ assert.match(shared,/a\.run\?<SlideAction/);
+});
+
+
+test("reminder strips use the live action list and remain after popup dismissal",()=>{
+ const source=readFileSync("components/action-request-queue.tsx","utf8");
+ assert.match(source,/const reminders=reminder\?items\.filter/);
+ assert.match(source,/onOpen=\{\(\)=>setSelected\(nextReminder.id\)\}/);
+ assert.doesNotMatch(source,/const reminders=[^;]*(seen|paymentReminderDismissed)/);
+ const global=readFileSync("components/booking-action-alert.tsx","utf8");
+ const mother=readFileSync("components/mother-workspace.tsx","utf8");
+ const rider=readFileSync("components/delivery-workspace.tsx","utf8");
+ for(const s of [global,mother])assert.match(s,/ActionRequestQueue popupOnly reminder/);
+ assert.match(rider,/<ReminderStrip key=\{j.deliveryId\}/);
+ const css=readFileSync("app/partner-dashboard-polish.css","utf8");
+ assert.match(css,/height:38px;min-height:38px/);
+ assert.match(css,/width:12px!important;height:12px!important/);
+ assert.match(css,/--pk-content-gutter:16px/);
+ assert.match(css,/padding-top:12px!important;padding-inline:var\(--pk-content-gutter\)/);
+ assert.match(css,/width:min\(420px,calc\(100vw - 32px\)\)/);
+ assert.match(css,/max-width:calc\(100% - 32px\)/);
 });

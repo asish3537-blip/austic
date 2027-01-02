@@ -1,7 +1,9 @@
+import {isFulfillableCod} from "./cod";
 export type PaymentFilter = "all" | "paid" | "unpaid";
+export type CustomerPaymentFilter = PaymentFilter | "delivery";
 export type HistoryFilter = "all" | "delivered" | "cancelled";
 export const orderPageSize = 10;
-export const paymentFilter = (value?:unknown):PaymentFilter => value==="paid" || value==="unpaid" ? value : "all";
+export const paymentFilter = (value?:unknown):CustomerPaymentFilter => value==="paid" || value==="unpaid" || value==="delivery" ? value : "all";
 export const historyFilter = (value?:unknown):HistoryFilter => value==="delivered" || value==="cancelled" ? value : "all";
 export const historyStatuses = (value: HistoryFilter) =>
   value==="delivered" ? ["DELIVERED" as const] : value==="cancelled" ? ["CANCELLED" as const] :
@@ -12,6 +14,7 @@ export function paymentLabel(status?:string) {
   switch(status){
     case "CAPTURED": return "Paid";
     case "PENDING": return "Payment pending";
+    case "PAY_LATER": return "Pay later";
     case "MIXED": return "Mixed payment status";
     case "FAILED": return "Payment failed";
     case "AUTHORIZED": return "Processing";
@@ -22,6 +25,13 @@ export function paymentLabel(status?:string) {
 }
 export function matchesPayment(status:string|undefined,filter:PaymentFilter) {
   return filter==="all" || (filter==="paid" ? status==="CAPTURED" : status==="PENDING" || status==="FAILED");
+}
+export function isPayLaterPending(row:{paymentStatus?:string;policySnapshot?:unknown;orderNumber?:string;subscriptionId?:string|null}){
+  return row.paymentStatus==="PENDING"&&isFulfillableCod({...row,policySnapshot:row.policySnapshot});
+}
+export function matchesCustomerPayment(row:{paymentStatus?:string;policySnapshot?:unknown;orderNumber?:string;subscriptionId?:string|null},filter:CustomerPaymentFilter){
+  const later=isPayLaterPending(row);
+  return filter==="delivery"?later:filter==="all"||(!later&&matchesPayment(row.paymentStatus,filter));
 }
 export function orderLabel(status:string) {
   return status==="MIXED"?"Mixed":status==="DELIVERED"?"Delivered":status==="CANCELLED"?"Cancelled":status==="FAILED"?"Failed":status.toLowerCase().replaceAll("_"," ").replace(/^./,c=>c.toUpperCase());
@@ -39,8 +49,8 @@ export function groupOrderDays<T extends {id:string;subscriptionId:string|null}>
   }
   return Array.from(groups,([key,days])=>({key,days}));
 }
-export function groupedOrderCount<T extends {id:string;subscriptionId:string|null;paymentStatus:string}>(rows:readonly T[],filter:PaymentFilter){
-  return groupOrderDays(rows.filter(row=>matchesPayment(row.paymentStatus,filter))).length;
+export function groupedOrderCount<T extends {id:string;subscriptionId:string|null;paymentStatus:string}>(rows:readonly T[],filter:CustomerPaymentFilter){
+  return groupOrderDays(rows.filter(row=>matchesCustomerPayment(row,filter))).length;
 }
 export function groupStatus(values:readonly string[]){
   return values.length&&values.every(value=>value===values[0])?values[0]:"MIXED";

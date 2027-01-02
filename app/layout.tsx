@@ -85,6 +85,7 @@ import "./workspace-postcards.css";
 import "./mother-demand-notices.css";
 import "./customer-dashboard-polish.css";
 import "./minimal-notifications.css";
+import "./partner-dashboard-polish.css";
 import {HeaderAccountLink} from "@/components/header-account-link";
 
 export const metadata: Metadata = {

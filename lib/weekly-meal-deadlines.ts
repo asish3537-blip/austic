@@ -1,4 +1,4 @@
-import {isCashOrder} from "./cod";
+import {isCashOrder,isQrPlan} from "./cod";
 import {requiresFullPlanPayment} from "./full-plan-payment";
 import {reservationDeadline,serviceDay,unpaidCutoff} from "./meal-dispatch-day";
 import { closeFinishedMealPlans } from "@/lib/meal-plan-lifecycle";
@@ -30,7 +30,7 @@ export async function expireWeeklyMeal(tx: Prisma.TransactionClient, orderId: st
     where: { id: orderId, ...activeReservation, ...eligibility },
     include: { items: true, mother: { select: { userId: true } } },
   });
-  if (!order) return false;
+  if (!order || isQrPlan(order)) return false;
   const changed = await tx.order.updateMany({ where: { id: orderId, ...activeReservation, ...eligibility }, data: { status: "CANCELLED" } });
   if (!changed.count) return false;
   if(order.policySnapshot&&typeof order.policySnapshot==="object"&&"kind" in order.policySnapshot&&order.policySnapshot.kind==="PRODUCT"&&requiresFullPlanPayment(order.policySnapshot))await tx.productRequest.updateMany({where:{orderId,status:"BOOKING_PENDING"},data:{status:"CANCELLED",version:{increment:1}}});

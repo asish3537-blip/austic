@@ -48,7 +48,7 @@ test("maps require viewer selection and preserve live-leg privacy and existing r
  assert.match(roads,/document\.hidden\|\|pending/);
  assert.match(roads,/route\.createPolylines\(\)/);
  assert.match(kitchen,/openOrder===order\.id&&<div className="kitchen-pickup-panel"/);
- assert.match(kitchen,/popupOnly items=\{operations\}/);
+ assert.match(kitchen,/popupOnly reminder items=\{operations\}/);
  assert.match(route,/liveDeliveryLeg\(/);
  assert.match(route,/private, no-store/);
 });

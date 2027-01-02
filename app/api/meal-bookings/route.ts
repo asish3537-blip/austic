@@ -5,13 +5,14 @@ import {readBoundedBody} from "@/lib/request-body";
 import {bookingEnabled,bookingAction,changeBooking,listBookings} from "@/lib/combined-booking";
 import {CheckoutError} from "@/lib/checkout-pricing";
 import {MarketError} from "@/lib/food-marketplace";
+import {planPayLaterEnabled} from "@/lib/pay-later";
 import {scheduleEntityPush} from "@/lib/web-push";
 const reply=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store"}});
 export async function GET(){
  const u=await getCurrentUser();
  if(!u||u.status!=="ACTIVE"||!["MOTHER","CUSTOMER"].includes(u.role))return reply({},403);
  if(!bookingEnabled())return reply({enabled:false});
- try{return reply({enabled:true,orderCredit:process.env.PAUSTIK_ORDER_WALLET_REFUNDS==="true",requests:await listBookings(prisma,u)});}
+ try{return reply({enabled:true,planPayLater:planPayLaterEnabled(),orderCredit:process.env.PAUSTIK_ORDER_WALLET_REFUNDS==="true",requests:await listBookings(prisma,u)});}
  catch{return reply({error:"Unable to load meal requests."},503);}
 }
 export async function POST(request:Request){
