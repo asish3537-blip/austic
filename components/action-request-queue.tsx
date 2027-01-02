@@ -33,14 +33,15 @@ export function ActionRequestQueue({items,title="Action required",busy=false,err
  useEffect(()=>{
   const node=dialog.current;
   if(currentId&&node&&!node.open){
-   if(!document.querySelector("dialog[open],.pk-payment-launch")){node.showModal();seen.add(currentId);}
+   if(!document.querySelector("dialog[open],.pk-payment-launch")){node.showModal();seen.add(currentId);node.querySelector<HTMLElement>("h2")?.focus({preventScroll:true});}
    else{const timer=window.setTimeout(()=>setSelected(null),0);return()=>window.clearTimeout(timer);}
   }
   if(!currentId&&node?.open)node.close();
  },[currentId]);
  const dismiss=()=>{if(currentId){try{dismissPaymentReminder(localStorage,currentId);}catch{/* Browser may disable storage. */}}setSelected(null);};
  function actions(item:ActionRequest){
-  return <div className="pk-action-buttons" key={item.id}>{item.actions.map(a=>a.run?<SlideAction key={a.label} label={a.label} reverse={!a.primary} disabled={busy||a.disabled} onConfirm={()=>{if(a.close)dismiss();a.run?.();}}/>:a.href?<Link key={a.label} className={a.primary?"button":"button button-quiet"} href={a.href} onClick={dismiss}>{t(a.label)}{a.primary&&<span aria-hidden="true">&rarr;</span>}</Link>:<button key={a.label} type="button" className={a.primary?"button":"button button-quiet"} disabled={busy||a.disabled} onClick={()=>{if(a.close)dismiss();}}>{t(a.label)}</button>)}</div>;
+  const simple=item.actions.every(a=>!a.run);
+  return <div className="pk-action-buttons" data-paired={simple&&item.actions.length<=2?"true":undefined} key={item.id}>{simple&&item.actions.length===1&&<button className="button button-quiet" type="button" disabled={busy} onClick={dismiss}>{t("Not now")}</button>}{item.actions.map(a=>a.run?<SlideAction key={a.label} label={a.label} reverse={!a.primary} disabled={busy||a.disabled} onConfirm={()=>{if(a.close)dismiss();a.run?.();}}/>:a.href?<Link key={a.label} className={a.primary?"button":"button button-quiet"} href={a.href} onClick={dismiss}>{t(a.label)}{a.primary&&<span aria-hidden="true">&rarr;</span>}</Link>:<button key={a.label} type="button" className={a.primary?"button":"button button-quiet"} disabled={busy||a.disabled} onClick={()=>{if(a.close)dismiss();}}>{t(a.label)}</button>)}</div>;
  }
  return <>
  {!popupOnly&&!!items.length&&<section className="pk-action-queue" aria-label={t(title)}>
@@ -48,7 +49,7 @@ export function ActionRequestQueue({items,title="Action required",busy=false,err
   <ol>{items.map((item,i)=><li key={item.id}><button className="pk-action-row" type="button" onClick={()=>{setSelected(item.id)}}><span className="pk-action-number">{i+1}</span><span><strong>{t(item.title)}</strong><small>{item.detail}</small></span><span className="pk-action-open" aria-hidden="true">›</span></button></li>)}</ol>
  </section>}
  <dialog ref={dialog} className="pk-action-dialog" aria-label={t(current?.title??title)} onCancel={e=>{e.preventDefault();if(!busy)dismiss();}} onClose={dismiss}>
- {current&&<><div className="pk-action-dialog-head"><span className="pk-action-icon"><AppIcon name={current.icon??"bell"}/></span><h2>{t(current.title)}</h2><button aria-label={t("Close")} type="button" disabled={busy} onClick={dismiss}>×</button></div>
+ {current&&<><div className="pk-action-dialog-head"><span className="pk-action-icon"><AppIcon name={current.icon??"bell"}/></span><h2 tabIndex={-1}>{t(current.title)}</h2><button aria-label={t("Close")} type="button" disabled={busy} onClick={dismiss}>×</button></div>
  <p className="pk-action-detail">{current.detail}</p>{current.meta&&<small>{current.meta}</small>}{error&&<p role="alert">{t(error)}</p>}{actions(current)}
  </>}
  </dialog></>;

@@ -52,3 +52,19 @@ test("partner dashboards keep their role-specific location and menu targets in t
   assert.match(readFileSync("components/mother-workspace.tsx","utf8"),/id="kitchen-location"/);
   assert.match(readFileSync("components/delivery-workspace.tsx","utf8"),/locationValue=\{\(jobs.area\?\.hasPin\|\|jobs.area\?\.pin\)/);
 });
+
+test("delivery offer actions precede the visible route details without a dropdown",()=>{
+ const source=readFileSync("components/delivery-workspace.tsx","utf8");
+ const dialog=source.slice(source.indexOf('<dialog ref={modal}'),source.indexOf('</dialog>',source.indexOf('<dialog ref={modal}')));
+ assert.ok(dialog.indexOf("delivery-offer-actions")<dialog.indexOf("pk-offer-route"));
+ assert.match(dialog,/label="Decline" reverse/);
+ assert.match(dialog,/void claim\(offer\)/);
+ assert.match(dialog,/void decline\(offer\)/);
+ assert.match(dialog,/offer\.pickup/);
+ assert.match(dialog,/offer\.dropoff/);
+ assert.doesNotMatch(dialog,/<details/);
+ const shared=readFileSync("components/action-request-queue.tsx","utf8");
+ assert.match(shared,/data-paired=/);
+ assert.match(shared,/onClick=\{dismiss\}>\{t\("Not now"\)\}/);
+ assert.match(shared,/a\.run\?<SlideAction/);
+});
