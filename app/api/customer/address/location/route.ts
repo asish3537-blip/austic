@@ -24,7 +24,7 @@ export async function GET(request: Request) {
     if (new URL(request.url).searchParams.get("list") === "1") {
       const addresses = await prisma.address.findMany({ where:{userId:user.id}, orderBy:savedAddressOrder, take:60,
         select:{id:true,label:true,recipientName:true,phone:true,addressLine1:true,addressLine2:true,locality:true,city:true,pinCode:true,isDefault:true,latitude:true,longitude:true} });
-      return NextResponse.json({ addresses:distinctSavedAddresses(addresses.filter(address => !isPracticeDeliveryAddress(address))).map(({latitude,longitude,phone,addressLine2,...address}) => ({...address,pinned:latitude!==null&&longitude!==null})) }, { headers:{"Cache-Control":"private, no-store"} });
+      return NextResponse.json({ addresses:distinctSavedAddresses(addresses.filter(address => !isPracticeDeliveryAddress(address))).map(({id,label,recipientName,addressLine1,locality,city,pinCode,isDefault,latitude,longitude}) => ({id,label,recipientName,addressLine1,locality,city,pinCode,isDefault,pinned:latitude!==null&&longitude!==null})) }, { headers:{"Cache-Control":"private, no-store"} });
     }
     const found = await prisma.address.findFirst({ where: { userId: user.id }, orderBy: savedAddressOrder, select: { id: true, label:true, latitude: true, longitude: true, locality: true, city: true, pinCode: true, addressLine1: true, recipientName: true, phone: true } });
     const address = found && !isPracticeDeliveryAddress(found) ? found : null;

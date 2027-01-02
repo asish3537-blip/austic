@@ -45,8 +45,10 @@ try{
  const [customer,mother,rider,admin,admin2]=await Promise.all([create("CUSTOMER"),create("MOTHER"),create("DELIVERY_AGENT"),create("ADMIN"),create("ADMIN")]);
 const jar=new Map<string,string>();Object.assign(globalThis,{__jar:jar});
 const auth=await import("../lib/auth");
-const issue=async(u:any)=>{
- const prev=(globalThis as any).__isolatedUser;Object.assign(globalThis,{__isolatedUser:u});
+type SessionFixture = {id:string;role:string;adminAuthVersion:number};
+const isolatedGlobal=globalThis as typeof globalThis & {__isolatedUser?:unknown};
+const issue=async(u:SessionFixture)=>{
+ const prev=isolatedGlobal.__isolatedUser;Object.assign(globalThis,{__isolatedUser:u});
  if(u.role==="ADMIN")await db.adminAuthenticator.create({data:{userId:u.id,enabledAt:new Date(),encryptedSecret:"test-fixture-disabled"}});
  await auth.createSession(u.id,u.adminAuthVersion);assert.equal((await auth.getCurrentUser())?.id,u.id);
  Object.assign(globalThis,{__isolatedUser:prev});

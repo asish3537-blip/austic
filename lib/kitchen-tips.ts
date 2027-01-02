@@ -95,7 +95,7 @@ export function createKitchenTipService(gateway:TipGateway=providerGateway){
  async function runRefund(id:string,send:boolean){
   return withTip(id,async(tx,t)=>{
    if(!t.providerPaymentId||!["REFUND_PENDING","REVIEW","REFUNDED"].includes(t.paymentStatus))throw new TipError("No approved tip refund to check.");
-   config();const path="payments/"+t.providerPaymentId;const r=obj(await gateway.request(path));let cur=await applyCapture(tx,t,r,t.providerPaymentId);
+   config();const path="payments/"+t.providerPaymentId;const r=obj(await gateway.request(path));const cur=await applyCapture(tx,t,r,t.providerPaymentId);
    const list=items(await gateway.request(path+"/refunds?count=100"));
    const existing=list.find(x=>x.receipt===receipt(t.id));
    if(existing)return verifyRefund(tx,cur,existing,true);

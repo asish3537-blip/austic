@@ -139,7 +139,8 @@ export async function POST(request: Request) {
     const response = await send(options).catch((error: unknown) => {
       // Retry only when the configured model is unavailable to this project.
       if (!(error instanceof OpenAI.APIError) || error.code !== "model_not_found" || model === "gpt-4.1-mini") throw error;
-      const { reasoning: _unused, ...rest } = options;
+      const rest = { ...options };
+      delete rest.reasoning;
       return send({ ...rest, model: "gpt-4.1-mini" });
     });
     const reply = response.output_text?.trim();

@@ -34,8 +34,10 @@ try{
  const [customer,mother,rider]=await Promise.all([create("CUSTOMER"),create("MOTHER"),create("DELIVERY_AGENT")]);
 const jar=new Map<string,string>();Object.assign(globalThis,{__jar:jar});
 const auth=await import("../lib/auth");
-const issue=async(u:any)=>{
- const prev=(globalThis as any).__isolatedUser;Object.assign(globalThis,{__isolatedUser:u});
+type SessionFixture = {id:string;role:string;adminAuthVersion:number};
+const isolatedGlobal=globalThis as typeof globalThis & {__isolatedUser?:unknown};
+const issue=async(u:SessionFixture)=>{
+ const prev=isolatedGlobal.__isolatedUser;Object.assign(globalThis,{__isolatedUser:u});
  if(u.role==="ADMIN")await db.adminAuthenticator.create({data:{userId:u.id,enabledAt:new Date(),encryptedSecret:"test-fixture-disabled"}});
  await auth.createSession(u.id,u.adminAuthVersion);assert.equal((await auth.getCurrentUser())?.id,u.id);
  Object.assign(globalThis,{__isolatedUser:prev});
@@ -176,10 +178,9 @@ const issue=async(u:any)=>{
  console.log("PASS three-day plan paid through one mocked gateway order and capture, three day allocations, one cart entry removed");
 
  process.env.PAUSTIK_COMBINED_MEALS="1";
- const {changeBooking}=await import("../lib/combined-booking");
  const {POST:bookingPost}=await import("../app/api/meal-bookings/route");
- const act=async(u:any,a:any)=>{
-  const prev=(globalThis as any).__isolatedUser;Object.assign(globalThis,{__isolatedUser:u});
+ const act=async(u:{id:string},a:{action:string;[key:string]:unknown})=>{
+  const prev=isolatedGlobal.__isolatedUser;Object.assign(globalThis,{__isolatedUser:u});
   try{const res=await bookingPost(request("/api/meal-bookings",a));const data=await res.json();if(!res.ok)throw Error("booking "+a.action+" "+res.status+" "+data.error);return data}
   finally{Object.assign(globalThis,{__isolatedUser:prev})}
  };
@@ -277,15 +278,15 @@ const issue=async(u:any)=>{
  const {PATCH:deliver}=await import("../app/api/delivery/jobs/[deliveryId]/route");
  const {deliveryHandoverCode}=await import("../lib/delivery-handover");
  const otp=deliveryHandoverCode(deliveryQA.id,deliveryQA.handoverNonce!);
- const handover=async(actor:any,code:string)=>{
-  const prev=(globalThis as any).__isolatedUser;Object.assign(globalThis,{__isolatedUser:actor});
+ const handover=async(actor:{id:string},code:string)=>{
+  const prev=isolatedGlobal.__isolatedUser;Object.assign(globalThis,{__isolatedUser:actor});
   try{return await deliver(new Request("http://localhost/api/delivery/jobs/"+deliveryQA.id,{method:"PATCH",headers:{Origin:"http://localhost","Content-Type":"application/json"},body:JSON.stringify({method:"OTP",otp:code,status:"DELIVERED"})}),{params:Promise.resolve({deliveryId:deliveryQA.id})})}
   finally{Object.assign(globalThis,{__isolatedUser:prev})}
  };
  assert.equal((await handover(weeklyCustomer,otp)).status,403);
  assert.equal((await handover(rider,otp)).status,409);
  const tripCheckout=()=>post({action:"checkout",orderId:trip.id});
- const originalActor=(globalThis as any).__isolatedUser;
+ const originalActor=isolatedGlobal.__isolatedUser;
  Object.assign(globalThis,{__isolatedUser:rider});assert.equal((await tripCheckout()).status,403);
  Object.assign(globalThis,{__isolatedUser:other});assert.equal((await tripCheckout()).status,409);
  Object.assign(globalThis,{__isolatedUser:originalActor});
@@ -365,7 +366,7 @@ const issue=async(u:any)=>{
  const pantryStart=await db.foodProduct.findMany({where:{id:{in:ids.product.slice(0,2)}},orderBy:{id:"asc"}});
  const pantryQuote=await act(weeklyCustomer,{action:"quote",selection:pantryMix});
  assert.equal(pantryQuote.summary.trips.length,2);assert.equal(pantryQuote.summary.trips[0].meals.length,2);assert.equal(pantryQuote.summary.platform,900);
- assert.ok(pantryQuote.selection.lines.filter((l:any)=>l.kind==="product").every((l:any)=>l.scheduledFor));
+ assert.ok(pantryQuote.selection.lines.filter((l:{kind?:string})=>l.kind==="product").every((l:{scheduledFor?:string})=>l.scheduledFor));
  const pantryId=randomUUID();
  await act(weeklyCustomer,{action:"request",id:pantryId,revision:pantryQuote.revision,selection:pantryQuote.selection});
  await act(mother,{action:"accept",id:pantryId});
