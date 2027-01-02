@@ -9,7 +9,7 @@ import {ReminderStrip} from "./reminder-strip";
 import type {AppIcon as IconName} from "@/lib/app-navigation";
 
 export type RequestAction={label:string;run?:()=>void;href?:string;primary?:boolean;disabled?:boolean;close?:boolean};
-export type ActionRequest={id:string;title:string;detail:string;meta?:string;icon?:IconName;actions:RequestAction[]};
+export type ActionRequest={id:string;title:string;detail:string;meta?:string;payment?:{amount:string;status?:string};icon?:IconName;actions:RequestAction[]};
 const seen=new Set<string>();
 /** The server remains responsible for eligibility, authorization and every transition. */
 export function ActionRequestQueue({items,title="Action required",busy=false,error="",popupOnly=false,reminder=false}:{items:ActionRequest[];title?:string;busy?:boolean;error?:string;popupOnly?:boolean;reminder?:boolean}){
@@ -55,7 +55,7 @@ export function ActionRequestQueue({items,title="Action required",busy=false,err
  </section>}
  <dialog ref={dialog} className="pk-action-dialog" aria-label={t(current?.title??title)} onCancel={e=>{e.preventDefault();if(!busy)dismiss();}} onClose={dismiss}>
  {current&&<><div className="pk-action-dialog-head"><span className="pk-action-icon"><AppIcon name={current.icon??"bell"}/></span><h2 tabIndex={-1}>{t(current.title)}</h2><button aria-label={t("Close")} type="button" disabled={busy} onClick={dismiss}>×</button></div>
- <p className="pk-action-detail">{current.detail}</p>{current.meta&&<small>{current.meta}</small>}{error&&<p role="alert">{t(error)}</p>}{actions(current)}
+ <p className="pk-action-detail">{current.detail}</p>{current.meta&&<small>{current.meta}</small>}{current.payment&&<div className="pk-action-payment"><small>{t("Total payment")}</small><strong>{current.payment.amount}</strong>{current.payment.status&&<small>{t(current.payment.status)}</small>}</div>}{error&&<p role="alert">{t(error)}</p>}{actions(current)}
  </>}
  </dialog></>;
 }

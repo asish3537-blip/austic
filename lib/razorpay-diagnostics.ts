@@ -9,6 +9,7 @@ const reasons:Record<string,string>={
  "Trip amount needs reconciliation.":"TRIP_RECONCILIATION_REQUIRED",
  "WALLET_REVIEW":"WALLET_REVIEW",
  "PAYMENT_MODE_CHANGED":"PAYMENT_MODE_CHANGED",
+ "PAYMENT_AMOUNT_CHANGED":"PAYMENT_AMOUNT_CHANGED",
  "Checkout response did not match the order.":"PROVIDER_ORDER_MISMATCH",
  "Razorpay could not complete the request.":"PROVIDER_REQUEST_REJECTED",
  "Razorpay is not configured.":"PROVIDER_CONFIG",

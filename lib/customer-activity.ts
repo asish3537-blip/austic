@@ -7,7 +7,7 @@ const orderSelect = (customerId:string)=>({
         orderNumber: true,
         status: true,
         paymentStatus: true, policySnapshot:true, subscriptionId:true,
-        payments: { where: { OR:[{status:"PENDING"},{sourceRefund:{isNot:null}}] }, select: { status:true,amount: true, weeklyPaymentId:true, idempotencyKey:true,sourceRefund:{select:{amountPaise:true,status:true,providerRefundId:true}} } },
+        payments: { where: { OR:[{status:"PENDING"},{sourceRefund:{isNot:null}}] }, select: { status:true,amount: true, provider:true,providerPaymentId:true,weeklyPaymentId:true, idempotencyKey:true,sourceRefund:{select:{amountPaise:true,status:true,providerRefundId:true}} } },
         ledgerEntries:{where:{category:"REFUND"},select:{amount:true,metadata:true}},
         orderedAt: true,
         scheduledFor: true, weeklyPaymentDueAt: true,

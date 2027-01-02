@@ -6,7 +6,7 @@ import { UiText, useUiLanguage } from "./ui-language";
 export function SlideAction({ label, onConfirm, disabled = false, reverse = false }: {
   label:string; onConfirm:()=>void; disabled?:boolean; reverse?:boolean;
 }) {
-  const { t } = useUiLanguage();
+  const { t, language } = useUiLanguage();
   const track = useRef<HTMLDivElement>(null);
   const drag = useRef<{id:number;x:number;travel:number} | null>(null);
   const suppressClick = useRef(false);
@@ -52,7 +52,7 @@ export function SlideAction({ label, onConfirm, disabled = false, reverse = fals
 
   return <div className="slide-control">
     <div ref={track} className={`slide-track${reverse?" slide-reverse":""}${sliding?" is-sliding":""}${disabled?" is-disabled":""}`}>
-      <span aria-hidden="true"><UiText text={reverse ? "Slide left to {action}" : "Slide right to {action}"} values={{action:t(label)}}/></span>
+      <span aria-hidden="true" className="slide-action-label">{language==="en"?<>{reverse?"Slide left to":"Slide right to"} <strong>{t(label)}</strong></>:<UiText text={reverse ? "Slide left to {action}" : "Slide right to {action}"} values={{action:t(label)}}/>}</span>
       <button type="button" className="slide-thumb" disabled={disabled} aria-label={t(label)} aria-expanded={confirming}
         style={{transform:`translateX(${offset}px)`}} onPointerDown={begin} onPointerMove={move}
         onPointerUp={event=>finish(event,true)} onPointerCancel={event=>finish(event,false)} onLostPointerCapture={event=>finish(event,false)}

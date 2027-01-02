@@ -88,3 +88,19 @@ test("reminder strips use the live action list and remain after popup dismissal"
  assert.match(css,/width:min\(420px,calc\(100vw - 32px\)\)/);
  assert.match(css,/max-width:calc\(100% - 32px\)/);
 });
+
+
+test("compact checkout keeps one accessible swipe, optional bill detail and acknowledged reservation",()=>{
+ const source=readFileSync("components/meal-requests.tsx","utf8");
+ assert.match(source,/pk-compact-bill/);assert.match(source,/pk-bill-plus/);
+ assert.match(source,/action==="reserve"&&data.status==="PLACED"/);
+ assert.match(source,/paymentMode==="delivery"\?"reserve":"pay"/);
+ assert.match(source,/mb-coupon mb-offers mb-optional/);
+});
+test("crimson action overlays show actual kitchen total and unpaid QR portions are included in the planning count",()=>{
+ const css=readFileSync("app/partner-dashboard-polish.css","utf8");
+ assert.match(css,/linear-gradient\(135deg,#a82930,#77202f\)/);
+ assert.match(css,/\.slide-action-label strong/);
+ assert.match(readFileSync("components/mother-workspace.tsx","utf8"),/payment:\{amount:new Intl.NumberFormat/);
+ assert.match(readFileSync("components/mother-demand.tsx","utf8"),/demand\.pending\+demand\.confirmedPortions/);
+});

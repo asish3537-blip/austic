@@ -230,3 +230,33 @@ html[data-theme=dark] body .pk-reminder-strip>svg{color:#efc978}
 .pk-reminder-copy{min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pk-reminder-chevron{font-size:16px;line-height:1;flex:none}
 @media(pointer:coarse){html body :is(button,a).pk-reminder-strip{min-height:44px}}
+
+/* Restore the original Paustik crimson glass notification palette for every role. */
+html body dialog:is(.delivery-offer-dialog,.pk-action-dialog)[open],
+html[data-theme=dark] body dialog:is(.delivery-offer-dialog,.pk-action-dialog)[open]{
+ --pk-notice-surface:linear-gradient(135deg,#a82930,#77202f);
+ --pk-notice-ink:#fff8f3;--pk-notice-muted:#f9e5e1;--pk-notice-accent:#fff1e6;--pk-notice-focus:#ffe0ab;
+ --pk-notice-green:#ffffff19;--pk-notice-green-ink:#fff8f3;--pk-notice-red:#ffffff19;--pk-notice-red-ink:#fff8f3;
+ background:var(--pk-notice-surface)!important;color:var(--pk-notice-ink)!important;
+ border:1px solid #ffffff65!important;border-radius:22px!important;box-shadow:0 16px 64px #29070d55!important;
+}
+html body dialog:is(.delivery-offer-dialog,.pk-action-dialog)::backdrop{background:#170b13a0!important;backdrop-filter:blur(6px)}
+html body dialog:is(.delivery-offer-dialog,.pk-action-dialog)[open] :is(h2,p,small,.eyebrow,.offer-pay,.pk-action-detail,.pk-action-icon,.pk-action-dialog-head>button){color:#fff8f3!important}
+html body .pk-action-dialog[open] .pk-action-icon{background:#ffffff1c!important}
+html body .pk-action-dialog[open] .pk-action-dialog-head>button{background:transparent!important;border:0!important}
+html body .delivery-offer-dialog[open] .pk-offer-heading{grid-template-columns:minmax(0,1fr)!important}
+html body .delivery-offer-dialog[open] .pk-offer-heading .offer-pay,.pk-action-payment{display:grid!important;justify-items:start;text-align:start;gap:4px;max-width:none!important;border:1px solid #ffffff60!important;background:#ffffff16!important;padding:10px 12px!important;border-radius:14px!important;color:#fff8f3!important}
+.pk-action-payment strong{font-size:clamp(24px,6vw,32px);line-height:1.15}
+html body dialog:is(.delivery-offer-dialog,.pk-action-dialog)[open] .slide-control .slide-track{
+ min-height:54px!important;background:#ffffff19!important;color:#fff8f3!important;border:1px solid #ffffff92!important;border-radius:999px!important;
+}
+html body dialog:is(.delivery-offer-dialog,.pk-action-dialog)[open] .slide-control .slide-track>span{
+ color:#fff8f3!important;white-space:normal!important;line-height:1.2!important;font-size:13px!important;
+ display:block!important;text-align:center;padding-inline:54px!important;
+}
+html body dialog:is(.delivery-offer-dialog,.pk-action-dialog)[open] .slide-control .slide-track>button.slide-thumb{background:#176e52!important;color:white!important;border:1px solid #ffffff80!important;border-radius:50%!important}
+html body dialog:is(.delivery-offer-dialog,.pk-action-dialog)[open] .slide-control .slide-track.slide-reverse>button.slide-thumb{background:#b0444a!important}
+html body dialog:is(.delivery-offer-dialog,.pk-action-dialog)[open] .slide-alternative .plain-button{color:#fff!important}
+
+html body :is(.delivery-offer-dialog,.pk-action-dialog)[open] .slide-action-label strong,.mb-panel .pk-reserve .slide-action-label strong{display:block;color:inherit;font-weight:700}
+html body .delivery-offer-dialog[open] .pk-offer-heading .offer-pay{font-size:30px!important}

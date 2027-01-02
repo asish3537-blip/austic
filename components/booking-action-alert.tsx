@@ -30,7 +30,7 @@ export function BookingActionAlert({role}:{role:string}){
     if(customer){
      const prior=previousWork.current;
      if(prior){
-      const newlyPaid=items.filter(item=>item.paymentStatus==="CAPTURED"&&prior.get(item.id)?.paymentStatus==="PENDING");
+      const newlyPaid=items.filter(item=>item.paymentStatus==="CAPTURED"&&["PENDING","Pay on delivery (UPI)"].includes(prior.get(item.id)?.paymentStatus??""));
       const tracking=items.filter(item=>item.status==="OUT_FOR_DELIVERY"&&prior.has(item.id)&&prior.get(item.id)?.status!=="OUT_FOR_DELIVERY");
       const updates:ActionRequest[]=[
        ...(newlyPaid.length?[{id:"paid:"+newlyPaid.map(item=>item.id).sort().join("+"),title:"Payment confirmed",detail:newlyPaid.length===1?newlyPaid[0].title:newlyPaid.length+" "+(language==="hi"?"भोजन":language==="or"?"ଭୋଜନ":"meals"),icon:"pay" as const,actions:[{label:"View orders",href:newlyPaid.length===1?newlyPaid[0].href:"/customer/orders",primary:true}]}]:[]),
@@ -52,7 +52,7 @@ export function BookingActionAlert({role}:{role:string}){
   const due=group?.amountDue?Math.round(group.amountDue*100):0;
   const target=group?.subscriptionId?{subscriptionId:group.subscriptionId}:group?.orderId?{orderId:group.orderId}:null;
   const pay=target&&due>0&&!item.paymentDuePaise;
-  return {id:"payment:"+review.id,title:"Payment pending",icon:"pay",detail:item.title,meta:pay?"₹"+(due/100).toFixed(2):undefined,
+  return {id:"payment:"+review.id,title:"Payment pending",icon:"pay",detail:item.title,payment:due>0||item.paymentDuePaise?{amount:"₹"+((item.paymentDuePaise||due)/100).toFixed(2),status:"Unpaid"}:undefined,
    actions:pay?[{label:"Confirm payment",primary:true,close:true,run:()=>launch.start({...target!,expectedPaise:due})},{label:"Manage order",href:review.href}]:[{label:"Review payment",primary:true,href:review.href}]};
  }):[];
  const otherActions=workActive?work.flatMap(item=>kitchen&&item.kitchenAction?[{id:"kitchen:"+item.id+":"+item.status,title:item.kitchenAction,detail:item.detail??item.title,actions:[{label:"Open kitchen order",primary:true,href:"/mother/dashboard#order-"+item.id}]}]:rider&&["VIEW_OFFER","VIEW_SCHEDULE"].includes(item.action??"")?[{id:"rider-offer:"+item.id,title:"New delivery request",icon:"jobs" as const,detail:item.detail??item.title,actions:[{label:"Review request",primary:true,href:item.href}]}]:[]):[];

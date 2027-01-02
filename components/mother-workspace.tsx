@@ -398,7 +398,7 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
   const tomorrowCount=workspace.menus.filter(m=>m.serviceDate===tomorrow).length;
   const operations:ActionRequest[]=workspace.orders.filter(o=>(o.cod||o.paymentStatus==="CAPTURED")&&indiaDate(new Date(o.scheduledFor))===localToday&&["ORDER_PLACED","CONFIRMED","PREPARING"].includes(o.status)).map(o=>({
    id:"kitchen:"+o.id+":"+o.status,title:o.status==="ORDER_PLACED"?"Accept order":o.status==="CONFIRMED"?"Start cooking":"Ready for courier",
-   detail:o.items.join(", "),meta:o.orderNumber+" · "+new Intl.DateTimeFormat(locale,{timeStyle:"short",timeZone:"Asia/Kolkata"}).format(new Date(o.scheduledFor))+" IST",
+   detail:o.items.join(", "),payment:{amount:new Intl.NumberFormat(locale,{style:"currency",currency:"INR"}).format(o.total),status:o.paymentStatus==="CAPTURED"?"Paid":"Unpaid"},meta:o.orderNumber+" · "+new Intl.DateTimeFormat(locale,{timeStyle:"short",timeZone:"Asia/Kolkata"}).format(new Date(o.scheduledFor))+" IST",
    actions:[{label:o.status==="ORDER_PLACED"?"Accept order":o.status==="CONFIRMED"?"Start cooking":"Ready for courier",primary:true,run:()=>void updateOrder(o,o.status==="ORDER_PLACED"?"CONFIRMED":o.status==="CONFIRMED"?"PREPARING":"READY_FOR_PICKUP")},...(o.status==="ORDER_PLACED"?[{label:"Decline",close:true,run:()=>{setCancelOrder(o);location.hash="order-"+o.id;}}]:[])]
   }));
   return <div className="mother-workspace">

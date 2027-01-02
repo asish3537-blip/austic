@@ -20,6 +20,7 @@ export const uiTranslations: Record<string, [string, string]> = {
  "Payment reminder":["भुगतान अनुस्मारक","ଦେୟ ସ୍ମାରକ"],
  "Pay later":["बाद में भुगतान","ପରେ ଦେୟ"],
 "Pay later fee":["बाद में भुगतान शुल्क","ପରେ ଦେୟ ଶୁଳ୍କ"],
+ "Pay online before pickup · no QR fee":["पिकअप से पहले ऑनलाइन भुगतान · QR शुल्क नहीं","ପିକଅପ୍ ପୂର୍ବରୁ ଅନଲାଇନ୍ ଦେୟ · QR ଶୁଳ୍କ ନାହିଁ"],
 "Due at delivery":["डिलीवरी पर देय","ଡେଲିଭରି ସମୟରେ ଦେୟ"],
 "Pay at delivery · ₹5 extra per delivery":["डिलीवरी पर भुगतान · प्रति डिलीवरी ₹5 अतिरिक्त","ଡେଲିଭରି ସମୟରେ ଦେୟ · ପ୍ରତି ଡେଲିଭରି ₹5 ଅତିରିକ୍ତ"],
 "Pay each scheduled delivery separately. The plan total and daily amounts are shown before confirmation.":["हर तय डिलीवरी का अलग भुगतान करें। पुष्टि से पहले पूरी योजना और हर दिन की राशि दिखेगी।","ପ୍ରତ୍ୟେକ ନିର୍ଦ୍ଧାରିତ ଡେଲିଭରିର ଅଲଗା ଦେୟ କରନ୍ତୁ। ନିଶ୍ଚିତ କରିବା ପୂର୍ବରୁ ଯୋଜନାର ମୋଟ ଓ ଦୈନିକ ରାଶି ଦେଖାଯିବ।"],
