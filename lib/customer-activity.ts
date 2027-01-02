@@ -1,4 +1,5 @@
 import "server-only";
+import {historyStatuses,orderPageSize,type HistoryFilter} from "./order-view";
 import type { Prisma } from "@/app/generated/prisma/client";
 import {prisma} from "@/lib/prisma";
 const orderSelect = (customerId:string)=>({
@@ -14,7 +15,7 @@ const orderSelect = (customerId:string)=>({
         currency: true,
         kitchen: { select: { id:true, name: true } },
         items: { select: { mealName: true, quantity: true } },
-        delivery: { select: { status: true } },
+        delivery: { select: { status: true, deliveredAt:true } },
         ratings: { where: { authorId: customerId }, select: { mealScore: true, deliveryScore: true, comment:true } },
       } satisfies Prisma.OrderSelect);
 const terminal = ["DELIVERED", "CANCELLED", "FAILED"] as const;
@@ -33,20 +34,20 @@ async function customerPlans(customerId:string) {
     ...plan, manual: Boolean(preferences && typeof preferences === "object" && !Array.isArray(preferences) && preferences.renewal === "MANUAL"),
   }));
 }
-export async function loadCustomerActivity(customerId: string, page: number, productsOnly=false) {
+export async function loadCustomerActivity(customerId: string, page: number, productsOnly=false, filter:HistoryFilter="all") {
   // A Pantry fulfilment of a prepaid parent belongs to the consolidated order,
   // not a second checkout on the legacy purchases page.
   const scope:Prisma.OrderWhereInput=productsOnly?{productRequest:{isNot:null},subscriptionId:null}:{OR:[{productRequest:{is:null}},{subscriptionId:{not:null}}]};
   return Promise.all([
     prisma.order.findMany({
-      where: { customerId,status:{in:[...terminal]},...scope },
-      orderBy: [{ scheduledFor: "desc" }, { id: "desc" }],
-      take: 20,
-      skip: (page - 1) * 20,
+      where: { customerId,status:{in:historyStatuses(filter)},...scope },
+      orderBy: filter==="delivered"?[{delivery:{deliveredAt:{sort:"desc",nulls:"last"}}},{scheduledFor:"desc"},{id:"desc"}]:[{ scheduledFor: "desc" }, { id: "desc" }],
+      take: orderPageSize,
+      skip: (page - 1) * orderPageSize,
       select: orderSelect(customerId),
     }),
     productsOnly ? Promise.resolve([]) : customerPlans(customerId),
-    prisma.order.count({ where: { customerId,status:{in:[...terminal]},...scope } }),
+    prisma.order.count({ where: { customerId,status:{in:historyStatuses(filter)},...scope } }),
     prisma.order.findMany({where:{customerId,status:{notIn:[...terminal]},...scope},orderBy:[{scheduledFor:"asc"},{id:"asc"}],select:orderSelect(customerId)}),
   ]);
 }

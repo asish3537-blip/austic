@@ -1,4 +1,7 @@
 "use client";
+import {PartnerOrderBrowser,type WorkView} from "./partner-order-browser";
+import {OrderBadge} from "./order-browse";
+import {matchesPayment,type PaymentFilter} from "@/lib/order-view";
 import {LiveDeliveryMap} from "./live-delivery-map";
 import {ActionRequestQueue} from "./action-request-queue";
 import {validMapPoint} from "@/lib/google-maps";
@@ -53,7 +56,10 @@ export function DeliveryWorkspace({name=""}:{name?:string}={}) {
   const time=(date:string)=>new Date(date).toLocaleString(language==="or"?"or-IN":language==="hi"?"hi-IN":"en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"})+" IST";
   const [jobs, setJobs] = useState<Jobs>({ available: [], assigned: [], upcoming:[] });
   const [loading, setLoading] = useState(true);
+  const [workView,setWorkView]=useState<WorkView>("active");
+  const [paymentView,setPaymentView]=useState<PaymentFilter>("all");
   usePartnerOrdersAnchor("DELIVERY_AGENT",!loading);
+  const assignedVisible=jobs.assigned.filter(job=>matchesPayment(job.paymentStatus,paymentView));
   const [message, setMessage] = useState("");
   const [busyId, setBusyId] = useState("");
   const [watchingId, setWatchingId] = useState("");
@@ -155,9 +161,10 @@ export function DeliveryWorkspace({name=""}:{name?:string}={}) {
   useEffect(()=>{
     const reveal=(id:string|null)=>{
       if(!id)return;
+      setWorkView("active");setPaymentView("all");
       const job=[...jobs.assigned,...(jobs.planned??[])].find(item=>item.deliveryId===id);
       const card=job?document.getElementById("job-"+job.deliveryId):null;
-      if(card){card.tabIndex=-1;card.scrollIntoView({behavior:"smooth",block:"center"});card.focus({preventScroll:true});}
+      if(job){requestAnimationFrame(()=>{const target=card??document.getElementById("job-"+job.deliveryId);if(target){target.tabIndex=-1;target.scrollIntoView({behavior:"smooth",block:"center"});target.focus({preventScroll:true});}});}
       else setMessage(copy("This delivery changed. Refresh your route.","यह डिलीवरी बदल गई है। अपना रूट रीफ़्रेश करें।","ଏହି ଡେଲିଭରି ବଦଳିଛି। ନିଜ ରୁଟ୍ ରିଫ୍ରେଶ୍ କରନ୍ତୁ।"));
     };
     const openDelivery=(event:Event)=>reveal((event as CustomEvent<string>).detail);
@@ -365,8 +372,10 @@ export function DeliveryWorkspace({name=""}:{name?:string}={}) {
     <label className="delivery-gps-preference"><input type="checkbox" checked={autoResume} onChange={event => toggleAutoResume(event.target.checked)}/><UiText text="Resume previously allowed GPS sharing for active deliveries"/></label>
     <section className="delivery-jobs-grid" id="delivery-jobs" tabIndex={-1} aria-label={copy("Delivery orders","डिलीवरी ऑर्डर","ଡେଲିଭରି ଅର୍ଡର")}>
       <article className="dashboard-card">
-        <div className="workspace-section-heading"><div><span className="eyebrow"><UiText text="Your route"/></span><h2 id="delivery-route"><UiText text="Assigned deliveries"/></h2></div><span className="customer-count">{jobs.assigned.length}</span></div>
-        {jobs.assigned.length ? <div className="workspace-record-list">{jobs.assigned.map((job) => {
+        <div className="workspace-section-heading"><div><span className="eyebrow"><UiText text="Your route"/></span><h2 id="delivery-route"><UiText text={workView==="active"?"Assigned deliveries":"Delivery history"}/></h2></div>{workView==="active"&&<span className="customer-count">{assignedVisible.length}</span>}</div>
+        <PartnerOrderBrowser role="DELIVERY_AGENT" view={workView} change={setWorkView} paid={paymentView} onPaid={setPaymentView}/>
+        <div className="pk-open-work" hidden={workView!=="active"}>
+        {assignedVisible.length ? <div className="workspace-record-list">{assignedVisible.map((job) => {
           const next = nextAction[job.deliveryStatus];
           const pickup=["ASSIGNED","GOING_TO_PICKUP"].includes(job.deliveryStatus);
           const pin=(pickup?job.pickupNavigation:job.dropoffNavigation)?.trim().replace(/\s*,\s*/,",");
@@ -375,6 +384,7 @@ export function DeliveryWorkspace({name=""}:{name?:string}={}) {
           const audience = job.deliveryStatus==="GOING_TO_PICKUP"?"MOTHER":job.deliveryStatus==="OUT_FOR_DELIVERY"?"CUSTOMER":null;
           return <article id={"job-"+job.deliveryId} key={job.deliveryId}>
             <strong>{copy("Agreed delivery time","तय डिलीवरी समय","ସହମତ ଡେଲିଭରି ସମୟ")} · {time(job.scheduledFor)}</strong>
+            <OrderBadge payment status={job.paymentStatus??""}/>
             <DeliveryPaymentQr orderId={job.orderId} paid={job.paymentStatus==="CAPTURED"} due={job.cashPaise??0} ready={job.deliveryStatus==="OUT_FOR_DELIVERY"} refresh={refresh}/>
             <div className="workspace-record-head"><strong>{job.orderNumber}</strong><span className="customer-status customer-status-active"><UiText text={job.deliveryStatus.toLowerCase().replaceAll("_", " ")}/></span></div>
             {job.deliveryStatus !== "ASSIGNED" && <OrderCalls role="DELIVERY_AGENT" key={"calls-"+job.orderId+job.deliveryStatus} orderId={job.orderId} status={job.orderStatus}/>} <p>{job.items.join(", ")}</p><strong className="courier-job-pay">{incomeMoney(job.estimatedPay)} {copy("Gross fare estimate","सकल किराया अनुमान","ମୋଟ ଭଡ଼ା ଆକଳନ")}</strong>{job.extraLimit!==undefined&&<ExtraPay id={job.deliveryId} max={job.extraLimit} state={job.extraState} refresh={async()=>{await refresh()}}/>}<small><UiText text="Pickup:"/>{job.pickup} <UiText text="· Drop-off:"/>{job.dropoff}</small>
@@ -399,7 +409,8 @@ export function DeliveryWorkspace({name=""}:{name?:string}={}) {
 
             {job.deliveryStatus!=="ASSIGNED"&&<DeliveryReleaseForm deliveryId={job.deliveryId} collected={["PICKED_UP","OUT_FOR_DELIVERY"].includes(job.deliveryStatus)} arranged={jobs.capacity?.arrangedBulk} onComplete={async released=>{if(released&&watchingId===job.deliveryId)stopLocalWatch();setSelectedJobs(current=>current.filter(id=>id!==job.deliveryId));window.dispatchEvent(new Event("paustik-notifications-changed"));await refresh();}}/>}
           </article>;
-        })}</div> : <div className="customer-empty-state"><strong><UiText text="No delivery assigned"/></strong><span><UiText text="Accept a job when you are ready to take it."/></span></div>}
+        })}</div> : jobs.assigned.length?<p role="status"><UiText text="No matching orders"/></p>:<div className="customer-empty-state"><strong><UiText text="No delivery assigned"/></strong><span><UiText text="Accept a job when you are ready to take it."/></span></div>}
+        </div>
       </article>
       <article className="dashboard-card">
         <div className="workspace-section-heading"><div><span className="eyebrow"><UiText text="Ready nearby"/></span><h2 id="available-jobs"><UiText text="Available deliveries"/></h2></div><span className="customer-count">{jobs.available.length}</span></div>

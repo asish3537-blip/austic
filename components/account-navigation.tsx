@@ -67,7 +67,7 @@ function WorkspaceUtilityRow({role}:{role:AppRole}){
     {role==="DELIVERY_AGENT"&&<Link className="utility-role-link utility-partner-shortcut" href="/delivery/dashboard#delivery-route" aria-label={t("Assigned deliveries")}><AppIcon name="route"/><span className="footer-nav-label">{t("Route")}</span></Link>}</div>
     <div className="utility-help">{role!=="ADMIN"&&<AppNotificationLink placement="dock"/>}<PaustikHelp footer/></div>
     <WorkspaceDockTriggerSlot/>
-    <div className="utility-scroll"><GoToTop revealOnScroll/></div>
+    {path!=="/customer/orders"&&path!=="/customer/purchases"&&<div className="utility-scroll"><GoToTop revealOnScroll/></div>}
   </div>;
 }
 
