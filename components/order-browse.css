@@ -86,3 +86,8 @@ html body .role-app-shell .pk-open-work .kitchen-work-filters button{min-height:
 html body .role-app-shell .pk-order-options>:is(a,button){background:transparent!important;border:0!important}
 html body .role-app-shell .pk-order-options>:is([aria-current=page],[aria-pressed=true]){background:transparent!important;color:#17539e!important}
 html[data-theme=dark] body .role-app-shell .pk-order-options>:is([aria-current=page],[aria-pressed=true]){color:#abd4ff!important}
+
+html body .role-app-shell .pk-order-tabs.pk-order-options{align-items:stretch;grid-auto-rows:1fr}
+html body .role-app-shell .pk-order-browser .pk-order-tabs.pk-order-options button[aria-pressed=true]{background:#125449!important;color:#fff!important}
+html body .role-app-shell .pk-order-tabs.pk-order-options a[aria-current=page]{background:#d4f3e7!important;color:#10483d!important;border-radius:12px}
+html body .role-app-shell .pk-order-tabs.pk-order-options a strong{color:inherit!important;line-height:1.2;font-size:1.1rem}
