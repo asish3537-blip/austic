@@ -225,3 +225,14 @@ test("meal toolbars put the two diet choices between the heading and layout, wit
   assert.doesNotMatch(toolbar,/<select|menu-region|aria-label="Region"/);
  }
 });
+
+test("today displays sold-out dishes without expanding a disclosure and never shows tomorrow's one-time dish",()=>{
+ const sold={...meal,name:"Sold-out today",menuId:"sold-today",servings:0,serviceDate:"2027-01-02"};
+ const available={...meal,name:"Available today",menuId:"today",serviceDate:"2027-01-02"};
+ const tomorrow={...meal,name:"Tomorrow only",menuId:"tomorrow",serviceDate:"2027-01-03"};
+ const html=renderToStaticMarkup(<CustomerMenuHome {...defaults} today="2027-01-02" initialMode="once" kitchens={[{...local,meals:[available,sold,tomorrow]}]}/>);
+ assert.match(html,/Available today/);
+ assert.match(html,/<details class="pk-soldout-menu" open="">/);
+ assert.match(html,/Sold-out today/);
+ assert.doesNotMatch(html,/Tomorrow only/);
+});

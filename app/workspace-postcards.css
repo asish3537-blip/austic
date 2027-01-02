@@ -505,3 +505,9 @@ html body .role-customer .customer-ordering-home .pk-home-discovery-hero .meal-p
 html body .role-app-shell :is(.customer-ordering-home,.pk-partner-fold) .pk-home-carousel .pk-shelf-arrows{display:none!important;}
 html body .pk-motion-preference{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;}
 html body .pk-motion-preference input{width:22px!important;height:22px!important;min-width:22px;flex:none;accent-color:#185b43;}
+
+/* Keep the longer subscription shortcut readable on narrow phones without a partial-word wrap. */
+@media (max-width:430px){
+ html body .role-app-shell .pk-quick-grid{grid-template-columns:minmax(0,.85fr) minmax(0,1.3fr) minmax(0,1.15fr) minmax(0,.9fr) minmax(0,.8fr);}
+ html body .role-app-shell .pk-quick-grid>:nth-child(2)>span:last-child{font-size:clamp(10px,2.75vw,12px);}
+}
