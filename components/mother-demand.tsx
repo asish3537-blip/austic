@@ -10,8 +10,8 @@ export function DemandStats({demand}:{demand:Demand}){
  const word=(en:string,hi:string,or:string)=>language==="hi"?hi:language==="or"?or:en;
  return <div className="pk-demand-breakdown">
   <div><strong>{demand.paid}</strong><span>{word("Paid","भुगतान हुआ","ଦେୟ ହୋଇଛି")}</span></div>
-  <div><strong>{demand.pending}</strong><span>{word("Unpaid","भुगतान बाकी","ଦେୟ ବାକି")}</span></div>
-  <div><strong>{demand.confirmedPortions}</strong><span>{word("Pay later","बाद में भुगतान","ପରେ ଦେୟ")}</span></div>
+  <div><strong>{demand.pending+demand.confirmedPortions}</strong><span>{word("Unpaid","भुगतान बाकी","ଦେୟ ବାକି")}</span></div>
+  <div><strong>{demand.confirmedPortions}</strong><span>{word("Of unpaid: QR","बाकी में: QR","ବାକିରୁ: QR")}</span></div>
  </div>;
 }
 export function DemandDishes({demand}:{demand:Demand}){
