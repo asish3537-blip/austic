@@ -49,6 +49,7 @@ export function bookingEnabled(){
 
 async function resolve(tx:Tx,user:SessionUser,x:Selection){
  const pod=x.mode==="delivery";
+ requireThat(!pod||!x.lines.some(l=>l.plan),"Meal plans require one upfront payment.");
  requireThat(!x.serviceWallet||(!pod&&process.env.PAUSTIK_ORDER_WALLET_REFUNDS==="true"),"Review the refund destination again.");
  requireThat(!pod||!x.wallet,"Choose wallet credit with prepaid checkout only.");
  requireThat(weeklyCheckoutAvailable(user.email),"Online checkout is unavailable.");

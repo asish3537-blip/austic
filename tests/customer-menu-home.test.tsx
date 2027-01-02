@@ -33,7 +33,7 @@ test("menu home presents the greeting hero first, filters, real meals, Pantry an
  assert.ok(html.indexOf('id="customer-discover-filters"')<html.indexOf('id="customer-meal-results"'));
  assert.doesNotMatch(html,/id="recommended-kitchens"/);
  assert.ok(html.indexOf('id="earn-with-paustik"')>0);
- assert.ok(html.indexOf('id="earn-with-paustik"')<html.indexOf('id="customer-discover-filters"'));
+ assert.ok(html.indexOf('id="earn-with-paustik"')>html.indexOf('id="customer-meal-results"'));
  assert.equal((html.match(/id="earn-with-paustik"/g)||[]).length,1);
  assert.match(html,/href="\/account\/workspaces\?apply=MOTHER"/);assert.match(html,/href="\/account\/workspaces\?apply=DELIVERY_AGENT"/);
  assert.match(html,/More filters/);assert.match(html,/Any delivery/);

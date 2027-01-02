@@ -13,7 +13,7 @@ export function OrderBadge({status,payment=false}:{status:string;payment?:boolea
 export function OrderLinks({label,links,compact=false}:{label:string;links:{name:string;href:string;selected:boolean;count?:number}[];compact?:boolean}){
  return <nav className={"pk-order-tabs"+(compact?" pk-order-options":"")} aria-label={label}>
   {links.map(({name,href,selected,count})=><Link key={name} href={href} prefetch={false} aria-current={selected?"page":undefined}>
-    <span><UiText text={name}/>{count!=null&&<small> {count}</small>}</span>
+    <span>{count!=null&&<strong style={{display:"block"}}>{count}</strong>}<UiText text={name}/></span>
   </Link>)}
  </nav>;
 }

@@ -30,12 +30,9 @@ test("The campaign is independent of the video and retains live highlights",()=>
  assert.doesNotMatch(customer,/data-seasonal-hero/);
  assert.match(customer,/children&&<NewYearHero role="CUSTOMER" seasonal=\{seasonal\}/);
  assert.match(customer,/\{children\}/);
- assert.match(partner,/<HeroFoodVideo\/>/);
- assert.doesNotMatch(partner,/data-seasonal-hero/);
- assert.match(partner,/<NewYearHero role=\{role\} seasonal=\{seasonal\}/);
- assert.match(partner,/<MarketSlides video sharedBackdrop/);
- assert.match(customer,/<\/div>\s*<\/div>\s*\{children&&<NewYearHero/);
- assert.match(partner,/<\/section>\s*<NewYearHero[\s\S]*?pk-partner-quick-grid/);
+ assert.doesNotMatch(partner,/HeroFoodVideo|NewYearHero|MarketSlides/);
+ assert.match(partner,/ops-overview/);
+ assert.ok(customer.indexOf("customer-meal-results")<customer.indexOf("<NewYearHero")&&customer.indexOf("<NewYearHero")<customer.indexOf("<HomePantry"));
 });
 test("Wide cards retain all copy, use local GIFs with static reduced-motion fallback and no external destination",()=>{
  const source=readFileSync("components/new-year-hero.tsx","utf8"),css=readFileSync("components/new-year-hero.css","utf8");

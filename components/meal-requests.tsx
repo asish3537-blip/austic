@@ -55,7 +55,8 @@ function RequestPanel({kitchen,popupOnly}:{kitchen:boolean;popupOnly:boolean}){
  ...plans.map(d=>({key:planDraftKey(d),name:d.kitchenName+" · "+d.dates.length+" "+t("days"),lines:d.menuIds.map(id=>({id,quantity:d.quantity,plan:true}))}))];
  const selected=choices.filter(c=>!skip.includes(c.key));
  const hasPantry=selected.some(c=>c.lines.some(l=>l.kind==="product"));
- const paymentMode=hasPantry?"prepaid":mode;
+ const prepaidOnly=hasPantry||selected.some(c=>c.lines.some(l=>l.plan));
+ const paymentMode=prepaidOnly?"prepaid":mode;
  const selection:BookingSelection={...(orderCredit&&serviceWallet&&paymentMode==="prepaid"?{serviceWallet:true as const}:{}),lines:selected.flatMap(c=>c.lines),mode:paymentMode,wallet:paymentMode==="prepaid"&&wallet,coupon,addressId:address||undefined};
  const key=JSON.stringify(selection),quote=review?.key===key?review:null;
  async function act(action:string,row?:RequestRow,code?:string){
@@ -139,7 +140,7 @@ function RequestPanel({kitchen,popupOnly}:{kitchen:boolean;popupOnly:boolean}){
       {choices.map(c=><div className="mb-line" key={c.key}><label className="mb-choice"><input type="checkbox" checked={!skip.includes(c.key)} onChange={()=>setSkip(skip.includes(c.key)?skip.filter(k=>k!==c.key):[...skip,c.key])}/><span>{c.name}</span></label>
     {c.min!==undefined&&<div className="mb-actions mb-quantity"><button type="button" aria-label={t("Decrease quantity")} disabled={c.lines[0].quantity<=c.min} onClick={()=>cart?.quantity(c.key,c.lines[0].quantity-1)}>−</button><strong aria-live="polite">{c.lines[0].quantity}</strong><button type="button" aria-label={t("Increase quantity")} disabled={c.lines[0].quantity>=(c.key.startsWith("meal:")?Math.min(5,c.max??5):c.max??100)} onClick={()=>cart?.quantity(c.key,c.lines[0].quantity+1)}>+</button><button type="button" onClick={()=>cart?.remove(c.key)}>{t("Remove")}</button></div>}</div>)}
    <SavedDeliveryAddressPicker value={address} onChange={setAddress} showAddressSummary/>
-   {<div className="mb-actions mb-payment-modes">{(hasPantry?["prepaid"]:["prepaid","delivery"]).map(m=><button type="button" key={m} aria-pressed={paymentMode===m} disabled={hasPantry&&m==="delivery"} onClick={()=>{setMode(m);if(m==="delivery")setWallet(false);}}>
+   {<div className="mb-actions mb-payment-modes">{(prepaidOnly?["prepaid"]:["prepaid","delivery"]).map(m=><button type="button" key={m} aria-pressed={paymentMode===m} disabled={hasPantry&&m==="delivery"} onClick={()=>{setMode(m);if(m==="delivery")setWallet(false);}}>
     {m==="prepaid"?t("Pay now"):t("Pay at delivery")+" · "+w("₹5 per trip","₹5 प्रति डिलीवरी","ପ୍ରତି ଡେଲିଭରି ₹5")}</button>)}</div>}
    <small>{t(paymentMode==="delivery"?"Reserve now. Pay by QR at handover.":"Payment reserves your order. The kitchen confirms before cooking.")}</small>
    {orderCredit&&paymentMode==="prepaid"&&<div className="pk-refund-choice">

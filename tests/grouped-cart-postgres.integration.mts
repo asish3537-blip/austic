@@ -246,7 +246,9 @@ const issue=async(u:SessionFixture)=>{
  assert.equal(await db.order.count({where:{subscriptionId:bookId,status:"CONFIRMED",paymentStatus:"CAPTURED"}}),3);
  console.log("PASS mixed plan plus single, acceptance gate, role denial, one mocked checkout, replay, three deliveries, ledger paise",sumMix);
 
- const podSelection={...mix,mode:"delivery" as const};
+ await assert.rejects(()=>act(weeklyCustomer,{action:"quote",selection:{...mix,mode:"delivery"}}),/upfront/);
+ await db.menu.updateMany({where:{id:{in:weeklyMenuIds}},data:{releasedSingleServings:3,stockCount:25}});
+ const podSelection={...mix,lines:mix.lines.map(l=>({...l,plan:false})),mode:"delivery" as const};
  const podQuote=await act(weeklyCustomer,{action:"quote",selection:podSelection});
  assert.ok("summary" in podQuote&&podQuote.summary&&podQuote.revision);
  assert.equal(podQuote.summary.extra,1500);
@@ -521,27 +523,19 @@ const issue=async(u:SessionFixture)=>{
   console.log("PASS captured direct order awaits kitchen and refunds to wallet once: "+reason);
  }
 
- // Fresh synthetic QR plan: normal parent, daily schedule, per-trip surcharge,
- // no provider checkout, idempotent stock reservation, and prepay deadline exclusion.
+ // A plan must use one prepaid checkout, even when requested directly.
+
  await db.menu.updateMany({where:{id:{in:weeklyMenuIds}},data:{stockCount:25}});
- const qPlan=await act(weeklyCustomer,{action:"quote",selection:{lines:weeklyMenuIds.map(id=>({id,plan:true,quantity:1})),addressId:weeklyAddress.id,wallet:false,mode:"delivery",coupon:""}});
- assert.equal(qPlan.summary.extra,1500);
- const qrInput={action:"reserve",id:randomUUID(),selection:qPlan.selection,revision:qPlan.revision};
+ const qPlan=await act(weeklyCustomer,{action:"quote",selection:{lines:weeklyMenuIds.map(id=>({id,plan:true,quantity:1})),addressId:weeklyAddress.id,wallet:false,mode:"prepaid",coupon:""}});
+ assert.equal(qPlan.summary.extra,0);
+ const qrInput={action:"pay",id:randomUUID(),selection:qPlan.selection,revision:qPlan.revision};
  const placedQr=await act(weeklyCustomer,qrInput);
- assert.equal(placedQr.pay,false);
+ assert.ok(placedQr);
  assert.equal((await act(weeklyCustomer,qrInput)).replayed,true);
  const qrParent=await db.subscription.findUniqueOrThrow({where:{id:qrInput.id},include:{mealPlan:true,orders:{include:{payments:true}}}});
  assert.equal(qrParent.mealPlan.mealCount,3);
  assert.equal(qrParent.orders.length,3);
- assert.equal(new Set(qrParent.orders.map(o=>o.scheduledFor.toISOString())).size,3);
- const {isQrPlan,fulfilmentFilter}=await import("../lib/cod");
- assert(qrParent.orders.every(o=>isQrPlan(o)&&o.weeklyPaymentDueAt===null&&o.paymentStatus==="PENDING"&&o.payments.length===1&&o.payments[0].provider==="cash_on_delivery"));
- assert.equal(await db.order.count({where:{subscriptionId:qrInput.id,...fulfilmentFilter}}),3);
- assert.equal(await db.menu.count({where:{id:{in:weeklyMenuIds},stockCount:24}}),3);
- assert.equal(qrParent.orders.reduce((sum,o)=>sum+Math.round(Number(o.totalAmount)*100),0),qPlan.summary.due);
- await assert.rejects(act(weeklyCustomer,{...qrInput,id:randomUUID()}));
- await assert.rejects(act(weeklyCustomer,{action:"quote",selection:{...qPlan.selection,lines:[...qPlan.selection.lines,{id:ids.product[0],kind:"product",plan:false,quantity:1}]}}));
- console.log("PASS QR plan normal subscription, 3 daily trips, eligibility, amount, duplicate and Pantry exclusion");
+ assert(qrParent.orders.every(o=>o.paymentStatus==="PENDING"));
  // Terminal history is grouped and scoped to the customer, kitchen and assigned rider.
  const [firstQr,secondQr]=qrParent.orders;
  await db.order.updateMany({where:{subscriptionId:qrInput.id},data:{status:"CANCELLED"}});

@@ -2,14 +2,20 @@
 import {useEffect,useRef,useState} from "react";
 import {OrderBadge} from "./order-browse";
 import {UiText,UiDate} from "./ui-language";
-import type {PaymentFilter} from "@/lib/order-view";
+import {matchesPayment,type PaymentFilter} from "@/lib/order-view";
 
 export type WorkView="active"|"DELIVERED"|"CANCELLED";
 type Row={orderNumber:string;status:string;scheduledFor:string;deliveredAt?:string|null;kitchen?:string;paymentStatus?:string;items:{quantity:number;mealName:string}[]};
 type Result={rows:Row[];more:boolean};
-type Props={role:"MOTHER"|"DELIVERY_AGENT";view:WorkView;change:(v:WorkView)=>void;paid:PaymentFilter;onPaid:(paid:PaymentFilter)=>void};
+export type PartnerPayment=PaymentFilter|"delivery";
+type PaymentRow={paymentStatus?:string;cod?:boolean;cashPaise?:number|null};
+export function matchesPartnerPayment(row:PaymentRow,filter:PartnerPayment){
+ const due=row.paymentStatus==="PENDING"&&(!!row.cod||Number(row.cashPaise)>0);
+ return filter==="delivery"?due:filter==="all"||(!due&&matchesPayment(row.paymentStatus,filter));
+}
+type Props={rows:PaymentRow[];role:"MOTHER"|"DELIVERY_AGENT";view:WorkView;change:(v:WorkView)=>void;paid:PartnerPayment;onPaid:(paid:PartnerPayment)=>void};
 
-export function PartnerOrderBrowser({role,view,change,paid,onPaid}:Props){
+export function PartnerOrderBrowser({rows,role,view,change,paid,onPaid}:Props){
  const [page,setPage]=useState(1);
  const [version,retry]=useState(0);
  const [response,setResponse]=useState<{key:string;result:Result|null;failed:boolean}|null>(null);
@@ -41,8 +47,8 @@ export function PartnerOrderBrowser({role,view,change,paid,onPaid}:Props){
    </button>)}
   </div>
   {!history?<div className="pk-order-tabs pk-order-options" role="group" aria-label="Payment status">
-   {(["all","paid","unpaid"] as const).map(v=><button type="button" key={v} aria-pressed={paid===v} onClick={()=>onPaid(v)}>
-    <UiText text={v==="all"?"All":v==="paid"?"Paid":"Payment pending"}/>
+   {(["all","paid","unpaid","delivery"] as const).map(v=><button type="button" key={v} aria-pressed={paid===v} onClick={()=>onPaid(v)}>
+    <strong>{rows.filter(row=>matchesPartnerPayment(row,v)).length}</strong><UiText text={v==="all"?"All":v==="paid"?"Paid":v==="delivery"?"Pay on delivery":"Unpaid"}/>
    </button>)}
   </div>:<div className="pk-partner-records" aria-live="polite">
    {failed?<div role="alert"><UiText text="Orders could not load."/> <button type="button" onClick={()=>retry(n=>n+1)}><UiText text="Retry"/></button></div>:

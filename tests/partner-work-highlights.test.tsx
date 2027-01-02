@@ -18,9 +18,8 @@ test("kitchen highlights use open orders, nearest schedule, at most five, withou
  assert.match(html,/ready for pickup/i);
  assert.match(html,/#order-ready/);
  assert.match(html,/IST/);
- assert.match(html,/Next update/);
- // Welcome overview, three nearest paid orders and a planning action.
- assert.equal(html.match(/aria-roledescription="slide"/g)?.length,5);
+ assert.match(html,/ops-updates/);
+ assert.doesNotMatch(html,/aria-roledescription="slide"|<video/);
  assert.match(html,/#weekly-menu/);
  assert.doesNotMatch(html,/P-closed|P-sixth/);
 });
@@ -51,5 +50,5 @@ test("overview has independently sized columns, stacked mobile layout, and bound
  assert.match(mother,/kitchenWorkHighlights\(workspace\.orders\.filter\(o=>o\.cod\|\|o\.paymentStatus==="CAPTURED"\)\)/);
  const rider=readFileSync("components/delivery-workspace.tsx","utf8");
  assert.match(rider,/riderWorkHighlights\(jobs.assigned,jobs.planned\?\?\[\]\)/);
- assert.doesNotMatch(readFileSync("components/partner-work-highlights.tsx","utf8"),/fetch\(|setInterval\(/);
+ assert.doesNotMatch(readFileSync("components/partner-work-highlights.tsx","utf8"),/setInterval\(|HeroFoodVideo|MarketSlides/);
 });

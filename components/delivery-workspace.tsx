@@ -1,7 +1,7 @@
 "use client";
 import {PartnerOrderBrowser,type WorkView} from "./partner-order-browser";
 import {OrderBadge} from "./order-browse";
-import {matchesPayment,type PaymentFilter} from "@/lib/order-view";
+import {matchesPartnerPayment,type PartnerPayment as PaymentFilter} from "./partner-order-browser";
 import {LiveDeliveryMap} from "./live-delivery-map";
 import {ActionRequestQueue} from "./action-request-queue";
 import {validMapPoint} from "@/lib/google-maps";
@@ -59,7 +59,10 @@ export function DeliveryWorkspace({name=""}:{name?:string}={}) {
   const [workView,setWorkView]=useState<WorkView>("active");
   const [paymentView,setPaymentView]=useState<PaymentFilter>("all");
   usePartnerOrdersAnchor("DELIVERY_AGENT",!loading);
-  const assignedVisible=jobs.assigned.filter(job=>matchesPayment(job.paymentStatus,paymentView));
+  const [routeStage,setRouteStage]=useState("all");
+  const routeRows=jobs.assigned.filter(job=>matchesPartnerPayment(job,paymentView));
+  const routeMatch=(status:string,stage:string)=>stage==="all"||(stage==="pickup"?["ASSIGNED","ACCEPTED","GOING_TO_PICKUP"].includes(status):["PICKED_UP","OUT_FOR_DELIVERY"].includes(status));
+  const assignedVisible=routeRows.filter(job=>routeMatch(job.deliveryStatus,routeStage));
   const [message, setMessage] = useState("");
   const [busyId, setBusyId] = useState("");
   const [watchingId, setWatchingId] = useState("");
@@ -161,7 +164,7 @@ export function DeliveryWorkspace({name=""}:{name?:string}={}) {
   useEffect(()=>{
     const reveal=(id:string|null)=>{
       if(!id)return;
-      setWorkView("active");setPaymentView("all");
+      setRouteStage("all");setWorkView("active");setPaymentView("all");
       const job=[...jobs.assigned,...(jobs.planned??[])].find(item=>item.deliveryId===id);
       const card=job?document.getElementById("job-"+job.deliveryId):null;
       if(job){requestAnimationFrame(()=>{const target=card??document.getElementById("job-"+job.deliveryId);if(target){target.tabIndex=-1;target.scrollIntoView({behavior:"smooth",block:"center"});target.focus({preventScroll:true});}});}
@@ -373,11 +376,12 @@ export function DeliveryWorkspace({name=""}:{name?:string}={}) {
     <section className="delivery-jobs-grid" id="delivery-jobs" tabIndex={-1} aria-label={copy("Delivery orders","डिलीवरी ऑर्डर","ଡେଲିଭରି ଅର୍ଡର")}>
       <article className="dashboard-card">
         <div className="workspace-section-heading"><div><span className="eyebrow"><UiText text="Your route"/></span><h2 id="delivery-route"><UiText text={workView==="active"?"Assigned deliveries":"Delivery history"}/></h2></div>{workView==="active"&&<span className="customer-count">{assignedVisible.length}</span>}</div>
-        <PartnerOrderBrowser role="DELIVERY_AGENT" view={workView} change={setWorkView} paid={paymentView} onPaid={setPaymentView}/>
+        <PartnerOrderBrowser role="DELIVERY_AGENT" rows={jobs.assigned} view={workView} change={v=>{setRouteStage("all");setWorkView(v)}} paid={paymentView} onPaid={setPaymentView}/>
         <div className="pk-open-work" hidden={workView!=="active"}>
+        <nav className="ops-grid">{[["all","Assigned"],["pickup","To pick up"],["deliver","To deliver"]].map(([stage,label])=><button key={stage} type="button" aria-pressed={stage===routeStage} onClick={()=>setRouteStage(stage)}><strong>{routeRows.filter(j=>routeMatch(j.deliveryStatus,stage)).length}</strong><UiText text={label}/></button>)}</nav>
         {assignedVisible.length ? <div className="workspace-record-list">{assignedVisible.map((job) => {
           const next = nextAction[job.deliveryStatus];
-          const pickup=["ASSIGNED","GOING_TO_PICKUP"].includes(job.deliveryStatus);
+          const pickup=["ASSIGNED","ACCEPTED","GOING_TO_PICKUP"].includes(job.deliveryStatus);
           const pin=(pickup?job.pickupNavigation:job.dropoffNavigation)?.trim().replace(/\s*,\s*/,",");
           const coords=pin?.match(/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/);
           const target=coords?{latitude:Number(coords[1]),longitude:Number(coords[2])}:null;

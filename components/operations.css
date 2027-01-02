@@ -1,0 +1,28 @@
+
+.ops-overview{padding:14px;border-radius:20px;background:linear-gradient(130deg,#ffffffbd,#e6f8f3ab);color:#143f38;display:grid;gap:10px}
+.ops-overview h1{font-size:1.18rem;margin:0}
+.ops-overview a{color:inherit;overflow-wrap:anywhere}
+.ops-grid,html body .kitchen-work-filters,html body .pk-order-browser .pk-order-options{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(86px,100%),1fr));gap:6px;margin:0;grid-auto-rows:1fr}
+html body .pk-order-browser .pk-order-options{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.ops-grid>*,html body .kitchen-work-filters button,html body .pk-order-browser .pk-order-options button{display:flex!important;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:48px;padding:7px 3px!important;white-space:normal!important;text-align:center;background:#ffffffad!important;color:#15473d!important;border:0;border-radius:13px;font-size:.78rem;line-height:1.3;overflow-wrap:anywhere;text-decoration:none}
+.ops-grid strong,.ops-grid dd,.kitchen-work-filters strong,.pk-order-options strong{font-weight:750;font-size:1rem;margin:0}
+html body :is(.ops-grid,.kitchen-work-filters,.pk-order-browser .pk-order-options) button[aria-pressed=true]{background:#125449!important;color:white!important;box-shadow:inset 0 -3px #62d5aa}
+.ops-step:not([hidden]){display:contents}
+.ops-step[hidden]{display:none!important}
+.mother-simple-menu-form{scroll-margin-top:90px}
+.mother-simple-menu-form progress{width:100%;height:6px;accent-color:#197258}
+html body .order-update-shell .order-update-card,html body dialog.pk-action-dialog{background:#f1f4f4!important;color:#173932!important;text-shadow:none}
+html body .order-update-card :is(.order-update-heading,.order-update-heading *,.order-update-eyebrow,.pk-order-back),html body dialog.pk-action-dialog :is(h2,.pk-action-detail,small){color:#173932!important;text-shadow:none}
+html body .order-update-shell .order-update-card .handover-code,html body .order-update-shell .order-update-card .handover-code *{background:#fff5d9!important;color:#113f34!important;text-shadow:none!important;opacity:1!important}
+html body .order-update-card .handover-code small{font-size:.92rem;line-height:1.45}
+html body .customer-ordering-home .pk-promo-rail .pk-promo-card{flex:0 0 clamp(200px,78vw,320px)!important;max-width:320px!important;min-height:155px!important}
+@media(prefers-color-scheme:dark){
+html body .order-update-shell .order-update-card,html body dialog.pk-action-dialog,.ops-overview{background:#202c2c!important;color:#f6fbfa!important}
+html body .order-update-card :is(.order-update-heading,.order-update-heading *,.order-update-eyebrow,.pk-order-back),html body dialog.pk-action-dialog :is(h2,.pk-action-detail,small){color:#f6fbfa!important}
+}
+.ops-updates a{display:grid;gap:3px;padding:9px 0;border-bottom:1px solid #73928f44}
+
+html body .role-app-shell .pk-order-browser .pk-order-tabs.pk-order-options button[aria-pressed=true]{background:#125449!important;color:#fff!important}
+html body .role-app-shell .pk-order-tabs.pk-order-options a[aria-current=page]{background:#d4f3e7!important;color:#10483d!important;border-radius:12px}
+html body .role-app-shell .pk-order-tabs.pk-order-options a strong{color:inherit!important;line-height:1.2;font-size:1.1rem}
+html body .order-update-shell .order-update-card .order-update-tracking .handover-code :is(span,small,strong){color:#113f34!important}
