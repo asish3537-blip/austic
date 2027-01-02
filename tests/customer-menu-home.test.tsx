@@ -221,7 +221,7 @@ test("meal toolbars put the two diet choices between the heading and layout, wit
   assert.ok(start>=0 && end>start);
   const toolbar=html.slice(start,end);
   assert.ok(toolbar.includes(`<h3>${title}</h3>`));
-  assert.match(toolbar,/<\/h3>.*aria-label="Veg".*aria-label="Non-veg".*aria-label="Menu layout".*>List<.*>Grid</s);
+  assert.match(toolbar.replace(/\s+/g," "),/<\/h3>.*aria-label="Veg".*aria-label="Non-veg".*aria-label="Menu layout".*>List<.*>Grid</);
   assert.doesNotMatch(toolbar,/<select|menu-region|aria-label="Region"/);
  }
 });
