@@ -1,0 +1,155 @@
+/* Shared action notifications across every signed-in role.
+   One readable warm glass surface; no nested frames or changes to action logic. */
+:root{
+ --pk-notice-surface:linear-gradient(145deg,#fffdf9,#f4e9df);
+ --pk-notice-solid:#faf2ea;
+ --pk-notice-ink:#203f35;
+ --pk-notice-muted:#46574f;
+ --pk-notice-accent:#96353d;
+ --pk-notice-line:#34564824;
+ --pk-notice-green:#d9ebe0;
+ --pk-notice-green-ink:#164a37;
+ --pk-notice-red:#f2dddd;
+ --pk-notice-red-ink:#8a3035;
+ --pk-notice-focus:#186849;
+}
+html[data-theme=dark]{
+ --pk-notice-surface:linear-gradient(145deg,#263e35,#302d2b);
+ --pk-notice-solid:#2c3831;
+ --pk-notice-ink:#fff5e9;
+ --pk-notice-muted:#e0dbd3;
+ --pk-notice-accent:#ffc4bc;
+ --pk-notice-line:#f4e8d530;
+ --pk-notice-green:#335948;
+ --pk-notice-green-ink:#e3ffec;
+ --pk-notice-red:#54383b;
+ --pk-notice-red-ink:#ffdbd5;
+ --pk-notice-focus:#a7e4c2;
+}
+/* Delivery, kitchen and customer (including payment-pending) overlays use
+   the same density. Closed native dialogs stay closed. The single modal
+   scroll container provides access to all details on short screens. */
+html body dialog.delivery-offer-dialog[open],
+html[data-theme=dark] body dialog.delivery-offer-dialog[open],
+html body dialog.pk-action-dialog[open]{
+ box-sizing:border-box;width:min(390px,calc(100vw - 24px));max-width:100%;max-height:calc(100dvh - 32px);
+ overflow:auto;overscroll-behavior:contain;padding:14px!important;margin:auto;border:0!important;border-radius:16px!important;
+ background:var(--pk-notice-surface)!important;color:var(--pk-notice-ink)!important;
+ box-shadow:0 14px 48px #10251e44!important;backdrop-filter:blur(16px);
+}
+html body dialog:is(.delivery-offer-dialog,.pk-action-dialog)::backdrop{
+ background:#142c2666;backdrop-filter:blur(3px);
+}
+html body .delivery-offer-dialog[open]{
+ display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:7px;
+}
+html body .delivery-offer-dialog[open] .eyebrow{
+ color:var(--pk-notice-accent)!important;font-size:11px!important;font-weight:750;letter-spacing:.04em;line-height:1.25;margin:0!important;
+}
+html body .delivery-offer-dialog[open] h2{
+ color:var(--pk-notice-ink)!important;font-size:clamp(18px,5vw,22px)!important;
+ line-height:1.2;margin:0!important;padding:0!important;overflow-wrap:anywhere;
+}
+html body .delivery-offer-dialog[open]:has(.offer-close) h2{padding-inline-end:40px!important}
+html body .delivery-offer-dialog[open] :is(p,small,dt,dd){
+ color:var(--pk-notice-muted)!important;font-size:13px!important;line-height:1.35;
+ margin:0!important;overflow-wrap:anywhere;
+}
+html body .delivery-offer-dialog[open] p{color:var(--pk-notice-ink)!important}
+html body .delivery-offer-dialog[open] .offer-pay{
+ display:flex!important;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0!important;padding:7px 0!important;
+ border:0!important;border-radius:0!important;background:transparent!important;
+ color:var(--pk-notice-ink)!important;font-size:28px!important;line-height:1.15;
+}
+html body .delivery-offer-dialog[open] .offer-pay small{display:inline;font-size:12px!important;font-weight:500}
+html body .delivery-offer-dialog[open] .delivery-offer-actions{
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:5px;margin:3px 0!important;
+}
+html body .delivery-offer-dialog[open] .offer-response-error{
+ color:var(--pk-notice-red-ink)!important;background:var(--pk-notice-red)!important;padding:7px!important;border-radius:8px;
+}
+html body .delivery-offer-dialog[open] .offer-close,
+html body .pk-action-dialog[open] .pk-action-dialog-head>button{
+ display:grid;place-items:center;width:44px;min-width:44px;height:44px;min-height:44px;padding:0!important;
+ background:transparent!important;border:0!important;box-shadow:none!important;color:var(--pk-notice-ink)!important;
+ border-radius:8px;font-size:23px!important;
+}
+html body .delivery-offer-dialog[open]>.button{min-height:44px;margin:0!important;background:transparent!important;color:var(--pk-notice-accent)!important;border:0!important;box-shadow:none!important}
+html body .pk-action-dialog[open] .pk-action-dialog-head{grid-template-columns:28px minmax(0,1fr) 44px;gap:6px}
+html body .pk-action-dialog[open] .pk-action-dialog-head h2{
+ font-size:19px!important;line-height:1.2;color:var(--pk-notice-ink)!important;overflow-wrap:anywhere;
+}
+html body .pk-action-dialog[open] .pk-action-icon{width:28px;height:28px;background:transparent!important;color:var(--pk-notice-accent)!important}
+html body .pk-action-dialog[open] .pk-action-detail{
+ font-size:14px!important;line-height:1.4;margin:4px 0 6px!important;color:var(--pk-notice-muted)!important;
+}
+html body .pk-action-dialog[open]>small{font-size:12px;color:var(--pk-notice-muted)!important}
+html body .pk-action-dialog[open] .pk-action-buttons{gap:5px;margin-top:8px!important}
+html body .pk-action-dialog[open] .pk-action-buttons>.button{
+ min-height:44px;padding:5px 8px!important;border:0!important;border-radius:9px!important;
+ box-shadow:none!important;background:var(--pk-notice-green)!important;color:var(--pk-notice-green-ink)!important;
+}
+html body .pk-action-dialog[open] .pk-action-buttons>.button-quiet{background:transparent!important;color:var(--pk-notice-accent)!important}
+/* Swipe geometry/handlers remain untouched: minimum 44px thumb and
+   full travel/confirmation, even at 320px or in translated copy. */
+html body :is(.delivery-offer-dialog,.pk-action-dialog)[open] .slide-control{min-width:0;width:100%;margin:0!important}
+html body :is(.delivery-offer-dialog,.pk-action-dialog)[open] .slide-control .slide-track{
+ min-height:50px!important;border:0!important;border-radius:12px!important;box-shadow:none!important;
+ background:var(--pk-notice-green)!important;color:var(--pk-notice-green-ink)!important;
+}
+html body :is(.delivery-offer-dialog,.pk-action-dialog)[open] .slide-control .slide-track.slide-reverse{
+ background:var(--pk-notice-red)!important;color:var(--pk-notice-red-ink)!important;
+}
+html body :is(.delivery-offer-dialog,.pk-action-dialog)[open] .slide-control .slide-track>span{
+ font-size:12px!important;line-height:1.2;white-space:normal;
+}
+html body :is(.delivery-offer-dialog,.pk-action-dialog)[open] .slide-control .slide-track>button.slide-thumb{
+ border:0!important;box-shadow:none!important;border-radius:10px!important;
+}
+html body :is(.delivery-offer-dialog,.pk-action-dialog)[open] .slide-alternative button{
+ min-height:44px;border:0!important;box-shadow:none!important;color:var(--pk-notice-ink)!important;background:transparent!important;
+}
+html body :is(.delivery-offer-dialog,.pk-action-dialog)[open] :is(a,button):focus-visible{
+ outline:2px solid var(--pk-notice-focus)!important;outline-offset:-3px!important;
+}
+/* Consistent notification inbox/flyout in all roles. Tokens also colour the
+   sticky header/footer, labels and unread state; no hidden or truncated rows. */
+html body .notification-center:not(.notification-full)>.notification-panel.updates-panel,
+html[data-theme=dark] body .notification-center:not(.notification-full)>.notification-panel.updates-panel{
+ --updates-ink:var(--pk-notice-ink);--updates-muted:var(--pk-notice-muted);--updates-line:var(--pk-notice-line);
+ --updates-surface:var(--pk-notice-surface);--updates-current:var(--pk-notice-green);
+ --updates-selected:var(--pk-notice-green);--updates-selected-ink:var(--pk-notice-green-ink);
+ --pk-panel-solid:var(--pk-notice-solid);
+ background:var(--updates-surface)!important;color:var(--updates-ink)!important;border:0!important;
+ border-radius:15px!important;box-shadow:0 12px 30px #10251e32!important;padding:8px!important;
+}
+html body .notification-center.notification-full>.notification-panel.updates-panel,
+html[data-theme=dark] body .notification-center.notification-full>.notification-panel.updates-panel{
+ --updates-ink:var(--pk-notice-ink);--updates-muted:var(--pk-notice-muted);--updates-line:var(--pk-notice-line);
+ --updates-current:var(--pk-notice-green);--updates-selected:var(--pk-notice-green);--updates-selected-ink:var(--pk-notice-green-ink);
+}
+html body .notification-center>.notification-panel.updates-panel :is(.notification-filter,.notification-head-actions button,.notification-sound-controls button){
+ border:0!important;box-shadow:none!important;
+}
+html body .notification-center>.notification-panel.updates-panel .notification-filter[aria-pressed=true]{
+ background:var(--updates-selected)!important;color:var(--updates-selected-ink)!important;border:0!important;
+}
+html body .notification-center:not(.notification-full)>.notification-panel.updates-panel :is(.notification-panel-head,.notification-feed-footer){
+ box-shadow:none!important;
+}
+html body .notification-center>.notification-panel.updates-panel :is(.notification-entry-copy strong,.notification-details,.notification-head-actions button){
+ color:var(--updates-ink)!important;
+}
+html body .notification-center>.notification-panel.updates-panel :is(.notification-entry-copy p,.notification-entry-copy small,.notification-entry-copy time,.notification-feed-note){
+ color:var(--updates-muted)!important;
+}
+html body .order-float-panel,html[data-theme=dark] body .order-float-panel{
+ --order-panel-ink:var(--pk-notice-ink);--order-panel-surface:var(--pk-notice-surface);--order-row-line:var(--pk-notice-line);
+ color:var(--order-panel-ink)!important;background:var(--order-panel-surface)!important;
+ border:0!important;border-radius:15px!important;box-shadow:0 12px 30px #10251e32!important;
+}
+html body .order-float-panel .strip-row{box-shadow:none!important}
+html body .pk-payment-launch{
+ background:var(--pk-notice-surface)!important;color:var(--pk-notice-ink)!important;
+ border:0!important;border-radius:16px!important;
+}

@@ -62,9 +62,11 @@ test("Wide cards retain all copy, use local GIFs with static reduced-motion fall
   assert.ok(still.length<150_000,"Reduced-motion artwork should remain lightweight");
  }
 });
-test("Customer quick shortcuts use existing tabs and internal services; active updates live outside the hero",()=>{
+test("Customer service shortcuts retain internal services; a single meal tab row lives in the filters and updates outside the hero",()=>{
  const home=readFileSync("components/customer-menu-home.tsx","utf8"), page=readFileSync("app/(protected)/customer/dashboard/page.tsx","utf8");
- assert.match(home,/chooseTab\(item\.tab\)/);
+ assert.match(home,/chooseTab\(value\)/);
+ assert.doesNotMatch(home,/chooseTab\(item\.tab\)/);
+ assert.match(home,/pk-service-shortcuts/);
  assert.match(home,/href="\/asap"/);
  assert.match(home,/href="\/scoofoo\/app"/);
  assert.match(page,/updates=\{<CustomerUpdateStrip/);

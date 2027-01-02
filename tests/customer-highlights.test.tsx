@@ -33,6 +33,7 @@ test("Each customer hero slide keeps one footer action, with only relevant infor
  const sections=[...html.matchAll(/<section class="live-meal-offer[^"]*">([\s\S]*?)<\/section>/g)].map(x=>x[1]);
  assert.ok(sections.length>=7);
  for(const section of sections)assert.match(section,/class="pk-hero-inline">[\s\S]*?<a [\s\S]*?<\/a><\/div>$/);
+ for(const section of sections)assert.equal((section.match(/class="pk-hero-action"/g)||[]).length,1);
  assert.match(sections[0],/4 kitchens available/);
  assert.match(sections[1],/class="pk-hero-inline"><p>Meal plans: delivery up to ₹19\/day before discount\.<\/p>/);
  assert.doesNotMatch(sections[1],/kitchens available/);

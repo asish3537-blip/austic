@@ -83,6 +83,8 @@ import "./workspace-home-refinement.css";
 import "./mobile-glass-fit.css";
 import "./workspace-postcards.css";
 import "./mother-demand-notices.css";
+import "./customer-dashboard-polish.css";
+import "./minimal-notifications.css";
 import {HeaderAccountLink} from "@/components/header-account-link";
 
 export const metadata: Metadata = {

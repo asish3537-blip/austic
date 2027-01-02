@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from "react";
 import {UiText,useUiLanguage} from "./ui-language";
 import Link from "next/link";
 import {SlideAction} from "./slide-action";
+import {dismissPaymentReminder,paymentReminderDismissed} from "@/lib/payment-reminder-dismissal";
 import {AppIcon} from "./app-icon";
 import type {AppIcon as IconName} from "@/lib/app-navigation";
 
@@ -19,7 +20,7 @@ export function ActionRequestQueue({items,title="Action required",busy=false,err
   if(!items.length)return;
   const offer=()=>{
    if(document.hidden||document.querySelector("dialog[open],.pk-payment-launch"))return;
-   const next=items.find(item=>!seen.has(item.id));if(!next)return;
+   const next=items.find(item=>{if(seen.has(item.id))return false;try{return !paymentReminderDismissed(localStorage,item.id);}catch{return true;}});if(!next)return;
    setSelected(next.id);
   };
   offer();document.addEventListener("visibilitychange",offer);
@@ -37,7 +38,7 @@ export function ActionRequestQueue({items,title="Action required",busy=false,err
   }
   if(!currentId&&node?.open)node.close();
  },[currentId]);
- const dismiss=()=>setSelected(null);
+ const dismiss=()=>{if(currentId){try{dismissPaymentReminder(localStorage,currentId);}catch{/* Browser may disable storage. */}}setSelected(null);};
  function actions(item:ActionRequest){
   return <div className="pk-action-buttons" key={item.id}>{item.actions.map(a=>a.run?<SlideAction key={a.label} label={a.label} reverse={!a.primary} disabled={busy||a.disabled} onConfirm={()=>{if(a.close)dismiss();a.run?.();}}/>:a.href?<Link key={a.label} className={a.primary?"button":"button button-quiet"} href={a.href} onClick={dismiss}>{t(a.label)}{a.primary&&<span aria-hidden="true">&rarr;</span>}</Link>:<button key={a.label} type="button" className={a.primary?"button":"button button-quiet"} disabled={busy||a.disabled} onClick={()=>{if(a.close)dismiss();}}>{t(a.label)}</button>)}</div>;
  }

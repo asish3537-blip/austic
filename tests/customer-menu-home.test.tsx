@@ -21,14 +21,15 @@ test("menu home presents the greeting hero first, filters, real meals, Pantry an
  assert.ok(html.indexOf("LOWER SHORTCUTS")<html.indexOf("Kitchens near you"));
  assert.match(html,/role="tablist"/);assert.match(html,/role="tab" aria-selected="true"/);assert.doesNotMatch(html,/pk-image-menu/);
  assert.match(html,/id="home-meal-tabs"/);
- assert.match(html,/data-filter-value="99"/);assert.match(html,/data-filter-value="available"/);
+ assert.match(html,/<option value="99">Up to ₹99/);assert.match(html,/data-filter-value="available"/);
  assert.match(html,/account\/settings#delivery-address/);
- assert.equal((html.match(/class="menu-chip-rail menu-diet-rail"/g)||[]).length,1);assert.match(html,/menu-diet-mark is-veg/);assert.match(html,/menu-diet-mark is-nonveg/);
+ assert.equal((html.match(/class="menu-chip-rail menu-diet-rail pk-primary-filter-row"/g)||[]).length,1);assert.match(html,/menu-diet-mark is-veg/);assert.match(html,/menu-diet-mark is-nonveg/);
  assert.match(html,/type="search"[^>]*aria-label="Search meals and kitchens"/);
  assert.ok(html.indexOf('id="explore-tab-nearby"')<html.indexOf('id="explore-tab-subscription"'));
  assert.ok(html.indexOf('id="explore-tab-subscription"')<html.indexOf('id="explore-tab-once"'));
- assert.ok(html.indexOf('id="customer-discover-filters"')<html.indexOf('class="menu-chip-rail menu-diet-rail"'));
- assert.ok(html.indexOf('class="menu-chip-rail menu-diet-rail"')<html.indexOf('id="explore-tab-subscription"'));
+ assert.ok(html.indexOf('id="customer-discover-filters"')<html.indexOf('class="menu-chip-rail menu-diet-rail pk-primary-filter-row"'));
+ assert.ok(html.indexOf('id="explore-tab-subscription"')<html.indexOf('class="menu-chip-rail menu-diet-rail pk-primary-filter-row"'));
+ assert.ok(html.indexOf('id="recommended-menu-title"')<html.indexOf('id="customer-discover-filters"'));
  assert.match(html,/menu-first-controls pk-discovery-glass/);
  assert.ok(html.indexOf('id="customer-discover-filters"')<html.indexOf('id="customer-meal-results"'));
  assert.doesNotMatch(html,/id="recommended-kitchens"/);
@@ -36,7 +37,7 @@ test("menu home presents the greeting hero first, filters, real meals, Pantry an
  assert.ok(html.indexOf('id="earn-with-paustik"')>html.indexOf('id="customer-meal-results"'));
  assert.equal((html.match(/id="earn-with-paustik"/g)||[]).length,1);
  assert.match(html,/href="\/account\/workspaces\?apply=MOTHER"/);assert.match(html,/href="\/account\/workspaces\?apply=DELIVERY_AGENT"/);
- assert.match(html,/More filters/);assert.match(html,/Any delivery/);
+ assert.match(html,/id="menu-more-filters"/);assert.match(html,/Any delivery/);
  assert.ok(html.indexOf("TEST HERO")<html.indexOf("Dal rice"));
  assert.ok(html.indexOf("Dal rice")<html.indexOf('id="home-pantry-title"'));
  assert.equal((html.match(/id="home-explore-rail"/g)||[]).length,1);
@@ -212,17 +213,24 @@ test("IST midnight switches every single-serving surface without hiding subscrip
  assert.match(render("2027-01-04"),/No single meals available today/);
  assert.doesNotMatch(render("2027-01-04"),/Two weeks later/);
 });
-test("meal toolbars put the two diet choices between the heading and layout, without a dropdown",()=>{
+test("the unified filter panel owns all meal filters and the only layout toggle; no duplicate subscription entry",()=>{
  const plan=[3,4,5].map(d=>({...meal,oneTimeOnly:false,menuId:"plan-"+d,serviceDate:"2027-01-0"+d}));
- for(const [initialMode,title] of [["once","Order for today"],["subscription","Meal subscription"]]){
-  const html=renderToStaticMarkup(<CustomerMenuHome {...defaults} initialMode={initialMode} kitchens={[{...local,meals:[meal,...plan]},distant]}/>);
-  const start=html.indexOf('class="menu-results-tools"');
-  const end=html.indexOf('id="home-explore-rail"',start);
+ for(const initialMode of ["once","subscription"]){
+  const html=renderToStaticMarkup(<CustomerMenuHome {...defaults} today="2026-12-28" initialMode={initialMode} kitchens={[{...local,meals:[meal,...plan]},distant]}><div>Hero</div></CustomerMenuHome>);
+  const start=html.indexOf('id="customer-discover-filters"');
+  const end=html.indexOf('id="customer-meal-results"',start);
   assert.ok(start>=0 && end>start);
-  const toolbar=html.slice(start,end);
-  assert.ok(toolbar.includes(`<h3>${title}</h3>`));
-  assert.match(toolbar.replace(/\s+/g," "),/<\/h3>.*aria-label="Veg".*aria-label="Non-veg".*aria-label="Menu layout".*>List<.*>Grid</);
-  assert.doesNotMatch(toolbar,/<select|menu-region|aria-label="Region"/);
+  const filters=html.slice(start,end);
+  assert.match(filters,/All meals/);assert.match(filters,/Breakfast/);assert.match(filters,/Lunch/);assert.match(filters,/Dinner/);
+  assert.match(filters,/Any delivery/);assert.match(filters,/Delivery available/);assert.match(filters,/Delivery unavailable/);
+  assert.match(filters,/Any diet/);assert.match(filters,/Non-veg/);assert.match(filters,/Price per serving/);assert.match(filters,/Sort kitchens/);
+  assert.match(filters,/pk-filter-layout-row/);assert.match(filters,/aria-label="Menu layout"/);
+  assert.match(filters,/pk-primary-filter-row/);assert.match(filters,/pk-secondary-filter-row/);
+  assert.match(filters,/aria-label="List" title="List"/);assert.match(filters,/aria-label="Grid" title="Grid"/);
+  assert.equal((html.match(/class="pk-meal-view pk-meal-view-compact"/g)||[]).length,1);
+  assert.equal((html.match(/>Meal subscription<\/button>/g)||[]).length,1);
+  assert.doesNotMatch(html,/class="menu-results-tools"|menu-region|aria-label="Region"/);
+  assert.match(html,/class="pk-near-you-pin"/);
  }
 });
 
