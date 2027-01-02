@@ -39,6 +39,7 @@ export function DishFoodStory({name}:{name?:string}){
  </UpdateDialog>;
 }
 function Copy({title,detail}:{title:string;detail:string}){return <span className="pk-update-copy"><strong>{title}</strong><small>{detail}</small></span>;}
+function CopyAction({text}:{text:string}){return <span className="pk-update-action">{text}</span>;}
 function Arrow(){return <span className="pk-update-arrow" aria-hidden="true">›</span>;}
 export function CustomerUpdateStrip({today,offer=null,orders=[],bookings=[]}:{bookings?:readonly HighlightBooking[];today?:string;offer?:DiscoveryOffer|null;orders?:readonly HighlightOrder[]}){
  const {t,language}=useUiLanguage(),id=useId();
@@ -46,14 +47,14 @@ export function CustomerUpdateStrip({today,offer=null,orders=[],bookings=[]}:{bo
  const sorted=[...orders].filter(order=>!["DELIVERED","CANCELLED","FAILED"].includes(order.status)).sort((a,b)=>Number(b.paymentDue)-Number(a.paymentDue));
  const pending=bookings.filter(booking=>["REQUESTED","ACCEPTED"].includes(booking.status)).sort((a,b)=>Number(b.status==="ACCEPTED")-Number(a.status==="ACCEPTED"));
  const count=sorted.length+pending.length;
- // Prefer actionable orders, but open food discovery when there is nothing active.
- const [tab,setTab]=useState<"info"|"orders">(count>0?"orders":"info");
+ // Discovery is always the default; active orders remain one tap away.
+ const [tab,setTab]=useState<"info"|"orders">("info");
  const percent=offer?.headline.match(/^(\d+(?:\.\d+)?)% off delivery$/);
  const headline=offer?(offer.id===""?t("Free first delivery"):percent?t("{count}% off delivery",{count:percent[1]}):offer.headline):"";
  return <div className="pk-home-update-strip">
   <div className="pk-update-tabs" role="group" aria-label={t("Your updates")}>
-   <button type="button" aria-pressed={tab==="orders"} aria-controls={id+"-orders"} onClick={()=>setTab("orders")}>{t("Active orders")}{count>0&&<span className="pk-update-count">{sorted.length===8||pending.length===50?count+"+":count}</span>}</button>
-   <button type="button" aria-pressed={tab==="info"} aria-controls={id+"-info"} onClick={()=>setTab("info")}>{t("Did you know?")}</button>
+   <button type="button" data-update-tab="info" aria-pressed={tab==="info"} aria-controls={id+"-info"} onClick={()=>setTab("info")}>{t("Did you know?")}</button>
+   <button type="button" data-update-tab="orders" aria-pressed={tab==="orders"} aria-controls={id+"-orders"} onClick={()=>setTab("orders")}>{t("Active orders")}{count>0&&<span className="pk-update-count">{sorted.length===8||pending.length===50?count+"+":count}</span>}</button>
   </div>
   <div id={id+"-info"} hidden={tab!=="info"}>
    <HomeCarousel id="home-updates-rail" title="Did you know?" hideHeading hideArrows count={(offer?1:0)+1}>
@@ -66,11 +67,11 @@ export function CustomerUpdateStrip({today,offer=null,orders=[],bookings=[]}:{bo
    </HomeCarousel>
   </div>
   <div id={id+"-orders"} hidden={tab!=="orders"}>
-   {count>0?<HomeCarousel id="home-active-orders-rail" title="Active orders" hideHeading hideArrows count={count}>
-    {pending.map(booking=><Link key={booking.id} className={"pk-update-card "+(booking.status==="ACCEPTED"?"pk-update-payment":"pk-update-order")} href="/customer/cart#meal-review"><span className="pk-update-picture" aria-hidden="true"><AppIcon name={booking.status==="ACCEPTED"?"pay":"orders"}/></span><Copy title={t(customerBookingStatus(booking))} detail={booking.summary.trips.flatMap(trip=>trip.meals).join(", ")}/><Arrow/></Link>)}
+   {count>0?<HomeCarousel id="home-active-orders-rail" title="Active orders" hideHeading count={count}>
+    {pending.map(booking=><Link key={booking.id} className={"pk-update-card "+(booking.status==="ACCEPTED"?"pk-update-payment":"pk-update-order")} href="/customer/cart#meal-review"><span className="pk-update-picture" aria-hidden="true"><AppIcon name={booking.status==="ACCEPTED"?"pay":"orders"}/></span><Copy title={t(customerBookingStatus(booking))} detail={booking.summary.trips.flatMap(trip=>trip.meals).join(", ")}/><CopyAction text={t("View cart")}/></Link>)}
     {sorted.map(order=><Link key={order.id} className={"pk-update-card "+(order.paymentDue?"pk-update-payment":"pk-update-order")} href={order.href}>
      <span className="pk-update-picture" aria-hidden="true"><AppIcon name={order.paymentDue?"pay":"orders"}/></span>
-     <Copy title={t(customerActiveOrderStatus(order.status,order.paymentDue))} detail={[order.items.map(item=>(item.quantity>1?item.quantity+" × ":"")+item.mealName).join(", "),order.kitchenName].filter(Boolean).join(" · ")}/><Arrow/>
+     <Copy title={t(customerActiveOrderStatus(order.status,order.paymentDue))} detail={[order.items.map(item=>(item.quantity>1?item.quantity+" × ":"")+item.mealName).join(", "),order.kitchenName].filter(Boolean).join(" · ")}/><CopyAction text={t("View details")}/>
     </Link>)}
    </HomeCarousel>:<Link className="pk-update-card pk-update-order" href="/customer/orders"><span className="pk-update-picture"><AppIcon name="orders"/></span><Copy title={t("No active orders")} detail={t("View orders")}/><Arrow/></Link>}
   </div>
