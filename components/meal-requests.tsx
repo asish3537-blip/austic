@@ -143,7 +143,7 @@ function RequestPanel({kitchen,popupOnly}:{kitchen:boolean;popupOnly:boolean}){
    <SavedDeliveryAddressPicker value={address} onChange={setAddress} showAddressSummary/>
    {<div className="mb-actions mb-payment-modes">{(prepaidOnly?["prepaid"]:["prepaid","delivery"]).map(m=><button type="button" key={m} aria-pressed={paymentMode===m} disabled={hasPantry&&m==="delivery"} onClick={()=>{setMode(m);if(m==="delivery")setWallet(false);}}>
     {m==="prepaid"?t("Pay now"):w("Pay on delivery","डिलीवरी पर भुगतान","ଡେଲିଭରିରେ ଦେୟ")}</button>)}</div>}
-   <small>{paymentMode==="delivery"?t("Pay at delivery · ₹5 extra per delivery"):w("No delivery QR fee for online prepayment.","ऑनलाइन अग्रिम भुगतान पर QR शुल्क नहीं।","ଅନଲାଇନ୍ ଅଗ୍ରିମ ଦେୟ ପାଇଁ QR ଶୁଳ୍କ ନାହିଁ।")}</small>
+   <small>{paymentMode==="delivery"?w("₹5 extra per delivery QR · pay before pickup to save ₹5.","डिलीवरी QR पर ₹5 अतिरिक्त · पिकअप से पहले भुगतान कर ₹5 बचाएँ।","ଡେଲିଭରି QR ରେ ₹5 ଅତିରିକ୍ତ · ପିକଅପ୍ ପୂର୍ବରୁ ଦେୟ ଦେଇ ₹5 ବଞ୍ଚାନ୍ତୁ।"):w("No delivery QR fee for online prepayment.","ऑनलाइन अग्रिम भुगतान पर QR शुल्क नहीं।","ଅନଲାଇନ୍ ଅଗ୍ରିମ ଦେୟ ପାଇଁ QR ଶୁଳ୍କ ନାହିଁ।")}</small>
    {orderCredit&&paymentMode==="prepaid"&&<details className="pk-refund-choice mb-optional"><summary>{w("Refund preference","रिफंड विकल्प","ଫେରସ୍ତ ବିକଳ୍ପ")}</summary>
     <small>{w("If the kitchen or delivery fails","रसोई या डिलीवरी विफल होने पर","ରୋଷେଇ କିମ୍ବା ଡେଲିଭରି ବିଫଳ ହେଲେ")}</small>
     <div><button type="button" aria-pressed={!serviceWallet} onClick={()=>setServiceWallet(false)}>{w("Refund to source","मूल खाते में","ମୂଳ ଖାତାକୁ")}</button>

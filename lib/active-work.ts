@@ -49,7 +49,7 @@ export async function loadActiveWork(user:{id:string;role:string},acceptedOnly=f
       const ready=order.status==="OUT_FOR_DELIVERY"&&order.delivery?.status==="OUT_FOR_DELIVERY";
       const paymentDuePaise=(customer||rider)&&ready&&isFulfillableCod(order)&&order.paymentStatus==="PENDING"&&order.payments.length===1&&pending?.currency.trim()==="INR"&&!pending.weeklyPaymentId&&["cash_on_delivery","razorpay"].includes(pending.provider)?Math.round(Number(pending.amount)*100):0;
       const paymentReview=customer&&order.paymentStatus==="PENDING"&&order.payments.length===1&&Number(pending?.amount)>0&&!reservationExpired(order,now)&&(!isCashOrder(order.policySnapshot)||paymentDuePaise>0)
-        ?{id:order.subscriptionId??order.id,href:order.subscriptionId?"/customer/orders?plans=1#plan-"+order.subscriptionId:(order.productRequest?"/customer/purchases#order-":"/customer/orders#order-")+order.id}:undefined;
+        ?{id:isCashOrder(order.policySnapshot)?order.id:order.subscriptionId??order.id,href:isCashOrder(order.policySnapshot)?orderUpdatePath(order.id):order.subscriptionId?"/customer/orders?plans=1#plan-"+order.subscriptionId:(order.productRequest?"/customer/purchases#order-":"/customer/orders#order-")+order.id}:undefined;
       const kitchenAction=mother&&(order.paymentStatus==="CAPTURED"||isFulfillableCod(order))&&indiaDate(order.scheduledFor)===indiaDate(now)&&["ORDER_PLACED","CONFIRMED","PREPARING"].includes(order.status)
         ?order.status==="ORDER_PLACED"?"Accept order":order.status==="CONFIRMED"?"Start cooking":"Ready for courier":undefined;
       const handoverCode=customer&&ready&&order.paymentStatus==="CAPTURED"&&order.delivery?deliveryHandoverCode(order.delivery.id,order.delivery.handoverNonce??"legacy"):undefined;

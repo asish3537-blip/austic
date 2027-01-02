@@ -69,7 +69,7 @@ export function RazorpayPayment({onPaid,walletDuePaise,launchOnce,expectedPaise,
     setBusy(true); setMessage("");
     try {
       await loadCheckout();
-      const d = await request({ action: "checkout", ...target });
+      const d = await request({ action: "checkout", ...target, ...(!weekly&&expectedPaise!==undefined?{expectedPaise}:{}) });
       if(expectedPaise!==undefined&&(d.amount!==expectedPaise||d.currency!=="INR"))throw new Error("Payment amount changed. Check your cart before continuing.");
       if (!window.Razorpay) throw new Error("Checkout is unavailable.");
       const checkout = new window.Razorpay({
