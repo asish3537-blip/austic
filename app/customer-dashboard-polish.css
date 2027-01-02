@@ -27,33 +27,37 @@ html body .role-customer .pk-dashboard-updates #home-active-orders-rail .pk-upda
 html body .role-customer .pk-dashboard-updates #home-active-orders-rail .pk-update-action {
  font-size:11px;line-height:1.2;font-weight:750;max-width:7em;text-align:end;color:inherit;
 }
-/* One glass card: the navigation is an independent control within its right edge.
-   A dedicated column prevents overlaying status, details or the order link. */
+/* A single glass card, with minimal navigation on its left and right edges.
+   Full 44px hit areas stay accessible; the arrows themselves have no button chrome. */
 html body .role-customer .customer-ordering-home .pk-home-update-strip .pk-shelf-track:has(>#home-active-orders-rail+.pk-shelf-arrows){
- display:grid!important;grid-template-columns:minmax(0,1fr) 44px;align-items:stretch;gap:4px;
- padding:3px;border:1px solid var(--paustik-control-border);border-radius:13px;
+ display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:0;
+ padding:0;border:1px solid var(--paustik-control-border);border-radius:13px;
  background:linear-gradient(150deg,var(--paustik-control-surface),color-mix(in srgb,#cf6d6a 12%,var(--paustik-control-surface)))!important;
 }
 html body .role-customer .customer-ordering-home .pk-home-update-strip #home-active-orders-rail:has(+.pk-shelf-arrows){
- min-width:0;width:100%;margin:0!important;padding:0!important;
+ grid-column:2;grid-row:1;min-width:0;width:100%;margin:0!important;padding:0!important;
 }
 html body .role-customer .customer-ordering-home .pk-home-update-strip #home-active-orders-rail:has(+.pk-shelf-arrows)>.pk-update-card{
- background:transparent!important;border:0!important;min-height:88px!important;
+ background:transparent!important;border:0!important;min-height:64px!important;padding:4px 0!important;
 }
 html body .role-customer .customer-ordering-home .pk-home-update-strip #home-active-orders-rail+.pk-shelf-arrows{
- position:static!important;display:flex!important;flex-direction:column;justify-content:center;align-items:center;gap:0;transform:none!important;pointer-events:auto;margin:0!important;width:44px;min-width:44px;
+ display:contents!important;position:static!important;transform:none!important;
 }
 html body .role-customer .customer-ordering-home .pk-home-update-strip #home-active-orders-rail+.pk-shelf-arrows button{
- position:static!important;transform:none!important;display:grid;place-items:center;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
- background:linear-gradient(145deg,#d5767029,#b04b4938)!important;border:1px solid #b75e5a66!important;
- color:#913b37!important;border-radius:10px!important;box-shadow:0 2px 7px #7e302b22!important;opacity:1!important;
+ grid-row:1;position:static!important;transform:none!important;display:grid;place-items:center;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+ background:transparent!important;border:0!important;color:#913b37!important;border-radius:8px!important;box-shadow:none!important;backdrop-filter:none!important;opacity:1!important;padding:0!important;margin:0!important;
 }
-html[data-theme=dark] body .role-customer .customer-ordering-home .pk-home-update-strip #home-active-orders-rail+.pk-shelf-arrows button{color:#ffc1bc!important;background:linear-gradient(145deg,#cf6d6a24,#cf6d6a49)!important}
-html body .role-customer .customer-ordering-home .pk-home-update-strip #home-active-orders-rail+.pk-shelf-arrows button:disabled{opacity:.3!important;pointer-events:none;box-shadow:none!important}
-html body .role-customer .customer-ordering-home .pk-home-update-strip #home-active-orders-rail+.pk-shelf-arrows button:focus-visible{outline:2px solid currentColor!important;outline-offset:-3px!important}
+html body .role-customer .customer-ordering-home .pk-home-update-strip #home-active-orders-rail+.pk-shelf-arrows button:first-child{grid-column:1}
+html body .role-customer .customer-ordering-home .pk-home-update-strip #home-active-orders-rail+.pk-shelf-arrows button:last-child{grid-column:3}
+html body .role-customer .customer-ordering-home .pk-home-update-strip #home-active-orders-rail+.pk-shelf-arrows button::before{display:none!important}
+html body .role-customer .customer-ordering-home .pk-home-update-strip #home-active-orders-rail+.pk-shelf-arrows button svg{width:20px!important;height:20px!important;filter:none!important}
+html[data-theme=dark] body .role-customer .customer-ordering-home .pk-home-update-strip #home-active-orders-rail+.pk-shelf-arrows button{color:#ffc1bc!important;background:transparent!important}
+html body .role-customer .customer-ordering-home .pk-home-update-strip #home-active-orders-rail+.pk-shelf-arrows button:not(:disabled):hover{background:transparent!important;color:#be504a!important}
+html body .role-customer .customer-ordering-home .pk-home-update-strip #home-active-orders-rail+.pk-shelf-arrows button:disabled{opacity:.3!important;pointer-events:none}
+html body .role-customer .customer-ordering-home .pk-home-update-strip #home-active-orders-rail+.pk-shelf-arrows button:focus-visible{outline:2px solid currentColor!important;outline-offset:-4px!important}
 @media(max-width:430px){
- html body .role-customer .customer-ordering-home .pk-home-update-strip #home-active-orders-rail:has(+.pk-shelf-arrows)>.pk-update-card{grid-template-columns:32px minmax(0,1fr);grid-template-rows:auto auto;column-gap:6px;row-gap:0}
- html body .role-customer .customer-ordering-home .pk-home-update-strip #home-active-orders-rail:has(+.pk-shelf-arrows) .pk-update-picture{grid-row:1/3;align-self:center;width:32px;height:32px}
+ html body .role-customer .customer-ordering-home .pk-home-update-strip #home-active-orders-rail:has(+.pk-shelf-arrows)>.pk-update-card{grid-template-columns:28px minmax(0,1fr);grid-template-rows:auto auto;column-gap:5px;row-gap:0}
+ html body .role-customer .customer-ordering-home .pk-home-update-strip #home-active-orders-rail:has(+.pk-shelf-arrows) .pk-update-picture{grid-row:1/3;align-self:center;width:28px;height:28px}
  html body .role-customer .customer-ordering-home .pk-home-update-strip #home-active-orders-rail:has(+.pk-shelf-arrows) .pk-update-action{grid-column:2;text-align:start;max-width:none}
 }
 html body .role-app-shell .pk-quick-grid.pk-service-shortcuts{
