@@ -212,13 +212,16 @@ test("IST midnight switches every single-serving surface without hiding subscrip
  assert.match(render("2027-01-04"),/No single meals available today/);
  assert.doesNotMatch(render("2027-01-04"),/Two weeks later/);
 });
-test("the results toolbar combines the current section, layout, region and diet",()=>{
- const html=renderToStaticMarkup(<CustomerMenuHome {...defaults} initialMode="once" kitchens={[{...local,cuisine:"Odia · Home-style"},distant]}/>);
- const toolbar=html.slice(html.indexOf('class="menu-results-tools"'),html.indexOf('id="home-explore-rail"'));
- assert.match(toolbar,/<h3>Order for today<\/h3>/);
- assert.match(toolbar,/aria-label="Menu layout"/);
- assert.match(toolbar,/aria-label="Region"/);
- assert.match(toolbar,/aria-label="Veg"/);
- assert.match(toolbar,/aria-label="Non-veg"/);
- assert.equal((toolbar.match(/<option value="Odia"/g)||[]).length,1);
+test("meal toolbars put the two diet choices between the heading and layout, without a dropdown",()=>{
+ const plan=[3,4,5].map(d=>({...meal,oneTimeOnly:false,menuId:"plan-"+d,serviceDate:"2027-01-0"+d}));
+ for(const [initialMode,title] of [["once","Order for today"],["subscription","Meal subscription"]]){
+  const html=renderToStaticMarkup(<CustomerMenuHome {...defaults} initialMode={initialMode} kitchens={[{...local,meals:[meal,...plan]},distant]}/>);
+  const start=html.indexOf('class="menu-results-tools"');
+  const end=html.indexOf('id="home-explore-rail"',start);
+  assert.ok(start>=0 && end>start);
+  const toolbar=html.slice(start,end);
+  assert.ok(toolbar.includes(`<h3>${title}</h3>`));
+  assert.match(toolbar,/<\/h3>.*aria-label="Veg".*aria-label="Non-veg".*aria-label="Menu layout".*>List<.*>Grid</s);
+  assert.doesNotMatch(toolbar,/<select|menu-region|aria-label="Region"/);
+ }
 });

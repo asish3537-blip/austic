@@ -5,10 +5,6 @@ export function visibleOnMenuDay(meal:Pick<KitchenMeal,"oneTimeOnly"|"serviceDat
   return !meal.oneTimeOnly || meal.serviceDate===day;
 }
 
-export function cuisineRegion(cuisine:string){
-  return cuisine.split("·",1)[0].trim();
-}
-
 export function canBrowseOrder(kitchen:CustomerKitchen,hasPin:boolean){
   return hasPin ? kitchen.canDeliver===true : kitchen.postcodeEligible===true;
 }

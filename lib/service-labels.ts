@@ -10,8 +10,6 @@ for(const key of ["Paustik Food Store","Homemade products","Homemade Products","
 Object.assign(labels,{
  "Order for today":["Order for today","आज का भोजन","ଆଜିର ଭୋଜନ"],
  "Meal subscription":["Meal subscription","भोजन सदस्यता","ଭୋଜନ ସଦସ୍ୟତା"],
- "Region":["Region","क्षेत्र","ଅଞ୍ଚଳ"],
- "All regions":["All regions","सभी क्षेत्र","ସବୁ ଅଞ୍ଚଳ"],
  "No single meals available today":["No single meals available today","आज एक बार का भोजन उपलब्ध नहीं है","ଆଜି ଏକକ ଭୋଜନ ଉପଲବ୍ଧ ନାହିଁ"],
  "Save notes":["Save notes","निर्देश सहेजें","ନିର୍ଦ୍ଦେଶ ସେଭ୍‌ କରନ୍ତୁ"],
  "No preference":["No preference","कोई प्राथमिकता नहीं","କୌଣସି ପସନ୍ଦ ନାହିଁ"],

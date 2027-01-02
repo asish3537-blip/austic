@@ -185,25 +185,20 @@ html body .role-app-shell :is(.pk-customer-feedback,.feedback-page) :is(a,button
   html body .workspace-utility-row[data-role][role=group] :is(a,button){color:CanvasText!important}
 }
 
-/* Full-bleed mobile hero and compact edge-to-edge navigation. Use the
-   same intrinsic gutter on the page and its hero; no 100vw or document-width
-   measurement that could reintroduce horizontal overflow in the app. */
+/* The hero cancels only the actual dashboard padding, excluding scrollbar width. */
+html body .role-app-shell.role-customer .dashboard-shell.customer-ordering-home {
+  --home-inset:24px;
+  --home-gutter-start:max(var(--home-inset),env(safe-area-inset-left,0px));
+  --home-gutter-end:max(var(--home-inset),env(safe-area-inset-right,0px));
+  box-sizing:border-box;width:100%!important;max-width:100%!important;
+  padding-inline:var(--home-gutter-start) var(--home-gutter-end)!important;
+  padding-block-start:0!important;
+}
+html body .role-customer .customer-ordering-home .menu-first-home {
+  grid-template-columns:minmax(0,1fr);
+}
 @media(max-width:760px) {
-  html body .role-customer .dashboard-shell.customer-ordering-home {
-    --home-gutter-start:max(14px,env(safe-area-inset-left,0px));
-    --home-gutter-end:max(14px,env(safe-area-inset-right,0px));
-    padding-inline:var(--home-gutter-start) var(--home-gutter-end)!important;
-  }
-  html body .role-customer .customer-ordering-home .menu-first-home {
-    grid-template-columns:minmax(0,1fr);
-  }
-  html body .role-customer .customer-ordering-home .menu-first-home>.pk-home-hero-canvas {
-    box-sizing:border-box;
-    width:calc(100% + var(--home-gutter-start) + var(--home-gutter-end))!important;
-    max-width:none!important;min-width:0!important;
-    margin-inline:calc(-1 * var(--home-gutter-start)) calc(-1 * var(--home-gutter-end))!important;
-    border:0!important;border-radius:0!important;
-  }
+  html body .role-app-shell.role-customer .dashboard-shell.customer-ordering-home { --home-inset:14px; }
   html body .role-customer .customer-ordering-home .pk-home-hero-canvas>.pk-home-discovery-hero {
     padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)!important;
     box-sizing:border-box;
