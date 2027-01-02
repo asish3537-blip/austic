@@ -11,7 +11,8 @@ export const historyStatuses = (value: HistoryFilter) =>
 export function paymentLabel(status?:string) {
   switch(status){
     case "CAPTURED": return "Paid";
-    case "PENDING": return "Unpaid";
+    case "PENDING": return "Payment pending";
+    case "MIXED": return "Mixed payment status";
     case "FAILED": return "Payment failed";
     case "AUTHORIZED": return "Processing";
     case "PARTIALLY_REFUNDED": return "Partially refunded";
@@ -23,5 +24,24 @@ export function matchesPayment(status:string|undefined,filter:PaymentFilter) {
   return filter==="all" || (filter==="paid" ? status==="CAPTURED" : status==="PENDING" || status==="FAILED");
 }
 export function orderLabel(status:string) {
-  return status==="DELIVERED"?"Delivered":status==="CANCELLED"?"Cancelled":status==="FAILED"?"Failed":status.toLowerCase().replaceAll("_"," ").replace(/^./,c=>c.toUpperCase());
+  return status==="MIXED"?"Mixed":status==="DELIVERED"?"Delivered":status==="CANCELLED"?"Cancelled":status==="FAILED"?"Failed":status.toLowerCase().replaceAll("_"," ").replace(/^./,c=>c.toUpperCase());
+}
+
+
+// Keep subscription days together within a view; filtering may select only some
+// days, but a plan is never represented by multiple top-level cards.
+export function groupOrderDays<T extends {id:string;subscriptionId:string|null}>(rows:readonly T[]){
+  const groups=new Map<string,T[]>();
+  for(const row of rows){
+    const key=row.subscriptionId?"plan-"+row.subscriptionId:"order-"+row.id;
+    const existing=groups.get(key);
+    if(existing)existing.push(row);else groups.set(key,[row]);
+  }
+  return Array.from(groups,([key,days])=>({key,days}));
+}
+export function groupedOrderCount<T extends {id:string;subscriptionId:string|null;paymentStatus:string}>(rows:readonly T[],filter:PaymentFilter){
+  return groupOrderDays(rows.filter(row=>matchesPayment(row.paymentStatus,filter))).length;
+}
+export function groupStatus(values:readonly string[]){
+  return values.length&&values.every(value=>value===values[0])?values[0]:"MIXED";
 }

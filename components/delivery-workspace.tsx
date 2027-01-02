@@ -142,7 +142,7 @@ export function DeliveryWorkspace({name=""}:{name?:string}={}) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [setOffer]);
 
   useEffect(() => {
     const firstLoad = window.setTimeout(() => { void refresh(); }, 0);

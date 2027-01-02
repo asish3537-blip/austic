@@ -365,7 +365,11 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
 
   const todayMeals=workspace.menus.filter(m=>m.serviceDate===localToday);
   const tomorrow=new Date(Date.parse(localToday)+86400000).toISOString().slice(0,10);
-  const toPrepare=workspace.orders.filter(o=>["CONFIRMED","PREPARING","DELIVERY_ASSIGNED"].includes(o.status)&&(o.cod||o.paymentStatus==="CAPTURED")&&indiaDate(new Date(o.scheduledFor))===localToday).reduce((n,o)=>n+o.quantity,0);
+  const todayOrders=workspace.orders.filter(o=>!["DELIVERED","CANCELLED","FAILED"].includes(o.status)&&indiaDate(new Date(o.scheduledFor))===localToday);
+  const paidToday=todayOrders.filter(o=>o.paymentStatus==="CAPTURED").reduce((n,o)=>n+o.quantity,0);
+  const qrToday=todayOrders.filter(o=>o.cod&&o.paymentStatus==="PENDING").reduce((n,o)=>n+o.quantity,0);
+  const unpaidToday=todayOrders.filter(o=>!o.cod&&o.paymentStatus==="PENDING").reduce((n,o)=>n+o.quantity,0);
+  const toPrepare=todayOrders.filter(o=>["CONFIRMED","PREPARING","DELIVERY_ASSIGNED"].includes(o.status)&&(o.cod||o.paymentStatus==="CAPTURED")).reduce((n,o)=>n+o.quantity,0);
   const byDate = new Map<string,MotherOrder[]>();
   const paymentOrders=workspace.orders.filter(o=>matchesPayment(o.paymentStatus,paymentView));
   const workCounts=kitchenWorkCounts(paymentOrders,localToday);
@@ -393,7 +397,7 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
    actions:[{label:o.status==="ORDER_PLACED"?"Accept order":o.status==="CONFIRMED"?"Start cooking":"Ready for courier",primary:true,run:()=>void updateOrder(o,o.status==="ORDER_PLACED"?"CONFIRMED":o.status==="CONFIRMED"?"PREPARING":"READY_FOR_PICKUP")},...(o.status==="ORDER_PLACED"?[{label:"Decline",close:true,run:()=>{setCancelOrder(o);location.hash="order-"+o.id;}}]:[])]
   }));
   return <div className="mother-workspace">
-    <PartnerWorkHighlights role="MOTHER" tomorrowDemand={demand} name={name} kitchenName={workspace.kitchen.name} locationValue={workspace.kitchen.hasLocation?"Kitchen pin saved":"Add your kitchen pickup pin"} todayCount={todayListed} prepCount={toPrepare} pending={workspace.orders.filter(o=>o.status==="ORDER_PLACED"&&(o.cod||o.paymentStatus==="CAPTURED")).length} kitchenAlert={!workspace.kitchen.approved?"Waiting for Paustik approval":!workspace.kitchen.hasLocation?"Add your kitchen pickup pin":""} highlights={kitchenWorkHighlights(workspace.orders.filter(o=>o.cod||o.paymentStatus==="CAPTURED"))}/>
+    <PartnerWorkHighlights role="MOTHER" tomorrowDemand={demand} name={name} kitchenName={workspace.kitchen.name} locationValue={workspace.kitchen.hasLocation?"Kitchen pin saved":"Add your kitchen pickup pin"} todayCount={todayListed} prepCount={toPrepare} paidToday={paidToday} qrToday={qrToday} unpaidToday={unpaidToday} pending={workspace.orders.filter(o=>o.status==="ORDER_PLACED"&&(o.cod||o.paymentStatus==="CAPTURED")).length} kitchenAlert={!workspace.kitchen.approved?"Waiting for Paustik approval":!workspace.kitchen.hasLocation?"Add your kitchen pickup pin":""} highlights={kitchenWorkHighlights(workspace.orders.filter(o=>o.cod||o.paymentStatus==="CAPTURED"))}/>
     <ActionRequestQueue popupOnly items={operations} title="Active kitchen orders" busy={!!busyId} error={message}/>
     {message && <p className="workspace-message" role="status"><UiText text={message}/></p>}
     {problem && <p className="workspace-message is-error" role="alert"><UiText text={problem}/></p>}

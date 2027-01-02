@@ -17,12 +17,12 @@ export function OrderLinks({label,links,compact=false}:{label:string;links:{name
   </Link>)}
  </nav>;
 }
-export function OrderSummary({status,paymentStatus,meal,kitchen,date,amount,history,plan}:{
- status:string;paymentStatus:string;meal:string;kitchen:string;date:string;amount:string;history:boolean;plan:boolean
+export function OrderSummary({status,paymentStatus,meal,kitchen,date,endDate,amount,history,plan}:{
+ status:string;paymentStatus:string;meal:React.ReactNode;kitchen:string;date:string;endDate?:string;amount:string;history:boolean;plan:boolean
 }){
  return <summary>
   <span className="pk-order-line"><OrderBadge status={history?status:paymentStatus} payment={!history}/>
-   <span className="pk-order-when"><UiDate value={date}/> IST</span></span>
+   <span className="pk-order-when"><UiDate value={date} dateOnly={Boolean(endDate)}/>{endDate&&<> – <UiDate value={endDate} dateOnly/></>} IST</span></span>
   <strong className="pk-order-name">{meal}</strong>
   <span className="pk-order-line"><span>{kitchen}{plan&&<> · <UiText text="Meal plan"/></>}</span><b>{amount}</b></span>
   <span className="pk-order-line pk-order-open"><span><UiText text={history?"Details":orderLabel(status)}/></span><span aria-hidden="true">⌄</span></span>

@@ -1,3 +1,4 @@
+import {checkoutFailureReason} from "@/lib/razorpay-diagnostics";
 import {verifyTripBalance} from "@/lib/cod";
 import {requiresFullPlanPayment} from "@/lib/full-plan-payment";
 import { reservationExpired } from "@/lib/meal-dispatch-day";
@@ -78,7 +79,7 @@ export async function POST(request: Request) {
     }, { timeout: 20000 });
     return NextResponse.json(result, { headers });
   } catch (error) {
-    console.error("Razorpay checkout failed.", error instanceof Error ? error.name : "unknown");
+    console.error("Razorpay checkout failed.", {action:input.data.action,reason:checkoutFailureReason(error)});
     return NextResponse.json({ error: error instanceof Error&&error.message==="WEEKLY_PAYMENT_EXPIRED"?"The payment deadline for this meal has passed.":error instanceof Error&&error.message==="WALLET_REVIEW"?"This order requires wallet review. Contact support before paying.":error instanceof Error&&error.message==="PAYMENT_MODE_CHANGED"?"This checkout belongs to the previous payment setup. Contact support before starting a new payment.":"Could not complete this payment step. Refresh your orders or contact support." }, { status: 409, headers });
   }
 }

@@ -7,12 +7,13 @@ import {CustomerPaySummary} from "@/components/customer-pay-summary";
 import {reservationDeadline,reservationExpired} from "@/lib/meal-dispatch-day";
 import { OrderLinks,OrderSummary } from "./order-browse";
 import {OrderAnchor} from "./order-anchor";
-import {historyFilter,paymentFilter,matchesPayment,orderPageSize} from "@/lib/order-view";
+import {historyFilter,paymentFilter,matchesPayment,orderPageSize,groupOrderDays,groupedOrderCount,groupStatus} from "@/lib/order-view";
 import {WorkspaceState} from "@/components/workspace-state";
 import { canSkipMealDay, mealDayCutoff } from "@/lib/meal-day-cancellation";
 import { processWeeklyMealDeadlines } from "@/lib/weekly-meal-deadlines";
 import {snapshotFee} from "@/lib/settlement";
 import {OrderGreeting} from "@/components/order-greeting";
+import {summarizeCustomerOrderMeals} from "@/lib/customer-order-dates";
 import {isCashOrder,isFulfillableCod,isQrTrip} from "@/lib/cod";
 import { OrderCalls } from "@/components/order-calls";
 import {OrderActions} from "@/components/order-actions";
@@ -77,9 +78,9 @@ export default async function CustomerOrderHistory({ searchParams,productsOnly=f
     try {
       await processWeeklyMealDeadlines(new Date(), user.id);
       await expireOverdueOrders(user.id);
-      [orders, subscriptions, orderCount, activeOrders] = await loadCustomerActivity(user.id, page,productsOnly,filter);
+      [orders, subscriptions, orderCount, activeOrders] = await loadCustomerActivity(user.id, page,productsOnly,filter,history);
       const lastPage = Math.max(1, Math.ceil(orderCount / orderPageSize));
-      if (page > lastPage) { page = lastPage; [orders, subscriptions, orderCount, activeOrders] = await loadCustomerActivity(user.id, page,productsOnly,filter); }
+      if (page > lastPage) { page = lastPage; [orders, subscriptions, orderCount, activeOrders] = await loadCustomerActivity(user.id, page,productsOnly,filter,history); }
     } catch (error) {
       activityAvailable = false;
       console.error("Paustik customer activity could not be loaded.", error instanceof Error ? error.name : "unknown error");
@@ -106,10 +107,10 @@ export default async function CustomerOrderHistory({ searchParams,productsOnly=f
     eligiblePlans.set(order.subscriptionId, days);
   }
 
-  const renderOrders=(list:CustomerActivity[0],history=false)=><ul className="customer-record-list">{list.map(order => <li className={history?undefined:"order-brief"} key={order.id}>
+  const renderOrders=(list:CustomerActivity[0],history=false,grouped=false)=><ul className="customer-record-list">{list.map(order => <li className={history?undefined:"order-brief"} id={grouped?"order-"+order.id:undefined} key={order.id}>
             <div className="customer-record-main"><strong className="customer-order-meal-title">{order.items.map((item) => `${item.quantity} × ${item.mealName}`).join(", ") || order.kitchen.name}</strong><span>{order.kitchen.name}</span><small><UiText text="Scheduled delivery"/> · <UiDate value={order.scheduledFor.toISOString()}/> IST</small>{history?<OrderGreeting status={order.status}/>:null}</div>
-            <div className="customer-record-meta">{isCashOrder(order.policySnapshot)&&!order.subscriptionId?(!["CANCELLED","FAILED"].includes(order.status)&&<div><strong><UiText text={order.paymentStatus==="CAPTURED"?"Payment confirmed":"Pay on delivery (UPI)"}/></strong>{order.paymentStatus==="PENDING"&&checkoutReady&&!isQrTrip(order.policySnapshot)&&!(isFulfillableCod(order)&&order.status==="OUT_FOR_DELIVERY"&&order.delivery?.status==="OUT_FOR_DELIVERY")&&<RazorpayPayment orderId={order.id}/>}</div>):<>{order.subscriptionId && order.paymentStatus==="CAPTURED" && !["CANCELLED","FAILED"].includes(order.status) && <strong><UiText text="Payment confirmed"/></strong>}{order.paymentStatus==="PENDING"&&!history&&!productsOnly&&!requiresFullPlanPayment(order.policySnapshot)&&reservationDeadline(order)&&<small><UiText text="Pay before"/> <UiDate value={reservationDeadline(order)!.toISOString()}/></small>}{order.paymentStatus==="PENDING"&&!requiresFullPlanPayment(order.policySnapshot)&&! ["CANCELLED","FAILED"].includes(order.status)&&<strong><UiText text="Balance due"/> {money(order.payments.filter(p=>p.status==="PENDING").reduce((sum,p)=>sum+Number(p.amount),0),order.currency)}</strong>}{(upiReceiver() || checkoutReady) && order.paymentStatus === "PENDING" && !["CANCELLED", "FAILED"].includes(order.status) && (order.subscriptionId && payablePlanIds.has(order.subscriptionId) ? <Link href={"#weekly-payment-"+order.subscriptionId}><UiText text={weeklyLabel}/></Link> : requiresFullPlanPayment(order.policySnapshot)||order.payments.some(p=>p.status==="PENDING"&&p.weeklyPaymentId) ? <p className="payment-pending"><UiText text="Weekly payment needs review. Contact support before paying again."/></p> : checkoutReady ? <RazorpayPayment orderId={order.id} /> : <UpiPayment orderId={order.id} />)}{order.paymentStatus === "PENDING" && !checkoutReady && !upiReceiver() && <p className="payment-pending"><UiText text="Online payment needs setup"/></p>}</>}<b>{money(Number(order.totalAmount), order.currency)}</b><span className={`customer-status customer-status-${order.status.toLowerCase()}`}><UiText text={order.paymentStatus==="PENDING"&&!isCashOrder(order.policySnapshot)&&order.status==="ORDER_PLACED"?(order.subscriptionId?"Reserved · payment pending":"Payment pending"):title(order.status)}/></span></div>
-            <div className="customer-record-extras">{order.subscriptionId&&order.paymentStatus==="PENDING"&&! ["CANCELLED","FAILED","DELIVERED"].includes(order.status)&&<p className="payment-pending" role="status"><UiText text="Reserved only · cooking has not started. Pay before the deadline to confirm your meal."/></p>}
+            <div className="customer-record-meta">{isCashOrder(order.policySnapshot)?(!["CANCELLED","FAILED"].includes(order.status)&&<div><strong><UiText text={order.paymentStatus==="CAPTURED"?"Payment confirmed":"Pay on delivery (UPI)"}/></strong>{order.paymentStatus==="PENDING"&&checkoutReady&&!isQrTrip(order.policySnapshot)&&!(isFulfillableCod(order)&&order.status==="OUT_FOR_DELIVERY"&&order.delivery?.status==="OUT_FOR_DELIVERY")&&<RazorpayPayment orderId={order.id}/>}</div>):<>{order.subscriptionId && order.paymentStatus==="CAPTURED" && !["CANCELLED","FAILED"].includes(order.status) && <strong><UiText text="Payment confirmed"/></strong>}{order.paymentStatus==="PENDING"&&!history&&!productsOnly&&!requiresFullPlanPayment(order.policySnapshot)&&reservationDeadline(order)&&<small><UiText text="Pay before"/> <UiDate value={reservationDeadline(order)!.toISOString()}/></small>}{order.paymentStatus==="PENDING"&&!requiresFullPlanPayment(order.policySnapshot)&&! ["CANCELLED","FAILED"].includes(order.status)&&<strong><UiText text="Balance due"/> {money(order.payments.filter(p=>p.status==="PENDING").reduce((sum,p)=>sum+Number(p.amount),0),order.currency)}</strong>}{(upiReceiver() || checkoutReady) && order.paymentStatus === "PENDING" && !["CANCELLED", "FAILED"].includes(order.status) && (order.subscriptionId && payablePlanIds.has(order.subscriptionId) ? <Link href={"#weekly-payment-"+order.subscriptionId}><UiText text={weeklyLabel}/></Link> : requiresFullPlanPayment(order.policySnapshot)||order.payments.some(p=>p.status==="PENDING"&&p.weeklyPaymentId) ? <p className="payment-pending"><UiText text="Weekly payment needs review. Contact support before paying again."/></p> : checkoutReady ? <RazorpayPayment orderId={order.id} /> : <UpiPayment orderId={order.id} />)}{order.paymentStatus === "PENDING" && !checkoutReady && !upiReceiver() && <p className="payment-pending"><UiText text="Online payment needs setup"/></p>}</>}<b>{money(Number(order.totalAmount), order.currency)}</b><span className={`customer-status customer-status-${order.status.toLowerCase()}`}><UiText text={order.paymentStatus==="PENDING"&&!isCashOrder(order.policySnapshot)&&order.status==="ORDER_PLACED"?(order.subscriptionId?"Reserved · payment pending":"Payment pending"):title(order.status)}/></span></div>
+            <div className="customer-record-extras">{order.subscriptionId&&order.paymentStatus==="PENDING"&&!isCashOrder(order.policySnapshot)&&! ["CANCELLED","FAILED","DELIVERED"].includes(order.status)&&<p className="payment-pending" role="status"><UiText text="Reserved only · cooking has not started. Pay before the deadline to confirm your meal."/></p>}
             {order.payments.map(p=>p.sourceRefund).filter(r=>r!==null).map((refund,i)=><div key={refund.providerRefundId??i} className="refund-status"><strong><UiText text="Original payment refund"/> · {money(refund.amountPaise/100,order.currency)}</strong><p role="status">{refund.status==="PROCESSED"?"Processed by Razorpay · check your original payment account":refund.status==="FAILED"?"Refund failed · contact Paustik support":"Refund pending · awaiting Razorpay confirmation"}</p>{refund.providerRefundId&&<small>Refund reference: {refund.providerRefundId}</small>}</div>)}
             {order.ledgerEntries.filter(entry=>entry.metadata&&typeof entry.metadata==="object"&&!Array.isArray(entry.metadata)&&entry.metadata.mode==="wallet-credit").map((entry,i)=><p className="refund-status" key={i}><UiText text="Refund credited to Paustik Pay"/> · <strong>{money(Number(entry.amount),order.currency)}</strong></p>)}
             <details className="order-tools"><summary><UiText text="Payment breakdown"/> · <UiText text="Help"/></summary><OrderCalls key={order.id+order.status} orderId={order.id} status={order.status}/> <div className="order-more"><OrderActions orderNumber={order.orderNumber} kitchenId={order.kitchen.id} mealName={order.items[0]?.mealName??""} productsOnly={productsOnly} showRepeat={!history}/></div><div className="order-price-breakdown"><dl className="market-bill"><div><dt><UiText text="Food"/></dt><dd>{money(Number(order.subtotal), order.currency)}</dd></div><div><dt><UiText text="Delivery"/></dt><dd>{money(Number(order.deliveryFee), order.currency)}</dd></div>{snapshotFee(order.policySnapshot)>0&&<div><dt><UiText text="Platform fee"/></dt><dd>{money(snapshotFee(order.policySnapshot),order.currency)}</dd></div>}<div><dt><UiText text="Tax"/></dt><dd>{money(Number(order.taxAmount), order.currency)}</dd></div><div><dt><UiText text="− discount"/></dt><dd>{money(Number(order.discountAmount), order.currency)}</dd></div><div><dt><UiText text="Total"/></dt><dd>{money(Number(order.totalAmount), order.currency)}</dd></div></dl></div></details>{order.status !== "CANCELLED" && <CustomerDeliveryTracking orderId={order.id} orderNumber={order.orderNumber} initiallyOpen={false} hideReference />}{order.status === "CANCELLED" && <OrderPhotos orderId={order.id}/>}{order.status === "DELIVERED" && <OrderFeedback orderId={order.id} initial={{ foodComment:order.ratings.find(r=>r.mealScore!==null)?.comment, deliveryComment:order.ratings.find(r=>r.deliveryScore!==null)?.comment, mealScore: order.ratings.find(r => r.mealScore !== null)?.mealScore ?? null, deliveryScore: order.ratings.find(r => r.deliveryScore !== null)?.deliveryScore ?? null }} />}</div>
@@ -121,7 +122,8 @@ export default async function CustomerOrderHistory({ searchParams,productsOnly=f
             <Link className="button button-quiet" href={orderUpdatePath(order.id)}><UiText text="View order details"/> →</Link><small className="customer-order-reference"><UiText text="Order reference"/> · {order.orderNumber}</small>
           </li>)}
 </ul>;
-  const visible=history?orders:activeOrders.filter(o=>matchesPayment(o.paymentStatus,paid));
+  const groups=groupOrderDays(history?orders:activeOrders).filter(group=>history||group.days.some(o=>matchesPayment(o.paymentStatus,paid)));
+  const visible=groups.flatMap(group=>group.days);
   const pages=Math.max(1,Math.ceil(orderCount/orderPageSize));
   return <main className={"dashboard-shell customer-dashboard customer-orders-clean pk-order-page"+(productsOnly?" customer-product-purchases":"")}>
     <div className="pk-order-heading" id={plans?undefined:history?"past-orders":"order-history"}>
@@ -143,7 +145,7 @@ export default async function CustomerOrderHistory({ searchParams,productsOnly=f
             const renewUrl = subscription.kitchenId && ["EXPIRED", "CANCELLED"].includes(subscription.status)
               ? "/customer/kitchens/"+encodeURIComponent(subscription.kitchenId)+"?mode=subscription&renew="+encodeURIComponent(subscription.id)+"#kitchen-subscription"
               : null;
-            return <li key={subscription.id}>
+            return <li key={subscription.id} id={"plan-"+subscription.id}>
             <div className="customer-record-main"><strong>{subscription.mealPlan.name}</strong><span>{title(subscription.mealPlan.cadence)} · {subscription.mealPlan.mealCount} <UiText text="meals"/></span><small><UiText text="Started"/> {date(subscription.startsAt)}{subscription.endsAt&&<> · <UiText text="Ends"/> {date(subscription.endsAt)}</>}{subscription.nextRenewalAt&&<> · <UiText text="Next renewal"/> {date(subscription.nextRenewalAt)}</>}</small></div>
             <div className="customer-record-meta"><b>{money(Number(subscription.mealPlan.price), subscription.mealPlan.currency)}</b><span className={`customer-status customer-status-${subscription.status.toLowerCase()}`}>{title(subscription.status)}</span></div>
             {(first||renewUrl)&&<div className="plan-inline-actions">
@@ -158,7 +160,7 @@ export default async function CustomerOrderHistory({ searchParams,productsOnly=f
         </ul> : <div className="customer-empty-state"><span className="card-icon" aria-hidden="true">☷</span><strong><UiText text="No meal plan yet"/></strong><span><UiText text="When you choose a plan through the live marketplace, its status and renewal details will appear here."/></span><Link className="text-link" href="/customer/dashboard#customer-discover"><UiText text="Find a kitchen"/><span aria-hidden="true">→</span></Link></div>}
       </article>:<>
     <OrderLinks label="Order activity" links={[
-      {name:"Active orders",count:activeOrders.length,href:base,selected:!history},
+      {name:"Active orders",count:groupedOrderCount(activeOrders,"all"),href:base,selected:!history},
       {name:"Order history",href:past("all"),selected:history}
     ]}/>
     {history?<OrderLinks compact label="Order status" links={[
@@ -166,8 +168,8 @@ export default async function CustomerOrderHistory({ searchParams,productsOnly=f
       {name:"Delivered",count:filter==="delivered"?orderCount:undefined,href:past("delivered"),selected:filter==="delivered"},
       {name:"Cancelled",count:filter==="cancelled"?orderCount:undefined,href:past("cancelled"),selected:filter==="cancelled"}
     ]}/>:<OrderLinks compact label="Payment status" links={([
-      ["all","All"],["paid","Paid"],["unpaid","Unpaid"]
-    ] as const).map(([value,name])=>({name,count:activeOrders.filter(o=>matchesPayment(o.paymentStatus,value)).length,href:base+"?paid="+value,selected:paid===value}))}/>}
+      ["all","All"],["paid","Paid"],["unpaid","Payment pending"]
+    ] as const).map(([value,name])=>({name,count:groupedOrderCount(activeOrders,value),href:base+"?paid="+value,selected:paid===value}))}/>}
     </>}
     {!history&&paid!=="paid"&&payablePlans.length>0&&<article className="customer-panel" id="weekly-payments"><h2><UiText text={weeklyLabel}/></h2>
       <p><UiText text="Pay the outstanding balance for your selected meal days in one checkout."/></p>
@@ -176,17 +178,25 @@ export default async function CustomerOrderHistory({ searchParams,productsOnly=f
     {!plans&&(!activityAvailable?<WorkspaceState kind="error" title="Orders could not load." description="Try again to load your saved orders."/>:<>
       <OrderAnchor/>
       <div className="pk-order-feed">
-       {visible.map(order=>{
-        const tone=history?(order.status==="DELIVERED"?"green":"red"):order.paymentStatus==="CAPTURED"?"green":"amber";
-        const meal=order.items.map(item=>item.mealName+" ×"+item.quantity).join(" · ")||order.kitchen.name;
-        const repeat=productsOnly?"/customer/marketplace":repeatMealLink(order.kitchen.id,order.items.length===1?order.items[0].mealName:"");
-        return <article className="pk-order-tile" key={order.id} id={"order-"+order.id} data-tone={tone}>
+       {groups.map(({key,days})=>{
+        const order=days[0]!;
+        const plan=Boolean(order.subscriptionId);
+        const payment=groupStatus(days.map(day=>day.paymentStatus));
+        const status=groupStatus(days.map(day=>day.status));
+        const tone=history?(status==="DELIVERED"?"green":status==="MIXED"?"amber":"red"):payment==="CAPTURED"?"green":"amber";
+        const kitchenNames=[...new Set(days.map(day=>day.kitchen.name))].join(" · ");
+        const meal=plan?<><UiText text="{count} scheduled deliveries" values={{count:days.length}}/> · {summarizeCustomerOrderMeals(days)}</>:summarizeCustomerOrderMeals(days)||order.kitchen.name;
+        const total=days.reduce((sum,day)=>sum+Math.round(Number(day.totalAmount)*100),0)/100;
+        const sameKitchen=days.every(day=>day.kitchen.id===order.kitchen.id);
+        const repeat=productsOnly?"/customer/marketplace":plan&&sameKitchen?"/customer/kitchens/"+encodeURIComponent(order.kitchen.id)+"?mode=subscription#kitchen-subscription":
+          plan?"/customer/dashboard":repeatMealLink(order.kitchen.id,order.items.length===1?order.items[0].mealName:"");
+        return <article className="pk-order-tile" key={key} id={key} data-tone={tone}>
          <details>
-          <OrderSummary history={history} status={order.status} paymentStatus={order.paymentStatus} meal={meal}
-           kitchen={order.kitchen.name} date={(order.status==="DELIVERED"&&order.delivery?.deliveredAt||order.scheduledFor).toISOString()} amount={money(Number(order.totalAmount),order.currency)} plan={Boolean(order.subscriptionId)}/>
-          {renderOrders([order],history)}
+          <OrderSummary history={history} status={status} paymentStatus={payment} meal={meal}
+           kitchen={kitchenNames} date={(history&&!plan&&order.status==="DELIVERED"&&order.delivery?.deliveredAt||order.scheduledFor).toISOString()} endDate={days.length>1?days[days.length-1].scheduledFor.toISOString():undefined} amount={money(total,order.currency)} plan={plan}/>
+          {renderOrders(days,history,plan)}
          </details>
-         {history&&<Link className="pk-order-repeat" prefetch={false} href={repeat}><span aria-hidden="true">↻ </span><UiText text={productsOnly?"Browse current products":"Order again"}/></Link>}
+         {history&&<Link className="pk-order-repeat" prefetch={false} href={repeat}><span aria-hidden="true">↻ </span><UiText text={productsOnly?"Browse current products":"Order again"}/></Link>}
         </article>;
        })}
       </div>

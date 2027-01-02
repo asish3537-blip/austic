@@ -29,14 +29,14 @@ export async function GET(request:Request){
    });
    return respond({more:rows.length>orderPageSize,rows:rows.slice(0,orderPageSize).map(({order,deliveredAt})=>({
     orderNumber:order.orderNumber,scheduledFor:order.scheduledFor,items:order.items,
-    kitchen:order.kitchen.name,deliveredAt,status
+    kitchen:order.kitchen.name,deliveredAt,paymentStatus:order.paymentStatus,status
    }))});
   }
   if(user.role==="MOTHER"){
    const mother=await prisma.motherProfile.findUnique({where:{userId:user.id},select:{id:true,verificationStatus:true}});
    if(mother?.verificationStatus!=="APPROVED")return respond({error:"Forbidden"},403);
    const rows=await prisma.order.findMany({
-    where:{motherId:mother.id,status},...paging,orderBy:[{scheduledFor:"desc"},{id:"desc"}],
+    where:{motherId:mother.id,status},...paging,orderBy:status==="DELIVERED"?[{delivery:{deliveredAt:{sort:"desc",nulls:"last"}}},{updatedAt:"desc"},{id:"desc"}]:[{updatedAt:"desc"},{id:"desc"}],
     select:{...fields,delivery:{select:{deliveredAt:true}}}
    });
    return respond({more:rows.length>orderPageSize,rows:rows.slice(0,orderPageSize).map(({delivery,...order})=>({...order,deliveredAt:delivery?.deliveredAt}))});

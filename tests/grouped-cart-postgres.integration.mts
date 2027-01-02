@@ -519,4 +519,52 @@ const issue=async(u:any)=>{
   assert.equal(await db.orderSourceRefund.count({where:{providerPaymentId:"pay_"+remote}}),0);
   console.log("PASS captured direct order awaits kitchen and refunds to wallet once: "+reason);
  }
+
+ // Fresh synthetic QR plan: normal parent, daily schedule, per-trip surcharge,
+ // no provider checkout, idempotent stock reservation, and prepay deadline exclusion.
+ await db.menu.updateMany({where:{id:{in:weeklyMenuIds}},data:{stockCount:25}});
+ const qPlan=await act(weeklyCustomer,{action:"quote",selection:{lines:weeklyMenuIds.map(id=>({id,plan:true,quantity:1})),addressId:weeklyAddress.id,wallet:false,mode:"delivery",coupon:""}});
+ assert.equal(qPlan.summary.extra,1500);
+ const qrInput={action:"reserve",id:randomUUID(),selection:qPlan.selection,revision:qPlan.revision};
+ const placedQr=await act(weeklyCustomer,qrInput);
+ assert.equal(placedQr.pay,false);
+ assert.equal((await act(weeklyCustomer,qrInput)).replayed,true);
+ const qrParent=await db.subscription.findUniqueOrThrow({where:{id:qrInput.id},include:{mealPlan:true,orders:{include:{payments:true}}}});
+ assert.equal(qrParent.mealPlan.mealCount,3);
+ assert.equal(qrParent.orders.length,3);
+ assert.equal(new Set(qrParent.orders.map(o=>o.scheduledFor.toISOString())).size,3);
+ const {isQrPlan,fulfilmentFilter}=await import("../lib/cod");
+ assert(qrParent.orders.every(o=>isQrPlan(o)&&o.weeklyPaymentDueAt===null&&o.paymentStatus==="PENDING"&&o.payments.length===1&&o.payments[0].provider==="cash_on_delivery"));
+ assert.equal(await db.order.count({where:{subscriptionId:qrInput.id,...fulfilmentFilter}}),3);
+ assert.equal(await db.menu.count({where:{id:{in:weeklyMenuIds},stockCount:24}}),3);
+ assert.equal(qrParent.orders.reduce((sum,o)=>sum+Math.round(Number(o.totalAmount)*100),0),qPlan.summary.due);
+ await assert.rejects(act(weeklyCustomer,{...qrInput,id:randomUUID()}));
+ await assert.rejects(act(weeklyCustomer,{action:"quote",selection:{...qPlan.selection,lines:[...qPlan.selection.lines,{id:ids.product[0],kind:"product",plan:false,quantity:1}]}}));
+ console.log("PASS QR plan normal subscription, 3 daily trips, eligibility, amount, duplicate and Pantry exclusion");
+ // Terminal history is grouped and scoped to the customer, kitchen and assigned rider.
+ const [firstQr,secondQr]=qrParent.orders;
+ await db.order.updateMany({where:{subscriptionId:qrInput.id},data:{status:"CANCELLED"}});
+ const pastQr=await loadCustomerActivity(weeklyCustomer.id,1,false,"cancelled");
+ assert.equal(pastQr[0].filter(o=>o.subscriptionId===qrInput.id).length,3);
+ assert.equal((await loadCustomerActivity(customer.id,1,false,"cancelled"))[0].filter(o=>o.subscriptionId===qrInput.id).length,0);
+ await db.order.update({where:{id:firstQr.id},data:{status:"DELIVERED",paymentStatus:"CAPTURED"}});
+ await db.delivery.create({data:{orderId:firstQr.id,agentId:riderProfile.id,status:"DELIVERED",acceptedAt:new Date(),deliveredAt:new Date()}});
+ await db.delivery.create({data:{orderId:secondQr.id,agentId:riderProfile.id,status:"CANCELLED",acceptedAt:new Date()}});
+ const {GET:partnerHistory}=await import("../app/api/partner/order-history/route");
+ const history=async(u:typeof customer,role:string,status:string)=>{
+  Object.assign(globalThis,{__isolatedUser:u});return partnerHistory(new Request("http://localhost/api/partner/order-history?role="+role+"&status="+status));
+ };
+ const delivered=await history(rider,"DELIVERY_AGENT","DELIVERED");
+ assert.equal(delivered.status,200);
+ assert((await delivered.json()).rows.some((row:{orderNumber:string})=>row.orderNumber===firstQr.orderNumber));
+ const cancelled=await history(rider,"DELIVERY_AGENT","CANCELLED");
+ assert((await cancelled.json()).rows.some((row:{orderNumber:string})=>row.orderNumber===secondQr.orderNumber));
+ const kitchenHistory=await history(mother,"MOTHER","DELIVERED");
+ assert((await kitchenHistory.json()).rows.some((row:{orderNumber:string})=>row.orderNumber===firstQr.orderNumber));
+ assert.equal((await history(customer,"DELIVERY_AGENT","DELIVERED")).status,403);
+ const otherRider=await create("DELIVERY_AGENT");await issue(otherRider);
+ await db.deliveryAgentProfile.create({data:{userId:otherRider.id,vehicleType:"Bicycle",verificationStatus:"APPROVED"}});
+ const otherHistory=await history(otherRider,"DELIVERY_AGENT","DELIVERED");
+ assert.equal(otherHistory.status,200);assert.equal((await otherHistory.json()).rows.length,0);
+ console.log("PASS grouped terminal history and authorized mother/rider history");
 }finally{await db.$disconnect();hooks.deregister()}

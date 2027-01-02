@@ -25,3 +25,14 @@ test("collapsed order cards identify each meal and highlight its payment or outc
  assert.match(past,/Cancelled/);assert.match(past,/data-tone="red"/);assert.doesNotMatch(past,/Paid/);
  assert.equal(repeatMealLink("k","Roti & dal"),"/customer/kitchens/k?mode=once&q=Roti%20%26%20dal#kitchen-menu");
 });
+
+test("Subscription daily deliveries stay in one card and payment counts are grouped",async()=>{
+ const {groupOrderDays,groupedOrderCount,groupStatus}=await import("../lib/order-view");
+ const rows=[{id:"day1",subscriptionId:"plan",paymentStatus:"CAPTURED"},{id:"single",subscriptionId:null,paymentStatus:"PENDING"},{id:"day2",subscriptionId:"plan",paymentStatus:"PENDING"}];
+ assert.deepEqual(groupOrderDays(rows).map(g=>g.days.map(d=>d.id)),[["day1","day2"],["single"]]);
+ assert.equal(groupedOrderCount(rows,"all"),2);
+ assert.equal(groupedOrderCount(rows,"paid"),1);
+ assert.equal(groupedOrderCount(rows,"unpaid"),2);
+ assert.equal(groupStatus(["CAPTURED","PENDING"]),"MIXED");
+ assert.equal(groupStatus(["CAPTURED","CAPTURED"]),"CAPTURED");
+});

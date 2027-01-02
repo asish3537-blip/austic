@@ -4,23 +4,31 @@ export const codProvider = "cash_on_delivery";
 export function isCashOrder(snapshot:unknown){
   return !!snapshot && typeof snapshot==="object" && "paymentMode" in snapshot && snapshot.paymentMode==="COD";
 }
-// Only newly opted-in one-time meals and existing product COD orders may be
-// prepared before payment. Legacy meal COD records stay in their previous state.
+// Explicit one-time QR and newly versioned QR subscriptions may be prepared before payment.
+// Legacy subscription COD records are not promoted by this policy.
 export const singleMealCodPolicy={paymentMode:"COD",singleMealCodVersion:1} as const;
+export const qrPlanPolicy={...singleMealCodPolicy,qrOnly:true,includesMealPlan:true,qrPlanVersion:1} as const;
+export function isQrPlan(order:{policySnapshot:unknown;orderNumber?:string;subscriptionId?:string|null}){
+ const p=order.policySnapshot;
+ return !!order.subscriptionId&&order.orderNumber?.startsWith("PS-")===true&&!!p&&typeof p==="object"&&
+   Object.entries(qrPlanPolicy).every(([key,value])=>Reflect.get(p,key)===value);
+}
 export function isFulfillableCod(order:{policySnapshot:unknown;orderNumber?:string;subscriptionId?:string|null}){
-  return !order.subscriptionId && isCashOrder(order.policySnapshot) && (order.orderNumber?.startsWith("PP-")===true ||
+  return isQrPlan(order)||(!order.subscriptionId && isCashOrder(order.policySnapshot) && (order.orderNumber?.startsWith("PP-")===true ||
     (order.orderNumber?.startsWith("PS-")===true && typeof order.policySnapshot==="object" && order.policySnapshot!==null &&
-      "singleMealCodVersion" in order.policySnapshot && order.policySnapshot.singleMealCodVersion===1));
+      "singleMealCodVersion" in order.policySnapshot && order.policySnapshot.singleMealCodVersion===1)));
 }
 export function canFulfil(order:{paymentStatus:string;policySnapshot:unknown;orderNumber?:string;subscriptionId?:string|null}){
   return order.paymentStatus==="CAPTURED" || (order.paymentStatus==="PENDING" && isFulfillableCod(order));
 }
 export const fulfilmentFilter = {
-  OR:[{paymentStatus:"CAPTURED"},{paymentStatus:"PENDING",subscriptionId:null,
+  OR:[{paymentStatus:"CAPTURED"},{paymentStatus:"PENDING",
     policySnapshot:{path:["paymentMode"],equals:"COD"},
     payments:{some:{provider:{in:[codProvider,"razorpay"]},status:"PENDING",currency:"INR"}},
-    OR:[{orderNumber:{startsWith:"PP-"},productRequest:{isNot:null}},
-      {orderNumber:{startsWith:"PS-"},productRequest:null,bulkDeliveryRequest:null,policySnapshot:{path:["singleMealCodVersion"],equals:1}}]}]
+    OR:[{subscriptionId:null,orderNumber:{startsWith:"PP-"},productRequest:{isNot:null}},
+      {subscriptionId:null,orderNumber:{startsWith:"PS-"},productRequest:null,bulkDeliveryRequest:null,policySnapshot:{path:["singleMealCodVersion"],equals:1}},
+      {subscriptionId:{not:null},orderNumber:{startsWith:"PS-"},productRequest:null,bulkDeliveryRequest:null,
+        AND:Object.entries(qrPlanPolicy).map(([key,value])=>({policySnapshot:{path:[key],equals:value}}))}]}]
 } satisfies Prisma.OrderWhereInput;
 
 // Called inside the locked delivery transaction, after successful handover verification.

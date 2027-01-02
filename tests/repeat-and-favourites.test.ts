@@ -21,9 +21,9 @@ test("favourite keys isolate kitchen, customer and order targets",()=>{
 });
 test("repeat order is visible outside help, feedback is last, favourite actions use accessible pressed state",()=>{
  const history=readFileSync("components/customer-order-history.tsx","utf8");
- assert.match(history,/showRepeat=\{order.status!=="DELIVERED"\}/);
- assert.ok(history.indexOf('className="pk-reorder-action"')>history.indexOf('className="order-tools"'));
- assert.ok(history.indexOf('className="pk-reorder-action"')<history.indexOf("<OrderFeedback"));
+ assert.match(history,/showRepeat=\{!history\}/);
+ assert.match(history,/<\/details>\s*\{history&&<Link className="pk-order-repeat"/);
+ assert.match(history,/repeatMealLink\(order.kitchen.id/);
  const rider=readFileSync("components/rider-favourites.tsx","utf8");
  assert.match(rider,/aria-pressed=\{saved\}/);
  assert.match(rider,/do not affect job allocation/);

@@ -19,10 +19,11 @@ import { orderCommissionPolicy } from "@/lib/order-commission";
 import type {Prisma} from "@/app/generated/prisma/client";
 import {quoteMealRequest} from "./combined-cart-pricing";
 import {weeklyCheckoutAvailable,weeklyCheckoutMode} from "./weekly-payment";
+import {participantWindow} from "./meal-dispatch-day";
 import {weeklyMealSchedule} from "./weekly-meal-schedule";
 import {availableCheckoutOffers} from "./checkout-offers";
 import {stageFor} from "./delivery-promos";
-import {codProvider,singleMealCodPolicy} from "./cod";
+import {codProvider,qrPlanPolicy,singleMealCodPolicy} from "./cod";
 
 type Tx=Prisma.TransactionClient;
 const selection=z.object({
@@ -164,14 +165,15 @@ type Summary=Resolved["summary"];
 const publicSummary=(s:Summary)=>({...s,trips:s.trips.map(t=>({kitchen:t.kitchen,meals:t.meals,items:t.items,slot:t.slot,food:t.food,delivery:t.delivery,fee:t.fee,discount:t.discount,due:t.due}))});
 async function materialize(tx:Tx,user:SessionUser,id:string,x:Selection,r:Resolved,direct=false){
  const pod=x.mode==="delivery",test=weeklyCheckoutMode()==="test";
+ const planQr=pod&&x.lines.some(l=>l.plan&&l.kind!=="product");
  const deadline=new Date(Math.min(r.deadline,Date.now()+7200000));
  const groups=r.quote.groups;
  const policy={combinedMealVersion:1,serviceWallet:x.serviceWallet===true,directPrepay:direct&&!pod,includesMealPlan:x.lines.some(l=>l.plan),bookingId:id,providerMode:test?"test":"live",
-   ...(pod?{...singleMealCodPolicy,qrOnly:true,collectionFeePaise:500}:{fullPlanPaymentVersion:1,reservationMinutes:120,planPaymentDeadline:deadline.toISOString()})};
+   ...(pod?{...singleMealCodPolicy,...(planQr?qrPlanPolicy:{}),qrOnly:true,collectionFeePaise:500}:{fullPlanPaymentVersion:1,reservationMinutes:120,planPaymentDeadline:deadline.toISOString()})};
  const walletOnly=!pod&&!r.quote.amountDuePaise;
  // Same lock namespace as ordinary Pantry checkout and stock restoration.
  for(const p of [...r.productById.values()].sort((a,b)=>a.id.localeCompare(b.id)))await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"product:"+p.id},0))`;
- if(!pod){
+ if(!pod||planQr){
   const plan=await tx.mealPlan.create({data:{name:"Order · "+id.slice(0,8).toUpperCase(),description:"Combined cart booking",cadence:"WEEKLY",mealCount:groups.length,price:r.summary.total/100,currency:"INR"}});
   await tx.subscription.create({data:{id,customerId:user.id,mealPlanId:plan.id,kitchenId:r.owners.length===1?groups[0].kitchenId:null,
    startsAt:new Date(groups[0].scheduledFor),endsAt:new Date(groups[groups.length-1].scheduledFor),
@@ -221,7 +223,7 @@ async function materialize(tx:Tx,user:SessionUser,id:string,x:Selection,r:Resolv
   const surcharge=pod?500:0;
   const orderNumber=(test&&!pod?"TEST-LIFE-":productOnly?"PP-":"PS-")+id.slice(0,8).toUpperCase()+"-"+randomUUID().slice(0,8).toUpperCase();
   const order=await tx.order.create({data:{orderNumber,customerId:user.id,kitchenId:k.id,motherId:k.motherId,addressId:r.address.id,ownFleet:k.ownFleet,
-   subscriptionId:pod?null:id,scheduledFor:new Date(g.scheduledFor),weeklyPaymentDueAt:pod?null:!g.lines.some(l=>l.planId)?deadline:weeklyMealSchedule(new Date(g.scheduledFor),k.weeklyCookingLeadMinutes).paymentDueAt,
+   subscriptionId:pod&&!planQr?null:id,scheduledFor:new Date(g.scheduledFor),weeklyPaymentDueAt:pod?null:!g.lines.some(l=>l.planId)?deadline:weeklyMealSchedule(new Date(g.scheduledFor),k.weeklyCookingLeadMinutes).paymentDueAt,
    status:(pod||walletOnly)&&!direct?"CONFIRMED":"ORDER_PLACED",paymentStatus:walletOnly?"CAPTURED":"PENDING",
    subtotal:g.foodPaise/100,deliveryFee:g.deliveryPaise/100,discountAmount:g.discountPaise/100,taxAmount:0,
    totalAmount:(g.totalPaise+surcharge)/100,currency:"INR",
@@ -241,8 +243,9 @@ async function materialize(tx:Tx,user:SessionUser,id:string,x:Selection,r:Resolv
   }
   if(g.walletAppliedPaise)await tx.walletLedgerEntry.create({data:{orderId:order.id,userId:user.id,subscriptionId:id,direction:"DEBIT",amount:g.walletAppliedPaise/100,
    reference:"subscription:"+id+":order:"+order.id,description:"Meal order "+orderNumber}});
-  if(pod||walletOnly)await tx.notification.create({data:{userId:k.mother.userId,entityId:order.id,kind:"ORDER",emailPending:false,
-   title:pod?"QR payment on delivery":"Paid meal order",body:orderNumber+" · "+items.map(i=>i.quantity+" × "+i.mealName).join(", ")}});
+  const window=participantWindow(new Date()),slot=new Date(g.scheduledFor);
+  if((pod||walletOnly)&&(!planQr||slot>window.gt&&slot<window.lt&&slot<=window.lte))await tx.notification.create({data:{userId:k.mother.userId,entityId:order.id,kind:"ORDER",emailPending:false,
+   title:planQr?"Upcoming meal preparation":pod?"QR payment on delivery":"Paid meal order",body:(planQr?"QR payment required at handover · ":"")+orderNumber+" · "+items.map(i=>i.quantity+" × "+i.mealName).join(", ")}});
  }
  if(r.promo)await tx.couponRedemption.create({data:{couponId:r.promo.coupon.id,customerId:user.id,amount:r.quote.discountPaise/100,orderIds}});
  await tx.mealBooking.update({where:{id},data:{status:"PLACED"}});
@@ -271,7 +274,7 @@ export async function changeBooking(tx:Tx,user:SessionUser,a:z.infer<typeof book
   if(duplicate)return {id:duplicate.id,status:duplicate.status};
   requireThat(!await tx.mealBooking.findFirst({where:{customerId:user.id,status:{in:["REQUESTED","ACCEPTED"]},expiresAt:{gt:new Date()}}}),"Finish or cancel your current request first.");
   if(a.action!=="request"){
-   const held=await tx.mealBooking.findFirst({where:{customerId:user.id,revision:r.revision,status:"PLACED",expiresAt:{gt:new Date()}},orderBy:{createdAt:"desc"},select:{id:true}});
+   const held=await tx.mealBooking.findFirst({where:{customerId:user.id,revision:r.revision,status:"PLACED",...(a.selection.mode==="delivery"&&a.selection.lines.some(l=>l.plan)?{}:{expiresAt:{gt:new Date()}})},orderBy:{createdAt:"desc"},select:{id:true}});
    if(held&&await tx.order.findFirst({where:{OR:[{subscriptionId:held.id},{policySnapshot:{path:["bookingId"],equals:held.id}}],customerId:user.id,paymentStatus:{in:["PENDING","AUTHORIZED"]},status:{notIn:["CANCELLED","FAILED"]}},select:{id:true}}))
     throw new CheckoutError("Payment already pending. Continue from your cart.");
   }

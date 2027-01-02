@@ -79,3 +79,10 @@ html body .role-app-shell .pk-open-work:not([hidden]){display:contents}
 html body .role-app-shell .pk-open-work .pk-order-payment-label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 html body .role-app-shell .pk-open-work .kitchen-work-filters{display:flex;flex-wrap:wrap;overflow:visible}
 html body .role-app-shell .pk-open-work .kitchen-work-filters button{min-height:44px;white-space:normal}
+
+/* A plan expands in place, and deep links to a daily delivery remain visible. */
+.pk-order-tile .customer-record-list>li[id^="order-"]{scroll-margin-top:95px}
+.pk-order-tile>details>summary:focus-visible,.pk-order-tabs>:focus-visible{outline:2px solid #2563a6!important;outline-offset:2px}
+html body .role-app-shell .pk-order-options>:is(a,button){background:transparent!important;border:0!important}
+html body .role-app-shell .pk-order-options>:is([aria-current=page],[aria-pressed=true]){background:transparent!important;color:#17539e!important}
+html[data-theme=dark] body .role-app-shell .pk-order-options>:is([aria-current=page],[aria-pressed=true]){color:#abd4ff!important}
