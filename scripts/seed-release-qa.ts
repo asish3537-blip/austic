@@ -51,4 +51,28 @@ try {
     },{timeout:60000});
     console.log("Created isolated customer, mother, delivery and admin QA roles and synthetic fixtures.");
   }
+  // The first kitchen is linked to the customer account, and correctly excluded
+  // from checkout/discovery. An unrelated synthetic provider gives the catalogue
+  // an eligible recommendation without altering the role/ownership safeguards.
+  await db.$transaction(async tx=>{
+    const marker=await tx.user.findUnique({where:{username:"qa-release-customer"}});
+    if(marker?.email!=="qa-release-customer@paustik.invalid" || await tx.user.count({where:{email:{not:{endsWith:"@paustik.invalid"}}}}))throw Error("QA catalogue seed requires only synthetic identities.");
+    const username="qa-release-catalogue-mother",email="qa-release-catalogue-mother@paustik.invalid";
+    let provider=await tx.user.findUnique({where:{username}});
+    if(provider&&provider.email!==email)throw Error("Unexpected QA catalogue owner.");
+    if(!provider)provider=await tx.user.create({data:{username,email,name:"Synthetic catalogue kitchen owner",role:"MOTHER",status:"ACTIVE",emailVerifiedAt:now,passwordHash:await bcrypt.hash(process.env.PAUSTIK_QA_SEED_PASSWORD!,12)}});
+    const profile=await tx.motherProfile.upsert({where:{userId:provider.id},update:{},create:{userId:provider.id,cuisine:"Odia",verificationStatus:"APPROVED",approvedAt:now}});
+    const kitchen=await tx.kitchen.upsert({where:{motherId:profile.id},update:{},create:{...location,motherId:profile.id,cuisine:"Odia",name:"QA Catalogue Kitchen (Synthetic)",verificationStatus:"APPROVED",isAcceptingOrders:true,capacityPerDay:40,deliveryFeePaise:2900}});
+    const cycleName="Synthetic catalogue "+today.toISOString().slice(0,10);
+    const existing=await tx.menuCycle.findFirst({where:{kitchenId:kitchen.id,name:cycleName}});
+    if(existing)return;
+    const cycle=await tx.menuCycle.create({data:{kitchenId:kitchen.id,name:cycleName,startsOn:today,endsOn:day(7),status:"PUBLISHED",publishedAt:now}});
+    const dishes=[{name:"QA Vegetable thali",category:"VEGETARIAN",price:89,oneTimeOnly:false},{name:"QA Chicken curry",category:"NON_VEGETARIAN",price:149,oneTimeOnly:false},{name:"QA Dalma today",category:"VEGETARIAN",price:79,oneTimeOnly:true},{name:"QA Chicken sold out",category:"NON_VEGETARIAN",price:99,oneTimeOnly:true},{name:"QA Tomorrow upma",category:"VEGETARIAN",price:69,oneTimeOnly:true}] as const;
+    for(const dish of dishes){
+      const meal=await tx.meal.findFirst({where:{kitchenId:kitchen.id,name:dish.name}})??await tx.meal.create({data:{...dish,kitchenId:kitchen.id,cuisine:"Odia"}});
+      const offsets=dish.oneTimeOnly?[dish.name.includes("Tomorrow")?1:0]:[0,1,2,3,4,5,6];
+      for(const offset of offsets)await tx.menu.upsert({where:{kitchenId_mealId_serviceDate_mealPeriod:{kitchenId:kitchen.id,mealId:meal.id,serviceDate:day(offset),mealPeriod:"LUNCH"}},update:{},create:{cycleId:cycle.id,kitchenId:kitchen.id,mealId:meal.id,serviceDate:day(offset),mealPeriod:"LUNCH",deliveryTime:"12:30",stockCount:dish.name.includes("sold out")?0:10}});
+    }
+    console.log("Independent synthetic catalogue fixture ready; existing QA orders and balances preserved.");
+  },{timeout:60000});
 } finally {await db.$disconnect();}
