@@ -48,7 +48,7 @@ export function PartnerOrderBrowser({rows,role,view,change,paid,onPaid}:Props){
   </div>
   {!history?<div className="pk-order-tabs pk-order-options" role="group" aria-label="Payment status">
    {(["all","paid","unpaid","delivery"] as const).map(v=><button type="button" key={v} aria-pressed={paid===v} onClick={()=>onPaid(v)}>
-    <strong>{rows.filter(row=>matchesPartnerPayment(row,v)).length}</strong><UiText text={v==="all"?"All":v==="paid"?"Paid":v==="delivery"?"Pay on delivery":"Unpaid"}/>
+    <strong>{rows.filter(row=>matchesPartnerPayment(row,v)).length}</strong><UiText text={v==="all"?"All":v==="paid"?"Paid":v==="delivery"?"Pay later":"Unpaid"}/>
    </button>)}
   </div>:<div className="pk-partner-records" aria-live="polite">
    {failed?<div role="alert"><UiText text="Orders could not load."/> <button type="button" onClick={()=>retry(n=>n+1)}><UiText text="Retry"/></button></div>:

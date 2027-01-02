@@ -14,6 +14,7 @@ import {lineKey} from "@/lib/customer-cart";
 import {groupKitchenTrips} from "@/lib/kitchen-trip-display";
 import type {CheckoutOffer} from "@/lib/checkout-offers";
 import "./meal-requests.css";
+import {PAY_LATER_TRIP_FEE_PAISE} from "@/lib/pay-later";
 
 type Trip={kitchen:string;slot:string;meals:string[];items?:{name:string;kind:string;quantity:number;unitPaise:number;linePaise:number}[];food:number;delivery:number;fee?:number;discount?:number;due:number};
 type Bill={trips:Trip[];food:number;delivery:number;platform:number;discount:number;extra:number;wallet:number;total?:number;due:number;mode:string};
@@ -34,13 +35,14 @@ function RequestPanel({kitchen,popupOnly}:{kitchen:boolean;popupOnly:boolean}){
  const [address,setAddress]=useState(""),[wallet,setWallet]=useState(false),[coupon,setCoupon]=useState(""),[couponDraft,setCouponDraft]=useState(""),[couponHint,setCouponHint]=useState("");
  const [orderCredit,setOrderCredit]=useState(false),[serviceWallet,setServiceWallet]=useState(false);
  const [mode,setMode]=useState("prepaid"),[skip,setSkip]=useState<string[]>([]);
+ const [planPayLater,setPlanPayLater]=useState(false);
  const [busy,setBusy]=useState(false),lock=useRef(false);
  const [review,setReview]=useState<{key:string;id:string;address:string;revision:string;summary:Bill;selection:BookingSelection;offers:CheckoutOffer[]}|null>(null);
  const generation=useRef(0);
  const refresh=useCallback(async()=>{
   const n=++generation.current;
   try{const response=await fetch(path,{cache:"no-store"});if(!response.ok)throw Error();
-   const data=await response.json();if(generation.current===n){setRows(data.requests??[]);setOrderCredit(data.orderCredit===true);}
+   const data=await response.json();if(generation.current===n){setRows(data.requests??[]);setOrderCredit(data.orderCredit===true);setPlanPayLater(data.planPayLater===true);}
   }catch{if(generation.current===n)setError("Could not load requests. Refresh to retry.");}
  },[]);
  useEffect(()=>{const update=()=>{if(!document.hidden)void refresh();};update();
@@ -55,7 +57,8 @@ function RequestPanel({kitchen,popupOnly}:{kitchen:boolean;popupOnly:boolean}){
  ...plans.map(d=>({key:planDraftKey(d),name:d.kitchenName+" · "+d.dates.length+" "+t("days"),lines:d.menuIds.map(id=>({id,quantity:d.quantity,plan:true}))}))];
  const selected=choices.filter(c=>!skip.includes(c.key));
  const hasPantry=selected.some(c=>c.lines.some(l=>l.kind==="product"));
- const prepaidOnly=hasPantry||selected.some(c=>c.lines.some(l=>l.plan));
+ const hasPlan=selected.some(c=>c.lines.some(l=>l.plan));
+ const prepaidOnly=hasPantry||(!planPayLater&&hasPlan);
  const paymentMode=prepaidOnly?"prepaid":mode;
  const selection:BookingSelection={...(orderCredit&&serviceWallet&&paymentMode==="prepaid"?{serviceWallet:true as const}:{}),lines:selected.flatMap(c=>c.lines),mode:paymentMode,wallet:paymentMode==="prepaid"&&wallet,coupon,addressId:address||undefined};
  const key=JSON.stringify(selection),quote=review?.key===key?review:null;
@@ -94,20 +97,19 @@ function RequestPanel({kitchen,popupOnly}:{kitchen:boolean;popupOnly:boolean}){
    <header className="mb-kitchen-head"><strong>{group.name}</strong>{!kitchen&&<small>{group.trips.length} {w("delivery groups","डिलीवरी समूह","ଡେଲିଭରି ଗୋଷ୍ଠୀ")} · {t("Delivery")} {money(group.trips.reduce((sum,trip)=>sum+trip.delivery,0))}</small>}</header>
    {group.trips.map((trip,i)=><div className="mb-trip" key={trip.slot+":"+i}>
    <strong>{date(trip.slot)} IST</strong>{!kitchen&&trip.items?.length?trip.items.map((item,j)=><div className="mb-line" key={j}><span>{item.quantity} × {item.name} · {money(item.unitPaise)}</span><strong>{money(item.linePaise)}</strong></div>):<span>{trip.meals.join(" · ")}</span>}
-   <small>{t("Food subtotal")} {money(trip.food)}{!kitchen&&<> · {t("Delivery")} {money(trip.delivery)}{trip.fee!==undefined&&<> · {t("Platform fee")} {money(trip.fee)}</>}{!!trip.discount&&<> · {t("Coupon")} −{money(trip.discount)}</>}{b.mode==="delivery"&&<> · QR {money(trip.due)}</>}</>}</small>
+   <small>{t("Food subtotal")} {money(trip.food)}{!kitchen&&<> · {t("Delivery")} {money(trip.delivery)}{trip.fee!==undefined&&<> · {t("Platform fee")} {money(trip.fee)}</>}{!!trip.discount&&<> · {t("Coupon")} −{money(trip.discount)}</>}{b.mode==="delivery"&&<> · {t("Pay later fee")} {money(PAY_LATER_TRIP_FEE_PAISE)} · <strong>{t("Due at delivery")} {money(trip.due)}</strong></>}</>}</small>
   </div>)}
   </section>)}
-  {!kitchen&&<details className="pk-bill"><summary>{w("Bill breakdown","बिल का विवरण","ବିଲ୍ ବିବରଣୀ")} <strong>{money(b.due)}</strong></summary><dl>{[[t("Food subtotal"),b.food],[t("Delivery"),b.delivery],[t("Platform fee"),b.platform],[t("Pay on delivery (UPI)"),b.extra],[t("Coupon"),-b.discount],[t("Total"),b.total??b.due+b.wallet],["Paustik Pay",-b.wallet],[w("Amount due","देय राशि","ଦେୟ ରାଶି"),b.due]].map(([label,n],i)=>n||i===5||i===7?<div key={i}><dt>{label}</dt><dd>{money(Number(n))}</dd></div>:null)}</dl></details>}
+  {!kitchen&&<details className="pk-bill" open={b.mode==="delivery"}><summary>{w("Bill breakdown","बिल का विवरण","ବିଲ୍ ବିବରଣୀ")} <strong>{money(b.due)}</strong></summary><dl>{[[t("Food subtotal"),b.food],[t("Delivery"),b.delivery],[t("Platform fee"),b.platform],[t("Pay later fee"),b.extra],[t("Coupon"),-b.discount],[t("Total"),b.total??b.due+b.wallet],["Paustik Pay",-b.wallet],[w("Amount due","देय राशि","ଦେୟ ରାଶି"),b.due]].map(([label,n],i)=>n||i===5||i===7?<div key={i}><dt>{label}</dt><dd>{money(Number(n))}</dd></div>:null)}</dl></details>}
  </>}
 
  const {visible,action,waiting}=cartReviewAction(kitchen,choices.length,rows,!!quote);
- const planOnly=selection.lines.length>0&&selection.lines.every(l=>l.plan&&l.kind!=="product");
+
  const cancelLabel=(r:RequestRow)=>r.lines?.length&&r.lines.every(l=>l.plan)?"Cancel subscription":"Cancel request";
  const next=action==="request"&&quote?<div className="pk-reserve">
    {<OrderSwipe key={quote.id+":"+quote.revision} total={(quote.summary.total??quote.summary.due+quote.summary.wallet)/100} discount={quote.summary.discount/100} due={quote.summary.due/100}
-    label={paymentMode==="delivery"||!quote.summary.due?"Swipe to reserve":"Slide to pay"} confirmLabel={paymentMode==="delivery"?"Reserve meal":hasPantry?"Pay now":"Pay to reserve meal"} disabled={!selected.length||launch.active} busy={busy} onConfirm={()=>void act(paymentMode==="delivery"?"reserve":"pay")}/>}
-   {(planOnly&&paymentMode==="prepaid")&&<button className="plain-button" type="button" disabled={busy||launch.active} onClick={()=>void act("request")}>{t("Send to kitchen")}</button>}
-  </div>:action==="quote"?<button className="button mb-review-button" type="button" disabled={busy||!selected.length||launch.active} onClick={()=>void act("quote")}>{busy?"…":t(hasPantry?"Continue to payment":paymentMode==="delivery"?"Reserve meal":"Pay to reserve meal")} →</button>:null;
+    label={paymentMode==="delivery"||!quote.summary.due?"Swipe to reserve":"Slide to pay"} confirmLabel={paymentMode==="delivery"?"Pay later":"Pay now"} disabled={!selected.length||launch.active} busy={busy} onConfirm={()=>void act(paymentMode==="delivery"?"reserve":"pay")}/>}
+  </div>:action==="quote"?<button className="button mb-review-button" type="button" disabled={busy||!selected.length||launch.active} onClick={()=>void act("quote")}>{busy?"…":t("Review order")} →</button>:null;
  if(!rows.length&&(kitchen||!choices.length)&&!message&&!error)return null;
  const actionable=rows.filter(r=>kitchen?r.status==="REQUESTED"&&!r.accepted:r.status==="ACCEPTED");
  const requests=actionable.map(r=>({
@@ -141,8 +143,8 @@ function RequestPanel({kitchen,popupOnly}:{kitchen:boolean;popupOnly:boolean}){
     {c.min!==undefined&&<div className="mb-actions mb-quantity"><button type="button" aria-label={t("Decrease quantity")} disabled={c.lines[0].quantity<=c.min} onClick={()=>cart?.quantity(c.key,c.lines[0].quantity-1)}>−</button><strong aria-live="polite">{c.lines[0].quantity}</strong><button type="button" aria-label={t("Increase quantity")} disabled={c.lines[0].quantity>=(c.key.startsWith("meal:")?Math.min(5,c.max??5):c.max??100)} onClick={()=>cart?.quantity(c.key,c.lines[0].quantity+1)}>+</button><button type="button" onClick={()=>cart?.remove(c.key)}>{t("Remove")}</button></div>}</div>)}
    <SavedDeliveryAddressPicker value={address} onChange={setAddress} showAddressSummary/>
    {<div className="mb-actions mb-payment-modes">{(prepaidOnly?["prepaid"]:["prepaid","delivery"]).map(m=><button type="button" key={m} aria-pressed={paymentMode===m} disabled={hasPantry&&m==="delivery"} onClick={()=>{setMode(m);if(m==="delivery")setWallet(false);}}>
-    {m==="prepaid"?t("Pay now"):t("Pay at delivery")+" · "+w("₹5 per trip","₹5 प्रति डिलीवरी","ପ୍ରତି ଡେଲିଭରି ₹5")}</button>)}</div>}
-   <small>{t(paymentMode==="delivery"?"Reserve now. Pay by QR at handover.":"Payment reserves your order. The kitchen confirms before cooking.")}</small>
+    {m==="prepaid"?t("Pay now"):t("Pay later")}</button>)}</div>}
+   <small>{paymentMode==="delivery"?<>{t("Pay at delivery · ₹5 extra per delivery")} · {t("Reserve now. Pay by QR at handover.")}{hasPlan&&<> · {t("Pay each scheduled delivery separately. The plan total and daily amounts are shown before confirmation.")}</>}</>:t("Payment reserves your order. The kitchen confirms before cooking.")}</small>
    {orderCredit&&paymentMode==="prepaid"&&<div className="pk-refund-choice">
     <small>{w("If the kitchen or delivery fails","रसोई या डिलीवरी विफल होने पर","ରୋଷେଇ କିମ୍ବା ଡେଲିଭରି ବିଫଳ ହେଲେ")}</small>
     <div><button type="button" aria-pressed={!serviceWallet} onClick={()=>setServiceWallet(false)}>{w("Refund to source","मूल खाते में","ମୂଳ ଖାତାକୁ")}</button>

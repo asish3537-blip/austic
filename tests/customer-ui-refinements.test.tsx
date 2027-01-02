@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {renderToStaticMarkup} from "react-dom/server";
 import {kitchenDietMarks} from "../lib/customer-kitchen-types";
+import {PartnerWorkHighlights} from "../components/partner-work-highlights";
 import {KitchenDietMarks} from "../components/kitchen-diet-marks";
 import {readFileSync} from "node:fs";
 
@@ -43,8 +44,11 @@ test("partner utility actions retain role-specific targets in the shared footer"
 test("partner dashboards keep their role-specific location and menu targets in the shared hero",()=>{
   const hero=readFileSync("components/partner-work-highlights.tsx","utf8");
   assert.match(hero,/ops-overview/);assert.doesNotMatch(hero,/MarketSlides|HeroFoodVideo/);
-  assert.match(hero,/href="#weekly-menu"/);assert.match(hero,/href="#incoming-orders"/);
-  assert.match(hero,/href="#available-jobs"/);assert.match(hero,/href="#delivery-route"/);
+  const kitchen=renderToStaticMarkup(<PartnerWorkHighlights role="MOTHER" highlights={[]}/>);
+  const rider=renderToStaticMarkup(<PartnerWorkHighlights role="DELIVERY_AGENT" highlights={[]}/>);
+  assert.match(kitchen,/href="#weekly-menu"/);assert.match(kitchen,/href="#incoming-orders"/);
+  assert.equal((rider.match(/href="#available-jobs"/g)??[]).length,1);
+  assert.equal((rider.match(/href="#delivery-route"/g)??[]).length,1);
   assert.match(readFileSync("components/mother-workspace.tsx","utf8"),/id="kitchen-location"/);
   assert.match(readFileSync("components/delivery-workspace.tsx","utf8"),/locationValue=\{\(jobs.area\?\.hasPin\|\|jobs.area\?\.pin\)/);
 });

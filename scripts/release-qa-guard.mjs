@@ -14,6 +14,10 @@ export function assertReleaseQa(env=process.env) {
   }
   if (env.RAZORPAY_KEY_ID!=="disabled" && !/^rzp_test_[A-Za-z0-9]+$/.test(env.RAZORPAY_KEY_ID??""))
     throw Error("Release QA requires disabled or Test Mode payment credentials.");
+  if (env.RAZORPAY_KEY_ID!=="disabled" &&
+      (!env.RAZORPAY_KEY_SECRET || env.RAZORPAY_KEY_SECRET==="disabled" ||
+       !env.RAZORPAY_WEBHOOK_SECRET || env.RAZORPAY_WEBHOOK_SECRET==="disabled"))
+    throw Error("Release QA requires complete Test Mode credentials.");
   if (!env.AUTH_SECRET || !env.PAUSTIK_QA_SEED_PASSWORD || !env.PAUSTIK_QA_ADMIN_PASSWORD)
     throw Error("Release QA secrets are missing.");
 }

@@ -402,7 +402,12 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
    actions:[{label:o.status==="ORDER_PLACED"?"Accept order":o.status==="CONFIRMED"?"Start cooking":"Ready for courier",primary:true,run:()=>void updateOrder(o,o.status==="ORDER_PLACED"?"CONFIRMED":o.status==="CONFIRMED"?"PREPARING":"READY_FOR_PICKUP")},...(o.status==="ORDER_PLACED"?[{label:"Decline",close:true,run:()=>{setCancelOrder(o);location.hash="order-"+o.id;}}]:[])]
   }));
   return <div className="mother-workspace">
-    <PartnerWorkHighlights role="MOTHER" active={workspace.orders.length} tomorrowDemand={demand} name={name} kitchenName={workspace.kitchen.name} locationValue={workspace.kitchen.hasLocation?"Kitchen pin saved":"Add your kitchen pickup pin"} todayCount={todayListed} prepCount={toPrepare} paidToday={paidToday} qrToday={qrToday} unpaidToday={unpaidToday} pending={workspace.orders.filter(o=>o.status==="ORDER_PLACED"&&(o.cod||o.paymentStatus==="CAPTURED")).length} kitchenAlert={!workspace.kitchen.approved?"Waiting for Paustik approval":!workspace.kitchen.hasLocation?"Add your kitchen pickup pin":""} highlights={kitchenWorkHighlights(workspace.orders.filter(o=>o.cod||o.paymentStatus==="CAPTURED"))}/>
+    <PartnerWorkHighlights role="MOTHER" active={workspace.orders.length} tomorrowDemand={demand} name={name} kitchenName={workspace.kitchen.name} locationValue={workspace.kitchen.hasLocation?"Kitchen pin saved":"Add your kitchen pickup pin"} todayCount={todayListed} prepCount={toPrepare} paidToday={paidToday} qrToday={qrToday} unpaidToday={unpaidToday} pending={workspace.orders.filter(o=>o.status==="ORDER_PLACED"&&(o.cod||o.paymentStatus==="CAPTURED")).length} kitchenAlert={!workspace.kitchen.approved?"Waiting for Paustik approval":!workspace.kitchen.hasLocation?"Add your kitchen pickup pin":""} highlights={kitchenWorkHighlights(workspace.orders.filter(o=>o.cod||o.paymentStatus==="CAPTURED"))} workMetrics={[
+      {label:"Incoming orders",value:workspace.orders.filter(o=>kitchenOrderStage(o)==="accept").length,href:"#incoming-orders",stage:"accept"},
+      {label:"To prepare",value:workspace.orders.filter(o=>kitchenOrderStage(o)==="prepare").length,href:"#incoming-orders",stage:"prepare"},
+      {label:"Pickup",value:workspace.orders.filter(o=>kitchenOrderStage(o)==="pickup").length,href:"#incoming-orders",stage:"pickup"},
+      {label:"On the way",value:workspace.orders.filter(o=>kitchenOrderStage(o)==="onway").length,href:"#incoming-orders",stage:"onway"}
+    ]} onMetric={stage=>{setWorkView("active");setPaymentView("all");setWorkStage(stage as KitchenWorkStage);setOpenOrder(null)}}/>
     <ActionRequestQueue popupOnly items={operations} title="Active kitchen orders" busy={!!busyId} error={message}/>
     {message && <p className="workspace-message" role="status"><UiText text={message}/></p>}
     {problem && <p className="workspace-message is-error" role="alert"><UiText text={problem}/></p>}
@@ -424,7 +429,7 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
           <div className="workspace-record-head"><strong>{order.orderNumber}</strong><span className={"customer-status customer-status-" + order.status.toLowerCase()}><UiText text={order.status.toLowerCase().replaceAll("_"," ")}/></span></div>
           <ul className="kitchen-queue-items">{order.items.map((item,index)=><li key={index}>{item}</li>)}</ul>
           <div className="kitchen-queue-meta"><span>{order.customer}</span><span>{new Intl.DateTimeFormat(locale, { timeStyle:"short", timeZone:"Asia/Kolkata" }).format(new Date(order.scheduledFor))} IST · {money(order.total,"INR")}</span></div>
-          <div className="pk-order-payment-label"><OrderBadge payment status={order.paymentStatus}/>{order.cod?<UiText text="Pay on delivery (UPI)"/>:order.reservationExpired?<UiText text="Payment window expired"/>:null}</div>
+          <div className="pk-order-payment-label"><OrderBadge payment status={order.paymentStatus}/>{order.cod?<UiText text="Pay later"/>:order.reservationExpired?<UiText text="Payment window expired"/>:null}</div>
           <div className="workspace-record-actions kitchen-queue-actions">
             {kitchenOrderStage(order)==="payment"&&<span><UiText text={order.reservationExpired?"Payment window expired":order.status==="CONFIRMED"?"Awaiting payment before cooking":"Payment pending"}/></span>}
             {order.status === "ORDER_PLACED" && (order.cod||order.paymentStatus==="CAPTURED") && <SlideAction label="Accept order" onConfirm={()=>void updateOrder(order,"CONFIRMED")} disabled={!!busyId}/>}

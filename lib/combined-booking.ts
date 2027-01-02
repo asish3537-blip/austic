@@ -24,6 +24,7 @@ import {weeklyMealSchedule} from "./weekly-meal-schedule";
 import {availableCheckoutOffers} from "./checkout-offers";
 import {stageFor} from "./delivery-promos";
 import {codProvider,qrPlanPolicy,singleMealCodPolicy} from "./cod";
+import {payLaterSelectionAllowed,planPayLaterEnabled,payLaterTripFee,PAY_LATER_TRIP_FEE_PAISE} from "./pay-later";
 
 type Tx=Prisma.TransactionClient;
 const selection=z.object({
@@ -49,7 +50,7 @@ export function bookingEnabled(){
 
 async function resolve(tx:Tx,user:SessionUser,x:Selection){
  const pod=x.mode==="delivery";
- requireThat(!pod||!x.lines.some(l=>l.plan),"Meal plans require one upfront payment.");
+ requireThat(!pod||payLaterSelectionAllowed(x.lines,planPayLaterEnabled()),"Pay later is unavailable for this selection. Choose Pay now.");
  requireThat(!x.serviceWallet||(!pod&&process.env.PAUSTIK_ORDER_WALLET_REFUNDS==="true"),"Review the refund destination again.");
  requireThat(!pod||!x.wallet,"Choose wallet credit with prepaid checkout only.");
  requireThat(weeklyCheckoutAvailable(user.email),"Online checkout is unavailable.");
@@ -143,7 +144,7 @@ async function resolve(tx:Tx,user:SessionUser,x:Selection){
   discount:promo?{basis:deliveryCoupon?"delivery":"food",paise:Math.round(promo.discount*100)}:undefined});
  requireThat(quote.groups.length<=50&&(!quote.amountDuePaise||quote.amountDuePaise>=100)&&
   (!quote.amountDuePaise||quote.groups.every(g=>g.amountDuePaise>0)),"Choose a smaller order or turn off wallet credit.");
- const extra=pod?500:0;
+ const extra=payLaterTripFee(x.mode);
  const kitchenFor=(l:typeof resolved[number])=>l.kind==="product"?productById.get(l.key)!.meal.kitchen:byId.get(l.key)!.kitchen;
  const trips=quote.groups.map(g=>{
   const k=kitchenFor(g.lines[0]);
@@ -170,7 +171,7 @@ async function materialize(tx:Tx,user:SessionUser,id:string,x:Selection,r:Resolv
  const deadline=new Date(Math.min(r.deadline,Date.now()+7200000));
  const groups=r.quote.groups;
  const policy={combinedMealVersion:1,serviceWallet:x.serviceWallet===true,directPrepay:direct&&!pod,includesMealPlan:x.lines.some(l=>l.plan),bookingId:id,providerMode:test?"test":"live",
-   ...(pod?{...singleMealCodPolicy,...(planQr?qrPlanPolicy:{}),qrOnly:true,collectionFeePaise:500}:{fullPlanPaymentVersion:1,reservationMinutes:120,planPaymentDeadline:deadline.toISOString()})};
+   ...(pod?{...singleMealCodPolicy,...(planQr?qrPlanPolicy:{}),qrOnly:true,collectionFeePaise:PAY_LATER_TRIP_FEE_PAISE}:{fullPlanPaymentVersion:1,reservationMinutes:120,planPaymentDeadline:deadline.toISOString()})};
  const walletOnly=!pod&&!r.quote.amountDuePaise;
  // Same lock namespace as ordinary Pantry checkout and stock restoration.
  for(const p of [...r.productById.values()].sort((a,b)=>a.id.localeCompare(b.id)))await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${"product:"+p.id},0))`;
@@ -221,7 +222,7 @@ async function materialize(tx:Tx,user:SessionUser,id:string,x:Selection,r:Resolv
   if(legacy){const split=splitFood(legacy/100);net+=split.kitchenNetPaise;commission+=split.kitchenCommissionPaise;}
   const settlement=promotionalKitchenSnapshot({kitchenNetPaise:net,kitchenCommissionPaise:commission},g.distanceMeters/1000,
     (g.deliveryPaise-(r.deliveryCoupon?g.discountPaise:0))/100,g.configuredDeliveryPaise,productOnly,g.fare);
-  const surcharge=pod?500:0;
+  const surcharge=payLaterTripFee(x.mode);
   const orderNumber=(test&&!pod?"TEST-LIFE-":productOnly?"PP-":"PS-")+id.slice(0,8).toUpperCase()+"-"+randomUUID().slice(0,8).toUpperCase();
   const order=await tx.order.create({data:{orderNumber,customerId:user.id,kitchenId:k.id,motherId:k.motherId,addressId:r.address.id,ownFleet:k.ownFleet,
    subscriptionId:pod&&!planQr?null:id,scheduledFor:new Date(g.scheduledFor),weeklyPaymentDueAt:pod?null:!g.lines.some(l=>l.planId)?deadline:weeklyMealSchedule(new Date(g.scheduledFor),k.weeklyCookingLeadMinutes).paymentDueAt,
@@ -261,12 +262,12 @@ export async function changeBooking(tx:Tx,user:SessionUser,a:z.infer<typeof book
   requireThat(user.role==="CUSTOMER","Customer sign-in required.");
   await lockWallet(tx,user.id);
   if(a.action!=="quote"){
-   if(a.action==="reserve")requireThat(a.selection.mode==="delivery"&&a.selection.lines.every(l=>l.kind!=="product"),"Choose a meal for pay at delivery.");
+   if(a.action==="reserve")requireThat(a.selection.mode==="delivery"&&payLaterSelectionAllowed(a.selection.lines,planPayLaterEnabled()),"Choose an eligible meal for Pay later.");
    if(a.action==="pay")requireThat(a.selection.mode==="prepaid","Choose prepaid checkout.");
    const prior=await tx.mealBooking.findUnique({where:{id:a.id}});
    if(prior){requireThat(prior.customerId===user.id&&prior.revision===a.revision,"Refresh your request.");if(a.action!=="request")requireThat(prior.status==="PLACED","Finish the existing request first.");return {id:prior.id,status:prior.status,replayed:true};}
   }
-  if(a.selection.mode==="delivery"&&process.env.VERCEL_ENV==="production")requireThat(a.action==="quote"||a.action==="reserve","Choose Reserve meal for pay at delivery.");
+  if(a.selection.mode==="delivery")requireThat(a.action==="quote"||a.action==="reserve","Choose Pay later to reserve a meal.");
   const r=await resolve(tx,user,a.selection);
   if(a.action==="quote")return {revision:r.revision,addressId:r.address.id,address:r.address.label+" · "+r.address.locality+" "+r.address.pinCode,summary:publicSummary(r.summary),offers:await availableCheckoutOffers(tx,user.id,r.summary.food/100,r.summary.delivery/100),selection:{...a.selection,addressId:r.address.id,lines:r.normalizedLines}};
   requireThat(a.revision===r.revision,"The bill changed. Review it again.");

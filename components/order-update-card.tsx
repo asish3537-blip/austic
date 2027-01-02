@@ -39,6 +39,7 @@ export function OrderUpdateCard({order,href,paymentAction,tracking,deliveryDetai
       </header>
       {tracking&&<section className="order-update-tracking">{tracking}</section>}
       {deliveryDetails}
+      <section className="pk-order-receipt">
       <dl className="order-update-details">
         <div>
           <dt><UiText text="Your kitchen"/></dt>
@@ -64,6 +65,7 @@ export function OrderUpdateCard({order,href,paymentAction,tracking,deliveryDetai
           </span></dd></div>
         </dl>
       </div>
+      </section>
       {planSummary}
       {feedback}
       {paymentAction&&<div className="order-update-payment-action">{paymentAction}</div>}

@@ -1,3 +1,4 @@
+import {payLaterTripFee} from "./pay-later";
 import {allocateCartPaise,quoteMealRequest} from "./combined-cart-pricing";
 
 // Illustrative only. No invoice, payment intent, wallet mutation or receipt.
@@ -9,7 +10,7 @@ export function previewMealBill(lines:Parameters<typeof quoteMealRequest>[0],
  const base=bases.reduce((a,b)=>a+b,0);
  const gstPaise=showGst?Math.round(base/20):0;
  const taxes=allocateCartPaise(gstPaise,bases);
- const extra=mode==="delivery"?500:0;
+ const extra=payLaterTripFee(mode);
  const trips=quote.groups.map((g,i)=>({
    key:g.key,slot:g.scheduledFor,gstPaise:taxes[i],collectionFeePaise:extra,
    duePaise:g.amountDuePaise+taxes[i]+extra

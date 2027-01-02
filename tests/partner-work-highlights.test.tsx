@@ -52,3 +52,17 @@ test("overview has independently sized columns, stacked mobile layout, and bound
  assert.match(rider,/riderWorkHighlights\(jobs.assigned,jobs.planned\?\?\[\]\)/);
  assert.doesNotMatch(readFileSync("components/partner-work-highlights.tsx","utf8"),/setInterval\(|HeroFoodVideo|MarketSlides/);
 });
+
+test("Option A shows one metric per operational stage, with distinct real values and a working target",()=>{
+ const html=renderToStaticMarkup(<PartnerWorkHighlights role="DELIVERY_AGENT" highlights={[]} locationStatus="Online" workMetrics={[
+ {label:"Available offers",value:2,href:"#available-jobs"},
+ {label:"Assigned deliveries",value:3,href:"#delivery-route",stage:"all"},
+ {label:"To pick up",value:1,href:"#delivery-route",stage:"pickup"},
+ {label:"To deliver",value:2,href:"#delivery-route",stage:"deliver"}
+ ]}/>);
+ assert.match(html,/pk-partner-metrics/);assert.match(html,/data-online="true"/);
+ assert.equal((html.match(/href="#available-jobs"/g)??[]).length,1);
+ assert.match(html,/<strong>1<\/strong><span>To pick up/);
+ assert.match(html,/<strong>3<\/strong><span>Assigned deliveries/);
+ assert.doesNotMatch(html,/pk-partner-quick-grid/);
+});
