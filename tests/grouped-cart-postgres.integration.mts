@@ -34,8 +34,10 @@ try{
  const [customer,mother,rider]=await Promise.all([create("CUSTOMER"),create("MOTHER"),create("DELIVERY_AGENT")]);
 const jar=new Map<string,string>();Object.assign(globalThis,{__jar:jar});
 const auth=await import("../lib/auth");
-const issue=async(u:any)=>{
- const prev=(globalThis as any).__isolatedUser;Object.assign(globalThis,{__isolatedUser:u});
+type SessionFixture = {id:string;role:string;adminAuthVersion:number};
+const isolatedGlobal=globalThis as typeof globalThis & {__isolatedUser?:unknown};
+const issue=async(u:SessionFixture)=>{
+ const prev=isolatedGlobal.__isolatedUser;Object.assign(globalThis,{__isolatedUser:u});
  if(u.role==="ADMIN")await db.adminAuthenticator.create({data:{userId:u.id,enabledAt:new Date(),encryptedSecret:"test-fixture-disabled"}});
  await auth.createSession(u.id,u.adminAuthVersion);assert.equal((await auth.getCurrentUser())?.id,u.id);
  Object.assign(globalThis,{__isolatedUser:prev});
@@ -176,10 +178,9 @@ const issue=async(u:any)=>{
  console.log("PASS three-day plan paid through one mocked gateway order and capture, three day allocations, one cart entry removed");
 
  process.env.PAUSTIK_COMBINED_MEALS="1";
- const {changeBooking}=await import("../lib/combined-booking");
  const {POST:bookingPost}=await import("../app/api/meal-bookings/route");
- const act=async(u:any,a:any)=>{
-  const prev=(globalThis as any).__isolatedUser;Object.assign(globalThis,{__isolatedUser:u});
+ const act=async(u:{id:string},a:{action:string;[key:string]:unknown})=>{
+  const prev=isolatedGlobal.__isolatedUser;Object.assign(globalThis,{__isolatedUser:u});
   try{const res=await bookingPost(request("/api/meal-bookings",a));const data=await res.json();if(!res.ok)throw Error("booking "+a.action+" "+res.status+" "+data.error);return data}
   finally{Object.assign(globalThis,{__isolatedUser:prev})}
  };
@@ -245,7 +246,9 @@ const issue=async(u:any)=>{
  assert.equal(await db.order.count({where:{subscriptionId:bookId,status:"CONFIRMED",paymentStatus:"CAPTURED"}}),3);
  console.log("PASS mixed plan plus single, acceptance gate, role denial, one mocked checkout, replay, three deliveries, ledger paise",sumMix);
 
- const podSelection={...mix,mode:"delivery" as const};
+ await assert.rejects(()=>act(weeklyCustomer,{action:"quote",selection:{...mix,mode:"delivery"}}),/upfront/);
+ await db.menu.updateMany({where:{id:{in:weeklyMenuIds}},data:{releasedSingleServings:3,stockCount:25}});
+ const podSelection={...mix,lines:mix.lines.map(l=>({...l,plan:false})),mode:"delivery" as const};
  const podQuote=await act(weeklyCustomer,{action:"quote",selection:podSelection});
  assert.ok("summary" in podQuote&&podQuote.summary&&podQuote.revision);
  assert.equal(podQuote.summary.extra,1500);
@@ -277,15 +280,15 @@ const issue=async(u:any)=>{
  const {PATCH:deliver}=await import("../app/api/delivery/jobs/[deliveryId]/route");
  const {deliveryHandoverCode}=await import("../lib/delivery-handover");
  const otp=deliveryHandoverCode(deliveryQA.id,deliveryQA.handoverNonce!);
- const handover=async(actor:any,code:string)=>{
-  const prev=(globalThis as any).__isolatedUser;Object.assign(globalThis,{__isolatedUser:actor});
+ const handover=async(actor:{id:string},code:string)=>{
+  const prev=isolatedGlobal.__isolatedUser;Object.assign(globalThis,{__isolatedUser:actor});
   try{return await deliver(new Request("http://localhost/api/delivery/jobs/"+deliveryQA.id,{method:"PATCH",headers:{Origin:"http://localhost","Content-Type":"application/json"},body:JSON.stringify({method:"OTP",otp:code,status:"DELIVERED"})}),{params:Promise.resolve({deliveryId:deliveryQA.id})})}
   finally{Object.assign(globalThis,{__isolatedUser:prev})}
  };
  assert.equal((await handover(weeklyCustomer,otp)).status,403);
  assert.equal((await handover(rider,otp)).status,409);
  const tripCheckout=()=>post({action:"checkout",orderId:trip.id});
- const originalActor=(globalThis as any).__isolatedUser;
+ const originalActor=isolatedGlobal.__isolatedUser;
  Object.assign(globalThis,{__isolatedUser:rider});assert.equal((await tripCheckout()).status,403);
  Object.assign(globalThis,{__isolatedUser:other});assert.equal((await tripCheckout()).status,409);
  Object.assign(globalThis,{__isolatedUser:originalActor});
@@ -365,7 +368,7 @@ const issue=async(u:any)=>{
  const pantryStart=await db.foodProduct.findMany({where:{id:{in:ids.product.slice(0,2)}},orderBy:{id:"asc"}});
  const pantryQuote=await act(weeklyCustomer,{action:"quote",selection:pantryMix});
  assert.equal(pantryQuote.summary.trips.length,2);assert.equal(pantryQuote.summary.trips[0].meals.length,2);assert.equal(pantryQuote.summary.platform,900);
- assert.ok(pantryQuote.selection.lines.filter((l:any)=>l.kind==="product").every((l:any)=>l.scheduledFor));
+ assert.ok(pantryQuote.selection.lines.filter((l:{kind?:string})=>l.kind==="product").every((l:{scheduledFor?:string})=>l.scheduledFor));
  const pantryId=randomUUID();
  await act(weeklyCustomer,{action:"request",id:pantryId,revision:pantryQuote.revision,selection:pantryQuote.selection});
  await act(mother,{action:"accept",id:pantryId});
@@ -519,4 +522,44 @@ const issue=async(u:any)=>{
   assert.equal(await db.orderSourceRefund.count({where:{providerPaymentId:"pay_"+remote}}),0);
   console.log("PASS captured direct order awaits kitchen and refunds to wallet once: "+reason);
  }
+
+ // A plan must use one prepaid checkout, even when requested directly.
+
+ await db.menu.updateMany({where:{id:{in:weeklyMenuIds}},data:{stockCount:25}});
+ const qPlan=await act(weeklyCustomer,{action:"quote",selection:{lines:weeklyMenuIds.map(id=>({id,plan:true,quantity:1})),addressId:weeklyAddress.id,wallet:false,mode:"prepaid",coupon:""}});
+ assert.equal(qPlan.summary.extra,0);
+ const qrInput={action:"pay",id:randomUUID(),selection:qPlan.selection,revision:qPlan.revision};
+ const placedQr=await act(weeklyCustomer,qrInput);
+ assert.ok(placedQr);
+ assert.equal((await act(weeklyCustomer,qrInput)).replayed,true);
+ const qrParent=await db.subscription.findUniqueOrThrow({where:{id:qrInput.id},include:{mealPlan:true,orders:{include:{payments:true}}}});
+ assert.equal(qrParent.mealPlan.mealCount,3);
+ assert.equal(qrParent.orders.length,3);
+ assert(qrParent.orders.every(o=>o.paymentStatus==="PENDING"));
+ // Terminal history is grouped and scoped to the customer, kitchen and assigned rider.
+ const [firstQr,secondQr]=qrParent.orders;
+ await db.order.updateMany({where:{subscriptionId:qrInput.id},data:{status:"CANCELLED"}});
+ const pastQr=await loadCustomerActivity(weeklyCustomer.id,1,false,"cancelled");
+ assert.equal(pastQr[0].filter(o=>o.subscriptionId===qrInput.id).length,3);
+ assert.equal((await loadCustomerActivity(customer.id,1,false,"cancelled"))[0].filter(o=>o.subscriptionId===qrInput.id).length,0);
+ await db.order.update({where:{id:firstQr.id},data:{status:"DELIVERED",paymentStatus:"CAPTURED"}});
+ await db.delivery.create({data:{orderId:firstQr.id,agentId:riderProfile.id,status:"DELIVERED",acceptedAt:new Date(),deliveredAt:new Date()}});
+ await db.delivery.create({data:{orderId:secondQr.id,agentId:riderProfile.id,status:"CANCELLED",acceptedAt:new Date()}});
+ const {GET:partnerHistory}=await import("../app/api/partner/order-history/route");
+ const history=async(u:typeof customer,role:string,status:string)=>{
+  Object.assign(globalThis,{__isolatedUser:u});return partnerHistory(new Request("http://localhost/api/partner/order-history?role="+role+"&status="+status));
+ };
+ const delivered=await history(rider,"DELIVERY_AGENT","DELIVERED");
+ assert.equal(delivered.status,200);
+ assert((await delivered.json()).rows.some((row:{orderNumber:string})=>row.orderNumber===firstQr.orderNumber));
+ const cancelled=await history(rider,"DELIVERY_AGENT","CANCELLED");
+ assert((await cancelled.json()).rows.some((row:{orderNumber:string})=>row.orderNumber===secondQr.orderNumber));
+ const kitchenHistory=await history(mother,"MOTHER","DELIVERED");
+ assert((await kitchenHistory.json()).rows.some((row:{orderNumber:string})=>row.orderNumber===firstQr.orderNumber));
+ assert.equal((await history(customer,"DELIVERY_AGENT","DELIVERED")).status,403);
+ const otherRider=await create("DELIVERY_AGENT");await issue(otherRider);
+ await db.deliveryAgentProfile.create({data:{userId:otherRider.id,vehicleType:"Bicycle",verificationStatus:"APPROVED"}});
+ const otherHistory=await history(otherRider,"DELIVERY_AGENT","DELIVERED");
+ assert.equal(otherHistory.status,200);assert.equal((await otherHistory.json()).rows.length,0);
+ console.log("PASS grouped terminal history and authorized mother/rider history");
 }finally{await db.$disconnect();hooks.deregister()}

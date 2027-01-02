@@ -11,7 +11,7 @@ import {ActionRequestQueue,type ActionRequest} from "./action-request-queue";
 
 
 export function BookingActionAlert({role}:{role:string}){
- const {t,language}=useUiLanguage();
+ const {language}=useUiLanguage();
  const enabled=useBookingMode(),path=usePathname();
  const cart=useCustomerCart(),launch=usePaymentLaunch();
  const [work,setWork]=useState<ActiveWork[]>([]);
@@ -42,7 +42,7 @@ export function BookingActionAlert({role}:{role:string}){
      previousWork.current=new Map(items.map(item=>[item.id,item]));
     }
    }}catch{setWork([]);}}
- },[active,workActive,rider,customer,language]);
+ },[workActive,rider,customer,language]);
  useEffect(()=>{const timer=window.setTimeout(()=>{setWork([]);if(workActive)void refresh();},0);return()=>window.clearTimeout(timer);},[active,workActive,refresh]);
  useIncomingRefresh(refresh,workActive);
  if(!active&&!workActive)return null;

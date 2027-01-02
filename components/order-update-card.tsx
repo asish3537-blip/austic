@@ -1,3 +1,4 @@
+import "./operations.css";
 import Link from "next/link";
 import type {ReactNode} from "react";
 import {UiText,UiDate} from "@/components/ui-language";

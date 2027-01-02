@@ -253,12 +253,12 @@ export function NotificationCenter({ full = false, settings = false, iconOnly = 
           onClick={()=>window.dispatchEvent(new Event("paustik-notifications-changed"))}><UiText text="Retry"/></button></div>
       ) : <ul>{shown.map(item => item.planDays?.length ? <li key={item.id} className={item.readAt?"is-read":"is-unread"}>
         <details className="weekly-notice" onToggle={e=>{if(e.currentTarget.open&&!item.readAt)void markRead(item.id);}}>
-          <summary><strong><UiText text={item.title}/></strong> · <UiText text="View details"/></summary>
+          <summary><strong><UiText text={item.title}/></strong><span className="weekly-notice-action"> · <UiText text="View details"/></span></summary>
+          <Link href={destination(item)}><UiText text="My orders"/> →</Link>
           <p><UiText text={item.body}/></p>
           {item.planDays.map(day=><p key={day.when}><strong><UiDate value={day.when}/> IST</strong><br/>{day.meal}<br/>
             <UiText text={day.status.replaceAll("_"," ")}/> · <UiText text={day.payment}/>
             {day.due&&<><br/><UiText text="Pay by"/> <UiDate value={day.due}/> IST</>}</p>)}
-          <Link href={destination(item)}><UiText text="My orders"/> →</Link>
         </details>
       </li> : <li key={item.id} className={item.readAt ? "is-read" : "is-unread"}><Link className="notification-open-item" prefetch={false} href={destination(item)} onClick={event=>{
     if(!item.readAt)void markRead(item.id);

@@ -95,8 +95,8 @@ test("active and previous order date summaries use saved meals and quantities",(
  assert.equal(summarizeCustomerOrderMeals([{items:[{mealName:"Chicken meal combo",quantity:1}]},{items:[{mealName:"Chicken meal combo",quantity:2},{mealName:"Dalma",quantity:1}]}]),"Chicken meal combo · 3× • Dalma · 1×");
  assert.equal(summarizeCustomerOrderMeals([]),"");
  const history=readFileSync("components/customer-order-history.tsx","utf8");
- assert.match(history,/mealSummary=\{summarizeCustomerOrderMeals\(records\)\}/);
- assert.match(history,/initialOpen=\{history&&i===0\}/);
+ assert.match(history,/summarizeCustomerOrderMeals\(days\)/);
+ assert.match(history,/groupOrderDays\(history\?orders:activeOrders\)/);
  const css=readFileSync("app/customer-home-responsive.css","utf8");
  assert.match(css,/customer-date-chevron \{transform:rotate\(90deg\)/);
  assert.match(css,/customer-plan-list \{display:grid;gap:12px/);

@@ -73,6 +73,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
   const feeLabel=(fare:number,fee:number,upfront=0)=>words("Business fee","व्यावसायिक शुल्क","ବ୍ୟବସାୟିକ ଶୁଳ୍କ")+" "+incomeMoney(fee/100)+" · "+words("Remaining business fee at delivery","डिलीवरी पर शेष व्यावसायिक शुल्क","ଡେଲିଭରିରେ ବାକି ବ୍ୟବସାୟିକ ଶୁଳ୍କ")+" "+incomeMoney(Math.max(0,fee-upfront)/100)+" · "+words("Total","कुल","ମୋଟ")+" "+incomeMoney(fare+fee/100);
   const slots="2–5 pm · 8:30–10 pm IST";
   const [data,setData] = useState<Dispatch>({});
+  const [offerClock,setOfferClock]=useState(0);
   const creditName=(c:string)=>c==="PAUSTIK:COINS"?"Paustik Coins":c==="PAUSTIK:WALLET"?"Paustik Pay":c;
   const [fare,setFare]=useState<number>(ASAP_INITIAL_RUPEES);
   const discount=Math.min(fare*100,data.offers?.find(o=>o.code===coupon)?.discountPaise??0);
@@ -95,7 +96,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
       const response = await fetch(checkout?"/api/asap?checkout=1":"/api/asap",{cache:"no-store"});
       const result = await response.json();
       if (!response.ok) throw new Error(result.error);
-      setData(result);
+      setOfferClock(Date.now());setData(result);
       if(mode==="courier")setError("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load ASAP deliveries.");
@@ -105,6 +106,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
     const first = setTimeout(() => void refresh(),0);
     return () => clearTimeout(first);
   }, [refresh]);
+  useEffect(()=>{if(!rider)return;const timer=window.setInterval(()=>setOfferClock(Date.now()),1000);return()=>window.clearInterval(timer);},[rider]);
   useIncomingRefresh(refresh,rider);
   const [offerId, offerVersion, offerDeadline] = [data.available?.[0]?.id, data.available?.[0]?.version, data.available?.[0]?.offerEndsAt];
   useOfferRing(sound, rider && !busy && offerId ? offerId+":"+offerVersion : undefined, offerDeadline,"asap");
@@ -238,7 +240,7 @@ export function AsapWorkspace({mode}:{mode:"sender"|"courier"|"admin"}) {
         onClick={()=>{if(window.confirm(t("Cancel this request before pickup?")))void save({action:"cancel",id:row.id,version:row.version});}}><UiText text="Cancel request"/></button>}
     </article>;
   return <section id="asap-deliveries" className="sf-workspace">
-    {rider&&<ActionRequestQueue popupOnly busy={busy} error={error} items={(data.available??[]).filter(row=>row.status==="OFFERED"&&Date.parse(row.offerEndsAt)>Date.now()).map(row=>({
+    {rider&&<ActionRequestQueue popupOnly busy={busy} error={error} items={(data.available??[]).filter(row=>row.status==="OFFERED"&&Date.parse(row.offerEndsAt)>offerClock).map(row=>({
      id:"asap:"+row.id+":"+row.version,title:"ASAP delivery request",icon:"jobs",
      detail:t(row.category==="FOOD"?"Tiffin":"Small product")+" · "+(row.distanceMeters/1000).toFixed(1)+" km",
      meta:incomeMoney(row.payoutRupees)+" · "+new Date(row.offerEndsAt).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Kolkata"})+" IST",

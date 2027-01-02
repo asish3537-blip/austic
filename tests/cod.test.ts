@@ -46,3 +46,15 @@ test("Cancelling uncollected COD closes the pending balance without a refund",as
  }},order:{update:async()=>{closed=true}}} as unknown as Prisma.TransactionClient;
  await cancelCash(tx,"o");assert.ok(closed);
 });
+test("Only a freshly versioned QR plan with a subscription and QR-only flags qualifies",async()=>{
+ const {qrPlanPolicy,isQrPlan}=await import("../lib/cod");
+ const order={orderNumber:"PS-new",subscriptionId:"normal-plan",paymentStatus:"PENDING",policySnapshot:qrPlanPolicy};
+ assert.equal(isQrPlan(order),true);
+ assert.equal(canFulfil(order),true);
+ assert.equal(canFulfil({...order,subscriptionId:null,policySnapshot:{...qrPlanPolicy,singleMealCodVersion:0}}),false);
+ assert.equal(canFulfil({...order,policySnapshot:{...qrPlanPolicy,qrPlanVersion:undefined}}),false);
+ assert.equal(canFulfil({...order,policySnapshot:{...qrPlanPolicy,qrOnly:false}}),false);
+ assert.equal(canFulfil({...order,policySnapshot:{...qrPlanPolicy,includesMealPlan:false}}),false);
+ assert.equal(canFulfil({...order,orderNumber:"PP-new"}),false);
+ assert.equal(canFulfil({...order,paymentStatus:"FAILED"}),false);
+});

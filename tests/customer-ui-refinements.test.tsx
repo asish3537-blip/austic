@@ -42,7 +42,7 @@ test("partner utility actions retain role-specific targets in the shared footer"
 
 test("partner dashboards keep their role-specific location and menu targets in the shared hero",()=>{
   const hero=readFileSync("components/partner-work-highlights.tsx","utf8");
-  assert.match(hero,/pk-partner-discovery-hero/);assert.match(hero,/<MarketSlides video sharedBackdrop/);
+  assert.match(hero,/ops-overview/);assert.doesNotMatch(hero,/MarketSlides|HeroFoodVideo/);
   assert.match(hero,/href="#weekly-menu"/);assert.match(hero,/href="#incoming-orders"/);
   assert.match(hero,/href="#available-jobs"/);assert.match(hero,/href="#delivery-route"/);
   assert.match(readFileSync("components/mother-workspace.tsx","utf8"),/id="kitchen-location"/);

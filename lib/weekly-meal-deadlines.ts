@@ -7,7 +7,7 @@ import { lockWallet } from "@/lib/marketplace-rules";
 import { prisma } from "@/lib/prisma";
 import { restoreUnpreparedCapacity } from "@/lib/restore-capacity";
 import { sendPendingPush } from "@/lib/web-push";
-import { WEEKLY_PAYMENT_LEAD_HOURS, weeklyPaymentExpired } from "@/lib/weekly-meal-schedule";
+import { WEEKLY_PAYMENT_LEAD_HOURS } from "@/lib/weekly-meal-schedule";
 
 const activeReservation = {
   status: { in: ["ORDER_PLACED", "CONFIRMED", "ASSIGNED_TO_MOTHER"] },

@@ -7,7 +7,7 @@ const db=process.env.DATABASE_URL??"";
 const run=process.env.PAUSTIK_RUN_KITCHEN_TIP_DB_TEST==="true";
 if(run){const u=new URL(db);assert.ok(["localhost","127.0.0.1","[::1]"].includes(u.hostname)&&u.pathname.endsWith("_test")&&process.env.PAUSTIK_LOCAL_POSTGRES==="true"&&process.env.NODE_ENV!=="production","Only disposable loopback test DB permitted");}
 const secret="fixture-signature-only";
-type Row=Record<string,any>;
+type Row=Record<string,unknown>;
 const orders=new Map<string,Row>(),payments=new Map<string,Row>(),refunds=new Map<string,Row>();
 const nonce=randomUUID().replaceAll("-","");const refPrefix=String(parseInt(nonce.slice(0,12),16)%1000000000).padStart(9,"0");
 let creates=0,refundCreates=0,loseResponse=false;

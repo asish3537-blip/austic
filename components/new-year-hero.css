@@ -16,3 +16,10 @@
 .pk-promo-card::before{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;box-shadow:inset 0 1px 0 #ffffff59,inset 0 0 0 1px #ffffff18;pointer-events:none;}
 .pk-new-year-hero :is(a,button,[tabindex]):focus-visible{outline:2px solid #f2c56d!important;outline-offset:-3px;}
 @media(min-width:760px){.pk-promo-rail{--pk-promo-width:70%;--pk-promo-peek:30%;}.pk-promo-card{min-height:180px}.pk-promo-copy{padding-left:18px}}
+
+/* Discovery cards also render outside the home hero. Keep the bounds on direct entry. */
+html body .role-customer .pk-new-year-hero .pk-promo-rail>.pk-promo-card {
+  flex:0 0 min(100%,clamp(200px,78vw,320px))!important;
+  max-width:320px!important;
+  min-height:155px!important;
+}

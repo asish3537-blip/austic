@@ -4,7 +4,7 @@ import {randomUUID} from "node:crypto";
 import {prisma} from "./prisma";
 import {lockWallet} from "./marketplace-rules";
 import {courierCovers} from "./courier-area";
-import {fulfilmentFilter, isCashOrder} from "./cod";
+import {fulfilmentFilter, isCashOrder, isQrPlan} from "./cod";
 import {MEAL_DELIVERY_REMINDER_MINUTES} from "./service-windows";
 import {batchProblem,type DispatchSettings} from "./dispatch-rules";
 import {deliveryStop,DispatchError,lockCourier} from "./delivery-batches";
@@ -98,13 +98,16 @@ export async function remindMealParticipants(now = new Date()) {
    await lockWallet(tx,customerId);
    const order = await tx.order.findFirst({
     where:{id, ...matching, status:{in:[...matching.status.in]}},
-    select:{paymentStatus:true,policySnapshot:true,scheduledFor:true,kitchen:{select:{name:true}},mother:{select:{user:{select:{id:true,status:true}}}},
+    select:{paymentStatus:true,policySnapshot:true,orderNumber:true,subscriptionId:true,scheduledFor:true,kitchen:{select:{name:true}},mother:{select:{user:{select:{id:true,status:true}}}},
      payments:{where:{status:"PENDING",amount:{gt:0}},select:{id:true}}},
    });
    if (!order || (order.policySnapshot && typeof order.policySnapshot === "object" && "testRecord" in order.policySnapshot && order.policySnapshot.testRecord === true)) return [];
    const alerts: {userId:string;kind:"PAYMENT"|"ORDER";title:string;body:string;emailPending?:boolean}[]=[];
    if (order.paymentStatus === "PENDING" && !isCashOrder(order.policySnapshot) && order.payments.length > 0) {
     alerts.push({userId:customerId,kind:"PAYMENT",title:"Payment still due",body:"Open your order to review the unpaid balance for "+time(order.scheduledFor)+"."});
+   } else if (order.paymentStatus==="PENDING" && isQrPlan(order) && order.payments.length===1) {
+    alerts.push({userId:customerId,kind:"ORDER",title:"Pay on delivery",body:order.kitchen.name+" · QR payment required at handover for "+time(order.scheduledFor)+"."});
+    if(order.mother.user.status==="ACTIVE")alerts.push({userId:order.mother.user.id,kind:"ORDER",title:"Upcoming meal preparation",body:"QR payment required at handover. This meal is due at "+time(order.scheduledFor)+"."});
    } else if (order.paymentStatus==="CAPTURED") {
     alerts.push({userId:customerId,kind:"ORDER",title:paidMealReminderTitle,emailPending:false,body:order.kitchen.name+" · Scheduled for "+time(order.scheduledFor)+". Open your order for the latest status."});
     if (order.scheduledFor<serviceDay(now.getTime()).lt && order.mother.user.status === "ACTIVE") alerts.push({userId:order.mother.user.id,kind:"ORDER",title:"Upcoming meal preparation",body:"This order is due at "+time(order.scheduledFor)+". Check your kitchen queue and mark it ready after packing."});

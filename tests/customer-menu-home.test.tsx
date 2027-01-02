@@ -33,7 +33,7 @@ test("menu home presents the greeting hero first, filters, real meals, Pantry an
  assert.ok(html.indexOf('id="customer-discover-filters"')<html.indexOf('id="customer-meal-results"'));
  assert.doesNotMatch(html,/id="recommended-kitchens"/);
  assert.ok(html.indexOf('id="earn-with-paustik"')>0);
- assert.ok(html.indexOf('id="earn-with-paustik"')<html.indexOf('id="customer-discover-filters"'));
+ assert.ok(html.indexOf('id="earn-with-paustik"')>html.indexOf('id="customer-meal-results"'));
  assert.equal((html.match(/id="earn-with-paustik"/g)||[]).length,1);
  assert.match(html,/href="\/account\/workspaces\?apply=MOTHER"/);assert.match(html,/href="\/account\/workspaces\?apply=DELIVERY_AGENT"/);
  assert.match(html,/More filters/);assert.match(html,/Any delivery/);
@@ -224,4 +224,15 @@ test("meal toolbars put the two diet choices between the heading and layout, wit
   assert.match(toolbar.replace(/\s+/g," "),/<\/h3>.*aria-label="Veg".*aria-label="Non-veg".*aria-label="Menu layout".*>List<.*>Grid</);
   assert.doesNotMatch(toolbar,/<select|menu-region|aria-label="Region"/);
  }
+});
+
+test("today displays sold-out dishes without expanding a disclosure and never shows tomorrow's one-time dish",()=>{
+ const sold={...meal,name:"Sold-out today",menuId:"sold-today",servings:0,serviceDate:"2027-01-02"};
+ const available={...meal,name:"Available today",menuId:"today",serviceDate:"2027-01-02"};
+ const tomorrow={...meal,name:"Tomorrow only",menuId:"tomorrow",serviceDate:"2027-01-03"};
+ const html=renderToStaticMarkup(<CustomerMenuHome {...defaults} today="2027-01-02" initialMode="once" kitchens={[{...local,meals:[available,sold,tomorrow]}]}/>);
+ assert.match(html,/Available today/);
+ assert.match(html,/<details class="pk-soldout-menu" open="">/);
+ assert.match(html,/Sold-out today/);
+ assert.doesNotMatch(html,/Tomorrow only/);
 });

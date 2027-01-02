@@ -1,4 +1,8 @@
 const suggestions = [
+  ["Dahi Vada","Lentil dumplings in spiced curd with roasted cumin.","BASE","BREAKFAST"],
+  ["Cuttack Dahi Vada Aloo Dum","Curd-soaked bara with aloo dum, ghuguni and sev.","BASE","LUNCH"],
+  ["Odia Chicken Kasa","Slow-cooked chicken with ginger, garlic and mustard oil.","CHICKEN","DINNER"],
+  ["Dalma Rice","Rice with lentils, pumpkin and raw banana.","BASE","LUNCH"],
   ["Roti Paneer Sabji Meal","Roti served with paneer sabji.","CHEESE"],
   ["Roti Paneer Butter Masala","Roti paired with paneer butter masala.","CHEESE"],
   ["Paneer Rice Bowl","Rice topped with paneer curry.","CHEESE"],
@@ -102,12 +106,12 @@ function tokens(s:string){
    .filter(w=>w&&!["and","with","meal","ଓ","और"].includes(w))
    .map(w=>Object.hasOwn(aliases,w)?aliases[w]:w);
 }
-const indexed=suggestions.map(row=>({row,words:tokens(row[0])}));
+const indexed=suggestions.map(row=>({row,words:tokens(row[0]),ingredients:tokens(row[1])}));
 export function mealSuggestions(value:string,period=""){
  const words=tokens(value);
  if(words.join("").length<2)return [];
- return indexed.filter(item=>words.every(w=>item.words.some(candidate=>candidate.startsWith(w))))
-   .map(item=>({row:item.row,rank:(words.length===item.words.length&&words.every(w=>item.words.includes(w))?100:0)
+ return indexed.filter(item=>words.every(w=>[...item.words,...item.ingredients].some(candidate=>candidate.startsWith(w))))
+   .map(item=>({row:item.row,rank:(words.every(w=>item.words.some(v=>v.startsWith(w)))?30:0)+(words.length===item.words.length&&words.every(w=>item.words.includes(w))?100:0)
      +(period&&item.row.length===4&&item.row[3]===period?10:0)+(item.words[0].startsWith(words[0])?2:0)}))
    .sort((a,b)=>b.rank-a.rank).slice(0,4).map(item=>item.row);
 }
