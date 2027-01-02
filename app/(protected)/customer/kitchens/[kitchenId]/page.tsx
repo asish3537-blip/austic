@@ -1,3 +1,5 @@
+import {MenuDayRefresh} from "@/components/menu-day-refresh";
+import {indiaDate} from "@/lib/service-windows";
 import {OrderChoice} from "@/components/order-choice";
 import "@/components/order-choice.css";
 import { loadCustomerPlanRenewal } from "@/lib/customer-plan-renewal";
@@ -53,6 +55,7 @@ export default async function KitchenPage({ params, searchParams }: { params: Pr
   const renewal = preferences ? preparePlanRenewal(planMenus, preferences) : null;
   const days = new Set(kitchen.meals.filter(meal=>meal.servings>0).map((meal) => meal.serviceDate)).size;
   return <main className="dashboard-shell kitchen-detail pk-order-journey">
+    <MenuDayRefresh day={indiaDate()}/>
     <Link className="kitchen-back-link" href="/customer/dashboard#customer-discover"><UiText text={"← All kitchens"}/></Link>
     {sample && <div className="kitchen-sample-notice"><strong><UiText text={"Sample kitchen preview"}/></strong><span><UiText text={"This menu, rating and availability are for demonstration. You can explore a subscription price, but no order or payment will be created."}/></span></div>}
     <header className="pk-menu-name">
@@ -72,7 +75,7 @@ export default async function KitchenPage({ params, searchParams }: { params: Pr
       <WeeklyPlanPicker key={kitchen.id+":"+(renewalRequested?renew:"new")+":"+(draftPeriod??"")} kitchenName={kitchen.name} kitchenId={sample?undefined:kitchen.id} draftPeriod={draftPeriod} renewalId={renewalRequested&&typeof renew==="string"&&/^[0-9a-f-]{36}$/i.test(renew)?renew:undefined} preview={sample} canReserve={hasDeliveryPin&&kitchen.canDeliver===true} menus={planMenus} renewalRequested={renewalRequested} renewal={renewal}/>
     </section>
 
-    </> : !showReserve?<p role="status"><UiText text="No daily meals available. Check weekly plans."/></p>:<KitchenMenu kitchenId={kitchen.id} kitchenName={kitchen.name} key={kitchen.id+query+(meal??"")+(day??"")} initialQuery={query} initialMenuId={typeof meal==="string"?meal:undefined} initialDay={typeof day==="string"?day:undefined} meals={sample?kitchen.meals:reserveMeals} sample={sample} canOrder={canBrowse} canRequestBulk={hasDeliveryPin&&kitchen.canDeliver===true} />}
+    </> : !showReserve?<p role="status"><UiText text="No single meals available today"/></p>:<KitchenMenu kitchenId={kitchen.id} kitchenName={kitchen.name} key={kitchen.id+query+(meal??"")+(day??"")} initialQuery={query} initialMenuId={typeof meal==="string"?meal:undefined} initialDay={typeof day==="string"?day:undefined} meals={sample?kitchen.meals:reserveMeals} sample={sample} canOrder={canBrowse} canRequestBulk={hasDeliveryPin&&kitchen.canDeliver===true} />}
     {!sample&&<Link className="text-link" href={"/customer/marketplace?kitchen="+encodeURIComponent(kitchen.id)}><UiText text="Paustik Pantry"/> →</Link>}
     {subscription && !sample && <CustomerDeliveryPin initialPinned={hasDeliveryPin} />}
     <div className="kitchen-delivery-strip"><span><strong><UiText text={"Neighbourhood delivery"}/></strong><UiText text={sample ? "Delivery eligibility is confirmed for real kitchens using your saved pin." : hasDeliveryPin ? kitchen.canDeliver===false ? "Your saved pin is outside the 25 km delivery area. You can browse; update your location before booking." : `This kitchen serves your pin within its ${kitchen.marketplaceRadiusKm} km area.` : "Add your delivery pin to confirm this kitchen can reach you."}/></span><span><strong><UiText text={"Clear daily pricing"}/></strong><UiText text={"Meal price + distance-based delivery, shown before booking"}/></span></div>

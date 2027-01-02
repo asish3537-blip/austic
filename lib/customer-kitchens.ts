@@ -1,3 +1,4 @@
+import {visibleOnMenuDay} from "./customer-menu-home";
 import {savedAddressOrder} from "@/lib/saved-address-identity";
 import {foodOnlyPrice} from "@/lib/menu-price";
 import {configuredKitchenFee} from "@/lib/kitchen-delivery-policy";
@@ -83,7 +84,8 @@ export async function loadCustomerKitchenDiscovery(customerId: string, browseOut
 async function publishedKitchens(city: string | null | undefined, location?: DiscoveryLocation | null, favoriteIds = new Set<string>(), requestedKitchenId?:string, limit?:number, excludedMotherIds:string[] = []) {
   const customerPin = location?.point;
   const now = new Date();
-  const today = new Date(indiaDate(now)+"T00:00:00.000Z");
+  const menuDay = indiaDate(now);
+  const today = new Date(menuDay+"T00:00:00.000Z");
   const weekEnd = new Date(now.getTime() + 7 * 24 * 60 * 60_000);
   const menuWhere = { isAvailable: true, serviceDate: { gte: today, lte: weekEnd }, cycle: { status: "PUBLISHED" as const }, meal: { isAvailable: true } };
   const rows = await prisma.kitchen.findMany({
@@ -123,7 +125,7 @@ async function publishedKitchens(city: string | null | undefined, location?: Dis
         ...((menu.meal.oneTimeOnly || !weeklyPaymentExpired(paymentDueAt, now)) ? [meal] : []),
         ...(!menu.meal.oneTimeOnly && menu.releasedSingleServings > 0 ? [{...meal, id:menu.id, oneTimeOnly:true, servings:menu.releasedSingleServings}] : []),
       ];
-    }),
+    }).filter(meal=>visibleOnMenuDay(meal,menuDay)),
   })).filter((kitchen) => kitchen.meals.length > 0)
     .sort((a, b) => Number(Boolean(b.isFavorite)) - Number(Boolean(a.isFavorite)) || (a.distanceKm !== undefined && b.distanceKm !== undefined ? a.distanceKm - b.distanceKm : b.rating - a.rating));
 

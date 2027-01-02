@@ -1,0 +1,46 @@
+#home-explore-panel { container-type: inline-size; }
+.menu-results-tools, .menu-results-actions, .menu-results-diet {
+  display:flex; align-items:center; gap:4px; min-width:0;
+}
+.menu-results-tools { justify-content:space-between; margin:4px 0 8px; }
+#home-explore-panel .menu-results-tools h3 {
+  margin:0; font-size:clamp(14px,4cqi,18px); line-height:1.17; text-wrap:balance;
+  color:var(--paustik-control-ink,inherit); overflow-wrap:anywhere;
+}
+.menu-results-actions { flex:none; }
+#home-explore-panel .menu-results-tools .pk-meal-view { margin:0; gap:2px; }
+#home-explore-panel .menu-results-tools :is(button,.menu-region) {
+  position:relative; display:inline-flex; justify-content:center; align-items:center;
+  min-width:44px; min-height:44px; gap:5px; padding:4px 8px!important; margin:0;
+  color:var(--paustik-control-ink,inherit); background:var(--paustik-control-surface,#fffc);
+  border:1px solid var(--paustik-control-border,#bbcfc5); border-radius:10px;
+  font-size:13px; font-weight:600; box-sizing:border-box; cursor:pointer;
+}
+.menu-region select { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+#home-explore-panel .menu-results-tools :is(button[aria-pressed=true],.menu-region[data-active=true]) {
+  background:var(--paustik-control-selected,#e2f2e7)!important;
+  color:var(--paustik-control-accent,#8d302b)!important; border-color:currentColor!important;
+}
+.menu-results-tools :is(button:focus-visible,.menu-region:focus-within) { outline:2px solid currentColor; outline-offset:1px; }
+@container (max-width:590px) {
+  #home-explore-panel .menu-results-tools :is(button,.menu-region) {
+    padding:0!important; width:44px; min-width:44px; font-size:0!important; gap:0;
+  }
+  .menu-results-actions,.menu-results-diet { gap:2px; }
+  .menu-results-tools .menu-region span, .menu-results-diet button>span:last-child { display:none; }
+  .menu-results-tools .pk-meal-view svg { width:18px; height:18px; }
+}
+@container (max-width:295px) {
+  .menu-results-tools { flex-wrap:wrap; }
+  .menu-results-actions { margin-inline-start:auto; }
+}
+html body .role-customer .customer-ordering-home #home-meal-tabs .menu-explore-tabs {
+  grid-template-columns:minmax(0,.86fr) minmax(0,1.22fr) minmax(0,1fr)!important;
+}
+html body .role-customer .customer-ordering-home #home-meal-tabs .menu-explore-tabs button {
+  font-size:clamp(12px,3.35vw,15px)!important; line-height:1.18!important; text-wrap:balance;
+}
+html body .role-customer .customer-ordering-home #explore-tab-nearby svg { flex:none; width:15px; }
+@media(max-width:380px) {
+  html body .role-customer .customer-ordering-home #explore-tab-nearby svg {display:none}
+}

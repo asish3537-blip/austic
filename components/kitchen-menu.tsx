@@ -60,7 +60,7 @@ export function KitchenMenu({ meals, sample, canOrder,canRequestBulk=canOrder,ki
     }}><UiText text={meal.servings<1?"Sold out":"Add to cart"}/></button>;
   }
   return <section className="kitchen-menu-section" aria-labelledby="kitchen-menu-heading">
-    <div className="pk-daily-calendar"><h2 id="kitchen-menu-heading">{mealWeek(days,locale)?.title??t("Order food")}</h2>{mealWeek(days,locale)&&<small>{mealWeek(days,locale)?.range}</small>}
+    <div className="pk-daily-calendar"><h2 id="kitchen-menu-heading">{sample?mealWeek(days,locale)?.title??t("Order food"):t("Order for today")}</h2>{sample&&mealWeek(days,locale)&&<small>{mealWeek(days,locale)?.range}</small>}
     <div className="kitchen-date-tabs" role="group" aria-label={t("Menu delivery date")}>{days.map((day) => <button key={day} type="button" aria-pressed={activeDay === day} onClick={() => setSelectedDay(day)}>{kitchenMenuDate(day,locale)}</button>)}</div></div>
     <div className="pk-daily-filters">
       <div className="pk-daily-filter-row" role="group" aria-label={t("Meal preference")}>

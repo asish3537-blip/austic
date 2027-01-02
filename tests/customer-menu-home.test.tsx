@@ -12,7 +12,7 @@ import type {CustomerKitchen,KitchenMeal} from "../lib/customer-kitchen-types";
 const meal:KitchenMeal={id:"meal",menuId:"menu",name:"Dal rice",category:"VEGETARIAN",tier:"BASE",components:[],price:69,serviceDate:"2026-12-28",deliveryTime:"12:30",mealPeriod:"LUNCH",servings:2,oneTimeOnly:true};
 const local:CustomerKitchen={id:"local",name:"Local Kitchen",motherName:"Cook",locality:"Kesura",city:"Bhubaneswar",rating:4.6,cuisine:"Odia",canDeliver:true,meals:[meal]};
 const distant:CustomerKitchen={...local,id:"distant",name:"Distant Kitchen",city:"Cuttack",canDeliver:false,meals:[{...meal,menuId:"remote-menu",name:"Paneer lunch"}]};
-const defaults={kitchens:[local,distant],available:true,hasPin:true,deliveryArea:"Kesura",areaOperational:true,initialMode:"all",initialQuery:"",initialDiet:"all"};
+const defaults={today:meal.serviceDate,kitchens:[local,distant],available:true,hasPin:true,deliveryArea:"Kesura",areaOperational:true,initialMode:"all",initialQuery:"",initialDiet:"all"};
 test("menu home presents the greeting hero first, filters, real meals, Pantry and lower location",()=>{
  const weekly=[28,29,30].map(day=>({...meal,menuId:"weekly-"+day,oneTimeOnly:false,serviceDate:"2026-12-"+day}));
  const remoteWeekly=weekly.map(m=>({...m,menuId:"remote-"+m.menuId,name:"Paneer lunch"}));
@@ -42,7 +42,7 @@ test("menu home presents the greeting hero first, filters, real meals, Pantry an
  assert.equal((html.match(/id="home-explore-rail"/g)||[]).length,1);
  assert.ok(html.indexOf('id="home-pantry-title"')<html.indexOf("LOWER SHORTCUTS"));
  assert.match(html,/pk-meal-layout/);assert.match(html,/data-view="list"/);assert.match(html,/pk-meal-view/);assert.match(html,/pk-meal-card-trigger/);
- assert.match(html,/1 kitchen available/);assert.match(html,/One-time meals/);assert.match(html,/Weekly meals/);
+ assert.match(html,/1 kitchen available/);assert.match(html,/Order for today/);assert.match(html,/Meal subscription/);
  assert.match(html,/meal-period-badge/);assert.match(html,/paustik-menu-outside/);
 });
 test("out-of-range and no-pin menus remain visible without an add or reserve control",()=>{
@@ -70,7 +70,7 @@ test("tabbed home separates one-day and weekly availability without duplicate it
  const kitchens=[{...local,meals:[meal,future,...weekly]}];
  const daily=renderToStaticMarkup(<CustomerMenuHome {...defaults} initialMode="once" kitchens={kitchens}/>);
  assert.match(daily,/id="explore-tab-once"[^>]*aria-selected="true"/);
- assert.match(daily,/Dal rice/);assert.match(daily,/Future meal/);assert.doesNotMatch(daily,/<h3>Weekly lunch/);
+ assert.match(daily,/Dal rice/);assert.doesNotMatch(daily,/Future meal/);assert.doesNotMatch(daily,/<h3>Weekly lunch/);
  assert.equal((daily.match(/<h3>Dal rice<\/h3>/g)||[]).length,1);
  assert.doesNotMatch(daily,/home-today-rail|home-weekly-rail/);
  const plan=renderToStaticMarkup(<CustomerMenuHome {...defaults} kitchens={kitchens}/>);
@@ -180,4 +180,45 @@ test("location, separate microphone and text search retain their own targets",()
  assert.match(field,/placeholder="Search meals"/);
  assert.equal(field.match(/<button/g)?.length,1);
  assert.match(field,/type="submit"/);
+});
+
+
+test("IST midnight switches every single-serving surface without hiding subscription dates", async () => {
+ const {indiaDate} = await import("../lib/service-windows");
+ const first=indiaDate(new Date("2027-01-02T18:29:59Z"));
+ const second=indiaDate(new Date("2027-01-02T18:30:00Z"));
+ assert.deepEqual([first,second],["2027-01-02","2027-01-03"]);
+ const singles=[
+  {...meal,menuId:"today",name:"Dalma today",serviceDate:first},
+  {...meal,menuId:"second",name:"Roti tomorrow",serviceDate:second},
+  {...meal,menuId:"extra",name:"Released portion",serviceDate:second},
+  {...meal,menuId:"sold",name:"Sold future meal",serviceDate:second,servings:0},
+  {...meal,menuId:"later",name:"Two weeks later",serviceDate:"2027-01-16"}
+ ];
+ const plans=[3,4,5].map(d=>({...meal,name:"Plan lunch",menuId:"plan-"+d,oneTimeOnly:false,serviceDate:"2027-01-0"+d}));
+ const kitchens=[{...local,meals:[...singles,...plans]}];
+ const render=(today:string,initialMode="once",initialQuery="")=>renderToStaticMarkup(
+   <CustomerMenuHome {...defaults} kitchens={kitchens} today={today} initialMode={initialMode} initialQuery={initialQuery}/>
+ );
+ const jan2=render(first),jan3=render(second);
+ assert.match(jan2,/Dalma today/);
+ assert.doesNotMatch(jan2,/Roti tomorrow|Sold future meal|Released portion|Two weeks later|Plan lunch/);
+ assert.match(jan3,/Roti tomorrow/);
+ assert.match(jan3,/Sold future meal/);
+ assert.match(jan3,/Released portion/);
+ assert.doesNotMatch(jan3,/Dalma today|Two weeks later/);
+ assert.match(render(first,"subscription"),/Plan lunch/);
+ assert.doesNotMatch(render(first,"once","tomorrow"),/Roti tomorrow/);
+ assert.match(render("2027-01-04"),/No single meals available today/);
+ assert.doesNotMatch(render("2027-01-04"),/Two weeks later/);
+});
+test("the results toolbar combines the current section, layout, region and diet",()=>{
+ const html=renderToStaticMarkup(<CustomerMenuHome {...defaults} initialMode="once" kitchens={[{...local,cuisine:"Odia · Home-style"},distant]}/>);
+ const toolbar=html.slice(html.indexOf('class="menu-results-tools"'),html.indexOf('id="home-explore-rail"'));
+ assert.match(toolbar,/<h3>Order for today<\/h3>/);
+ assert.match(toolbar,/aria-label="Menu layout"/);
+ assert.match(toolbar,/aria-label="Region"/);
+ assert.match(toolbar,/aria-label="Veg"/);
+ assert.match(toolbar,/aria-label="Non-veg"/);
+ assert.equal((toolbar.match(/<option value="Odia"/g)||[]).length,1);
 });
