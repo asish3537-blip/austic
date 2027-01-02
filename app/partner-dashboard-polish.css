@@ -196,3 +196,37 @@ html body .pk-action-dialog[open] .pk-action-buttons[data-paired="true"]{display
 html body .pk-action-dialog[open] .pk-action-buttons[data-paired="true"]>.button{width:100%;min-width:0;text-align:center;justify-content:center;margin:0!important}
 html body .pk-action-dialog[open] .pk-action-buttons[data-paired="true"]>.button-quiet{background:var(--pk-notice-red)!important;color:var(--pk-notice-red-ink)!important}
 html body .pk-partner-overview .pk-partner-location svg{color:var(--pk-ops-ink)!important}
+/* Reuse the original slim reminder geometry across every role. The strip is
+   actionable even after dismissing a modal; its content follows live order state. */
+html body .pk-reminder-wrap{margin:0;min-width:0}
+/* Match the partner content gutter at every width; preserve the edge-to-edge
+   customer hero and footer. Dialogs keep the same safe outer spacing. */
+html body .role-app-shell{--pk-content-gutter:16px}
+html body .role-app-shell :is(.dashboard-shell.mother-dashboard,.dashboard-shell.delivery-dashboard){
+ padding-top:12px!important;padding-inline:var(--pk-content-gutter)!important;
+}
+html body .role-app-shell :is(.mother-dashboard>.mother-workspace,.delivery-dashboard #meal-deliveries>.delivery-workspace){margin-top:0!important}
+html body .role-app-shell>.pk-reminder-wrap{width:calc(100% - 2 * var(--pk-content-gutter));max-width:1180px;margin:10px auto 8px}
+html body .role-app-shell>.pk-reminder-wrap+.pk-reminder-wrap{margin-top:0}
+@media(min-width:721px){html body .role-app-shell{--pk-content-gutter:20px}}
+@media(min-width:1024px){
+ html body .role-app-shell{--pk-content-gutter:24px}
+ html body .role-app-shell :is(.dashboard-shell.mother-dashboard,.dashboard-shell.delivery-dashboard){padding-top:16px!important}
+}
+html body dialog:is(.delivery-offer-dialog,.pk-action-dialog)[open],
+html[data-theme=dark] body dialog:is(.delivery-offer-dialog,.pk-action-dialog)[open]{
+ box-sizing:border-box;width:min(420px,calc(100vw - 32px));
+ max-height:calc(100dvh - 40px);padding:16px!important;margin:auto;
+}
+html body .pk-reminder-strip{
+ display:flex!important;align-items:center;gap:5px;box-sizing:border-box;width:100%;min-width:0;
+ height:38px;min-height:38px;padding:0 12px!important;margin:0!important;
+ border:1px solid var(--pk-ops-rule)!important;border-radius:10px!important;
+ background:var(--pk-ops-card)!important;color:var(--pk-ops-ink)!important;
+ font:inherit;font-size:11px!important;line-height:1.45;text-align:start;text-decoration:none!important;box-shadow:none!important;
+}
+html body .pk-reminder-strip>svg{width:12px!important;height:12px!important;flex:0 0 12px;color:#9a6217}
+html[data-theme=dark] body .pk-reminder-strip>svg{color:#efc978}
+.pk-reminder-copy{min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk-reminder-chevron{font-size:16px;line-height:1;flex:none}
+@media(pointer:coarse){html body :is(button,a).pk-reminder-strip{min-height:44px}}

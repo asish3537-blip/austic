@@ -24,7 +24,7 @@ export default async function ProtectedLayout({ children }: Readonly<{ children:
     <div className={`customer-app-shell role-app-shell market-workspace role-${user.role.toLowerCase()}`}>
       {user.role==="CUSTOMER"&&<CustomerWelcome/>}
       <AccountNavigation name={user.name} role={user.role}/>
-      <MealBookingMode enabled={bookingEnabled()}>{children}<BookingActionAlert role={user.role}/></MealBookingMode>
+      <MealBookingMode enabled={bookingEnabled()}><BookingActionAlert role={user.role}/>{children}</MealBookingMode>
       {user.role==="MOTHER"&&<KitchenIncomingAlert orderId={incoming?.id} summary={incoming?{placed:incoming.orderedAt.toISOString(),slot:incoming.scheduledFor.toISOString(),total:Number(incoming.totalAmount),meals:incoming.items.map(m=>m.quantity+" × "+m.mealName).join(", ")}:undefined}/>}
       <AppBottomNavigation role={user.role}/>
     </div>

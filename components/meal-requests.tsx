@@ -118,7 +118,7 @@ function RequestPanel({kitchen,popupOnly}:{kitchen:boolean;popupOnly:boolean}){
    meta:kitchen?date(r.summary.trips[0]?.slot??r.createdAt)+" IST":money(r.summary.due),
    actions:kitchen?[{label:"Accept order",primary:true,run:()=>void act("accept",r)},{label:"Decline",run:()=>void act("decline",r)}]:[{label:r.summary.mode==="delivery"?"Confirm order":r.summary.due?"Confirm payment":"Confirm order",primary:true,run:()=>void act("place",r)},{label:cancelLabel(r),run:()=>void act("withdraw",r)}]
  }));
- if(popupOnly)return <ActionRequestQueue popupOnly items={requests} busy={busy||launch.active} error={error}/>;
+ if(popupOnly)return <ActionRequestQueue popupOnly reminder items={requests} busy={busy||launch.active} error={error}/>;
  return <section className="mb-panel" id="meal-review">
   <ActionRequestQueue items={requests} title={kitchen?"Cooking requests":"Action required"} busy={busy||launch.active} error={error} popupOnly={!kitchen}/>
   <header><h2>{w("Reservations","ऑर्डर अनुरोध","ଅର୍ଡର ଅନୁରୋଧ")}</h2><button type="button" onClick={()=>void refresh()} disabled={busy}>{t("Refresh")}</button></header>

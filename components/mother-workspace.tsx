@@ -408,7 +408,7 @@ export function MotherWorkspace({name=""}:{name?:string}={}) {
       {label:"Pickup",value:workspace.orders.filter(o=>kitchenOrderStage(o)==="pickup").length,href:"#incoming-orders",stage:"pickup"},
       {label:"On the way",value:workspace.orders.filter(o=>kitchenOrderStage(o)==="onway").length,href:"#incoming-orders",stage:"onway"}
     ]} onMetric={stage=>{setWorkView("active");setPaymentView("all");setWorkStage(stage as KitchenWorkStage);setOpenOrder(null)}}/>
-    <ActionRequestQueue popupOnly items={operations} title="Active kitchen orders" busy={!!busyId} error={message}/>
+    <ActionRequestQueue popupOnly reminder items={operations} title="Active kitchen orders" busy={!!busyId} error={message}/>
     {message && <p className="workspace-message" role="status"><UiText text={message}/></p>}
     {problem && <p className="workspace-message is-error" role="alert"><UiText text={problem}/></p>}
     {demand&&<MotherDemand demand={demand} date={tomorrow} onReview={()=>revealKitchenSection("upcoming-orders")}/>}

@@ -17,6 +17,7 @@ export const uiTranslations: Record<string, [string, string]> = {
 "Reserve a meal":["भोजन बुक करें","ଖାଦ୍ୟ ବୁକ୍ କରନ୍ତୁ"],
 "Change delivery address":["पता बदलें","ଠିକଣା ବଦଳାନ୍ତୁ"],
  "Final route and settlement can differ.":["अंतिम मार्ग और भुगतान अलग हो सकते हैं।","ଅନ୍ତିମ ରାସ୍ତା ଓ ଦେୟ ଭିନ୍ନ ହୋଇପାରେ।"],
+ "Payment reminder":["भुगतान अनुस्मारक","ଦେୟ ସ୍ମାରକ"],
  "Pay later":["बाद में भुगतान","ପରେ ଦେୟ"],
 "Pay later fee":["बाद में भुगतान शुल्क","ପରେ ଦେୟ ଶୁଳ୍କ"],
 "Due at delivery":["डिलीवरी पर देय","ଡେଲିଭରି ସମୟରେ ଦେୟ"],

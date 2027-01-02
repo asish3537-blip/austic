@@ -4,6 +4,7 @@ import {OrderBadge} from "./order-browse";
 import {matchesPartnerPayment,type PartnerPayment as PaymentFilter} from "./partner-order-browser";
 import {LiveDeliveryMap} from "./live-delivery-map";
 import {ActionRequestQueue} from "./action-request-queue";
+import {ReminderStrip} from "./reminder-strip";
 import {validMapPoint} from "@/lib/google-maps";
 import {LIVE_ROUTE_FRESH_MS} from "@/lib/live-delivery-privacy";
 import {PartnerWorkHighlights} from "./partner-work-highlights";
@@ -371,7 +372,7 @@ export function DeliveryWorkspace({name=""}:{name?:string}={}) {
        <DeliveryReleaseForm deliveryId={job.deliveryId} onComplete={async()=>{window.dispatchEvent(new Event("paustik-notifications-changed"));await refresh();}}/>
       </article>)}</div>
     </section>}
-    {reminders.map(j=><p key={j.deliveryId} role="status" className="workspace-message">🔔 {copy("Delivery reminder","डिलीवरी अनुस्मारक","ଡେଲିଭରି ସ୍ମାରକ")} · {j.dropoff} · {time(j.scheduledFor)}</p>)}
+    {reminders.map(j=><ReminderStrip key={j.deliveryId} href={"#job-"+j.deliveryId} label={copy("Delivery reminder","डिलीवरी अनुस्मारक","ଡେଲିଭରି ସ୍ମାରକ")+" · "+j.dropoff+" · "+time(j.scheduledFor)}>{copy("Delivery reminder","डिलीवरी अनुस्मारक","ଡେଲିଭରି ସ୍ମାରକ")} · {j.dropoff} · {time(j.scheduledFor)}</ReminderStrip>)}
     <section className="delivery-jobs-grid" id="delivery-jobs" tabIndex={-1} aria-label={copy("Delivery orders","डिलीवरी ऑर्डर","ଡେଲିଭରି ଅର୍ଡର")}>
       <article className="dashboard-card">
         <div className="workspace-section-heading"><div><h2 id="delivery-route"><UiText text={workView==="active"?"Assigned deliveries":"Delivery history"}/></h2></div>{workView==="active"&&<span className="customer-count">{assignedVisible.length}</span>}</div>

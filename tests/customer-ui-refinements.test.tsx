@@ -68,3 +68,22 @@ test("delivery offer actions precede the visible route details without a dropdow
  assert.match(shared,/onClick=\{dismiss\}>\{t\("Not now"\)\}/);
  assert.match(shared,/a\.run\?<SlideAction/);
 });
+
+
+test("reminder strips use the live action list and remain after popup dismissal",()=>{
+ const source=readFileSync("components/action-request-queue.tsx","utf8");
+ assert.match(source,/const reminders=reminder\?items\.filter/);
+ assert.match(source,/onOpen=\{\(\)=>setSelected\(nextReminder.id\)\}/);
+ assert.doesNotMatch(source,/const reminders=[^;]*(seen|paymentReminderDismissed)/);
+ const global=readFileSync("components/booking-action-alert.tsx","utf8");
+ const mother=readFileSync("components/mother-workspace.tsx","utf8");
+ const rider=readFileSync("components/delivery-workspace.tsx","utf8");
+ for(const s of [global,mother])assert.match(s,/ActionRequestQueue popupOnly reminder/);
+ assert.match(rider,/<ReminderStrip key=\{j.deliveryId\}/);
+ const css=readFileSync("app/partner-dashboard-polish.css","utf8");
+ assert.match(css,/height:38px;min-height:38px/);
+ assert.match(css,/width:12px!important;height:12px!important/);
+ assert.match(css,/--pk-content-gutter:16px/);
+ assert.match(css,/padding-top:12px!important;padding-inline:var\(--pk-content-gutter\)/);
+ assert.match(css,/width:min\(420px,calc\(100vw - 32px\)\)/);
+});
