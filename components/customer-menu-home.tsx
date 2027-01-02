@@ -9,11 +9,13 @@ import {useEffect,useRef,useState,type ReactNode} from "react";
 import {CustomerMealCard} from "./customer-meal-card";
 import {CatalogDetail} from "./catalog-detail";
 import {MealCatalogPhoto,CatalogMealFacts} from "./catalog-meal";
-import {MealLayoutToggle,WeeklyMealPlanNote,type MealLayout} from "./meal-layout";
+import {MenuResultsTools} from "./menu-results-tools";
+import {indiaDate} from "@/lib/service-windows";
+import {WeeklyMealPlanNote,type MealLayout} from "./meal-layout";
 import {useCustomerCart} from "./customer-cart-provider";
 import {useUiLanguage} from "./ui-language";
 import {filterCustomerKitchens} from "@/lib/customer-discovery-filters";
-import {canBrowseOrder,homeMealRows} from "@/lib/customer-menu-home";
+import {canBrowseOrder,homeMealRows,visibleOnMenuDay,cuisineRegion} from "@/lib/customer-menu-home";
 import type {CustomerKitchen} from "@/lib/customer-kitchen-types";
 import {subscriptionDayCount,MIN_SUBSCRIPTION_DAYS} from "@/lib/subscription-availability";
 import {HeroFoodVideo} from "./hero-food-video";
@@ -24,9 +26,12 @@ import {HomeCouponCodes,type CouponCard} from "./coupon-shelf";
 import "@/lib/workspace-refinement-copy";
 import {CustomerDiscoveryShelf,nearbyKitchenRecommendations,type DiscoveryOffer} from "./customer-discovery-shelf";
 
-export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deliveryArea,initialMode,initialQuery,initialDiet,today,offer=null,coupons=null,shortcuts,updates,children}:{kitchens:CustomerKitchen[];hasPin:boolean;available:boolean;areaOperational?:boolean|null;deliveryArea:string;initialMode:string;initialQuery:string;initialDiet:string;today?:string;offer?:DiscoveryOffer|null;coupons?:CouponCard[]|null;shortcuts?:ReactNode;updates?:ReactNode;children?:ReactNode}){
+export function CustomerMenuHome({kitchens:catalogue,hasPin,available,areaOperational,deliveryArea,initialMode,initialQuery,initialDiet,today,offer=null,coupons=null,shortcuts,updates,children}:{kitchens:CustomerKitchen[];hasPin:boolean;available:boolean;areaOperational?:boolean|null;deliveryArea:string;initialMode:string;initialQuery:string;initialDiet:string;today?:string;offer?:DiscoveryOffer|null;coupons?:CouponCard[]|null;shortcuts?:ReactNode;updates?:ReactNode;children?:ReactNode}){
  const {t,locale,language}=useUiLanguage(),cart=useCustomerCart();
  const [mealView,setMealView]=useState<MealLayout>("list");
+ const day=today??indiaDate();
+ const [region,setRegion]=useState("");
+ const kitchens=catalogue.map(k=>({...k,meals:k.meals.filter(m=>visibleOnMenuDay(m,day))})).filter(k=>k.meals.length);
  const seasonal=Boolean(children)&&newYearHeroActive(today);
  const [mode,setMode]=useState(initialMode==="nearby"?"all":initialMode),[query,setQuery]=useState(initialQuery),[diet,setDiet]=useState(initialDiet),[period,setPeriod]=useState("ALL"),[sort,setSort]=useState("nearest"),[maxPrice,setMaxPrice]=useState(0),[delivery,setDelivery]=useState("all");
  const tabs=["nearby","subscription","once"] as const;
@@ -39,19 +44,22 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
   openMore();window.addEventListener("hashchange",openMore);return()=>window.removeEventListener("hashchange",openMore);
  },[]);
  const nearby=kitchens.filter(k=>canBrowseOrder(k,hasPin));
- const matches=filterCustomerKitchens(delivery==="available"?nearby:delivery==="unavailable"?kitchens.filter(k=>!canBrowseOrder(k,hasPin)):kitchens,{query,diet,period,cuisine:"",savedOnly:false,maxPrice:maxPrice||Infinity,sort,mode,showPartialPlans:true});
+ const candidates=delivery==="available"?nearby:delivery==="unavailable"?kitchens.filter(k=>!canBrowseOrder(k,hasPin)):kitchens;
+ const regions=[...new Set(kitchens.map(k=>cuisineRegion(k.cuisine)).filter(Boolean))].sort();
+ const regional=region?candidates.filter(k=>cuisineRegion(k.cuisine)===region):candidates;
+ const matches=filterCustomerKitchens(regional,{query,diet,period,cuisine:"",savedOnly:false,maxPrice:maxPrice||Infinity,sort,mode,showPartialPlans:true});
  const availablePlanDays=(kitchenId:string,mealPeriod?:string)=>subscriptionDayCount(kitchens.find(k=>k.id===kitchenId)?.meals??[],mealPeriod??"LUNCH");
  const rows=homeMealRows(matches,hasPin,sort).filter(({kitchen,meal})=>mode!=="subscription"||availablePlanDays(kitchen.id,meal.mealPeriod)>=MIN_SUBSCRIPTION_DAYS);
  // Nearby is a kitchen directory: show published, in-stock menus even when a weekly plan is not yet long enough. The kitchen page still enforces plan eligibility.
  const recommendedRows=nearbyKitchenRecommendations(rows,hasPin,sort==="nearest");
  const pantryVisible=(mode==="all"||mode==="pantry")&&period==="ALL"&&delivery==="all";
- const chooseTab=(value:ExploreTab)=>{setExploreTab(value);if(value==="nearby")setMode("all");else if(mode!=="all")setMode(value);};
+ const chooseTab=(value:ExploreTab)=>{setExploreTab(value);if(value==="nearby"){setRegion("");setMode("all");}else if(mode!=="all")setMode(value);};
  const activeTab=mode==="once"||mode==="subscription"?mode:exploreTab;
  // Sold-out published dishes remain discoverable, but never count as available
  // meals or plan days and never expose a purchase action.
- const soldOutKitchens=filterCustomerKitchens((delivery==="available"?nearby:delivery==="unavailable"?kitchens.filter(k=>!canBrowseOrder(k,hasPin)):kitchens).map(k=>({...k,meals:k.meals.filter(m=>m.servings===0&&(activeTab==="nearby"||(activeTab==="once"?m.oneTimeOnly:!m.oneTimeOnly)))})),{query,diet,period,cuisine:"",savedOnly:false,maxPrice:maxPrice||Infinity,sort,mode:"all",showPartialPlans:true});
+ const soldOutKitchens=filterCustomerKitchens(regional.map(k=>({...k,meals:k.meals.filter(m=>m.servings===0&&(activeTab==="nearby"||(activeTab==="once"?m.oneTimeOnly:!m.oneTimeOnly)))})),{query,diet,period,cuisine:"",savedOnly:false,maxPrice:maxPrice||Infinity,sort,mode:"all",showPartialPlans:true});
 
- const clear=()=>{stopVoice();setMode("all");setExploreTab("subscription");setQuery("");setDiet("all");setPeriod("ALL");setSort("nearest");setMaxPrice(0);setDelivery("all");};
+ const clear=()=>{stopVoice();setRegion("");if(mode==="pantry")setMode("all");setQuery("");setDiet("all");setPeriod("ALL");setSort("nearest");setMaxPrice(0);setDelivery("all");};
  const status=!available?"Delivery availability unavailable":!hasPin&&nearby.length?"Kitchens near your postcode":!hasPin&&areaOperational===true?"No nearby meal menus available right now":!hasPin&&areaOperational===false?"Outside delivery range":!hasPin?"Check postcode & location":nearby.length?(nearby.length===1?"1 kitchen available":"{count} kitchens available"):areaOperational===false?"Outside delivery range":"No nearby meal menus available right now";
  const chip=(value:string,label:string,current:string,change:(v:string)=>void,group="order")=><button data-filter-group={group} data-filter-value={value} type="button" key={value} aria-pressed={current===value} onClick={()=>{change(value);}}><span className="menu-chip-content">{group==="diet"&&value!=="all"&&<span className={"menu-diet-mark "+(value==="vegetarian"?"is-veg":"is-nonveg")} aria-hidden="true"/>}{t(label)}</span></button>;
  // Switch the already-loaded catalogue locally; retain partial weekly menus for browsing in All mode.
@@ -66,7 +74,8 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
    if(dishPicks.size===8)break;
   }
  }
- const emptyMeals=<p role="status">{t(!available?"Kitchen availability is temporarily unavailable":kitchens.length?"No meals match these filters":"No published meals yet")} <button type="button" className="plain-button" onClick={clear}>{t("Clear filters")}</button></p>;
+ const sectionLabel=activeTab==="once"?"Order for today":activeTab==="subscription"?"Meal subscription":"Near you";
+ const emptyMeals=<p role="status">{t(!available?"Kitchen availability is temporarily unavailable":activeTab==="once"&&!kitchens.some(k=>k.meals.some(m=>m.oneTimeOnly&&m.servings>0))?"No single meals available today":kitchens.length?"No meals match these filters":"No published meals yet")} <button type="button" className="plain-button" onClick={clear}>{t("Clear filters")}</button></p>;
  const mealCard=({kitchen,meal}:(typeof rows)[number])=>{
      const orderable=canBrowseOrder(kitchen,hasPin),daily=Boolean(meal.oneTimeOnly),planDays=availablePlanDays(kitchen.id,meal.mealPeriod),planReady=planDays>=MIN_SUBSCRIPTION_DAYS;
      const line=cart?.lines.find(l=>l.kind==="meal"&&l.id===meal.menuId);
@@ -101,7 +110,7 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
   {children&&<NewYearHero role="CUSTOMER" seasonal={seasonal}/>}
   </div>
   {children&&<nav className="pk-quick-grid" aria-label={t("Customer shortcuts")}>
-    {([{tab:"nearby",label:"Near you",icon:"route"},{tab:"subscription",label:"Weekly meals",icon:"calendar"},{tab:"once",label:"One-time meals",icon:"meal"}] as const).map(item=><button type="button" key={item.tab} aria-pressed={activeTab===item.tab} onClick={()=>{chooseTab(item.tab);document.getElementById("customer-discover-filters")?.scrollIntoView({block:"start"});}}><span className="pk-quick-icon"><AppIcon name={item.icon}/></span><span>{t(item.label)}</span></button>)}
+    {([{tab:"nearby",label:"Near you",icon:"route"},{tab:"subscription",label:"Meal subscription",icon:"calendar"},{tab:"once",label:"Order for today",icon:"meal"}] as const).map(item=><button type="button" key={item.tab} aria-pressed={activeTab===item.tab} onClick={()=>{chooseTab(item.tab);document.getElementById("customer-discover-filters")?.scrollIntoView({block:"start"});}}><span className="pk-quick-icon"><AppIcon name={item.icon}/></span><span>{t(item.label)}</span></button>)}
     <Link href="/asap" aria-label={t("ASAP Delivery")}><span className="pk-quick-icon pk-quick-brand" aria-hidden="true"><AsapWordmark/></span><span>{t("Delivery")}</span></Link>
     <Link href="/scoofoo/app" aria-label="SCOFOO"><span className="pk-quick-icon pk-quick-brand" aria-hidden="true"><ScoofooWordmark compact/></span><span>SCOFOO</span></Link>
   </nav>}
@@ -112,11 +121,11 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
     {["all","vegetarian","non-vegetarian"].map((v,i)=>chip(v,["Any diet","Veg","Non-veg"][i],diet,setDiet,"diet"))}
     {mode!=="pantry"&&<button type="button" data-filter-group="delivery" data-filter-value="available" aria-pressed={delivery==="available"} onClick={()=>setDelivery(delivery==="available"?"all":"available")}><span className="menu-chip-content">{t("Nearby")}</span></button>}
     {chip("all","Meals",mode==="pantry"?"pantry":"all",setMode)}
-    {chip("pantry","Paustik Pantry",mode,v=>{setMode(v);setPeriod("ALL");setDelivery("all");})}
+    {chip("pantry","Paustik Pantry",mode,v=>{setMode(v);setRegion("");setPeriod("ALL");setDelivery("all");})}
     <button type="button" data-filter-group="price" data-filter-value="99" aria-pressed={maxPrice===99} onClick={()=>setMaxPrice(maxPrice===99?0:99)}><span className="menu-chip-content">{t("Up to ₹99")}</span></button>
    </div>
    <div className="pk-home-meal-tabs" id="home-meal-tabs">{mode!=="pantry"&&<div className="menu-explore-tabs" role="tablist" aria-label={t("Order type")}>
-     {tabs.map((value,i)=><button key={value} id={"explore-tab-"+value} type="button" role="tab" aria-selected={activeTab===value} aria-controls="home-explore-panel" tabIndex={activeTab===value?0:-1} onClick={()=>chooseTab(value)} onKeyDown={e=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();const next=tabs[e.key==="Home"?0:e.key==="End"?tabs.length-1:(i+(e.key==="ArrowLeft"?tabs.length-1:1))%tabs.length];chooseTab(next);document.getElementById("explore-tab-"+next)?.focus();}}>{value==="nearby"&&<svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>}{value==="once"&&language==="en"?"One-time meals":t(value==="subscription"?"Weekly meals":value==="nearby"?"Near you":"One-time meals")}</button>)}
+     {tabs.map((value,i)=><button key={value} id={"explore-tab-"+value} type="button" role="tab" aria-selected={activeTab===value} aria-controls="home-explore-panel" tabIndex={activeTab===value?0:-1} onClick={()=>chooseTab(value)} onKeyDown={e=>{if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;e.preventDefault();const next=tabs[e.key==="Home"?0:e.key==="End"?tabs.length-1:(i+(e.key==="ArrowLeft"?tabs.length-1:1))%tabs.length];chooseTab(next);document.getElementById("explore-tab-"+next)?.focus();}}>{value==="nearby"&&<svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>}{t(value==="subscription"?"Meal subscription":value==="nearby"?"Near you":"Order for today")}</button>)}
     </div>}</div>
    {query&&mode==="pantry"&&<div className="menu-search-context"><span>{t("Search")}: {query}</span><button type="button" onClick={()=>{setQuery("");}}>{t("Clear")}</button></div>}
    <details className="menu-first-more" id="menu-more-filters" ref={moreFilters} onToggle={e=>setMoreOpen(e.currentTarget.open)}><summary className="visually-hidden">{t("More filters")}</summary><div>
@@ -138,11 +147,12 @@ export function CustomerMenuHome({kitchens,hasPin,available,areaOperational,deli
       <MealCatalogPhoto name={meal.name} category={meal.category} tier={meal.tier}/><span>{t(meal.name)}</span>
      </button>)}
     </div>}
+    {region&&<div className="pk-dish-result"><span>{t("Region")} · {region}</span><button type="button" onClick={()=>setRegion("")}>{t("Clear")} ×</button></div>}
     {query&&<div className="pk-dish-result"><span>{query}</span><button type="button" onClick={()=>setQuery("")}>{t("Clear")} ×</button></div>}
     <div id="home-explore-panel" role="tabpanel" aria-labelledby={"explore-tab-"+activeTab} tabIndex={0}>
-     {activeTab==="nearby"?(available&&recommendedRows.length>0?<CustomerDiscoveryShelf rows={recommendedRows} kitchens={kitchens} hasPin={hasPin} offer={offer} showOfferDetails={false}/>:<p role="status">{t(available?"No nearby menus match these filters.":"Kitchen availability is temporarily unavailable")}</p>):<><MealLayoutToggle view={mealView} onChange={setMealView}/>{exploreRows.length?<div id="home-explore-rail" className="paustik-menu-card-grid pk-meal-layout" data-view={mealView}>{exploreRows.map(mealCard)}</div>:<>{emptyMeals}{activeTab==="subscription"&&dailyRows.length>0&&<button type="button" className="button button-quiet" onClick={()=>chooseTab("once")}>{t("One-time meals")} →</button>}</>}</>}
+     {activeTab==="nearby"?(available&&recommendedRows.length>0?<CustomerDiscoveryShelf rows={recommendedRows} kitchens={kitchens} hasPin={hasPin} offer={offer} showOfferDetails={false}/>:<p role="status">{t(available?"No nearby menus match these filters.":"Kitchen availability is temporarily unavailable")}</p>):<><MenuResultsTools title={t(sectionLabel)} regions={regions} region={region} onRegion={setRegion} diet={diet} onDiet={setDiet} view={mealView} onView={setMealView}/>{exploreRows.length?<div id="home-explore-rail" className="paustik-menu-card-grid pk-meal-layout" data-view={mealView}>{exploreRows.map(mealCard)}</div>:<>{emptyMeals}{activeTab==="subscription"&&dailyRows.length>0&&<button type="button" className="button button-quiet" onClick={()=>chooseTab("once")}>{t("Order for today")} →</button>}</>}</>}
     </div>
-    {available&&soldOutKitchens.length>0&&<details className="pk-soldout-menu" open={!rows.length}><summary>{t("Sold out")} · {soldOutKitchens.reduce((n,k)=>n+k.meals.length,0)}</summary>{soldOutKitchens.map(k=><div key={k.id}><strong>{k.name}</strong>{k.meals.map(m=><Link key={m.menuId??m.id} href={"/customer/kitchens/"+encodeURIComponent(k.id)+"?"+new URLSearchParams({mode:m.oneTimeOnly?"once":"subscription",day:m.serviceDate,...(m.menuId?{meal:m.menuId}:{}),...(!m.oneTimeOnly?{draftPeriod:m.mealPeriod??"LUNCH"}:{})}).toString()}><span>{t(m.name)} · {m.serviceDate}</span><b>{t("Sold out")}</b></Link>)}</div>)}</details>}
+    {available&&soldOutKitchens.length>0&&<details className="pk-soldout-menu" open={activeTab==="nearby"?!recommendedRows.length:!exploreRows.length}><summary>{t("Sold out")} · {soldOutKitchens.reduce((n,k)=>n+k.meals.length,0)}</summary>{soldOutKitchens.map(k=><div key={k.id}><strong>{k.name}</strong>{k.meals.map(m=><Link key={m.menuId??m.id} href={"/customer/kitchens/"+encodeURIComponent(k.id)+"?"+new URLSearchParams({mode:m.oneTimeOnly?"once":"subscription",day:m.serviceDate,...(m.menuId?{meal:m.menuId}:{}),...(!m.oneTimeOnly?{draftPeriod:m.mealPeriod??"LUNCH"}:{})}).toString()}><span>{t(m.name)} · {m.serviceDate}</span><b>{t("Sold out")}</b></Link>)}</div>)}</details>}
   </section>}
   {pantryVisible&&(mode==="pantry"||activeTab!=="nearby")&&<HomePantry query={query} diet={diet} maxPrice={maxPrice} sort={sort}/>}
   {shortcuts&&<div className="pk-lower-shortcuts">{shortcuts}</div>}

@@ -1,13 +1,18 @@
 import {journeyCopy} from "./journey-copy";
 import type {UiLanguage} from "@/lib/ui-translations";
 const labels:Record<string,readonly [string,string,string]> = {};
-for(const key of ["Meal subscriptions","Meal subscription","Explore subscriptions","Meal Plans","Explore meal subscriptions"])
+for(const key of ["Meal subscriptions","Explore subscriptions","Meal Plans","Explore meal subscriptions"])
  labels[key]=["Meal Plans","भोजन प्लान","ଭୋଜନ ପ୍ଲାନ୍"];
 for(const key of ["One-time meals","One-time meal","Order a Meal","Explore one-time meals"])
  labels[key]=["Order a Meal","एक बार भोजन मँगाएँ","ଥରେ ଭୋଜନ ମଗାନ୍ତୁ"];
 for(const key of ["Paustik Food Store","Homemade products","Homemade Products","Homemade Foods","Homemade foods"])
  labels[key]=["Paustik Food Store","पौष्टिक फूड स्टोर","ପୌଷ୍ଟିକ ଫୁଡ୍ ଷ୍ଟୋର୍"];
 Object.assign(labels,{
+ "Order for today":["Order for today","आज का भोजन","ଆଜିର ଭୋଜନ"],
+ "Meal subscription":["Meal subscription","भोजन सदस्यता","ଭୋଜନ ସଦସ୍ୟତା"],
+ "Region":["Region","क्षेत्र","ଅଞ୍ଚଳ"],
+ "All regions":["All regions","सभी क्षेत्र","ସବୁ ଅଞ୍ଚଳ"],
+ "No single meals available today":["No single meals available today","आज एक बार का भोजन उपलब्ध नहीं है","ଆଜି ଏକକ ଭୋଜନ ଉପଲବ୍ଧ ନାହିଁ"],
  "Save notes":["Save notes","निर्देश सहेजें","ନିର୍ଦ୍ଦେଶ ସେଭ୍‌ କରନ୍ତୁ"],
  "No preference":["No preference","कोई प्राथमिकता नहीं","କୌଣସି ପସନ୍ଦ ନାହିଁ"],
  "Optional":["Optional","वैकल्पिक","ଇଚ୍ଛାଧୀନ"],

@@ -1,5 +1,14 @@
 import type {CustomerKitchen,KitchenMeal} from "./customer-kitchen-types";
 
+// One-time portions share a catalogue with multi-day plans. Filter before grouping by dish.
+export function visibleOnMenuDay(meal:Pick<KitchenMeal,"oneTimeOnly"|"serviceDate">,day:string){
+  return !meal.oneTimeOnly || meal.serviceDate===day;
+}
+
+export function cuisineRegion(cuisine:string){
+  return cuisine.split("·",1)[0].trim();
+}
+
 export function canBrowseOrder(kitchen:CustomerKitchen,hasPin:boolean){
   return hasPin ? kitchen.canDeliver===true : kitchen.postcodeEligible===true;
 }
