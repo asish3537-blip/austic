@@ -215,7 +215,7 @@ html body .role-app-shell>.pk-reminder-wrap+.pk-reminder-wrap{margin-top:0}
 }
 html body dialog:is(.delivery-offer-dialog,.pk-action-dialog)[open],
 html[data-theme=dark] body dialog:is(.delivery-offer-dialog,.pk-action-dialog)[open]{
- box-sizing:border-box;width:min(420px,calc(100vw - 32px));
+ box-sizing:border-box;width:min(420px,calc(100vw - 32px));max-width:calc(100% - 32px);
  max-height:calc(100dvh - 40px);padding:16px!important;margin:auto;
 }
 html body .pk-reminder-strip{

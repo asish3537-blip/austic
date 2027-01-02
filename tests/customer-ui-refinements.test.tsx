@@ -86,4 +86,5 @@ test("reminder strips use the live action list and remain after popup dismissal"
  assert.match(css,/--pk-content-gutter:16px/);
  assert.match(css,/padding-top:12px!important;padding-inline:var\(--pk-content-gutter\)/);
  assert.match(css,/width:min\(420px,calc\(100vw - 32px\)\)/);
+ assert.match(css,/max-width:calc\(100% - 32px\)/);
 });
