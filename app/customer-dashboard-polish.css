@@ -183,3 +183,75 @@ html body .role-customer .customer-ordering-home .pk-home-discovery-hero .meal-p
 html body .role-customer .customer-ordering-home .pk-home-discovery-hero .meal-promos .pk-video-hero .live-meal-offer:has(.pk-hero-action:focus-visible){
  outline:2px solid #ffe4b8!important;outline-offset:-3px;
 }
+
+/* One premium surface, not nested borders. Colour and fill carry selected state. */
+html body .role-customer .customer-ordering-home .pk-dashboard-updates .pk-update-tabs>button,
+html body .role-customer .customer-ordering-home .pk-dashboard-updates .pk-update-tabs>button[aria-pressed=true],
+html body .role-customer .customer-ordering-home .pk-unified-meal-filters .menu-explore-tabs>button,
+html body .role-customer .customer-ordering-home .pk-unified-meal-filters .menu-explore-tabs>button[aria-selected=true],
+html body .role-customer .customer-ordering-home .pk-unified-meal-filters .menu-chip-rail>button .menu-chip-content,
+html body .role-customer .customer-ordering-home .pk-unified-meal-filters .menu-chip-rail>button:is([aria-pressed=true],[aria-expanded=true]) .menu-chip-content,
+html body .role-customer .customer-ordering-home .pk-recommended-menu .pk-dish-picks button,
+html body .role-customer .customer-ordering-home .pk-quick-grid.pk-service-shortcuts>a{
+ border:0!important;box-shadow:none!important;
+}
+html body .role-customer .customer-ordering-home .pk-unified-meal-filters .menu-explore-tabs>button[aria-selected=true]{
+ color:#175c9e!important;background:color-mix(in srgb,#76afe5 24%,var(--paustik-control-surface))!important;
+}
+html body .role-customer .customer-ordering-home .pk-unified-meal-filters .menu-chip-rail>button:is([aria-pressed=true],[aria-expanded=true]) .menu-chip-content{
+ background:color-mix(in srgb,#76afe5 24%,var(--paustik-control-surface))!important;
+}
+html[data-theme=dark] body .role-customer .customer-ordering-home .pk-unified-meal-filters .menu-explore-tabs>button[aria-selected=true]{
+ color:#abd6ff!important;
+}
+html body .role-customer .customer-ordering-home .pk-unified-meal-filters .menu-chip-rail>button .menu-chip-content{
+ border-radius:9px!important;
+}
+html body .role-customer .customer-ordering-home .pk-unified-meal-filters .menu-chip-rail>button:focus-visible{
+ outline:none!important;
+}
+html body .role-customer .customer-ordering-home .pk-unified-meal-filters .menu-chip-rail>button:focus-visible .menu-chip-content{
+ box-shadow:inset 0 0 0 2px var(--paustik-control-ink)!important;
+}
+html body .role-customer .customer-ordering-home .pk-unified-meal-filters .menu-explore-tabs>button:focus-visible{
+ outline:2px solid var(--paustik-control-ink)!important;outline-offset:-3px;
+}
+html body .role-customer .customer-ordering-home .pk-filter-layout-row .pk-meal-view-compact>button{
+ display:flex!important;flex-direction:column;justify-content:center;align-items:center;gap:1px!important;
+ min-width:44px!important;width:44px!important;min-height:44px!important;height:44px!important;padding:2px!important;
+ font-size:10px!important;line-height:1.1!important;white-space:nowrap;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:9px!important;
+}
+html body .role-customer .customer-ordering-home .pk-filter-layout-row .pk-meal-view-compact>button svg{
+ width:17px!important;height:17px!important;flex:none;
+}
+html body .role-customer .customer-ordering-home .pk-filter-layout-row .pk-meal-view-compact>button[aria-pressed=true]{
+ color:#175c9e!important;background:color-mix(in srgb,#76afe5 24%,var(--paustik-control-surface))!important;
+}
+html[data-theme=dark] body .role-customer .customer-ordering-home .pk-filter-layout-row .pk-meal-view-compact>button[aria-pressed=true]{color:#abd6ff!important}
+html body .role-customer .customer-ordering-home .pk-filter-layout-row .pk-meal-view-compact>button:focus-visible{
+ outline:2px solid var(--paustik-control-ink)!important;outline-offset:-3px;
+}
+/* The hero indicators are simple dots. Keyboard focus is on the small visual dot, not a box. */
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero .pk-carousel-controls :is(.pk-dots button,.pk-arrow){
+ border:0!important;background:transparent!important;box-shadow:none!important;outline:none!important;
+}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero .pk-carousel-controls .pk-dots button:focus-visible::after{
+ box-shadow:0 0 0 2px #192a25,0 0 0 4px #fff5de!important;
+}
+html body .role-customer .customer-ordering-home .pk-home-discovery-hero .pk-carousel-controls .pk-arrow:focus-visible{
+ color:#ffe2a4!important;text-shadow:0 0 5px #fff5de;
+}
+html body .role-customer .customer-ordering-home .pk-home-update-strip #home-active-orders-rail+.pk-shelf-arrows button:focus-visible{
+ outline:none!important;
+}
+html body .role-customer .customer-ordering-home .pk-home-update-strip #home-active-orders-rail+.pk-shelf-arrows button:focus-visible svg{
+ outline:2px solid currentColor;outline-offset:3px;border-radius:3px;
+}
+/* Installed touchscreen app only: prevent accidental browser page magnification
+   while preserving native one-finger scrolling/swipes and normal website zoom.
+   Do not use a global unscalable viewport or intercept map/checkout events. */
+@media (display-mode:standalone) and (pointer:coarse), (display-mode:fullscreen) and (pointer:coarse){
+ html,body,.role-app-shell,.role-app-shell :is(.pk-shelf-rail,.pk-track,.menu-chip-rail,.pk-dish-picks,.pk-promo-rail){
+  touch-action:pan-x pan-y;
+ }
+}

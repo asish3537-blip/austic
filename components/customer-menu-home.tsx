@@ -133,7 +133,7 @@ export function CustomerMenuHome({kitchens:catalogue,hasPin,available,areaOperat
     {chip("pantry","Paustik Pantry",mode,v=>{setMode(v);setPeriod("ALL");setDelivery("all");})}
     <button type="button" data-filter-group="price" data-filter-value="99" aria-pressed={maxPrice===99} onClick={()=>setMaxPrice(maxPrice===99?0:99)}><span className="menu-chip-content">{t("Up to ₹99")}</span></button>
     </div>
-    {mode!=="pantry"&&activeTab!=="nearby"&&<MealLayoutToggle view={mealView} onChange={setMealView} iconsOnly/>}
+    {mode!=="pantry"&&activeTab!=="nearby"&&<MealLayoutToggle view={mealView} onChange={setMealView} compact/>}
    </div>
    {query&&mode==="pantry"&&<div className="menu-search-context"><span>{t("Search")}: {query}</span><button type="button" onClick={()=>{setQuery("");}}>{t("Clear")}</button></div>}
    <details className="menu-first-more" id="menu-more-filters" ref={moreFilters} onToggle={e=>setMoreOpen(e.currentTarget.open)}><summary className="visually-hidden">{t("More filters")}</summary><div>

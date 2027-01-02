@@ -227,7 +227,7 @@ test("the unified filter panel owns all meal filters and the only layout toggle;
   assert.match(filters,/pk-filter-layout-row/);assert.match(filters,/aria-label="Menu layout"/);
   assert.match(filters,/pk-primary-filter-row/);assert.match(filters,/pk-secondary-filter-row/);
   assert.match(filters,/aria-label="List" title="List"/);assert.match(filters,/aria-label="Grid" title="Grid"/);
-  assert.equal((html.match(/class="pk-meal-view pk-meal-view-icons"/g)||[]).length,1);
+  assert.equal((html.match(/class="pk-meal-view pk-meal-view-compact"/g)||[]).length,1);
   assert.equal((html.match(/>Meal subscription<\/button>/g)||[]).length,1);
   assert.doesNotMatch(html,/class="menu-results-tools"|menu-region|aria-label="Region"/);
   assert.match(html,/class="pk-near-you-pin"/);
